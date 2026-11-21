@@ -1,0 +1,1286 @@
+{
+  "id": "l5-t4",
+  "level": 5,
+  "order": 4,
+  "title": "Networking and REST APIs",
+  "summary": "How programs talk over a network: IP, ports, sockets, HTTP requests and responses, HttpClient, JSON, and the principles of REST APIs.",
+  "minutes": 60,
+  "javaVersion": "1.0 (java.net sockets); 11 (java.net.http.HttpClient); com.sun.net.httpserver is included in the JDK from Java 6",
+  "objectives": [
+    "Explain IP addresses, ports, DNS, TCP and the client-server model.",
+    "Write a simple socket server and client.",
+    "Read and write HTTP requests and responses, and know the common methods and status codes.",
+    "Call and build HTTP services with HttpClient and HttpServer, and handle JSON.",
+    "Describe the principles of REST: resources, methods, statuses, idempotency and statelessness."
+  ],
+  "intro": [
+    "Almost every program you use today talks to another computer: a phone app loads your messages, a shop checks a price, a game finds other players. Underneath all of it, programs send bytes to each other over a network, following agreed rules called **protocols**.",
+    "This lesson goes from the lowest level that a Java program can touch, the **socket**, up to the style of web service that most developers build today, the **REST API** over **HTTP**. You will read HTTP messages, call a server from Java, write a tiny server, and learn what makes an API well designed.",
+    "**Honest note:** sockets and servers need a real network stack. The online editor blocks them, so the socket and server examples are marked \"run on your computer\". They are plain JDK code (no libraries) and were run and checked with a real JDK. The other examples run anywhere."
+  ],
+  "sections": [
+    {
+      "heading": "How computers find and talk to each other",
+      "body": [
+        {
+          "type": "table",
+          "head": [
+            "Idea",
+            "What it is",
+            "Example"
+          ],
+          "rows": [
+            [
+              "**IP address**",
+              "The number that identifies a machine on a network",
+              "`192.168.1.20` (IPv4), `2001:db8::1` (IPv6)"
+            ],
+            [
+              "**Port**",
+              "A number from 0 to 65535 that selects one program on that machine",
+              "80 (HTTP), 443 (HTTPS), 5432 (PostgreSQL)"
+            ],
+            [
+              "**DNS**",
+              "The \"phone book\" that turns a name into an IP address",
+              "`example.com` becomes `93.184.216.34`"
+            ],
+            [
+              "**localhost**",
+              "The name for your own computer, address `127.0.0.1` (the loopback address)",
+              "a server and a client running on the same machine"
+            ],
+            [
+              "**TCP**",
+              "A reliable connection: data arrives complete, in order, or you get an error",
+              "web pages, email, databases"
+            ],
+            [
+              "**UDP**",
+              "Fast, connectionless messages that may get lost or arrive out of order",
+              "video calls, games, DNS lookups"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Most programs follow the **client-server model**: a **server** waits for requests on a known port, and **clients** connect, send a request and read the answer. Java's networking classes live in the packages `java.net` (sockets, URLs) and `java.net.http` (the modern HTTP client)."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You can think of an IP address as the address of a building, and a port as the number of the apartment inside it. The pair of both, `127.0.0.1:8080`, names exactly one running program."
+        }
+      ]
+    },
+    {
+      "heading": "Sockets: the foundation",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **socket** is one end of a two-way connection. In Java a server creates a `ServerSocket` on a port and calls `accept()`, which waits until a client connects and then returns a `Socket` for that client. The client simply creates `new Socket(host, port)`. Both sides then read and write through the socket's input and output streams, using the I/O classes from the files lesson."
+        },
+        {
+          "type": "code",
+          "code": "// server\ntry (ServerSocket server = new ServerSocket(5000)) {\n    Socket client = server.accept();          // waits for a client\n    BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream()));\n    String line = in.readLine();              // waits for a line of text\n}\n\n// client\nSocket socket = new Socket(\"localhost\", 5000);",
+          "caption": "The two sides of a connection."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`readLine()` **blocks** (waits) until a whole line ending in a newline has arrived. If the other side writes without a newline (`print` instead of `println`), the reader waits forever.",
+            "A server normally handles each client in **its own thread** (or virtual thread, or an executor), so that one slow client does not block the others.",
+            "Pass port **0** to `new ServerSocket(0)` to let the system choose a free port, then ask `getLocalPort()`. This is useful in tests.",
+            "Always close sockets with try-with-resources. Set a **timeout** with `socket.setSoTimeout(millis)`, so that a silent partner cannot hang your program.",
+            "Network errors are normal, not exceptional: connections are refused, servers are down and cables are unplugged. Handle `IOException` deliberately."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "HTTP: the language of the web",
+      "body": [
+        {
+          "type": "p",
+          "text": "**HTTP** (HyperText Transfer Protocol) is a simple text-based request and response protocol that runs on top of TCP. A client sends a **request**, the server returns a **response**. **HTTPS** is HTTP inside an encrypted TLS connection, and it is the default on today's internet."
+        },
+        {
+          "type": "code",
+          "code": "GET /items/5 HTTP/1.1\nHost: example.com\nAccept: application/json",
+          "caption": "A request: a request line, headers, an empty line, and an optional body."
+        },
+        {
+          "type": "code",
+          "code": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 27\n\n{\"id\":5,\"name\":\"keyboard\"}",
+          "caption": "A response: a status line, headers, an empty line, and a body."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "Meaning",
+            "Has a body?",
+            "Safe?",
+            "Idempotent?"
+          ],
+          "rows": [
+            [
+              "`GET`",
+              "Read a resource",
+              "No",
+              "Yes",
+              "Yes"
+            ],
+            [
+              "`POST`",
+              "Create a resource, or run an action",
+              "Yes",
+              "No",
+              "No"
+            ],
+            [
+              "`PUT`",
+              "Replace a resource completely",
+              "Yes",
+              "No",
+              "Yes"
+            ],
+            [
+              "`PATCH`",
+              "Change part of a resource",
+              "Yes",
+              "No",
+              "Not guaranteed"
+            ],
+            [
+              "`DELETE`",
+              "Remove a resource",
+              "Usually no",
+              "No",
+              "Yes"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Safe** means the request does not change anything on the server, so it can be repeated, cached and prefetched.",
+            "**Idempotent** means that doing the request once or ten times leaves the server in the **same state**. Deleting item 5 ten times still leaves it deleted. This matters when a network error makes a client retry.",
+            "Important headers: `Content-Type` (the format of the body), `Accept` (which formats the client wants), `Authorization` (credentials), `Content-Length`, `Location` (where a created resource lives)."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Status codes",
+      "body": [
+        {
+          "type": "p",
+          "text": "The first digit of the **status code** tells you the class of the answer."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Range",
+            "Meaning",
+            "Common codes"
+          ],
+          "rows": [
+            [
+              "**1xx**",
+              "Informational",
+              "`101 Switching Protocols`"
+            ],
+            [
+              "**2xx**",
+              "Success",
+              "`200 OK`, `201 Created`, `204 No Content`"
+            ],
+            [
+              "**3xx**",
+              "Redirection",
+              "`301 Moved Permanently`, `304 Not Modified`"
+            ],
+            [
+              "**4xx**",
+              "The **client** made a mistake",
+              "`400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `405 Method Not Allowed`, `409 Conflict`, `429 Too Many Requests`"
+            ],
+            [
+              "**5xx**",
+              "The **server** failed",
+              "`500 Internal Server Error`, `502 Bad Gateway`, `503 Service Unavailable`"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "Use the status code to tell the client what happened. Returning `200 OK` with the text \"error\" in the body defeats every tool that understands HTTP.",
+            "`401` means \"I do not know who you are\" (not logged in). `403` means \"I know who you are, but you may not do this\".",
+            "A `4xx` is usually not worth retrying unchanged. A `503` or a timeout often is, after a short wait."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "URLs, query strings and encoding",
+      "body": [
+        {
+          "type": "p",
+          "text": "A URL has several parts: `https://shop.example.com:8443/api/v1/items?category=books&page=2#top`. The **scheme** is `https`, the **host** `shop.example.com`, the **port** `8443`, the **path** `/api/v1/items`, the **query string** `category=books&page=2` and the **fragment** `top` (which never reaches the server). Java's `java.net.URI` class takes URLs apart for you."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Characters such as space, `&`, `=` and `#` have a meaning in a URL. To use them inside a value, **URL-encode** them: `URLEncoder.encode(\"a b&c\", StandardCharsets.UTF_8)` gives `a+b%26c`. `URLDecoder.decode` does the reverse.",
+            "Never build a URL by joining raw user text. Encode every value you put into a query string.",
+            "Do not put **secrets** (passwords, tokens) in a URL. URLs are stored in logs, browser history and proxies. Use a header or the request body, and always HTTPS."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Calling HTTP from Java: HttpClient",
+      "body": [
+        {
+          "type": "p",
+          "text": "Since Java 11, `java.net.http.HttpClient` is the standard way to call a web service. It replaces the old, clumsy `HttpURLConnection`. You build a `HttpRequest`, send it, and receive a `HttpResponse`."
+        },
+        {
+          "type": "code",
+          "code": "HttpClient client = HttpClient.newBuilder()\n        .connectTimeout(Duration.ofSeconds(5))\n        .build();\n\nHttpRequest request = HttpRequest.newBuilder(URI.create(\"https://api.example.com/items/5\"))\n        .header(\"Accept\", \"application/json\")\n        .timeout(Duration.ofSeconds(10))\n        .GET()\n        .build();\n\nHttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());\nSystem.out.println(response.statusCode());\nSystem.out.println(response.body());",
+          "caption": "A synchronous GET request."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`client.send(...)` waits for the answer. `client.sendAsync(...)` returns a `CompletableFuture<HttpResponse<T>>`, which you can chain as in the concurrency lesson.",
+            "`POST` and `PUT` take a body: `.POST(HttpRequest.BodyPublishers.ofString(json))` together with the header `Content-Type: application/json`.",
+            "The client does **not** throw an exception for a 404 or 500. You must check `response.statusCode()` yourself. It throws `IOException` for network failures and `HttpTimeoutException` for timeouts.",
+            "Always set timeouts. The default is to wait forever.",
+            "Create one `HttpClient` and reuse it. It manages connections and threads internally."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "JSON",
+      "body": [
+        {
+          "type": "p",
+          "text": "**JSON** (JavaScript Object Notation) is the usual format of API data. It is text with six kinds of values: objects `{\"name\":\"Ann\"}`, arrays `[1,2,3]`, strings, numbers, `true`/`false` and `null`. Keys are always strings in double quotes."
+        },
+        {
+          "type": "code",
+          "code": "{\n  \"id\": 5,\n  \"name\": \"keyboard\",\n  \"price\": 49.90,\n  \"tags\": [\"usb\", \"black\"],\n  \"stock\": null\n}",
+          "caption": "A JSON object."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The JDK has **no** built-in JSON library. Everyone uses a library: **Jackson** (the standard in Spring), **Gson**, or **JSON-B/Jakarta JSON**. With Jackson, `new ObjectMapper().writeValueAsString(item)` turns an object into JSON, and `readValue(json, Item.class)` turns JSON into an object. Records work well as data classes.",
+            "Strings need **escaping**: a quote inside a string becomes `\\\"`, a new line becomes `\\n`, a backslash becomes `\\\\`.",
+            "Never assemble JSON by joining strings in real code. A name containing a quote would break the structure. Use a library. The examples in this lesson build a tiny writer by hand only so that you understand how it works.",
+            "Treat all incoming JSON as **untrusted input**: validate the fields, the types and the sizes."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "REST: designing web APIs",
+      "body": [
+        {
+          "type": "p",
+          "text": "**REST** (Representational State Transfer) is a style for designing web APIs on top of HTTP. A REST API is built around **resources** (things such as customers, orders or items), each with a URL. You use the standard HTTP **methods** to act on them. Most of today's web services call themselves REST, although many follow it only loosely."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Action",
+            "Request",
+            "Typical success status"
+          ],
+          "rows": [
+            [
+              "List the items",
+              "`GET /items`",
+              "`200 OK`"
+            ],
+            [
+              "Read one item",
+              "`GET /items/5`",
+              "`200 OK` (or `404 Not Found`)"
+            ],
+            [
+              "Create an item",
+              "`POST /items` with a JSON body",
+              "`201 Created` with a `Location` header"
+            ],
+            [
+              "Replace an item",
+              "`PUT /items/5` with a JSON body",
+              "`200 OK` or `204 No Content`"
+            ],
+            [
+              "Change part of an item",
+              "`PATCH /items/5`",
+              "`200 OK`"
+            ],
+            [
+              "Delete an item",
+              "`DELETE /items/5`",
+              "`204 No Content`"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "**URLs name things (nouns), methods are the verbs.** Write `GET /items/5`, not `GET /getItem?id=5` and not `POST /deleteItem`. Use plural nouns for collections.",
+            "**Stateless:** each request contains everything the server needs (for example an authentication token). The server keeps no conversation between requests, which makes scaling and caching easy.",
+            "Use **status codes** correctly, and return a consistent JSON **error body**, such as `{\"error\":\"item not found\"}`, with a helpful message.",
+            "Use **query parameters** for filtering, sorting and **pagination**: `GET /items?category=books&sort=price&page=2&size=20`.",
+            "**Version** the API (`/api/v1/items`) so that you can change it without breaking old clients.",
+            "Secure it: use HTTPS, require authentication (often a **bearer token** in the `Authorization` header), check permissions on every request, validate all input, and limit the request rate (**rate limiting**, status `429`).",
+            "Because **idempotent** requests are safe to repeat, design `PUT` and `DELETE` that way. For a `POST` that must not run twice (a payment), clients can send an **idempotency key**."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "In the next lesson you will use Spring Boot, which turns all of this into a few annotations. A framework is much easier to understand once you know what a request, a status code and a resource are."
+        }
+      ]
+    },
+    {
+      "heading": "A server of your own, and how to debug the network",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "The JDK contains a small HTTP server, `com.sun.net.httpserver.HttpServer`. It is ideal for learning and tests: `createContext(\"/path\", handler)` registers a handler, and `server.start()` runs it in the background. It is not meant for large production systems, which use Spring Boot, Jetty, Tomcat or similar.",
+            "Try a service with **curl** in the terminal: `curl -i http://localhost:8080/items/5` shows the status line and headers; `curl -X POST -H \"Content-Type: application/json\" -d '{\"name\":\"pen\"}' http://localhost:8080/items` sends a POST.",
+            "Your browser's **developer tools** (the Network tab) show every request and response. **Postman** and similar tools are good for exploring an API.",
+            "When something fails, ask four questions: Is the **name** resolved? Is the **port** open and the server running? Is the **status code** 4xx (my request) or 5xx (their server)? Is the **body** what I expected?",
+            "Make calls to other services **robust**: set timeouts, retry only idempotent requests, wait a little longer between retries, and have a plan for when the other service is down."
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "uri-parse",
+      "title": "Taking a URL apart and encoding values",
+      "description": "URI splits a URL into its parts, a small loop parses the query string, and URLEncoder protects special characters.",
+      "code": "import java.net.URI;\nimport java.net.URLDecoder;\nimport java.net.URLEncoder;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    public static void main(String[] args) {\n        URI uri = URI.create(\"https://shop.example.com:8443/api/v1/items?category=books&page=2#top\");\n        System.out.println(uri.getScheme() + \" \" + uri.getHost() + \" \" + uri.getPort());\n        System.out.println(uri.getPath());\n        System.out.println(uri.getQuery());\n        System.out.println(uri.getFragment());\n\n        Map<String, String> params = new TreeMap<>();\n        for (String pair : uri.getQuery().split(\"&\")) {\n            String[] kv = pair.split(\"=\", 2);\n            params.put(kv[0], kv[1]);\n        }\n        System.out.println(params);\n\n        String encoded = URLEncoder.encode(\"a b&c=d\", StandardCharsets.UTF_8);\n        System.out.println(encoded);\n        System.out.println(URLDecoder.decode(encoded, StandardCharsets.UTF_8));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "https shop.example.com 8443\n/api/v1/items\ncategory=books&page=2\ntop\n{category=books, page=2}\na+b%26c%3Dd\na b&c=d",
+      "lineByLine": [
+        {
+          "lines": "10",
+          "text": "URI.create parses the text. It throws an exception for illegal characters such as an unencoded space."
+        },
+        {
+          "lines": "11",
+          "text": "The scheme, host and port parts of the URL."
+        },
+        {
+          "lines": "13",
+          "text": "The text after the question mark and before the fragment."
+        },
+        {
+          "lines": "14",
+          "text": "The part after the hash. A browser never sends it to the server."
+        },
+        {
+          "lines": "17",
+          "text": "The query string is a list of name=value pairs joined with ampersands."
+        },
+        {
+          "lines": "18",
+          "text": "The limit 2 splits only at the first equals sign, so values that contain = survive."
+        },
+        {
+          "lines": "23",
+          "text": "Space becomes +, & becomes %26 and = becomes %3D, so the value cannot be confused with the URL syntax."
+        },
+        {
+          "lines": "25",
+          "text": "Decoding gives the original text back."
+        }
+      ]
+    },
+    {
+      "id": "http-message",
+      "title": "Reading an HTTP request and response by hand",
+      "description": "HTTP is only text. This program splits a request and a response into their parts, the same job a server or client library does.",
+      "code": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    public static void main(String[] args) {\n        String request = \"GET /items/5 HTTP/1.1\\r\\nHost: example.com\\r\\nAccept: application/json\\r\\n\\r\\n\";\n        String[] lines = request.split(\"\\r\\n\");\n        String[] first = lines[0].split(\" \");\n        System.out.println(first[0] + \" | \" + first[1] + \" | \" + first[2]);\n\n        Map<String, String> headers = new TreeMap<>();\n        for (int i = 1; i < lines.length; i++) {\n            String[] kv = lines[i].split(\": \", 2);\n            headers.put(kv[0], kv[1]);\n        }\n        System.out.println(headers);\n\n        String body = \"{\\\"error\\\":\\\"item not found\\\"}\";\n        String response = \"HTTP/1.1 404 Not Found\\r\\nContent-Type: application/json\\r\\nContent-Length: \"\n                + body.length() + \"\\r\\n\\r\\n\" + body;\n\n        int blank = response.indexOf(\"\\r\\n\\r\\n\");\n        String head = response.substring(0, blank);\n        String responseBody = response.substring(blank + 4);\n        String[] status = head.split(\"\\r\\n\")[0].split(\" \", 3);\n        int code = Integer.parseInt(status[1]);\n        System.out.println(code + \" \" + status[2]);\n        System.out.println((code / 100) + \"xx\");\n        System.out.println(responseBody);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "GET | /items/5 | HTTP/1.1\n{Accept=application/json, Host=example.com}\n404 Not Found\n4xx\n{\"error\":\"item not found\"}",
+      "lineByLine": [
+        {
+          "lines": "6",
+          "text": "A request is lines of text separated by carriage return and line feed (\\r\\n). The empty line ends the headers."
+        },
+        {
+          "lines": "8",
+          "text": "The first line holds the method, the path and the protocol version."
+        },
+        {
+          "lines": "9",
+          "text": "Prints the three parts of the request line."
+        },
+        {
+          "lines": "13",
+          "text": "Each header line is a name and a value separated by a colon and a space."
+        },
+        {
+          "lines": "18",
+          "text": "The JSON body. The backslashes only escape the quotes inside the Java string."
+        },
+        {
+          "lines": "22",
+          "text": "The first empty line separates the headers from the body."
+        },
+        {
+          "lines": "25",
+          "text": "The status line is the version, the code and the reason text, which can contain spaces, so it is split into at most three parts."
+        },
+        {
+          "lines": "28",
+          "text": "Integer division by 100 gives the class of the status code: 4 for a client error."
+        }
+      ]
+    },
+    {
+      "id": "echo-socket",
+      "title": "A socket server and client on localhost",
+      "description": "The server waits for a connection, reads one line and replies. The client connects, sends a line and prints the reply.",
+      "code": "import java.io.BufferedReader;\nimport java.io.IOException;\nimport java.io.InputStreamReader;\nimport java.io.PrintWriter;\nimport java.net.ServerSocket;\nimport java.net.Socket;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (ServerSocket server = new ServerSocket(0)) {\n            int port = server.getLocalPort();\n\n            Thread serverThread = new Thread(() -> {\n                try (Socket socket = server.accept();\n                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));\n                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {\n                    String line = in.readLine();\n                    out.println(\"echo: \" + line);\n                } catch (IOException e) {\n                    System.out.println(\"server error: \" + e.getMessage());\n                }\n            });\n            serverThread.start();\n\n            try (Socket client = new Socket(\"127.0.0.1\", port);\n                 PrintWriter out = new PrintWriter(client.getOutputStream(), true);\n                 BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream()))) {\n                out.println(\"hello\");\n                System.out.println(in.readLine());\n            }\n            serverThread.join();\n        }\n    }\n}",
+      "runnable": false,
+      "requires": "Needs a real machine: it opens a network socket on localhost. The online editor does not allow sockets, so run it on your own computer with a JDK.",
+      "verifiedLocally": true,
+      "expectedOutput": "echo: hello",
+      "lineByLine": [
+        {
+          "lines": "10",
+          "text": "Port 0 asks the system for any free port, so the example never clashes with another program."
+        },
+        {
+          "lines": "11",
+          "text": "Asks which port was chosen. The client needs it."
+        },
+        {
+          "lines": "13",
+          "text": "The server runs in its own thread, so that main can act as the client at the same time."
+        },
+        {
+          "lines": "14",
+          "text": "`accept()` waits until a client connects, and returns the socket for that client."
+        },
+        {
+          "lines": "16",
+          "text": "The second argument turns on auto-flush, so every println is sent at once."
+        },
+        {
+          "lines": "17",
+          "text": "Waits for a complete line from the client."
+        },
+        {
+          "lines": "18",
+          "text": "Sends the reply. The newline lets the client's readLine finish."
+        },
+        {
+          "lines": "25",
+          "text": "Connects to the server on this computer (127.0.0.1 is the loopback address)."
+        },
+        {
+          "lines": "29",
+          "text": "Reads the server's answer: \"echo: hello\"."
+        }
+      ]
+    },
+    {
+      "id": "http-local",
+      "title": "A small HTTP server and an HttpClient",
+      "description": "The JDK server answers three kinds of request on localhost, and the Java 11 HttpClient calls it.",
+      "code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    static void reply(HttpExchange exchange, int status, String body) throws IOException {\n        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);\n        exchange.sendResponseHeaders(status, bytes.length);\n        try (OutputStream out = exchange.getResponseBody()) {\n            out.write(bytes);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        HttpServer server = HttpServer.create(new InetSocketAddress(\"127.0.0.1\", 0), 0);\n\n        server.createContext(\"/hello\", exchange -> {\n            String query = exchange.getRequestURI().getQuery();\n            String name = query != null && query.startsWith(\"name=\") ? query.substring(5) : \"world\";\n            reply(exchange, 200, \"Hello, \" + name);\n        });\n\n        server.createContext(\"/echo\", exchange -> {\n            if (!exchange.getRequestMethod().equals(\"POST\")) {\n                reply(exchange, 405, \"use POST\");\n                return;\n            }\n            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);\n            reply(exchange, 201, \"created:\" + body);\n        });\n\n        server.start();\n        String base = \"http://127.0.0.1:\" + server.getAddress().getPort();\n        HttpClient client = HttpClient.newHttpClient();\n\n        HttpResponse<String> hello = client.send(\n                HttpRequest.newBuilder(URI.create(base + \"/hello?name=Ann\")).GET().build(),\n                HttpResponse.BodyHandlers.ofString());\n        System.out.println(hello.statusCode() + \" \" + hello.body());\n\n        HttpResponse<String> missing = client.send(\n                HttpRequest.newBuilder(URI.create(base + \"/missing\")).GET().build(),\n                HttpResponse.BodyHandlers.ofString());\n        System.out.println(missing.statusCode());\n\n        HttpResponse<String> created = client.send(\n                HttpRequest.newBuilder(URI.create(base + \"/echo\"))\n                        .POST(HttpRequest.BodyPublishers.ofString(\"ping\")).build(),\n                HttpResponse.BodyHandlers.ofString());\n        System.out.println(created.statusCode() + \" \" + created.body());\n\n        HttpResponse<String> wrong = client.send(\n                HttpRequest.newBuilder(URI.create(base + \"/echo\")).GET().build(),\n                HttpResponse.BodyHandlers.ofString());\n        System.out.println(wrong.statusCode());\n\n        server.stop(0);\n    }\n}",
+      "runnable": false,
+      "requires": "Needs a real machine: it opens a network socket on localhost. The online editor does not allow sockets, so run it on your own computer with a JDK.",
+      "verifiedLocally": true,
+      "expectedOutput": "200 Hello, Ann\n404\n201 created:ping\n405",
+      "lineByLine": [
+        {
+          "lines": "13",
+          "text": "A helper that sends a status code and a text body."
+        },
+        {
+          "lines": "15",
+          "text": "Sends the status line and headers. The length must be given before the body."
+        },
+        {
+          "lines": "22",
+          "text": "A server on the loopback address with a free port."
+        },
+        {
+          "lines": "24",
+          "text": "Registers a handler for the path /hello. The handler is a lambda."
+        },
+        {
+          "lines": "26",
+          "text": "Reads the name from the query string, with a default when it is missing."
+        },
+        {
+          "lines": "31",
+          "text": "This endpoint accepts only POST. Other methods get 405 Method Not Allowed."
+        },
+        {
+          "lines": "39",
+          "text": "Starts the server in a background thread."
+        },
+        {
+          "lines": "41",
+          "text": "One client, reused for all the calls."
+        },
+        {
+          "lines": "51",
+          "text": "No handler matches /missing, so the server answers 404 itself. The client does not throw an exception for it."
+        },
+        {
+          "lines": "55",
+          "text": "A POST request with the text \"ping\" as its body."
+        },
+        {
+          "lines": "64",
+          "text": "Stops the server immediately so the program can end."
+        }
+      ]
+    },
+    {
+      "id": "json-writer",
+      "title": "A tiny JSON writer",
+      "description": "Recursion turns maps, lists, strings, numbers, booleans and null into JSON text, with correct escaping. Real programs use Jackson or Gson.",
+      "code": "import java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\npublic class Main {\n    static String escape(String s) {\n        return s.replace(\"\\\\\", \"\\\\\\\\\").replace(\"\\\"\", \"\\\\\\\"\").replace(\"\\n\", \"\\\\n\");\n    }\n\n    static String toJson(Object value) {\n        if (value == null) {\n            return \"null\";\n        }\n        if (value instanceof String) {\n            return \"\\\"\" + escape((String) value) + \"\\\"\";\n        }\n        if (value instanceof Number || value instanceof Boolean) {\n            return value.toString();\n        }\n        if (value instanceof Map) {\n            StringBuilder sb = new StringBuilder(\"{\");\n            boolean first = true;\n            for (Map.Entry<?, ?> e : ((Map<?, ?>) value).entrySet()) {\n                if (!first) {\n                    sb.append(\",\");\n                }\n                first = false;\n                sb.append(toJson(String.valueOf(e.getKey()))).append(\":\").append(toJson(e.getValue()));\n            }\n            return sb.append(\"}\").toString();\n        }\n        if (value instanceof List) {\n            StringBuilder sb = new StringBuilder(\"[\");\n            boolean first = true;\n            for (Object item : (List<?>) value) {\n                if (!first) {\n                    sb.append(\",\");\n                }\n                first = false;\n                sb.append(toJson(item));\n            }\n            return sb.append(\"]\").toString();\n        }\n        throw new IllegalArgumentException(\"unsupported type: \" + value.getClass().getSimpleName());\n    }\n\n    public static void main(String[] args) {\n        Map<String, Object> user = new LinkedHashMap<>();\n        user.put(\"name\", \"Ann\");\n        user.put(\"age\", 25);\n        user.put(\"tags\", List.of(\"a\", \"b\"));\n        user.put(\"active\", true);\n        user.put(\"manager\", null);\n        user.put(\"note\", \"say \\\"hi\\\"\\n\");\n        System.out.println(toJson(user));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "{\"name\":\"Ann\",\"age\":25,\"tags\":[\"a\",\"b\"],\"active\":true,\"manager\":null,\"note\":\"say \\\"hi\\\"\\n\"}",
+      "lineByLine": [
+        {
+          "lines": "6",
+          "text": "Escapes the characters that would break a JSON string: backslash, quote and new line. The backslash must be replaced first."
+        },
+        {
+          "lines": "11",
+          "text": "JSON has its own null value."
+        },
+        {
+          "lines": "17",
+          "text": "Numbers and booleans are written without quotes."
+        },
+        {
+          "lines": "20",
+          "text": "A map becomes a JSON object. Each key is written as a string."
+        },
+        {
+          "lines": "28",
+          "text": "The function calls itself for the key and for the value, so nested structures work to any depth."
+        },
+        {
+          "lines": "32",
+          "text": "A list becomes a JSON array."
+        },
+        {
+          "lines": "44",
+          "text": "Anything else is refused clearly, rather than producing wrong output."
+        },
+        {
+          "lines": "54",
+          "text": "A text with quotes and a line break, to show the escaping at work."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Writing a line without a newline and reading with readLine",
+      "wrong": "// server\nout.print(\"hello\");              // no line break\n// client\nString line = in.readLine();     // waits forever for the end of the line",
+      "fix": "// server\nout.println(\"hello\");            // adds the line break (and flushes with auto-flush)",
+      "explanation": "`readLine()` only returns when it has seen a line break or the connection is closed. Protocols that are based on lines must send the line break, and writers must be flushed (`PrintWriter(out, true)` or `flush()`)."
+    },
+    {
+      "title": "Leaving spaces and special characters in a URL",
+      "wrong": "URI uri = URI.create(\"http://shop.example.com/search?q=red shoes&sort=a&b\");\n// IllegalArgumentException: illegal character (the space)",
+      "fix": "String q = URLEncoder.encode(\"red shoes\", StandardCharsets.UTF_8);\nURI uri = URI.create(\"http://shop.example.com/search?q=\" + q + \"&sort=a\");",
+      "explanation": "Spaces and characters such as & or # have a meaning in a URL. Encode every value before you put it into a URL, which also protects the server from being confused by user input."
+    },
+    {
+      "title": "Sending secrets in the URL",
+      "wrong": "GET /login?user=ann&password=secret123 HTTP/1.1",
+      "fix": "POST /login HTTP/1.1\nContent-Type: application/json\n\n{\"user\":\"ann\",\"password\":\"...\"}\n// always over HTTPS; for later calls use: Authorization: Bearer <token>",
+      "explanation": "The whole URL ends up in server logs, browser history and proxy logs. Put credentials in the request body or in the `Authorization` header, and always use HTTPS."
+    },
+    {
+      "title": "Assuming HttpClient throws for an error status",
+      "wrong": "HttpResponse<String> r = client.send(request, HttpResponse.BodyHandlers.ofString());\nItem item = parse(r.body());     // parses an error page as if it were an item",
+      "fix": "HttpResponse<String> r = client.send(request, HttpResponse.BodyHandlers.ofString());\nif (r.statusCode() != 200) {\n    throw new IOException(\"server answered \" + r.statusCode() + \": \" + r.body());\n}\nItem item = parse(r.body());",
+      "explanation": "`HttpClient` throws only when the network fails. A 404 or 500 is a normal response and has to be checked with `statusCode()`."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Parse a query string",
+      "prompt": "Complete `parse` so that it turns a query string into a sorted map. The text `a=1&b=two&c=` must give `{a=1, b=two, c=}`. A pair without a value gives an empty string. Split each pair with `split(\"=\", 2)`.",
+      "starterCode": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    static Map<String, String> parse(String query) {\n        Map<String, String> result = new TreeMap<>();\n        // split the query into pairs and store each name and value\n        return result;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(parse(\"a=1&b=two&c=\"));\n    }\n}",
+      "solution": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    static Map<String, String> parse(String query) {\n        Map<String, String> result = new TreeMap<>();\n        for (String pair : query.split(\"&\")) {\n            String[] kv = pair.split(\"=\", 2);\n            result.put(kv[0], kv.length > 1 ? kv[1] : \"\");\n        }\n        return result;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(parse(\"a=1&b=two&c=\"));\n    }\n}",
+      "expectedOutput": "{a=1, b=two, c=}",
+      "hint": "Loop over `query.split(\"&\")`. For each pair use `split(\"=\", 2)`, and use an empty string when the array has only one element."
+    },
+    {
+      "id": "ex2",
+      "title": "Name the status class",
+      "prompt": "Complete `describe` so that it returns `informational` for 1xx, `success` for 2xx, `redirect` for 3xx, `client error` for 4xx and `server error` for 5xx. Use integer division and a switch expression (Java 14 or later). The output must be `success`, `client error`, `server error`, `redirect`.",
+      "starterCode": "public class Main {\n    static String describe(int code) {\n        // use code / 100\n        return \"\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(describe(200));\n        System.out.println(describe(404));\n        System.out.println(describe(503));\n        System.out.println(describe(301));\n    }\n}",
+      "solution": "public class Main {\n    static String describe(int code) {\n        return switch (code / 100) {\n            case 1 -> \"informational\";\n            case 2 -> \"success\";\n            case 3 -> \"redirect\";\n            case 4 -> \"client error\";\n            case 5 -> \"server error\";\n            default -> \"unknown\";\n        };\n    }\n\n    public static void main(String[] args) {\n        System.out.println(describe(200));\n        System.out.println(describe(404));\n        System.out.println(describe(503));\n        System.out.println(describe(301));\n    }\n}",
+      "expectedOutput": "success\nclient error\nserver error\nredirect",
+      "hint": "Switch on `code / 100`. Integer division removes the last two digits, so 404 becomes 4."
+    },
+    {
+      "id": "ex3",
+      "title": "A router in memory",
+      "prompt": "Complete `route` for a tiny REST API without a network. `GET /items` returns `200 [apple, pear]`. `GET /items/1` returns `200 apple` (ids start at 1). An unknown id or path returns `404 Not Found`. Any other method on a known path returns `405 Method Not Allowed`.",
+      "starterCode": "import java.util.List;\n\npublic class Main {\n    static final List<String> ITEMS = List.of(\"apple\", \"pear\");\n\n    static String route(String method, String path) {\n        // handle /items, /items/{id}, and the error cases\n        return \"\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(route(\"GET\", \"/items\"));\n        System.out.println(route(\"GET\", \"/items/1\"));\n        System.out.println(route(\"GET\", \"/items/9\"));\n        System.out.println(route(\"DELETE\", \"/items\"));\n    }\n}",
+      "solution": "import java.util.List;\n\npublic class Main {\n    static final List<String> ITEMS = List.of(\"apple\", \"pear\");\n\n    static String route(String method, String path) {\n        if (path.equals(\"/items\")) {\n            return method.equals(\"GET\") ? \"200 \" + ITEMS : \"405 Method Not Allowed\";\n        }\n        if (path.startsWith(\"/items/\")) {\n            if (!method.equals(\"GET\")) {\n                return \"405 Method Not Allowed\";\n            }\n            int id = Integer.parseInt(path.substring(\"/items/\".length()));\n            if (id >= 1 && id <= ITEMS.size()) {\n                return \"200 \" + ITEMS.get(id - 1);\n            }\n        }\n        return \"404 Not Found\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(route(\"GET\", \"/items\"));\n        System.out.println(route(\"GET\", \"/items/1\"));\n        System.out.println(route(\"GET\", \"/items/9\"));\n        System.out.println(route(\"DELETE\", \"/items\"));\n    }\n}",
+      "expectedOutput": "200 [apple, pear]\n200 apple\n404 Not Found\n405 Method Not Allowed",
+      "hint": "Check the exact path `/items` first, then paths that start with `/items/`. Use `ITEMS.get(id - 1)` and check the range. Fall back to `404 Not Found`."
+    }
+  ],
+  "summaryPoints": [
+    "An IP address finds a machine, a port finds a program on it, DNS turns names into addresses, TCP gives reliable connections, and `localhost` (127.0.0.1) is your own computer.",
+    "A `ServerSocket` waits with `accept()` and a `Socket` connects; `readLine()` blocks until a line break arrives, so use `println`, close everything with try-with-resources and set timeouts.",
+    "HTTP is text: a request has a method, a path, headers and an optional body; a response has a status code, headers and a body. The first digit of the status shows who is responsible: 4xx the client, 5xx the server.",
+    "`java.net.URI` takes URLs apart, and `URLEncoder` protects special characters; never put secrets in a URL.",
+    "`HttpClient` (Java 11) sends requests synchronously or asynchronously; it does not throw for 404 or 500, so check `statusCode()` and always set timeouts.",
+    "REST models resources with noun URLs and uses the HTTP methods as verbs, correct status codes, stateless requests, idempotent PUT and DELETE, versioning, pagination, JSON bodies via a library, and HTTPS with authentication."
+  ],
+  "nextStep": "Next you will use Spring Boot, a framework that handles the networking, JSON and wiring for you, so that a REST API takes just a few annotated classes.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What do an IP address and a port identify together?",
+      "options": [
+        "One file and one folder on a disk.",
+        "One user and one password on a website.",
+        "One machine on the network and one program running on it.",
+        "One Java class and one method inside it."
+      ],
+      "answer": 2,
+      "explanation": "The IP address finds the computer, and the port number selects which listening program on it receives the data."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which statement describes TCP correctly?",
+      "options": [
+        "It provides a reliable, ordered connection, so data arrives complete or an error is reported.",
+        "It sends messages that may be lost, for the fastest possible speed.",
+        "It translates names such as example.com into IP addresses.",
+        "It is a language for writing web pages."
+      ],
+      "answer": 0,
+      "explanation": "TCP is used by HTTP, email and databases. UDP is the fast, unreliable alternative, and DNS does the name translation."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the normal purpose of an HTTP GET request?",
+      "options": [
+        "To create a new resource on the server.",
+        "To delete a resource from the server.",
+        "To log the user out of the server.",
+        "To read a resource without changing anything on the server."
+      ],
+      "answer": 3,
+      "explanation": "GET is a safe method: it should not change the state of the server. That is why it can be repeated, cached and prefetched."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "80",
+        "8080",
+        "localhost",
+        "-1"
+      ],
+      "answer": 1,
+      "explanation": "The URI contains an explicit port, 8080, which `getPort()` returns. Without a port in the text it would return -1.",
+      "code": "import java.net.URI;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(URI.create(\"http://localhost:8080/a/b?x=1\").getPort());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which URL follows REST conventions for reading the customer with id 7?",
+      "options": [
+        "`GET /customers/7`",
+        "`GET /getCustomer?id=7`",
+        "`POST /customers/read/7`",
+        "`GET /doReadCustomerNumberSeven`"
+      ],
+      "answer": 0,
+      "explanation": "URLs name resources with nouns, and the HTTP method is the verb. The other URLs put the action into the path."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "The client program hangs forever in `readLine()`, although the server has sent its answer. What is the most likely cause?",
+      "options": [
+        "A client can read only after the server has stopped.",
+        "The port number 0 is not allowed.",
+        "The server used `print` and did not send a line break, so `readLine` is still waiting for the end of the line.",
+        "`readLine` can only be used on files."
+      ],
+      "answer": 2,
+      "explanation": "`readLine()` returns only when a line break (or end of stream) arrives. Use `println`, and make sure the writer is flushed.",
+      "code": "// server\nPrintWriter out = new PrintWriter(socket.getOutputStream(), true);\nout.print(\"hello\");\n\n// client\nString line = in.readLine();"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "a b",
+        "a%20b",
+        "a%2Bb",
+        "a+b"
+      ],
+      "answer": 3,
+      "explanation": "`URLEncoder` encodes for form data, where a space becomes a plus sign.",
+      "code": "import java.net.URLEncoder;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(URLEncoder.encode(\"a b\", StandardCharsets.UTF_8));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does the status code 404 mean?",
+      "options": [
+        "The server crashed while processing a valid request.",
+        "The server could not find the requested resource; the request was the problem.",
+        "The request succeeded and a new resource was created.",
+        "The client must log in before it may continue."
+      ],
+      "answer": 1,
+      "explanation": "404 is a client-side (4xx) error: the URL does not match any resource. A crash would be a 5xx code, and a creation would be 201."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "5",
+        "503",
+        "0",
+        "50"
+      ],
+      "answer": 0,
+      "explanation": "Integer division by 100 drops the last two digits, which turns the status 503 into the class number 5, a server error.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int code = 503;\n        System.out.println(code / 100);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A client sends `POST /items` with a valid body, and the server creates the item. Which status code should it return?",
+      "options": [
+        "`404 Not Found`",
+        "`301 Moved Permanently`",
+        "`201 Created`, with a `Location` header that points to the new item.",
+        "`500 Internal Server Error`"
+      ],
+      "answer": 2,
+      "explanation": "201 tells the client that a new resource exists. The `Location` header gives its URL."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "GET",
+        "/items",
+        "HTTP/1.1",
+        "GET /items"
+      ],
+      "answer": 1,
+      "explanation": "Splitting the request line at spaces gives three parts: the method, the path and the protocol version. Index 1 is the path.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String requestLine = \"GET /items HTTP/1.1\";\n        System.out.println(requestLine.split(\" \")[1]);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does \"idempotent\" mean for an HTTP method?",
+      "options": [
+        "The request may not contain a body.",
+        "The server must answer within one second.",
+        "The request is always sent over HTTPS.",
+        "Doing the request once or many times leaves the server in the same state."
+      ],
+      "answer": 3,
+      "explanation": "PUT, DELETE and GET are idempotent. POST usually is not: sending it twice may create two resources. This decides which requests may safely be retried."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print? (A map behaves like an idempotent PUT, a list like a POST.)",
+      "options": [
+        "2 2",
+        "1 2",
+        "1 1",
+        "2 1"
+      ],
+      "answer": 1,
+      "explanation": "Putting the same key twice replaces the value, so the map still has one entry. Adding to a list twice gives two elements.",
+      "code": "import java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<Integer, String> put = new HashMap<>();\n        put.put(5, \"pen\");\n        put.put(5, \"pen\");\n\n        List<String> post = new ArrayList<>();\n        post.add(\"pen\");\n        post.add(\"pen\");\n\n        System.out.println(put.size() + \" \" + post.size());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This line throws an `IllegalArgumentException`. Why?",
+      "options": [
+        "`URI.create` accepts only HTTPS URLs.",
+        "The word \"search\" is reserved.",
+        "The URL contains a space, which must be encoded as %20 or +.",
+        "A query string may contain only one parameter."
+      ],
+      "answer": 2,
+      "explanation": "Encode every value that you put into a URL with `URLEncoder`.",
+      "code": "URI uri = URI.create(\"http://shop.example.com/search?q=red shoes\");"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "He said \\\"hi\\\"",
+        "He said \"hi\"",
+        "He said \\\\\"hi\\\\\"",
+        "He said hi"
+      ],
+      "answer": 0,
+      "explanation": "JSON strings must escape quotes with a backslash. The program replaces each double quote by backslash and quote, so the printed text contains backslashes.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String s = \"He said \\\"hi\\\"\";\n        System.out.println(s.replace(\"\\\"\", \"\\\\\\\"\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A login API accepts `GET /login?user=ann&password=secret123`. What is the main problem?",
+      "options": [
+        "GET requests cannot contain letters.",
+        "The password ends up in logs, browser history and proxies; it should be sent in the body of a POST over HTTPS.",
+        "The server cannot read a query string.",
+        "The user name must be written in capital letters."
+      ],
+      "answer": 1,
+      "explanation": "URLs are stored in many places. Credentials belong in the body or in the `Authorization` header, and the connection must be HTTPS.",
+      "code": "GET /login?user=ann&password=secret123 HTTP/1.1\nHost: example.com"
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You want a client to replace a whole item with new data, and it must be safe to repeat the request if the network fails. Which method fits?",
+      "options": [
+        "`PUT /items/5`",
+        "`POST /items`",
+        "`GET /items/5`",
+        "`CONNECT /items/5`"
+      ],
+      "answer": 0,
+      "explanation": "PUT replaces the resource and is idempotent, so a retry leaves the same result. A POST could create duplicates."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "1",
+        "b=2",
+        "2",
+        "3"
+      ],
+      "answer": 2,
+      "explanation": "The query is split at the ampersand into pairs. The second pair is split at the first equals sign, and the value of b is 2.",
+      "code": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, String> params = new HashMap<>();\n        for (String pair : \"a=1&b=2\".split(\"&\")) {\n            String[] kv = pair.split(\"=\", 2);\n            params.put(kv[0], kv[1]);\n        }\n        System.out.println(params.get(\"b\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print? (The address is given as numbers, so no network lookup is needed.)",
+      "options": [
+        "false",
+        "true",
+        "null",
+        "127"
+      ],
+      "answer": 1,
+      "explanation": "The address 127.0.0.1 is the loopback address, which always means \"this computer\".",
+      "code": "import java.net.InetAddress;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        System.out.println(InetAddress.getByName(\"127.0.0.1\").isLoopbackAddress());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does \"stateless\" mean for a REST API?",
+      "options": [
+        "The server stores no data at all.",
+        "The API can only return status codes and no bodies.",
+        "The client may send only one request per day.",
+        "Each request contains everything the server needs, and the server keeps no conversation between requests."
+      ],
+      "answer": 3,
+      "explanation": "Statelessness makes it easy to add servers and to cache. Data may still be stored, for example in a database, but the conversation state is not remembered between requests."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "IP address",
+      "definition": "The number that identifies a computer on a network, such as 192.168.1.20.",
+      "category": "Web",
+      "example": "127.0.0.1",
+      "related": [
+        "port"
+      ]
+    },
+    {
+      "term": "port",
+      "definition": "A number from 0 to 65535 that selects one program on a machine.",
+      "category": "Web",
+      "example": "8080",
+      "related": [
+        "IP address"
+      ]
+    },
+    {
+      "term": "DNS",
+      "definition": "The Domain Name System: it translates host names into IP addresses.",
+      "category": "Web",
+      "example": "example.com -> 93.184.216.34",
+      "related": [
+        "IP address"
+      ]
+    },
+    {
+      "term": "localhost",
+      "definition": "The name for the current computer; it resolves to the loopback address 127.0.0.1.",
+      "category": "Web",
+      "example": "http://localhost:8080",
+      "related": [
+        "loopback address"
+      ]
+    },
+    {
+      "term": "loopback address",
+      "definition": "The address 127.0.0.1 (and ::1) that always points to the computer itself.",
+      "category": "Web",
+      "example": "InetAddress.getLoopbackAddress()",
+      "related": [
+        "localhost"
+      ]
+    },
+    {
+      "term": "TCP",
+      "definition": "Transmission Control Protocol: reliable, ordered delivery of data over a connection.",
+      "category": "Web",
+      "example": "HTTP runs on TCP",
+      "related": [
+        "UDP"
+      ]
+    },
+    {
+      "term": "UDP",
+      "definition": "User Datagram Protocol: fast, connectionless messages that may be lost or reordered.",
+      "category": "Web",
+      "example": "video calls",
+      "related": [
+        "TCP"
+      ]
+    },
+    {
+      "term": "protocol",
+      "definition": "An agreed set of rules for how two programs exchange messages.",
+      "category": "Web",
+      "example": "HTTP, TCP",
+      "related": [
+        "HTTP"
+      ]
+    },
+    {
+      "term": "client-server model",
+      "definition": "A design where servers wait for requests and clients connect to them to ask for services.",
+      "category": "Web",
+      "example": "browser and web server",
+      "related": [
+        "socket"
+      ]
+    },
+    {
+      "term": "socket",
+      "definition": "One end of a two-way network connection between programs.",
+      "category": "Web",
+      "example": "new Socket(\"localhost\", 5000)",
+      "related": [
+        "ServerSocket"
+      ]
+    },
+    {
+      "term": "ServerSocket",
+      "definition": "A Java class that listens on a port and accepts incoming client connections with accept().",
+      "category": "Web",
+      "example": "new ServerSocket(5000)",
+      "related": [
+        "socket"
+      ]
+    },
+    {
+      "term": "HTTP",
+      "definition": "HyperText Transfer Protocol: the text-based request and response protocol of the web.",
+      "category": "Web",
+      "example": "GET /items HTTP/1.1",
+      "related": [
+        "HTTPS"
+      ]
+    },
+    {
+      "term": "HTTPS",
+      "definition": "HTTP carried over an encrypted TLS connection.",
+      "category": "Web",
+      "example": "https://example.com",
+      "related": [
+        "HTTP"
+      ]
+    },
+    {
+      "term": "HTTP method",
+      "definition": "The verb of a request, such as GET, POST, PUT, PATCH or DELETE.",
+      "category": "Web",
+      "example": "POST /items",
+      "related": [
+        "status code"
+      ]
+    },
+    {
+      "term": "status code",
+      "definition": "The three-digit number in an HTTP response that tells how the request went.",
+      "category": "Web",
+      "example": "404 Not Found",
+      "related": [
+        "HTTP method"
+      ]
+    },
+    {
+      "term": "HTTP header",
+      "definition": "A name and value pair of metadata in a request or response, such as Content-Type.",
+      "category": "Web",
+      "example": "Accept: application/json",
+      "related": [
+        "HTTP"
+      ]
+    },
+    {
+      "term": "request body",
+      "definition": "The data sent with a POST, PUT or PATCH request, often JSON.",
+      "category": "Web",
+      "example": "{\"name\":\"pen\"}",
+      "related": [
+        "HTTP method"
+      ]
+    },
+    {
+      "term": "URL",
+      "definition": "Uniform Resource Locator: the address of a resource with scheme, host, port, path and query.",
+      "category": "Web",
+      "example": "https://shop.example.com/items?page=2",
+      "related": [
+        "URI"
+      ]
+    },
+    {
+      "term": "URI",
+      "definition": "Uniform Resource Identifier: a general name for a resource; java.net.URI parses URLs.",
+      "category": "Web",
+      "example": "URI.create(text)",
+      "related": [
+        "URL"
+      ]
+    },
+    {
+      "term": "query string",
+      "definition": "The part of a URL after the question mark, made of name=value pairs joined with &.",
+      "category": "Web",
+      "example": "?category=books&page=2",
+      "related": [
+        "URL encoding"
+      ]
+    },
+    {
+      "term": "URL encoding",
+      "definition": "Replacing special characters in a URL value with % codes so they are not mistaken for syntax.",
+      "category": "Web",
+      "example": "URLEncoder.encode(\"a b\")",
+      "related": [
+        "query string"
+      ]
+    },
+    {
+      "term": "HttpClient",
+      "definition": "The Java 11 class in java.net.http for sending HTTP requests, synchronously or asynchronously.",
+      "category": "Web",
+      "example": "HttpClient.newHttpClient()",
+      "related": [
+        "HttpRequest"
+      ]
+    },
+    {
+      "term": "HttpServer",
+      "definition": "A small HTTP server included in the JDK (com.sun.net.httpserver), handy for learning and tests.",
+      "category": "Web",
+      "example": "server.createContext(\"/hello\", handler)",
+      "related": [
+        "HttpClient"
+      ]
+    },
+    {
+      "term": "JSON",
+      "definition": "JavaScript Object Notation: a text format of objects, arrays, strings, numbers, booleans and null.",
+      "category": "Web",
+      "example": "{\"id\":5,\"name\":\"pen\"}",
+      "related": [
+        "Jackson"
+      ]
+    },
+    {
+      "term": "Jackson",
+      "definition": "The most widely used Java library for converting objects to and from JSON.",
+      "category": "Web",
+      "example": "new ObjectMapper().writeValueAsString(obj)",
+      "related": [
+        "JSON"
+      ]
+    },
+    {
+      "term": "REST",
+      "definition": "Representational State Transfer: a style of API design around resources, URLs and HTTP methods.",
+      "category": "Web",
+      "example": "GET /customers/7",
+      "related": [
+        "resource"
+      ]
+    },
+    {
+      "term": "REST resource",
+      "definition": "A thing that a REST API exposes under a URL, such as a customer or an order.",
+      "category": "Web",
+      "example": "/orders/42",
+      "related": [
+        "REST"
+      ]
+    },
+    {
+      "term": "idempotent",
+      "definition": "Describes a request that leaves the server in the same state whether it is done once or many times.",
+      "category": "Web",
+      "example": "PUT and DELETE",
+      "related": [
+        "safe method"
+      ]
+    },
+    {
+      "term": "safe method",
+      "definition": "An HTTP method that does not change the server's state, such as GET.",
+      "category": "Web",
+      "example": "GET /items",
+      "related": [
+        "idempotent"
+      ]
+    },
+    {
+      "term": "stateless",
+      "definition": "Describes a server that keeps no conversation between requests; each request has all it needs.",
+      "category": "Web",
+      "example": "an Authorization header on every request",
+      "related": [
+        "REST"
+      ]
+    },
+    {
+      "term": "endpoint",
+      "definition": "A URL together with an HTTP method that an API offers.",
+      "category": "Web",
+      "example": "GET /items/{id}",
+      "related": [
+        "REST"
+      ]
+    },
+    {
+      "term": "pagination",
+      "definition": "Returning a long list in pages, using parameters such as page and size.",
+      "category": "Web",
+      "example": "GET /items?page=2&size=20",
+      "related": [
+        "query string"
+      ]
+    },
+    {
+      "term": "bearer token",
+      "definition": "A credential sent in the Authorization header, in the form Bearer plus the token.",
+      "category": "Web",
+      "example": "Authorization: Bearer abc123",
+      "related": [
+        "HTTPS"
+      ]
+    },
+    {
+      "term": "rate limiting",
+      "definition": "Restricting how many requests a client may send in a period, answered with 429.",
+      "category": "Web",
+      "example": "429 Too Many Requests",
+      "related": [
+        "status code"
+      ]
+    },
+    {
+      "term": "API timeout",
+      "definition": "A time limit after which a connection or request is abandoned instead of waiting forever.",
+      "category": "Web",
+      "example": ".timeout(Duration.ofSeconds(10))",
+      "related": [
+        "HttpClient"
+      ]
+    }
+  ]
+}

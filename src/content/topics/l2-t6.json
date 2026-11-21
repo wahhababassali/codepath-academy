@@ -1,0 +1,875 @@
+{
+  "id": "l2-t6",
+  "level": 2,
+  "order": 6,
+  "title": "static, final, this, enums and records",
+  "summary": "Share data across a class with static, protect values with final, return this for chaining, and model fixed sets and plain data with enums and records.",
+  "minutes": 40,
+  "javaVersion": "16 (records; arrow-style switch on an enum needs 14; everything else works on Java 8)",
+  "objectives": [
+    "Explain the difference between static members and instance members.",
+    "Declare constants with `static final` and use `final` on variables, parameters and fields.",
+    "Use `this` to refer to the current object and to chain method calls.",
+    "Define an enum with fields, a constructor and methods, and use it in a switch.",
+    "Declare a record and describe what Java generates for it."
+  ],
+  "intro": [
+    "So far every field and method has belonged to an individual object. Sometimes a value belongs to the **class as a whole**, for example the number of students created so far. Sometimes a value must **never change**, such as the tax rate. And sometimes you need a variable that can take only a small, fixed set of values, like the days of the week.",
+    "This lesson covers the keywords and types designed for these situations: `static`, `final`, `this`, **enums** and **records**. Together they complete the object-oriented toolbox you will use throughout the rest of the course."
+  ],
+  "sections": [
+    {
+      "heading": "static: belongs to the class",
+      "body": [
+        {
+          "type": "p",
+          "text": "A normal field has a separate copy in every object. A **static** field has exactly **one** copy, stored with the class and shared by all objects. It exists even if you never create an object."
+        },
+        {
+          "type": "code",
+          "code": "class Student {\n    private static int count = 0;   // one shared counter\n    private String name;\n\n    Student(String name) {\n        this.name = name;\n        count++;                     // every new student increases it\n    }\n\n    static int getCount() {          // a static method\n        return count;\n    }\n}\n// Student.getCount() works without creating an object",
+          "caption": "Call static members through the class name."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Use the **class name** to reach static members: `Student.getCount()`, `Math.sqrt(16)`.",
+            "A **static method** has no current object. It cannot use `this`, and it cannot touch instance fields or call instance methods directly, because it would not know which object to use.",
+            "An instance method **can** use static members freely.",
+            "This is why `main` is static and why the helper methods in Level 1 had to be static."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A **static initializer block**, written `static { ... }`, runs once, when the class is first used. It is handy for setting up complicated static data."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use `static` for utility methods that depend only on their parameters (such as `Math.max`), for counters and for constants. Do not make something static just to avoid creating an object; shared mutable state is a common source of bugs."
+        }
+      ]
+    },
+    {
+      "heading": "final: cannot change",
+      "body": [
+        {
+          "type": "p",
+          "text": "The keyword `final` means \"assigned once, never changed\". It means something slightly different in each place."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Where",
+            "Effect"
+          ],
+          "rows": [
+            [
+              "Local variable or parameter",
+              "Can be assigned only once."
+            ],
+            [
+              "Field",
+              "Must be assigned by the end of the constructor (or at its declaration). Never changes afterwards."
+            ],
+            [
+              "Method",
+              "Cannot be overridden by subclasses."
+            ],
+            [
+              "Class",
+              "Cannot be extended."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A **constant** is a field that is both `static` and `final`, written in UPPER_SNAKE_CASE by convention. There is one shared copy and it can never change."
+        },
+        {
+          "type": "code",
+          "code": "class Shop {\n    static final double TAX_RATE = 0.2;\n    private final String owner;     // set once in the constructor\n\n    Shop(String owner) {\n        this.owner = owner;\n    }\n}",
+          "caption": "A constant and a final field."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`final` on a variable that holds an **object** fixes the reference, not the object's contents. A `final int[] a` can never be pointed at another array, but its elements can still be changed."
+        }
+      ]
+    },
+    {
+      "heading": "this: the current object",
+      "body": [
+        {
+          "type": "p",
+          "text": "You met `this` in constructors. Inside any instance method or constructor, `this` is a reference to the object the method was called on. It has three common uses."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Telling a field from a parameter:** `this.name = name;`",
+            "**Passing the current object** to another method: `list.add(this)`.",
+            "**Returning the object for chaining:** a method that ends with `return this;` lets the caller write several calls in one expression."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "class Pizza {\n    private String size = \"medium\";\n    private int toppings;\n\n    Pizza size(String size) {\n        this.size = size;\n        return this;          // hand back the same object\n    }\n    Pizza addTopping() {\n        toppings++;\n        return this;\n    }\n    String describe() {\n        return size + \" pizza with \" + toppings + \" toppings\";\n    }\n}\n// new Pizza().size(\"large\").addTopping().addTopping().describe()",
+          "caption": "Method chaining."
+        },
+        {
+          "type": "p",
+          "text": "`this` is not available in a static method, because a static method belongs to the class and no particular object is involved."
+        }
+      ]
+    },
+    {
+      "heading": "Enums: a fixed set of values",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **enum** (enumeration) defines a type whose only possible values are a list of named constants that you declare. Use it whenever a variable must be one of a small, known set: days, directions, card suits, order states. It is far safer than using the numbers 1 to 7, because the compiler rejects anything else."
+        },
+        {
+          "type": "code",
+          "code": "enum Direction {\n    NORTH, EAST, SOUTH, WEST\n}\n// Direction d = Direction.EAST;",
+          "caption": "The simplest enum."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Each constant is a single object of the enum type. Compare constants with `==`.",
+            "`values()` returns an array of all constants, in declaration order. `valueOf(\"EAST\")` turns text into a constant (it fails if the text matches no constant).",
+            "`name()` returns the constant's name as text and `ordinal()` returns its position, starting at 0.",
+            "An enum works in a `switch`. In the cases, write the bare constant name: `case NORTH`."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Enums are real classes. They can have fields, constructors and methods. The constants are written first, each with the constructor arguments in parentheses, followed by a semicolon and then the members. The constructor is implicitly private; you can never create enum objects with `new`."
+        },
+        {
+          "type": "code",
+          "code": "enum Size {\n    SMALL(1), MEDIUM(2), LARGE(3);\n\n    private final int volume;\n\n    Size(int volume) {\n        this.volume = volume;\n    }\n\n    int getVolume() {\n        return volume;\n    }\n}",
+          "caption": "An enum with a field, constructor and getter."
+        },
+        {
+          "type": "p",
+          "text": "An enum constant may even have its own body that overrides a method, so each constant can behave differently. You will see this in a quiz question: `ADD { int apply(int a, int b) { return a + b; } }`. The enum declares `apply` as abstract and every constant supplies it."
+        }
+      ]
+    },
+    {
+      "heading": "Records: data in one line",
+      "body": [
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "**Records** are available from **Java 16**. On Java 8 or 11 you must write the equivalent class by hand."
+        },
+        {
+          "type": "p",
+          "text": "Many classes exist only to carry a few values: a point, a price, a person's name and age. Writing the private fields, constructor, getters, `equals`, `hashCode` and `toString` for each one is repetitive. A **record** does all of that in one line."
+        },
+        {
+          "type": "code",
+          "code": "record Point(int x, int y) { }",
+          "caption": "The compiler generates the rest."
+        },
+        {
+          "type": "p",
+          "text": "From that single line Java generates the private final fields, a constructor taking `x` and `y` (the **canonical constructor**), accessor methods named `x()` and `y()` (not `getX`), and sensible `equals`, `hashCode` and `toString` (such as `Point[x=3, y=4]`)."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Records are **immutable**: the fields are final and there are no setters.",
+            "You can add your own methods and static members, and implement interfaces.",
+            "A **compact constructor** (written without a parameter list) lets you validate or adjust the values before they are stored.",
+            "A record cannot extend another class, and cannot be extended."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "record Point(int x, int y) {\n    Point {                       // compact constructor\n        if (x < 0) { x = 0; }     // adjust a parameter before it is stored\n        if (y < 0) { y = 0; }\n    }\n    double distanceToOrigin() {\n        return Math.sqrt(x * x + y * y);\n    }\n}",
+          "caption": "A record with a compact constructor and a method."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Choose a record for plain, immutable data carriers. Choose a normal class when the object has changing state or real behaviour."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "static-counter",
+      "title": "Static counter and constants",
+      "description": "One shared counter, per-object ids, and a utility class.",
+      "code": "class Student {\n    private static int count = 0;\n    private final int id;\n    private String name;\n\n    Student(String name) {\n        this.name = name;\n        count++;\n        id = count;\n    }\n\n    static int getCount() {\n        return count;\n    }\n\n    String describe() {\n        return \"#\" + id + \" \" + name;\n    }\n}\n\nclass MathUtil {\n    static final double TAX = 0.2;\n\n    static int square(int n) {\n        return n * n;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Student a = new Student(\"Ann\");\n        Student b = new Student(\"Bo\");\n        System.out.println(a.describe());\n        System.out.println(b.describe());\n        System.out.println(Student.getCount());\n        System.out.println(MathUtil.square(6));\n        System.out.println(MathUtil.TAX);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "#1 Ann\n#2 Bo\n2\n36\n0.2",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "One copy, shared by all students. It lives with the class."
+        },
+        {
+          "lines": "3",
+          "text": "Each student has its own id, assigned exactly once in the constructor."
+        },
+        {
+          "lines": "8",
+          "text": "Every new student increases the shared counter. The next line copies the new value into this student's id."
+        },
+        {
+          "lines": "12-14",
+          "text": "A static method. It can read `count` but could not read `name` or `id`."
+        },
+        {
+          "lines": "22",
+          "text": "A constant: static and final, written in capitals."
+        },
+        {
+          "lines": "35",
+          "text": "Static members are called through the class name."
+        }
+      ]
+    },
+    {
+      "id": "this-chaining",
+      "title": "Returning this for chaining",
+      "description": "Each setter-like method returns the same object so the calls can be strung together.",
+      "code": "class Pizza {\n    private String size = \"medium\";\n    private int toppings;\n\n    Pizza size(String size) {\n        this.size = size;\n        return this;\n    }\n\n    Pizza addTopping() {\n        toppings++;\n        return this;\n    }\n\n    String describe() {\n        return size + \" pizza with \" + toppings + \" toppings\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        String text = new Pizza().size(\"large\").addTopping().addTopping().describe();\n        System.out.println(text);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "large pizza with 2 toppings",
+      "lineByLine": [
+        {
+          "lines": "6",
+          "text": "`this.size` is the field; `size` is the parameter."
+        },
+        {
+          "lines": "7",
+          "text": "Returns the current object so the caller can keep calling methods on it."
+        },
+        {
+          "lines": "22",
+          "text": "Each call returns the same Pizza, so the next call applies to it too. Evaluation runs left to right."
+        }
+      ]
+    },
+    {
+      "id": "enum-demo",
+      "title": "An enum with fields and a switch",
+      "description": "Size has a volume, and the program loops over all constants.",
+      "code": "enum Size {\n    SMALL(1), MEDIUM(2), LARGE(3);\n\n    private final int volume;\n\n    Size(int volume) {\n        this.volume = volume;\n    }\n\n    int getVolume() {\n        return volume;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Size s = Size.MEDIUM;\n        System.out.println(s + \" \" + s.getVolume() + \" \" + s.ordinal());\n        for (Size x : Size.values()) {\n            System.out.println(x.name() + \"=\" + x.getVolume());\n        }\n        System.out.println(Size.valueOf(\"LARGE\") == Size.LARGE);\n        switch (s) {\n            case SMALL -> System.out.println(\"tiny\");\n            case MEDIUM -> System.out.println(\"regular\");\n            case LARGE -> System.out.println(\"big\");\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "MEDIUM 2 1\nSMALL=1\nMEDIUM=2\nLARGE=3\ntrue\nregular",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Three constants, each created with a constructor argument. The semicolon ends the list."
+        },
+        {
+          "lines": "6",
+          "text": "The constructor runs once per constant. You can never call it with `new`."
+        },
+        {
+          "lines": "17",
+          "text": "A variable of an enum type can hold only one of the declared constants."
+        },
+        {
+          "lines": "18",
+          "text": "The position of MEDIUM in the list, counting from 0."
+        },
+        {
+          "lines": "19",
+          "text": "An array of all the constants in order."
+        },
+        {
+          "lines": "22",
+          "text": "Each constant is one shared object, so `==` is the right comparison."
+        },
+        {
+          "lines": "23-27",
+          "text": "Switch on an enum. Case labels use the bare constant names (arrow form needs Java 14)."
+        }
+      ]
+    },
+    {
+      "id": "record-demo",
+      "title": "A record with a compact constructor",
+      "description": "No boilerplate: constructor, accessors, equals and toString are generated.",
+      "code": "record Point(int x, int y) {\n    Point {\n        if (x < 0) {\n            x = 0;\n        }\n        if (y < 0) {\n            y = 0;\n        }\n    }\n\n    double distanceToOrigin() {\n        return Math.sqrt(x * x + y * y);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Point p = new Point(3, 4);\n        System.out.println(p);\n        System.out.println(p.x());\n        System.out.println(p.distanceToOrigin());\n        System.out.println(p.equals(new Point(3, 4)));\n        System.out.println(new Point(-2, 7));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Point[x=3, y=4]\n3\n5.0\ntrue\nPoint[x=0, y=7]",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The header declares the two components. Java creates fields, constructor and accessors."
+        },
+        {
+          "lines": "2-5",
+          "text": "A compact constructor: no parameter list. It can change the parameters before the fields are assigned."
+        },
+        {
+          "lines": "11",
+          "text": "Records can have ordinary methods. Inside, `x` and `y` are the fields."
+        },
+        {
+          "lines": "19",
+          "text": "The generated `toString` prints the record name and its components."
+        },
+        {
+          "lines": "20",
+          "text": "Accessors are named after the component, not `getX`."
+        },
+        {
+          "lines": "22",
+          "text": "Records compare by value: equal components mean equal records."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using an instance field from a static method",
+      "wrong": "class Counter {\n    int count;\n    static void bump() {\n        count++;\n    }\n}",
+      "fix": "class Counter {\n    static int count;\n    static void bump() {\n        count++;\n    }\n}",
+      "explanation": "The compiler says `non-static variable count cannot be referenced from a static context`. A static method has no object, so it cannot know whose `count` you mean. Make the field static as well, or make the method an instance method."
+    },
+    {
+      "title": "Assigning to a final variable",
+      "wrong": "final int MAX = 10;\nMAX = 20;",
+      "fix": "final int MAX = 10;\nint limit = MAX + 10;",
+      "explanation": "The compiler reports `cannot assign a value to final variable MAX`. A final variable is assigned once. If you need a changing value, use a non-final variable."
+    },
+    {
+      "title": "Creating an enum constant with new",
+      "wrong": "enum Size { SMALL, LARGE }\n// elsewhere:\nSize s = new Size();",
+      "fix": "enum Size { SMALL, LARGE }\n// elsewhere:\nSize s = Size.SMALL;",
+      "explanation": "The compiler says `enum classes may not be instantiated`. The only objects of an enum type are the constants you list in its declaration."
+    },
+    {
+      "title": "Trying to change a record field",
+      "wrong": "record Point(int x, int y) { }\n// elsewhere:\nPoint p = new Point(1, 2);\np.x = 5;",
+      "fix": "record Point(int x, int y) { }\n// elsewhere:\nPoint p = new Point(1, 2);\nPoint moved = new Point(5, p.y());",
+      "explanation": "The compiler reports `cannot assign a value to final variable x`. Records are immutable. To \"change\" one, create a new record with the values you want."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Ticket numbers",
+      "prompt": "Every new `Ticket` should get the next number, starting at 1. Use a static counter. The program creates three tickets and prints their ids: `1`, `2` and `3`, one per line.",
+      "starterCode": "class Ticket {\n    private static int nextId = 1;\n    private final int id;\n\n    Ticket() {\n        id = 0; // fix me: use and then advance nextId\n    }\n\n    int getId() {\n        return id;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Ticket a = new Ticket();\n        Ticket b = new Ticket();\n        Ticket c = new Ticket();\n        System.out.println(a.getId());\n        System.out.println(b.getId());\n        System.out.println(c.getId());\n    }\n}",
+      "solution": "class Ticket {\n    private static int nextId = 1;\n    private final int id;\n\n    Ticket() {\n        id = nextId;\n        nextId++;\n    }\n\n    int getId() {\n        return id;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Ticket a = new Ticket();\n        Ticket b = new Ticket();\n        Ticket c = new Ticket();\n        System.out.println(a.getId());\n        System.out.println(b.getId());\n        System.out.println(c.getId());\n    }\n}",
+      "expectedOutput": "1\n2\n3",
+      "hint": "Copy the shared counter into the final field first, and then add one to the counter, so the next ticket sees the next number."
+    },
+    {
+      "id": "ex2",
+      "title": "Weekend days",
+      "prompt": "Complete `isWeekend()` in the enum Day so that it returns true only for SAT and SUN. The program loops over all days and prints the weekend ones: `SAT` and `SUN`.",
+      "starterCode": "enum Day {\n    MON, TUE, WED, THU, FRI, SAT, SUN;\n\n    boolean isWeekend() {\n        return false; // fix me\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        for (Day d : Day.values()) {\n            if (d.isWeekend()) {\n                System.out.println(d);\n            }\n        }\n    }\n}",
+      "solution": "enum Day {\n    MON, TUE, WED, THU, FRI, SAT, SUN;\n\n    boolean isWeekend() {\n        return this == SAT || this == SUN;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        for (Day d : Day.values()) {\n            if (d.isWeekend()) {\n                System.out.println(d);\n            }\n        }\n    }\n}",
+      "expectedOutput": "SAT\nSUN",
+      "hint": "Inside an enum method, `this` is the current constant. Compare it with the other constants using `==`."
+    },
+    {
+      "id": "ex3",
+      "title": "A Book record",
+      "prompt": "Complete the method `isLong()` of the record Book so it returns true when `pages` is more than 300. The program creates a Book titled `Java` with 450 pages and prints it, then prints whether it is long. Expected output: `Book[title=Java, pages=450]` and `true`.",
+      "starterCode": "record Book(String title, int pages) {\n    boolean isLong() {\n        return false; // fix me\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Book b = new Book(\"Java\", 450);\n        System.out.println(b);\n        System.out.println(b.isLong());\n    }\n}",
+      "solution": "record Book(String title, int pages) {\n    boolean isLong() {\n        return pages > 300;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Book b = new Book(\"Java\", 450);\n        System.out.println(b);\n        System.out.println(b.isLong());\n    }\n}",
+      "expectedOutput": "Book[title=Java, pages=450]\ntrue",
+      "hint": "Inside a record method you can use the components by name. `pages > 300` already gives the boolean you need."
+    }
+  ],
+  "summaryPoints": [
+    "A `static` member belongs to the class and is shared; call it through the class name. Static methods cannot use `this` or instance members directly.",
+    "`final` means assigned once; `static final` makes a constant. A final reference cannot be re-pointed, but the object it names can still change.",
+    "`this` is the current object: use it to separate fields from parameters, pass the object on, or return it for chaining.",
+    "An enum is a type with a fixed set of constant objects; compare with `==`, use `values()`, `valueOf()`, `name()` and `ordinal()`, and add fields and methods when needed.",
+    "A record (Java 16) generates fields, constructor, accessors, `equals`, `hashCode` and `toString` for an immutable data carrier."
+  ],
+  "nextStep": "Next you will learn how to organise code with packages, and how inner and nested classes fit inside other classes.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "How many copies of a `static` field exist for a class?",
+      "options": [
+        "One for every object that is created.",
+        "One for every method in the class.",
+        "One, shared by every object of the class.",
+        "None until the first object has been created."
+      ],
+      "answer": 2,
+      "explanation": "A static field belongs to the class itself. It exists once, even if you create no objects at all, and every instance sees the same value."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "How do you normally call a static method named `getCount` of the class `Student`?",
+      "options": [
+        "`Student.getCount()`",
+        "`new Student().getCount` without parentheses",
+        "`getCount.Student()`",
+        "`Student->getCount()`"
+      ],
+      "answer": 0,
+      "explanation": "Static members are reached through the class name. No object is needed. (Calling it through an object compiles but is misleading.)"
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the keyword `final` mean on a variable?",
+      "options": [
+        "It can only hold whole numbers.",
+        "It is visible to every class in the program.",
+        "It is deleted when the method ends.",
+        "It can be assigned only once."
+      ],
+      "answer": 3,
+      "explanation": "A final variable is set once and never reassigned. The compiler rejects a second assignment."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "3",
+        "1",
+        "0",
+        "2"
+      ],
+      "answer": 0,
+      "explanation": "`count` is static, so all three objects increase the same shared variable. After three constructions it is 3.",
+      "code": "class Item {\n    static int count = 0;\n\n    Item() {\n        count++;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Item();\n        new Item();\n        new Item();\n        System.out.println(Item.count);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "By convention, how is a constant such as the tax rate declared and named?",
+      "options": [
+        "`double taxRate = 0.2;`",
+        "`static final double TAX_RATE = 0.2;`",
+        "`final static double Tax_rate = 0.2`",
+        "`const double TAX_RATE = 0.2;`"
+      ],
+      "answer": 1,
+      "explanation": "Constants are `static final` and written in UPPER_SNAKE_CASE. Java has no `const` keyword, and the other forms are not conventional or do not compile."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code not compile?",
+      "options": [
+        "A static method cannot use the non-static field `count` directly.",
+        "The method must be called `bump()` to be static.",
+        "`int` fields cannot be incremented.",
+        "A class may contain only one static method."
+      ],
+      "answer": 0,
+      "explanation": "The compiler says `non-static variable count cannot be referenced from a static context`. A static method has no object, so it cannot know which object's `count` is meant.",
+      "code": "class Counter {\n    int count;\n\n    static void bump() {\n        count++;\n    }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "3",
+        "7",
+        "4",
+        "0"
+      ],
+      "answer": 1,
+      "explanation": "Each `add` changes the same object and returns it, so the second `add` is applied to the same Counter. 3 + 4 = 7.",
+      "code": "class Counter {\n    int n;\n\n    Counter add(int k) {\n        n += k;\n        return this;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Counter c = new Counter().add(3).add(4);\n        System.out.println(c.n);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does `this` refer to inside an instance method?",
+      "options": [
+        "The class itself.",
+        "The parent class of the current class.",
+        "The object on which the method was called.",
+        "The variable with the largest scope."
+      ],
+      "answer": 2,
+      "explanation": "`this` is a reference to the current object. It cannot be used in a static method because no object is involved."
+    },
+    {
+      "id": "q9",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "How should you compare two enum constants?",
+      "options": [
+        "Only with `equals`, because `==` never works on enums.",
+        "By comparing their names as Strings with `>`.",
+        "By creating new constants with `new`.",
+        "With `==`, because each constant is a single shared object."
+      ],
+      "answer": 3,
+      "explanation": "Each enum constant is created once. `==` is safe and idiomatic. (`equals` works too, but `==` also gives you compile-time type checking.)"
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A variable must hold one of exactly four seasons. What is the best way to model this?",
+      "options": [
+        "An enum `Season` with four constants.",
+        "An int where 1 to 4 mean the seasons.",
+        "A String that you compare by hand.",
+        "A static field per season in four classes."
+      ],
+      "answer": 0,
+      "explanation": "An enum gives the compiler the list of legal values, so an invalid season cannot be assigned. Ints and Strings accept values like 99 or \"Sumer\"."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "1",
+        "3",
+        "BLUE",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "`ordinal()` returns the zero-based position of a constant in the declaration: RED is 0, GREEN is 1 and BLUE is 2.",
+      "code": "enum Color {\n    RED, GREEN, BLUE\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(Color.BLUE.ordinal());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What does the compiler report for this code?",
+      "options": [
+        "`missing return statement`.",
+        "`cannot assign a value to final variable MAX`.",
+        "`incompatible types: int cannot be converted to String`.",
+        "Nothing; it compiles and prints 20."
+      ],
+      "answer": 1,
+      "explanation": "A final variable cannot be reassigned after its initial assignment.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        final int MAX = 10;\n        MAX = 20;\n        System.out.println(MAX);\n    }\n}"
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "true\nP[a=1, b=2]",
+        "false\nP@1b6d3586",
+        "true\nP@1b6d3586",
+        "false\nP[a=1, b=2]"
+      ],
+      "answer": 0,
+      "explanation": "A record generates `equals` that compares components, so two P(1, 2) records are equal, and a `toString` showing the record name and component values.",
+      "code": "record P(int a, int b) { }\n\npublic class Main {\n    public static void main(String[] args) {\n        P x = new P(1, 2);\n        P y = new P(1, 2);\n        System.out.println(x.equals(y));\n        System.out.println(x);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which of these is NOT automatically provided for `record Point(int x, int y) { }`?",
+      "options": [
+        "Setter methods such as `setX`",
+        "Accessor methods `x()` and `y()`",
+        "A `toString` method",
+        "An `equals` method that compares components"
+      ],
+      "answer": 0,
+      "explanation": "Records are immutable, so they have no setters. Accessors, `equals`, `hashCode` and `toString` are generated for you."
+    },
+    {
+      "id": "q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does `p.x = 5;` not compile when `p` is a record instance?",
+      "options": [
+        "The field is named `x()` rather than `x`.",
+        "Records cannot be stored in variables.",
+        "The fields of a record are final, so they cannot be reassigned.",
+        "The record is missing a constructor."
+      ],
+      "answer": 2,
+      "explanation": "Record components become private final fields. To get a modified copy, create a new record with the new values.",
+      "code": "record Point(int x, int y) { }\n\npublic class Main {\n    public static void main(String[] args) {\n        Point p = new Point(1, 2);\n        p.x = 5;\n    }\n}"
+    },
+    {
+      "id": "q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "1 1",
+        "2 2",
+        "1 2",
+        "2 1"
+      ],
+      "answer": 3,
+      "explanation": "There are two objects. `s` is static, so both constructors changed the one shared value: 2. `i` is an instance field, so each object has its own, and the second object's `i` was increased only once: 1.",
+      "code": "class C {\n    static int s;\n    int i;\n\n    C() {\n        s++;\n        i++;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new C();\n        C c = new C();\n        System.out.println(C.s + \" \" + c.i);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why can a static method not use `this`?",
+      "options": [
+        "There is no current object, because a static method belongs to the class.",
+        "`this` is a reserved word for constructors only.",
+        "Static methods cannot read any field.",
+        "Static methods are always private."
+      ],
+      "answer": 0,
+      "explanation": "A static method can run without any object existing, so there is nothing for `this` to refer to."
+    },
+    {
+      "id": "q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You need an object that simply carries a product name and price, and it should never change after creation. What is the most concise good choice?",
+      "options": [
+        "A class with public fields and no constructor.",
+        "A record with two components.",
+        "An abstract class with two abstract methods.",
+        "An enum with two constants."
+      ],
+      "answer": 1,
+      "explanation": "A record is designed for immutable data carriers and generates the constructor, accessors, `equals`, `hashCode` and `toString` for you."
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "6 5",
+        "5 5",
+        "5 6",
+        "It does not compile."
+      ],
+      "answer": 2,
+      "explanation": "The enum declares `apply` abstractly, and each constant provides its own body. `Op.ADD.apply(2, 3)` runs the ADD body (2 + 3 = 5), and `Op.MUL.apply(2, 3)` runs the MUL body (2 * 3 = 6).",
+      "code": "enum Op {\n    ADD {\n        int apply(int a, int b) {\n            return a + b;\n        }\n    },\n    MUL {\n        int apply(int a, int b) {\n            return a * b;\n        }\n    };\n\n    abstract int apply(int a, int b);\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(Op.ADD.apply(2, 3) + \" \" + Op.MUL.apply(2, 3));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "A class has a `static { System.out.println(\"static\"); }` block and a constructor that prints \"ctor\". The program runs `new A(); new A();`. What is printed?",
+      "options": [
+        "ctor, static, ctor",
+        "static, ctor, ctor",
+        "static, static, ctor, ctor",
+        "ctor, ctor"
+      ],
+      "answer": 1,
+      "explanation": "A static initializer block runs once, when the class is first used, before the first constructor runs. Each `new A()` then prints \"ctor\", so the output is \"static\", \"ctor\", \"ctor\"."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "static field",
+      "definition": "A field with one shared copy that belongs to the class, not to any single object. Also called a class variable.",
+      "category": "OOP",
+      "example": "private static int count;",
+      "related": [
+        "static method",
+        "constant"
+      ]
+    },
+    {
+      "term": "static context",
+      "definition": "Code that runs without a current object, such as a static method. Instance members cannot be used there directly.",
+      "category": "OOP",
+      "example": "public static void main",
+      "related": [
+        "static method"
+      ]
+    },
+    {
+      "term": "static initializer block",
+      "definition": "A block written as static { ... } that runs once, when the class is first loaded or used.",
+      "category": "OOP",
+      "example": "static { System.out.println(\"loaded\"); }",
+      "related": [
+        "static field"
+      ]
+    },
+    {
+      "term": "utility class",
+      "definition": "A class whose members are all static helpers, with no per-object state.",
+      "category": "OOP",
+      "example": "Math, Arrays",
+      "related": [
+        "static method"
+      ]
+    },
+    {
+      "term": "constant",
+      "definition": "A static final field with a value that never changes, written in UPPER_SNAKE_CASE.",
+      "category": "Syntax",
+      "example": "static final double TAX_RATE = 0.2;",
+      "related": [
+        "final variable",
+        "static field"
+      ]
+    },
+    {
+      "term": "final variable",
+      "definition": "A variable that can be assigned only once. Later assignments are compile errors.",
+      "category": "Syntax",
+      "example": "final int MAX = 10;",
+      "related": [
+        "constant"
+      ]
+    },
+    {
+      "term": "method chaining",
+      "definition": "Calling several methods in one expression because each returns the same object (return this).",
+      "category": "OOP",
+      "example": "pizza.size(\"large\").addTopping()",
+      "related": [
+        "return this"
+      ]
+    },
+    {
+      "term": "return this",
+      "definition": "Ending a method with return this; so the caller receives the object the method was called on.",
+      "category": "OOP",
+      "example": "Pizza addTopping() { toppings++; return this; }",
+      "related": [
+        "method chaining"
+      ]
+    },
+    {
+      "term": "enum",
+      "definition": "A type whose values are a fixed list of named constants. Enums are classes and can have fields, constructors and methods.",
+      "category": "Language features",
+      "example": "enum Direction { NORTH, EAST, SOUTH, WEST }",
+      "related": [
+        "enum constant",
+        "values()"
+      ]
+    },
+    {
+      "term": "enum constant",
+      "definition": "One of the named values of an enum. Each is a single object of the enum type.",
+      "category": "Language features",
+      "example": "Direction.EAST",
+      "related": [
+        "enum"
+      ]
+    },
+    {
+      "term": "ordinal()",
+      "definition": "The method that returns the zero-based position of an enum constant in its declaration.",
+      "category": "Language features",
+      "example": "Color.BLUE.ordinal() is 2",
+      "related": [
+        "enum",
+        "name()"
+      ]
+    },
+    {
+      "term": "name()",
+      "definition": "The method that returns an enum constant's name as a String.",
+      "category": "Language features",
+      "example": "Size.LARGE.name() is \"LARGE\"",
+      "related": [
+        "ordinal()"
+      ]
+    },
+    {
+      "term": "values()",
+      "definition": "A method of every enum that returns an array of all its constants in declaration order.",
+      "category": "Language features",
+      "example": "for (Size s : Size.values()) { ... }",
+      "related": [
+        "valueOf()"
+      ]
+    },
+    {
+      "term": "valueOf()",
+      "definition": "A method of every enum that converts text into the constant with that exact name.",
+      "category": "Language features",
+      "example": "Size.valueOf(\"LARGE\")",
+      "related": [
+        "values()"
+      ]
+    },
+    {
+      "term": "constant-specific body",
+      "definition": "A body attached to an enum constant that overrides or implements a method just for that constant.",
+      "category": "Language features",
+      "example": "ADD { int apply(int a, int b) { return a + b; } }",
+      "related": [
+        "enum"
+      ]
+    },
+    {
+      "term": "record",
+      "definition": "A compact class for immutable data (Java 16+). Java generates the fields, constructor, accessors, equals, hashCode and toString.",
+      "category": "Language features",
+      "example": "record Point(int x, int y) { }",
+      "related": [
+        "canonical constructor",
+        "record accessor"
+      ]
+    },
+    {
+      "term": "canonical constructor",
+      "definition": "The constructor of a record that takes every component, in order. It is generated automatically.",
+      "category": "Language features",
+      "example": "new Point(3, 4)",
+      "related": [
+        "record",
+        "compact constructor"
+      ]
+    },
+    {
+      "term": "compact constructor",
+      "definition": "A record constructor written without a parameter list, used to validate or adjust values before they are stored.",
+      "category": "Language features",
+      "example": "Point { if (x < 0) x = 0; }",
+      "related": [
+        "canonical constructor"
+      ]
+    },
+    {
+      "term": "record accessor",
+      "definition": "The generated method that returns a record component. It is named after the component, not getX.",
+      "category": "Language features",
+      "example": "p.x()",
+      "related": [
+        "record"
+      ]
+    }
+  ]
+}

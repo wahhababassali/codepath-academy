@@ -1,0 +1,850 @@
+{
+  "id": "l2-t2",
+  "level": 2,
+  "order": 2,
+  "title": "Encapsulation and access modifiers",
+  "summary": "Protect an object's data with private fields, control access through methods, and choose between private, package-private, protected and public.",
+  "minutes": 35,
+  "objectives": [
+    "Explain what encapsulation is and why it makes programs safer.",
+    "Use `private` fields with getters, setters and other methods that validate changes.",
+    "Describe the four access levels: private, package-private, protected and public.",
+    "Design a class that cannot be put into an invalid state.",
+    "Recognise when a getter leaks internal data, and fix it with a defensive copy."
+  ],
+  "intro": [
+    "In the last lesson any code could write `dog.age = -50`, and Java would accept it. A real bank account with a balance that anyone can overwrite, or a person with a negative age, is a bug waiting to happen. **Encapsulation** is the OOP principle that fixes this: an object keeps its data hidden and lets the outside world work with it only through methods that the class controls.",
+    "Think of a vending machine. You press buttons and money goes in. You cannot reach inside and rearrange the stock or the cash box. The buttons are the safe way to use the machine, and the machine can refuse a request that makes no sense. That is what a well-designed class does."
+  ],
+  "sections": [
+    {
+      "heading": "The problem: public fields",
+      "body": [
+        {
+          "type": "p",
+          "text": "Look at what can go wrong when fields are open to everyone."
+        },
+        {
+          "type": "code",
+          "code": "class Person {\n    public int age;\n}\n// somewhere else in the program:\nPerson p = new Person();\np.age = -5;        // nothing stops this",
+          "caption": "Every part of the program can break the object."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**No validation.** The class cannot refuse a nonsense value.",
+            "**No control when you change your mind.** If fifty files use `p.age` directly, you cannot rename or restructure it without changing all fifty.",
+            "**Hard to find bugs.** Any line of code anywhere could have written the bad value."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Private fields and public methods",
+      "body": [
+        {
+          "type": "p",
+          "text": "The fix has two steps. Mark each field `private`, which means only code inside the same class may touch it. Then provide **public methods** as the official way to read or change it."
+        },
+        {
+          "type": "code",
+          "code": "class Person {\n    private int age;\n\n    public int getAge() {          // getter: reads the field\n        return age;\n    }\n\n    public void setAge(int age) {  // setter: changes it, with a check\n        if (age >= 0 && age <= 150) {\n            this.age = age;\n        }\n    }\n}",
+          "caption": "The data is private; the methods are the controlled doorway."
+        },
+        {
+          "type": "list",
+          "items": [
+            "A **getter** (accessor) returns a field. By convention it is named `getX`, or `isX` for a boolean.",
+            "A **setter** (mutator) changes a field, after checking the new value.",
+            "Other code now writes `p.setAge(30)` and `p.getAge()`. It can no longer reach the field itself; if it tries, the compiler stops it."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You do not have to give every field both a getter and a setter. Provide only what outside code truly needs. A field with no setter is read-only. A field with neither is a purely internal detail."
+        }
+      ]
+    },
+    {
+      "heading": "The four access levels",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **access modifier** is a keyword in front of a class, field, method or constructor that says who may use it. Java has four levels, from most open to most private."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Modifier",
+            "Same class",
+            "Same package",
+            "Subclass in another package",
+            "Anywhere else"
+          ],
+          "rows": [
+            [
+              "`public`",
+              "yes",
+              "yes",
+              "yes",
+              "yes"
+            ],
+            [
+              "`protected`",
+              "yes",
+              "yes",
+              "yes",
+              "no"
+            ],
+            [
+              "none (package-private)",
+              "yes",
+              "yes",
+              "no",
+              "no"
+            ],
+            [
+              "`private`",
+              "yes",
+              "no",
+              "no",
+              "no"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Writing **no modifier** is itself a choice, called **package-private** or default access: visible only to classes in the same package (Lesson 7 explains packages; the examples so far all live in one default package). `protected` is mainly for inheritance, which is the next lesson."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A good habit is to start with the most restrictive access that works. Make fields `private`, and make a method `public` only if other classes really need to call it. You can always open something up later; closing it again breaks the code that already uses it."
+        }
+      ]
+    },
+    {
+      "heading": "Validation and invariants",
+      "body": [
+        {
+          "type": "p",
+          "text": "The rules that must always be true for an object are called its **invariants**: a balance is never negative, an age is between 0 and 150. Encapsulation lets the class guarantee them, because every change passes through its own methods."
+        },
+        {
+          "type": "p",
+          "text": "Do not forget the constructor. It is also a doorway into the object, so it should apply the same checks. A neat trick is to have the constructor call the setter, so the rules are written in exactly one place."
+        },
+        {
+          "type": "p",
+          "text": "Often the best methods are not setters at all. A bank account has no `setBalance`. It has `deposit(amount)` and `withdraw(amount)`, which describe what a customer can actually do and refuse invalid requests. Prefer methods named for real actions over generic setters."
+        }
+      ]
+    },
+    {
+      "heading": "Read-only and immutable objects",
+      "body": [
+        {
+          "type": "p",
+          "text": "If a class has no setters and its fields are marked `final` (they can be assigned only once, in the constructor; more on `final` in Lesson 6), its objects can never change after creation. These are **immutable** objects. `String` is the best-known example. Immutable objects are easy to reason about and are safe to share, because nobody can change them behind your back."
+        }
+      ]
+    },
+    {
+      "heading": "Leaking private data",
+      "body": [
+        {
+          "type": "p",
+          "text": "Private does not protect you if a getter hands out a reference to something changeable. An array or another mutable object returned directly lets the caller modify the original."
+        },
+        {
+          "type": "code",
+          "code": "class Team {\n    private String[] members;\n    String[] getMembers() {\n        return members;          // leak: caller gets the real array\n    }\n}",
+          "caption": "Anyone can now write team.getMembers()[0] = \"x\"."
+        },
+        {
+          "type": "p",
+          "text": "The solution is a **defensive copy**: return (or store) a copy so the caller works on a different array. For an array, `members.clone()` makes a copy of the same length. Do the same in the constructor when a caller passes you an array, otherwise they still hold a reference to your internal data."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Strings and numbers are safe to return directly, because they cannot be changed (`String` is immutable and numbers are copied). Arrays, and most objects you will write, are changeable and need a copy."
+        }
+      ]
+    },
+    {
+      "heading": "Naming conventions and good habits",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "Getters: `getName()`, `getBalance()`, `isActive()` for booleans. Setters: `setName(String name)`.",
+            "Private is **per class, not per object**: code inside `Account` may read the private field of another `Account` object. This is what lets methods such as `isRicherThan(Account other)` work.",
+            "Keep a class small and focused. If you have to expose most of the fields with setters, ask whether the real operation belongs inside the class instead.",
+            "Document what values are valid. Better yet, make invalid values impossible."
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "bank-account",
+      "title": "A bank account that cannot go wrong",
+      "description": "Private balance, validated deposit and withdraw, and a read-only owner.",
+      "code": "class BankAccount {\n    private double balance;\n    private final String owner;\n\n    BankAccount(String owner, double opening) {\n        this.owner = owner;\n        this.balance = opening >= 0 ? opening : 0;\n    }\n\n    void deposit(double amount) {\n        if (amount > 0) {\n            balance += amount;\n        }\n    }\n\n    boolean withdraw(double amount) {\n        if (amount > 0 && amount <= balance) {\n            balance -= amount;\n            return true;\n        }\n        return false;\n    }\n\n    double getBalance() {\n        return balance;\n    }\n\n    String getOwner() {\n        return owner;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        BankAccount acc = new BankAccount(\"Sam\", 100);\n        acc.deposit(50);\n        acc.deposit(-20);\n        System.out.println(acc.withdraw(500));\n        System.out.println(acc.withdraw(30));\n        System.out.println(acc.getOwner() + \": \" + acc.getBalance());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "false\ntrue\nSam: 120.0",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Private: no code outside `BankAccount` can read or write the balance directly."
+        },
+        {
+          "lines": "3",
+          "text": "`final` means the owner is assigned once in the constructor and never changes. There is no setter for it."
+        },
+        {
+          "lines": "7",
+          "text": "The constructor also protects the invariant: a negative opening balance becomes 0."
+        },
+        {
+          "lines": "10-14",
+          "text": "`deposit` ignores zero and negative amounts."
+        },
+        {
+          "lines": "16-22",
+          "text": "`withdraw` refuses to overdraw and reports success or failure with a boolean."
+        },
+        {
+          "lines": "37",
+          "text": "The 150 balance is unchanged by the -20 deposit, which was rejected."
+        },
+        {
+          "lines": "40",
+          "text": "The result is 100 + 50 - 30 = 120. The failed withdrawal of 500 changed nothing."
+        }
+      ]
+    },
+    {
+      "id": "person-setter",
+      "title": "A setter with validation",
+      "description": "The constructor reuses the setter so the rule is written once.",
+      "code": "class Person {\n    private String name;\n    private int age;\n\n    Person(String name, int age) {\n        this.name = name;\n        setAge(age);\n    }\n\n    String getName() { return name; }\n    int getAge() { return age; }\n\n    void setAge(int age) {\n        if (age < 0 || age > 150) {\n            System.out.println(\"Rejected age \" + age);\n            return;\n        }\n        this.age = age;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Person p = new Person(\"Ada\", 30);\n        p.setAge(-5);\n        p.setAge(31);\n        System.out.println(p.getName() + \" is \" + p.getAge());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Rejected age -5\nAda is 31",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "The constructor calls `setAge`, so the same validation applies at creation time."
+        },
+        {
+          "lines": "10-11",
+          "text": "Short one-line getters. They return the private fields to outside code."
+        },
+        {
+          "lines": "13-19",
+          "text": "The setter checks the value; an invalid one prints a message and leaves the age as it was."
+        },
+        {
+          "lines": "25",
+          "text": "Rejected: the age stays 30."
+        },
+        {
+          "lines": "26",
+          "text": "The valid change goes through."
+        }
+      ]
+    },
+    {
+      "id": "temperature",
+      "title": "Hiding the internal representation",
+      "description": "Callers use Celsius and Fahrenheit without knowing how the value is stored.",
+      "code": "class Temperature {\n    private double celsius;\n\n    Temperature(double celsius) {\n        setCelsius(celsius);\n    }\n\n    void setCelsius(double c) {\n        if (c < -273.15) {\n            c = -273.15;\n        }\n        celsius = c;\n    }\n\n    double getCelsius() {\n        return celsius;\n    }\n\n    double getFahrenheit() {\n        return celsius * 9 / 5 + 32;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Temperature t = new Temperature(100);\n        System.out.println(t.getFahrenheit());\n        t.setCelsius(-500);\n        System.out.println(t.getCelsius());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "212.0\n-273.15",
+      "lineByLine": [
+        {
+          "lines": "9-11",
+          "text": "Nothing can be colder than absolute zero, so the setter clamps the value. The invariant always holds."
+        },
+        {
+          "lines": "19-21",
+          "text": "`getFahrenheit` is computed on demand. There is no Fahrenheit field at all."
+        },
+        {
+          "lines": "27",
+          "text": "100 degrees Celsius is 212 Fahrenheit."
+        },
+        {
+          "lines": "29",
+          "text": "The impossible -500 was replaced by -273.15."
+        }
+      ]
+    },
+    {
+      "id": "immutable-team",
+      "title": "An immutable class with defensive copies",
+      "description": "The caller cannot change the team through the array it passed in or the array it gets back.",
+      "code": "class Team {\n    private final String[] members;\n\n    Team(String[] members) {\n        this.members = members.clone();\n    }\n\n    String[] getMembers() {\n        return members.clone();\n    }\n\n    int size() {\n        return members.length;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        String[] names = {\"A\", \"B\"};\n        Team t = new Team(names);\n        names[0] = \"Z\";\n        t.getMembers()[1] = \"Y\";\n        System.out.println(t.getMembers()[0] + t.getMembers()[1] + \" \" + t.size());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "AB 2",
+      "lineByLine": [
+        {
+          "lines": "5",
+          "text": "Copy the array that came in. The caller's `names` and the team's array are now different arrays."
+        },
+        {
+          "lines": "9",
+          "text": "Return a copy too, so the caller cannot reach the private array."
+        },
+        {
+          "lines": "21",
+          "text": "Changing the caller's array after construction does not affect the team."
+        },
+        {
+          "lines": "22",
+          "text": "This modifies a throwaway copy that is immediately discarded; the real members are untouched."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Accessing a private field from outside",
+      "wrong": "BankAccount acc = new BankAccount(\"Sam\", 100);\nacc.balance = 1000000;",
+      "fix": "BankAccount acc = new BankAccount(\"Sam\", 100);\nacc.deposit(500);",
+      "explanation": "The compiler says `balance has private access in BankAccount`. That is exactly what `private` is for. Use the public methods the class offers, such as `deposit`."
+    },
+    {
+      "title": "Returning an internal array directly",
+      "wrong": "class Scores {\n    private int[] values = {90, 80};\n    int[] getValues() {\n        return values;\n    }\n}",
+      "fix": "class Scores {\n    private int[] values = {90, 80};\n    int[] getValues() {\n        return values.clone();\n    }\n}",
+      "explanation": "This compiles and runs, which is why the bug is easy to miss. The caller receives the real array and can overwrite its elements, so the \"private\" data is no longer protected. Return a copy."
+    },
+    {
+      "title": "Leaving fields public",
+      "wrong": "class Person {\n    public int age;\n}\n// elsewhere: p.age = -5;",
+      "fix": "class Person {\n    private int age;\n    public void setAge(int age) {\n        if (age >= 0) {\n            this.age = age;\n        }\n    }\n}",
+      "explanation": "Nothing stops invalid values from entering a public field, and any code in the program can put them there. Make the field private and let a validating method be the only way in."
+    },
+    {
+      "title": "A getter declared void",
+      "wrong": "private int age;\nvoid getAge() {\n    return age;\n}",
+      "fix": "private int age;\nint getAge() {\n    return age;\n}",
+      "explanation": "The compiler reports `incompatible types: unexpected return value`. A method that gives a value back must declare that value's type, not `void`."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "A score between 0 and 100",
+      "prompt": "Complete `setScore` so it accepts only values from 0 to 100 inclusive and ignores any other value. The program sets 85, then tries 120, then prints the score. The expected output is `85`.",
+      "starterCode": "class Student {\n    private String name;\n    private int score;\n\n    Student(String name) {\n        this.name = name;\n    }\n\n    void setScore(int score) {\n        // accept only 0..100\n    }\n\n    int getScore() {\n        return score;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Student s = new Student(\"Kofi\");\n        s.setScore(85);\n        s.setScore(120);\n        System.out.println(s.getScore());\n    }\n}",
+      "solution": "class Student {\n    private String name;\n    private int score;\n\n    Student(String name) {\n        this.name = name;\n    }\n\n    void setScore(int score) {\n        if (score >= 0 && score <= 100) {\n            this.score = score;\n        }\n    }\n\n    int getScore() {\n        return score;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Student s = new Student(\"Kofi\");\n        s.setScore(85);\n        s.setScore(120);\n        System.out.println(s.getScore());\n    }\n}",
+      "expectedOutput": "85",
+      "hint": "Test both ends with `>= 0 && <= 100`, and only assign `this.score = score;` inside the `if`."
+    },
+    {
+      "id": "ex2",
+      "title": "A counter with no setter",
+      "prompt": "Finish the Counter class. `increment()` adds 1, `reset()` sets the count back to 0, and `getCount()` returns it. There must be no way to set an arbitrary value. The program prints `3` and then `0`.",
+      "starterCode": "class Counter {\n    private int count;\n\n    void increment() {\n        // add one\n    }\n\n    void reset() {\n        // back to zero\n    }\n\n    int getCount() {\n        return count;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Counter c = new Counter();\n        c.increment();\n        c.increment();\n        c.increment();\n        System.out.println(c.getCount());\n        c.reset();\n        System.out.println(c.getCount());\n    }\n}",
+      "solution": "class Counter {\n    private int count;\n\n    void increment() {\n        count++;\n    }\n\n    void reset() {\n        count = 0;\n    }\n\n    int getCount() {\n        return count;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Counter c = new Counter();\n        c.increment();\n        c.increment();\n        c.increment();\n        System.out.println(c.getCount());\n        c.reset();\n        System.out.println(c.getCount());\n    }\n}",
+      "expectedOutput": "3\n0",
+      "hint": "The field is private, so only the methods inside the class can change it. `count++` and `count = 0;` are all you need."
+    },
+    {
+      "id": "ex3",
+      "title": "Changing a password safely",
+      "prompt": "The password is private. `checkPassword(attempt)` returns true when the attempt equals the password. `changePassword(oldPw, newPw)` changes it and returns true only if `oldPw` is correct and `newPw` has at least 6 characters; otherwise it changes nothing and returns false. Expected output: `false`, `false`, `true`, `true` (one per line).",
+      "starterCode": "class Login {\n    private String password;\n\n    Login(String password) {\n        this.password = password;\n    }\n\n    boolean checkPassword(String attempt) {\n        return false; // fix me\n    }\n\n    boolean changePassword(String oldPw, String newPw) {\n        return false; // fix me\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Login a = new Login(\"secret1\");\n        System.out.println(a.changePassword(\"wrong\", \"newpass1\"));\n        System.out.println(a.changePassword(\"secret1\", \"abc\"));\n        System.out.println(a.changePassword(\"secret1\", \"newpass1\"));\n        System.out.println(a.checkPassword(\"newpass1\"));\n    }\n}",
+      "solution": "class Login {\n    private String password;\n\n    Login(String password) {\n        this.password = password;\n    }\n\n    boolean checkPassword(String attempt) {\n        return password.equals(attempt);\n    }\n\n    boolean changePassword(String oldPw, String newPw) {\n        if (checkPassword(oldPw) && newPw.length() >= 6) {\n            password = newPw;\n            return true;\n        }\n        return false;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Login a = new Login(\"secret1\");\n        System.out.println(a.changePassword(\"wrong\", \"newpass1\"));\n        System.out.println(a.changePassword(\"secret1\", \"abc\"));\n        System.out.println(a.changePassword(\"secret1\", \"newpass1\"));\n        System.out.println(a.checkPassword(\"newpass1\"));\n    }\n}",
+      "expectedOutput": "false\nfalse\ntrue\ntrue",
+      "hint": "Compare Strings with `equals`, not `==`. In `changePassword`, reuse `checkPassword(oldPw)` and test `newPw.length() >= 6` with `&&`."
+    }
+  ],
+  "summaryPoints": [
+    "Encapsulation means keeping fields private and letting outside code work with the object only through public methods.",
+    "Getters read, setters change after validating; often the best methods are real actions such as `deposit` instead of setters.",
+    "Access levels from most to least open: `public`, `protected`, package-private (no modifier), `private`.",
+    "A class should make invalid states impossible; the constructor must apply the same rules as the setters.",
+    "Returning or storing a mutable object such as an array leaks your data; use defensive copies.",
+    "`private` is per class, so a method may read the private field of another object of the same class."
+  ],
+  "nextStep": "Next you will learn inheritance: how one class can reuse and extend another with `extends` and `super`.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is encapsulation?",
+      "options": [
+        "Making every field and method in a program public.",
+        "Copying the code of one class into another class.",
+        "Keeping an object's data hidden and allowing access only through its methods.",
+        "Storing all of a program's data in a single array."
+      ],
+      "answer": 2,
+      "explanation": "Encapsulation bundles data and the methods that work on it, and restricts direct access to the data so the class can protect its own rules."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which modifier allows a field to be used only inside its own class?",
+      "options": [
+        "`private`",
+        "`protected`",
+        "`public`",
+        "`static`"
+      ],
+      "answer": 0,
+      "explanation": "`private` limits access to the class that declares the member. `public` allows everyone, `protected` allows subclasses and the package, and `static` is not an access modifier at all."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the main reason to make fields private?",
+      "options": [
+        "It makes the program run faster.",
+        "It prevents the class from being copied.",
+        "It lets the field store larger numbers.",
+        "So that every change goes through code that can check the new value."
+      ],
+      "answer": 3,
+      "explanation": "Private fields force all access through methods. Those methods can validate input and keep the object in a valid state. It has no effect on speed or on what the field can hold."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "21",
+        "42",
+        "0",
+        "It does not compile."
+      ],
+      "answer": 1,
+      "explanation": "The constructor stores 21 in the private field. `getX()` is a public method of the same class, so it can return it, and `main` doubles the result.",
+      "code": "class P {\n    private int x;\n\n    P(int x) {\n        this.x = x;\n    }\n\n    int getX() {\n        return x;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        P p = new P(21);\n        System.out.println(p.getX() * 2);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a public method that returns the value of a private field called?",
+      "options": [
+        "A constructor",
+        "A setter (mutator)",
+        "A getter (accessor)",
+        "A static initializer"
+      ],
+      "answer": 2,
+      "explanation": "Getters read a field, setters change one. By convention they are called `getName` and `setName`, with `isX` for booleans."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code does not compile. Why?",
+      "options": [
+        "The field `balance` is private, so `Main` cannot assign to it.",
+        "A double field cannot be set to a whole number.",
+        "The constructor is missing a return type.",
+        "`Account` must be declared `public`."
+      ],
+      "answer": 0,
+      "explanation": "The compiler error is `balance has private access in Account`. Code outside the class must use a public method such as `deposit`.",
+      "code": "class Account {\n    private double balance;\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Account a = new Account();\n        a.balance = 500;\n    }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "-5",
+        "30",
+        "0",
+        "It throws an exception."
+      ],
+      "answer": 1,
+      "explanation": "The first call sets the age to 30. The second call is rejected by the `if` inside the setter, so the field keeps 30. The setter does not throw anything; it simply ignores the bad value.",
+      "code": "class Person {\n    private int age;\n\n    void setAge(int age) {\n        if (age >= 0) {\n            this.age = age;\n        }\n    }\n\n    int getAge() {\n        return age;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Person p = new Person();\n        p.setAge(30);\n        p.setAge(-5);\n        System.out.println(p.getAge());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "A field is declared with no access modifier at all. Who can use it?",
+      "options": [
+        "Every class in every package.",
+        "Only the class that declares it.",
+        "Only subclasses, wherever they are.",
+        "Only classes in the same package."
+      ],
+      "answer": 3,
+      "explanation": "No modifier means package-private (also called default access). It is more open than `private` but more closed than `protected` or `public`."
+    },
+    {
+      "id": "q9",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which access modifier allows code in a subclass in a different package to use a member?",
+      "options": [
+        "`protected`",
+        "`private`",
+        "no modifier (package-private)",
+        "None; this is never allowed."
+      ],
+      "answer": 0,
+      "explanation": "`protected` members are visible in the same package and also to subclasses in other packages. Package-private does not reach other packages, and private reaches nothing outside the class."
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Customers of your `Account` class must be able to add money but must never be able to set the balance to an arbitrary value. What should you provide?",
+      "options": [
+        "A public balance field and a comment asking people to be careful.",
+        "A `setBalance` method that accepts any number.",
+        "A private balance, a validated `deposit` method and a `getBalance` getter.",
+        "A public static balance field shared by all accounts."
+      ],
+      "answer": 2,
+      "explanation": "The real-world action is \"deposit\", so offer that, with validation. A public field or an unrestricted setter would let any code overwrite the balance."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "true\n50.0",
+        "false\n50.0",
+        "false\n-30.0",
+        "true\n-30.0"
+      ],
+      "answer": 1,
+      "explanation": "`withdraw(80)` is refused because 80 is more than the 50 balance, so it returns false and changes nothing. The balance stays 50.0.",
+      "code": "class Account {\n    private double balance = 50;\n\n    boolean withdraw(double amount) {\n        if (amount > 0 && amount <= balance) {\n            balance -= amount;\n            return true;\n        }\n        return false;\n    }\n\n    double getBalance() {\n        return balance;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Account a = new Account();\n        System.out.println(a.withdraw(80));\n        System.out.println(a.getBalance());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What does the compiler report for this getter?",
+      "options": [
+        "It reports a missing semicolon after `return`.",
+        "It reports that `age` is private.",
+        "It reports nothing; the code is correct.",
+        "It reports an unexpected return value, because the method is declared `void`."
+      ],
+      "answer": 3,
+      "explanation": "A `void` method cannot return a value. The method needs the return type of the field: `int getAge()`. The `age` field is perfectly accessible, because the method is inside the same class.",
+      "code": "class Person {\n    private int age = 20;\n\n    void getAge() {\n        return age;\n    }\n}"
+    },
+    {
+      "id": "q13",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "A class has only `private final` fields, assigned in the constructor, and no setters. What is the main advantage?",
+      "options": [
+        "Its objects cannot change after creation, so they are safe to share.",
+        "Its objects use less memory than ordinary objects.",
+        "Its methods run faster than ordinary methods.",
+        "It can be copied without calling `new`."
+      ],
+      "answer": 0,
+      "explanation": "Objects that cannot change are called immutable. Because nobody can alter them, code that holds a reference never has to worry about surprises. `String` works this way."
+    },
+    {
+      "id": "q14",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "99",
+        "1",
+        "0",
+        "It does not compile."
+      ],
+      "answer": 0,
+      "explanation": "`getValues` returns the real private array, not a copy. `main` overwrites the first element of that array, and `first()` reads the changed value. The `private` keyword protected the field name, not the array object.",
+      "code": "class Box {\n    private int[] values = {1, 2, 3};\n\n    int[] getValues() {\n        return values;\n    }\n\n    int first() {\n        return values[0];\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Box b = new Box();\n        b.getValues()[0] = 99;\n        System.out.println(b.first());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "false",
+        "It does not compile, because `other.balance` is private.",
+        "true",
+        "It throws a NullPointerException."
+      ],
+      "answer": 2,
+      "explanation": "Private means private to the **class**, not to the object. Code inside `Account` may read the private field of any `Account` object, including the parameter `other`, so the comparison compiles and 200 is greater than 100.",
+      "code": "class Account {\n    private int balance;\n\n    Account(int balance) {\n        this.balance = balance;\n    }\n\n    boolean richerThan(Account other) {\n        return balance > other.balance;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Account a = new Account(200);\n        Account b = new Account(100);\n        System.out.println(a.richerThan(b));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which list shows the access levels from the most restrictive to the most open?",
+      "options": [
+        "`public`, `protected`, package-private, `private`",
+        "`private`, `protected`, package-private, `public`",
+        "package-private, `private`, `protected`, `public`",
+        "`private`, package-private, `protected`, `public`"
+      ],
+      "answer": 3,
+      "explanation": "`private` allows only the class itself. Package-private adds the same package. `protected` adds subclasses in other packages. `public` allows everyone."
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You store a temperature as Celsius but may later switch to Kelvin. Other classes must not break if you do. What design helps most?",
+      "options": [
+        "Keep the field private and expose it only through methods such as `getCelsius()`.",
+        "Make the field public so callers can use whichever unit they like.",
+        "Store the value in a public static field.",
+        "Copy the field into every class that needs it."
+      ],
+      "answer": 0,
+      "explanation": "If outside code never touches the field directly, you can change how the value is stored and keep the methods working. That freedom is a major reason for encapsulation."
+    },
+    {
+      "id": "q18",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "A new `BankAccount` starts at 100 and uses the validated `deposit` and `withdraw` from this lesson. The calls are `deposit(50)`, `deposit(-20)`, `withdraw(500)`, `withdraw(30)`. What is the final balance?",
+      "options": [
+        "150",
+        "120",
+        "100",
+        "80"
+      ],
+      "answer": 1,
+      "explanation": "Start 100. `deposit(50)` gives 150. `deposit(-20)` is ignored. `withdraw(500)` is refused because it exceeds the balance. `withdraw(30)` gives 120."
+    },
+    {
+      "id": "q19",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A class has `private int[] scores;` and `public int[] getScores() { return scores; }`. What is wrong with this design?",
+      "options": [
+        "The getter must be named `scores()`.",
+        "Arrays cannot be returned from methods.",
+        "Callers receive the real array, so they can change the object's private data.",
+        "The method should be `static`."
+      ],
+      "answer": 2,
+      "explanation": "Returning a reference to a mutable object gives callers the power to modify it. Return `scores.clone()` instead, which hands out a copy."
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which of these is NOT a benefit of encapsulation?",
+      "options": [
+        "The program always runs faster.",
+        "Objects can enforce their own rules.",
+        "The inside of a class can change without breaking other classes.",
+        "Bugs are easier to find because changes happen in one place."
+      ],
+      "answer": 0,
+      "explanation": "Encapsulation improves safety and maintainability, not speed. Calling a getter instead of reading a field makes no useful difference to performance."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "encapsulation",
+      "definition": "Bundling data with the methods that use it, and hiding the data so it can only be changed through those methods.",
+      "category": "OOP",
+      "example": "private fields with public getters and setters",
+      "related": [
+        "data hiding",
+        "access modifier"
+      ]
+    },
+    {
+      "term": "data hiding",
+      "definition": "Keeping the internal details of a class out of reach so other code cannot depend on or corrupt them.",
+      "category": "OOP",
+      "example": "private int balance;",
+      "related": [
+        "encapsulation"
+      ]
+    },
+    {
+      "term": "access modifier",
+      "definition": "A keyword (public, protected, private, or none) that controls which code may use a class, field, method or constructor.",
+      "category": "OOP",
+      "example": "private double balance;",
+      "related": [
+        "private",
+        "public",
+        "protected"
+      ]
+    },
+    {
+      "term": "private",
+      "definition": "Access level that allows use only inside the same class.",
+      "category": "OOP",
+      "example": "private int age;",
+      "related": [
+        "access modifier",
+        "public"
+      ]
+    },
+    {
+      "term": "public",
+      "definition": "Access level that allows use from any class anywhere.",
+      "category": "OOP",
+      "example": "public void deposit(double amount)",
+      "related": [
+        "private",
+        "access modifier"
+      ]
+    },
+    {
+      "term": "protected",
+      "definition": "Access level that allows use in the same package and in subclasses, even in other packages.",
+      "category": "OOP",
+      "example": "protected int speed;",
+      "related": [
+        "access modifier",
+        "package-private"
+      ]
+    },
+    {
+      "term": "package-private",
+      "definition": "The access level you get with no modifier: visible only to classes in the same package. Also called default access.",
+      "category": "OOP",
+      "example": "int count;",
+      "related": [
+        "access modifier",
+        "protected"
+      ]
+    },
+    {
+      "term": "getter",
+      "definition": "A public method that returns the value of a private field, usually named getX (or isX for a boolean).",
+      "category": "OOP",
+      "example": "public int getAge() { return age; }",
+      "related": [
+        "setter",
+        "encapsulation"
+      ]
+    },
+    {
+      "term": "setter",
+      "definition": "A public method that changes a private field, usually after checking the new value.",
+      "category": "OOP",
+      "example": "public void setAge(int age) { ... }",
+      "related": [
+        "getter",
+        "validation"
+      ]
+    },
+    {
+      "term": "validation",
+      "definition": "Checking that a value is acceptable before storing or using it.",
+      "category": "OOP",
+      "example": "if (age >= 0 && age <= 150)",
+      "related": [
+        "setter",
+        "invariant"
+      ]
+    },
+    {
+      "term": "invariant",
+      "definition": "A rule about an object that must always be true, such as \"the balance is never negative\".",
+      "category": "OOP",
+      "example": "balance >= 0",
+      "related": [
+        "validation",
+        "encapsulation"
+      ]
+    },
+    {
+      "term": "immutable object",
+      "definition": "An object whose state cannot change after it is created. It has no setters and its fields are final.",
+      "category": "OOP",
+      "example": "String",
+      "related": [
+        "final field",
+        "defensive copy"
+      ]
+    },
+    {
+      "term": "final field",
+      "definition": "A field that can be assigned only once, normally in the constructor.",
+      "category": "OOP",
+      "example": "private final String owner;",
+      "related": [
+        "immutable object"
+      ]
+    },
+    {
+      "term": "defensive copy",
+      "definition": "A copy of a mutable object made when storing or returning it, so outside code cannot change your internal data.",
+      "category": "OOP",
+      "example": "return members.clone();",
+      "related": [
+        "immutable object",
+        "encapsulation"
+      ]
+    },
+    {
+      "term": "array clone",
+      "definition": "The method clone() on an array creates a new array of the same length containing the same elements.",
+      "category": "Syntax",
+      "example": "int[] copy = values.clone();",
+      "related": [
+        "defensive copy"
+      ]
+    },
+    {
+      "term": "API of a class",
+      "definition": "The set of public members that other code is allowed to use. Everything else is an implementation detail.",
+      "category": "OOP",
+      "example": "The public methods of BankAccount",
+      "related": [
+        "encapsulation",
+        "public"
+      ]
+    },
+    {
+      "term": "implementation detail",
+      "definition": "The private inner workings of a class, which can be changed without affecting code that uses the class.",
+      "category": "OOP",
+      "example": "Storing Celsius or Kelvin internally",
+      "related": [
+        "data hiding"
+      ]
+    },
+    {
+      "term": "JavaBean convention",
+      "definition": "The naming habit of private fields with getX/setX/isX methods and a no-argument constructor.",
+      "category": "OOP",
+      "example": "getName(), setName(String name)",
+      "related": [
+        "getter",
+        "setter"
+      ]
+    }
+  ]
+}

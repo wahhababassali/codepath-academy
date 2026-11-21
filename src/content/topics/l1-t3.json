@@ -1,0 +1,1237 @@
+{
+  "id": "l1-t3",
+  "level": 1,
+  "order": 3,
+  "title": "Input/output and type casting",
+  "summary": "Read data from the keyboard with Scanner, format output with printf, and convert between types with casts and parsing methods.",
+  "minutes": 40,
+  "objectives": [
+    "Read ints, doubles, words and whole lines from standard input with Scanner.",
+    "Explain and avoid the leftover-newline problem after nextInt and nextDouble.",
+    "Format output with printf and String.format using common format specifiers.",
+    "Tell widening conversions from narrowing casts and predict what a cast truncates.",
+    "Convert between text and numbers with parseInt, parseDouble and String.valueOf.",
+    "Convert between char and int values and avoid unintended integer division."
+  ],
+  "intro": [
+    "So far your programs only printed fixed text and calculated with values you typed into the source code. Real programs talk to people: they ask a question, read the answer, calculate something and show a neatly formatted result. This lesson covers that whole loop.",
+    "You will learn to read input with the `Scanner` class, to control exactly how numbers appear in the output, and to convert values from one type to another. The second half matters more than it first seems: many wrong answers in beginner programs come from an integer division or a cast that silently throws away part of a number."
+  ],
+  "sections": [
+    {
+      "heading": "Reading input with Scanner",
+      "body": [
+        {
+          "type": "p",
+          "text": "A program reads the keyboard through **standard input**, which Java exposes as `System.in`. On its own `System.in` only delivers raw bytes, so we wrap it in a `Scanner`, a class from the `java.util` package that turns the raw stream into numbers, words and lines."
+        },
+        {
+          "type": "code",
+          "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int age = in.nextInt();\n        System.out.println(\"Next year you will be \" + (age + 1));\n    }\n}",
+          "caption": "The import line must come before the class. Scanner lives in java.util, not java.lang."
+        },
+        {
+          "type": "p",
+          "text": "A `Scanner` splits its input into **tokens**: pieces of text separated by whitespace (spaces, tabs and line breaks). Each `next...` method reads the next token or, in one case, the rest of a line."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "Reads",
+            "Returns",
+            "Example input it accepts"
+          ],
+          "rows": [
+            [
+              "`nextInt()`",
+              "The next token as a whole number",
+              "`int`",
+              "`42`"
+            ],
+            [
+              "`nextDouble()`",
+              "The next token as a decimal number",
+              "`double`",
+              "`3.75`"
+            ],
+            [
+              "`next()`",
+              "The next token, up to the next whitespace",
+              "`String`",
+              "`Ada` (from `Ada Lovelace`)"
+            ],
+            [
+              "`nextLine()`",
+              "Everything up to the end of the current line",
+              "`String`",
+              "`Ada Lovelace`"
+            ],
+            [
+              "`nextBoolean()`",
+              "The token `true` or `false`",
+              "`boolean`",
+              "`true`"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "There is no `nextChar()`. To read one character, read a word with `next()` and take its first character with `next().charAt(0)`."
+        },
+        {
+          "type": "p",
+          "text": "When no more input exists, or the next token has the wrong shape, `nextInt()` throws an exception and the program stops. For example, typing `abc` where a number is expected produces `InputMismatchException`. Later lessons teach you to handle that; for now, assume the user types what you ask for. You can also test first: `in.hasNextInt()` returns `true` only if the next token is a valid int."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "On this site, the editor has an input box. Whatever you put there is what `System.in` delivers, as if you had typed it and pressed Enter. If your program reads three numbers, supply three numbers."
+        }
+      ]
+    },
+    {
+      "heading": "The leftover-newline pitfall",
+      "body": [
+        {
+          "type": "p",
+          "text": "This is the most common surprise with `Scanner`. Imagine the user types `42`, presses Enter, then types `Ada Lovelace` and presses Enter. The input really contains this text: `42`, a line break, `Ada Lovelace`, a line break."
+        },
+        {
+          "type": "p",
+          "text": "`nextInt()` reads the token `42` and stops right after the last digit. The line break that followed is **still unread**. If you now call `nextLine()`, it reads from the current position to the end of the line, which is the empty remainder of the first line. You get an empty string, and the name is never read."
+        },
+        {
+          "type": "code",
+          "code": "int age = in.nextInt();      // reads 42, leaves the line break behind\nString name = in.nextLine(); // reads \"\" (the rest of line 1)!",
+          "caption": "The bug: name is the empty string."
+        },
+        {
+          "type": "p",
+          "text": "The fix is to call `nextLine()` once to throw the leftover line break away, and then call it again for the real line."
+        },
+        {
+          "type": "code",
+          "code": "int age = in.nextInt();\nin.nextLine();               // discard the rest of the first line\nString name = in.nextLine(); // now reads \"Ada Lovelace\"",
+          "caption": "The fix: one extra nextLine() to consume the leftover."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The same problem appears after `nextDouble()`, `nextBoolean()` and `next()`: all of them stop right after their token.",
+            "`nextLine()` followed by `nextInt()` has no problem, because `nextInt()` skips leading whitespace by itself.",
+            "Only mixing a token method with a **later** `nextLine()` needs the extra call. Many programmers avoid the issue by reading every line with `nextLine()` and converting the text themselves (see the parsing section)."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Formatted output with printf",
+      "body": [
+        {
+          "type": "p",
+          "text": "`System.out.println` prints a value in its default form. A `double` such as `13.5` prints as `13.5`, and `1.0 / 3` prints as `0.3333333333333333`. For prices, tables and reports you want control. `System.out.printf` takes a **format string** with placeholders called **format specifiers**, followed by the values to put in them."
+        },
+        {
+          "type": "code",
+          "code": "System.out.printf(\"%s is %d years old and %.1f m tall.%n\", \"Ada\", 36, 1.68);",
+          "caption": "Prints: Ada is 36 years old and 1.7 m tall."
+        },
+        {
+          "type": "p",
+          "text": "Every specifier starts with `%` and ends with a letter that names the kind of value. Values are matched to specifiers in order. Between the `%` and the letter you may add flags and a width."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Specifier",
+            "Meaning",
+            "Example",
+            "Result"
+          ],
+          "rows": [
+            [
+              "`%d`",
+              "Whole number (int, long)",
+              "`printf(\"%d\", 42)`",
+              "`42`"
+            ],
+            [
+              "`%f`",
+              "Decimal number, 6 places by default",
+              "`printf(\"%f\", 2.5)`",
+              "`2.500000`"
+            ],
+            [
+              "`%.2f`",
+              "Decimal number with 2 places (rounded)",
+              "`printf(\"%.2f\", 3.14159)`",
+              "`3.14`"
+            ],
+            [
+              "`%s`",
+              "Any value as text",
+              "`printf(\"%s\", \"Hi\")`",
+              "`Hi`"
+            ],
+            [
+              "`%c`",
+              "A single character",
+              "`printf(\"%c\", 'J')`",
+              "`J`"
+            ],
+            [
+              "`%b`",
+              "A boolean",
+              "`printf(\"%b\", true)`",
+              "`true`"
+            ],
+            [
+              "`%5d`",
+              "Width 5, right-aligned",
+              "`printf(\"%5d|\", 42)`",
+              "`   42|`"
+            ],
+            [
+              "`%-5d`",
+              "Width 5, left-aligned",
+              "`printf(\"%-5d|\", 42)`",
+              "`42   |`"
+            ],
+            [
+              "`%05d`",
+              "Width 5, padded with zeros",
+              "`printf(\"%05d\", 42)`",
+              "`00042`"
+            ],
+            [
+              "`%,d`",
+              "Thousands separators",
+              "`printf(\"%,d\", 1234567)`",
+              "`1,234,567`"
+            ],
+            [
+              "`%%`",
+              "A literal percent sign",
+              "`printf(\"%.0f%%\", 87.0)`",
+              "`87%`"
+            ],
+            [
+              "`%n`",
+              "A line break for the current platform",
+              "`printf(\"Hi%n\")`",
+              "`Hi` and a new line"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "`printf` does **not** add a line break by itself. End the format string with `%n` (preferred) or `\\n`. `%n` produces the correct line separator on every operating system."
+        },
+        {
+          "type": "p",
+          "text": "`String.format` accepts exactly the same format string but returns a `String` instead of printing it. Use it when you want to store or combine the formatted text."
+        },
+        {
+          "type": "code",
+          "code": "String label = String.format(\"%-8s|%6.2f\", \"Tea\", 2.5);\nSystem.out.println(label);   // Tea     |  2.50",
+          "caption": "String.format returns the text instead of printing it."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "The specifier must match the value. `printf(\"%d\", 2.5)` throws `IllegalFormatConversionException` at run time because `%d` needs a whole number. Use `%f` for doubles and `%d` for ints and longs. `%s` accepts anything."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Number formatting follows the computer's locale. In some countries `%.2f` prints a comma (`2,50`) instead of a point. The examples in this lesson assume an English locale."
+        }
+      ]
+    },
+    {
+      "heading": "Widening and narrowing conversions",
+      "body": [
+        {
+          "type": "p",
+          "text": "You met the primitive types in the previous lesson. Some are \"bigger\" than others: a `double` can hold any `int`, but an `int` cannot hold every `double`. Java treats conversions in the two directions very differently."
+        },
+        {
+          "type": "p",
+          "text": "A **widening conversion** goes from a smaller type to a larger one. Nothing important is lost, so Java does it automatically."
+        },
+        {
+          "type": "code",
+          "code": "byte → short → int → long → float → double\n              char → int",
+          "caption": "The widening order. An arrow means \"converts automatically to\"."
+        },
+        {
+          "type": "code",
+          "code": "int count = 7;\ndouble d = count;     // widening: d is 7.0\nlong big = count;     // widening: no cast needed",
+          "caption": "Assigning a smaller type to a larger one just works."
+        },
+        {
+          "type": "p",
+          "text": "A **narrowing conversion** goes the other way. It can lose information, so the compiler refuses unless you write a **cast** and thereby promise that you know what you are doing. A cast is the target type in parentheses in front of the value."
+        },
+        {
+          "type": "code",
+          "code": "double price = 9.99;\nint dollars = (int) price;   // narrowing: dollars is 9",
+          "caption": "Without (int) the compiler reports a lossy conversion."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Without the cast, `int dollars = price;` fails with \"incompatible types: possible lossy conversion from double to int\". The cast does not make the conversion safe. It only silences the compiler."
+        }
+      ]
+    },
+    {
+      "heading": "What a cast really does to your data",
+      "body": [
+        {
+          "type": "p",
+          "text": "Casting does not round. Going from a floating-point number to an integer type **truncates**: the fractional part is cut off and the number moves toward zero."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Expression",
+            "Result",
+            "Why"
+          ],
+          "rows": [
+            [
+              "`(int) 3.99`",
+              "`3`",
+              "The .99 is simply dropped."
+            ],
+            [
+              "`(int) -2.9`",
+              "`-2`",
+              "Toward zero, not down to -3."
+            ],
+            [
+              "`(int) Math.round(3.99)`",
+              "`4`",
+              "`Math.round` rounds to the nearest whole number first. It returns a `long` for a `double` argument, hence the cast."
+            ],
+            [
+              "`(byte) 130`",
+              "`-126`",
+              "The value does not fit in 8 bits, so only the low 8 bits survive and wrap around."
+            ],
+            [
+              "`(int) 3_000_000_000L`",
+              "`-1294967296`",
+              "The same wrap-around from `long` to `int`."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Casting between integer types keeps the lowest bits and discards the rest. That is why a number that is too big for the target type turns into something unrelated, often negative. Java does not warn you and does not throw an exception."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "To round a price to the nearest whole unit, call `Math.round` first. Cast to `int` only when you really want the fractional part discarded."
+        },
+        {
+          "type": "p",
+          "text": "One more rule: arithmetic never produces a type smaller than `int`. Adding two `byte` or `short` values (or two `char` values) gives an `int`. That is called **type promotion**, and it is why `byte c = a + b;` does not compile but `c = (byte) (a + b);` does. Compound assignment like `b += 5` includes an automatic cast back, so `byte b = 10; b += 5;` is legal."
+        }
+      ]
+    },
+    {
+      "heading": "Integer division and mixed arithmetic",
+      "body": [
+        {
+          "type": "p",
+          "text": "When both operands of `/` are integers, Java performs **integer division**: the result is an integer and the remainder is thrown away. So `7 / 2` is `3`, not `3.5`. As soon as one operand is a `double`, the other is widened automatically and the division is a real division."
+        },
+        {
+          "type": "code",
+          "code": "System.out.println(7 / 2);          // 3\nSystem.out.println(7 / 2.0);        // 3.5\nSystem.out.println((double) 7 / 2); // 3.5\nSystem.out.println((double) (7 / 2)); // 3.0",
+          "caption": "Where the cast sits decides the result."
+        },
+        {
+          "type": "p",
+          "text": "The last line is the classic trap. A cast applies only to the value right next to it. In `(double) (7 / 2)` the integer division happens first, giving `3`, and only then is `3` converted to `3.0`. To compute an exact average, convert **before** you divide."
+        },
+        {
+          "type": "code",
+          "code": "int sum = 23, count = 3;\ndouble wrong = sum / count;            // 7.0, integer division first\ndouble right = (double) sum / count;   // 7.666...",
+          "caption": "Cast one operand, not the finished result."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Dividing an integer by the integer `0` throws `ArithmeticException`. Dividing a `double` by zero does not: it produces `Infinity` (or `NaN` for `0.0 / 0.0`)."
+        },
+        {
+          "type": "p",
+          "text": "Overflow also hides in mixed arithmetic. In `long x = Integer.MAX_VALUE + 1;` the addition is done with `int` values and overflows **before** the result is widened to `long`. Write `Integer.MAX_VALUE + 1L` so that the calculation itself uses `long`."
+        }
+      ]
+    },
+    {
+      "heading": "Converting between text and numbers",
+      "body": [
+        {
+          "type": "p",
+          "text": "Input often arrives as text, and output is text. Java provides standard methods to convert in both directions. They are called **wrapper class** methods because `Integer` and `Double` are the object versions (\"wrappers\") of `int` and `double`. A cast **cannot** convert text to a number: `(int) \"42\"` does not compile."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "Converts",
+            "Example",
+            "Result"
+          ],
+          "rows": [
+            [
+              "`Integer.parseInt(s)`",
+              "Text to `int`",
+              "`Integer.parseInt(\"123\")`",
+              "`123`"
+            ],
+            [
+              "`Double.parseDouble(s)`",
+              "Text to `double`",
+              "`Double.parseDouble(\"2.5\")`",
+              "`2.5`"
+            ],
+            [
+              "`Long.parseLong(s)`",
+              "Text to `long`",
+              "`Long.parseLong(\"9000000000\")`",
+              "`9000000000`"
+            ],
+            [
+              "`String.valueOf(x)`",
+              "Any value to text",
+              "`String.valueOf(42)`",
+              "`\"42\"`"
+            ],
+            [
+              "`Integer.toString(x)`",
+              "`int` to text",
+              "`Integer.toString(42)`",
+              "`\"42\"`"
+            ],
+            [
+              "`\"\" + x`",
+              "Any value to text (shortcut)",
+              "`\"\" + 42`",
+              "`\"42\"`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "If the text is not a valid number, `parseInt` throws `NumberFormatException`. That includes `\"3.5\"` (it has a decimal point), `\"12 \"` (it has a space), `\"\"` and `\"abc\"`. Use `parseDouble` when the text may contain a decimal point."
+        },
+        {
+          "type": "p",
+          "text": "This gives you a robust way to read numbers: read the whole line as text with `nextLine()`, trim it, and parse it. It avoids the leftover-newline problem completely."
+        },
+        {
+          "type": "code",
+          "code": "int age = Integer.parseInt(in.nextLine().trim());\nString name = in.nextLine();",
+          "caption": "Reading every line with nextLine means no leftovers."
+        }
+      ]
+    },
+    {
+      "heading": "char and int",
+      "body": [
+        {
+          "type": "p",
+          "text": "A `char` is stored as a number: its **Unicode code** (the first 128 values match ASCII). The letter `'A'` is 65, `'a'` is 97 and the digit `'0'` is 48. Because of that, `char` and `int` convert into each other easily."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`char` to `int` is widening and automatic: `int code = 'A';` gives `65`.",
+            "`int` to `char` is narrowing and needs a cast: `char c = (char) 66;` gives `'B'`.",
+            "Arithmetic on a `char` produces an `int`: `'A' + 1` is the number `66`, not the character `'B'`. Cast the result back with `(char) ('A' + 1)`.",
+            "To turn a digit character into its numeric value, subtract `'0'`: `'7' - '0'` is `7`.",
+            "Adding two chars adds their codes: `'a' + 'b'` is `195`. To build text from characters, put a String in the expression: `\"\" + 'a' + 'b'` is `\"ab\"`."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A neat use: `(char) ('a' + 2)` shifts a letter by two places and gives `'c'`. Caesar ciphers and \"next letter\" programs are built on this."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "scanner-basics",
+      "title": "Reading an int, a double and a word",
+      "description": "Three different next methods read three tokens from one line of input.",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int age = in.nextInt();\n        double height = in.nextDouble();\n        String name = in.next();\n        System.out.println(name + \" is \" + age + \" years old and \" + height + \" m tall.\");\n        System.out.println(\"Next year: \" + (age + 1));\n        in.close();\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Ada is 25 years old and 1.75 m tall.\nNext year: 26",
+      "stdin": "25 1.75 Ada\n",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Scanner is not in `java.lang`, so it must be imported from `java.util`."
+        },
+        {
+          "lines": "5",
+          "text": "Creates a Scanner that reads from standard input. The `stdin` box of the editor feeds this."
+        },
+        {
+          "lines": "6",
+          "text": "`nextInt()` reads the token `25`. Tokens are separated by whitespace, so the space ends it."
+        },
+        {
+          "lines": "7",
+          "text": "`nextDouble()` reads `1.75`."
+        },
+        {
+          "lines": "8",
+          "text": "`next()` reads the word `Ada`."
+        },
+        {
+          "lines": "9",
+          "text": "String concatenation joins text with the numbers. Each number is converted to text automatically."
+        },
+        {
+          "lines": "10",
+          "text": "The parentheses make `age + 1` an addition. Without them Java would append \"1\" as text after the age."
+        },
+        {
+          "lines": "11",
+          "text": "Closing the Scanner is good practice when you are finished reading."
+        }
+      ]
+    },
+    {
+      "id": "nextline-fix",
+      "title": "The leftover newline, fixed",
+      "description": "After nextInt the rest of the line is still unread, so one extra nextLine discards it before the real line is read.",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        System.out.println(\"Enter your age:\");\n        int age = in.nextInt();\n        in.nextLine(); // throw away the rest of the first line\n        System.out.println(\"Enter your full name:\");\n        String name = in.nextLine();\n        System.out.println(name + \" is \" + age);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Enter your age:\nEnter your full name:\nAda Lovelace is 42",
+      "stdin": "42\nAda Lovelace\n",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "`nextInt()` reads `42` and stops. The line break after it is still waiting in the input."
+        },
+        {
+          "lines": "8",
+          "text": "This `nextLine()` reads that empty remainder and ignores it. Delete this line and `name` becomes an empty string."
+        },
+        {
+          "lines": "10",
+          "text": "Now `nextLine()` starts at the beginning of the second line and returns `Ada Lovelace`, spaces included."
+        }
+      ]
+    },
+    {
+      "id": "printf-receipt",
+      "title": "A formatted receipt",
+      "description": "printf with width, alignment, zero padding, thousands separators and String.format.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String item = \"Notebook\";\n        int qty = 3;\n        double price = 4.5;\n        double total = qty * price;\n\n        System.out.printf(\"%-10s x%d%n\", item, qty);\n        System.out.printf(\"Price: %.2f%n\", price);\n        System.out.printf(\"Total:%8.2f|%n\", total);\n        System.out.printf(\"Order no. %05d%n\", 42);\n        System.out.printf(\"Stock: %,d units%n\", 1234567);\n        System.out.printf(\"%b %c %s%n\", true, 'J', \"ok\");\n\n        String pct = String.format(\"%.1f%%\", 87.456);\n        System.out.println(\"Score: \" + pct);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Notebook   x3\nPrice: 4.50\nTotal:   13.50|\nOrder no. 00042\nStock: 1,234,567 units\ntrue J ok\nScore: 87.5%",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "`%-10s` pads the text to 10 characters, aligned left. `%d` prints the int. `%n` ends the line."
+        },
+        {
+          "lines": "9",
+          "text": "`%.2f` rounds the double to two decimal places, so `4.5` prints as `4.50`."
+        },
+        {
+          "lines": "10",
+          "text": "`%8.2f` is 8 characters wide with 2 decimals, so `13.50` gets three leading spaces. The `|` makes the width visible."
+        },
+        {
+          "lines": "11",
+          "text": "`%05d` fills the width of 5 with zeros."
+        },
+        {
+          "lines": "12",
+          "text": "`%,d` inserts thousands separators."
+        },
+        {
+          "lines": "13",
+          "text": "`%b`, `%c` and `%s` print a boolean, a char and a String."
+        },
+        {
+          "lines": "15",
+          "text": "`String.format` builds the text instead of printing it. `%%` produces one literal percent sign, and 87.456 rounds to 87.5."
+        }
+      ]
+    },
+    {
+      "id": "casting-and-division",
+      "title": "Casting and integer division",
+      "description": "See what casts truncate, how division changes with the operand types, and how overflow wraps around.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int i = 7;\n        double d = i;                 // widening, automatic\n        System.out.println(d);\n\n        double pi = 3.99;\n        System.out.println((int) pi);              // truncates\n        System.out.println((int) Math.round(pi));  // rounds\n        System.out.println((int) -2.9);\n\n        System.out.println(7 / 2);\n        System.out.println(7 / 2.0);\n        System.out.println((double) 7 / 2);\n        System.out.println((double) (7 / 2));\n\n        int sum = 23, count = 3;\n        System.out.println((double) sum / count);\n        System.out.printf(\"%.2f%n\", (double) sum / count);\n\n        int wide = 130;\n        byte narrow = (byte) wide;\n        System.out.println(narrow);\n        long big = 3_000_000_000L;\n        System.out.println((int) big);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "7.0\n3\n4\n-2\n3\n3.5\n3.5\n3.0\n7.666666666666667\n7.67\n-126\n-1294967296",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "Widening: an `int` is assigned to a `double` with no cast. The value 7 becomes 7.0."
+        },
+        {
+          "lines": "8",
+          "text": "The cast cuts the .99 off. The result is 3, not 4."
+        },
+        {
+          "lines": "9",
+          "text": "`Math.round` first gives the nearest whole number (4), then the cast converts the `long` result to `int`."
+        },
+        {
+          "lines": "12-15",
+          "text": "Four divisions. Only the version with an integer on both sides loses the fraction, and `(double) (7 / 2)` converts too late."
+        },
+        {
+          "lines": "18",
+          "text": "Casting one operand before the division gives an exact average."
+        },
+        {
+          "lines": "22-23",
+          "text": "130 does not fit in a byte (range -128 to 127), so it wraps around to -126."
+        },
+        {
+          "lines": "24-25",
+          "text": "A `long` that is too big for `int` also wraps. No error is reported."
+        }
+      ]
+    },
+    {
+      "id": "parsing-and-chars",
+      "title": "Parsing text and working with chars",
+      "description": "Convert text to numbers and back, and do arithmetic with characters.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int n = Integer.parseInt(\"123\");\n        double d = Double.parseDouble(\"2.5\");\n        System.out.println(n + 1);\n        System.out.println(d * 2);\n\n        String text = String.valueOf(n + 1);\n        System.out.println(text + \"!\");\n        System.out.println(text.length());\n\n        char c = 'A';\n        int code = c;\n        System.out.println(code);\n        System.out.println(c + 1);\n        System.out.println((char) (c + 1));\n        char fromCode = (char) 100;\n        System.out.println(fromCode);\n\n        int digit = '7' - '0';\n        System.out.println(digit * 2);\n        System.out.println('a' + 'b');\n        System.out.println(\"\" + 'a' + 'b');\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "124\n5.0\n124!\n3\n65\n66\nB\nd\n14\n195\nab",
+      "lineByLine": [
+        {
+          "lines": "3-4",
+          "text": "The text values become a real `int` and a real `double`, so arithmetic works on them."
+        },
+        {
+          "lines": "8",
+          "text": "`String.valueOf` turns the number 124 into the three-character text \"124\"."
+        },
+        {
+          "lines": "13",
+          "text": "A `char` assigned to an `int` is a widening conversion. `A` is 65."
+        },
+        {
+          "lines": "14",
+          "text": "`c + 1` is arithmetic, so the result is the `int` 66."
+        },
+        {
+          "lines": "15",
+          "text": "Cast back to `char` to see the letter B."
+        },
+        {
+          "lines": "19",
+          "text": "Subtracting the code of `0` turns the digit character `7` into the number 7."
+        },
+        {
+          "lines": "21",
+          "text": "Starting with an empty String makes the whole expression text, so the chars are joined instead of added."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "nextLine right after nextInt",
+      "wrong": "int age = in.nextInt();\nString name = in.nextLine();   // name is \"\"",
+      "fix": "int age = in.nextInt();\nin.nextLine();                 // consume the leftover line break\nString name = in.nextLine();",
+      "explanation": "There is no compiler message, which is what makes this bug confusing. `nextInt()` stops after the digits and leaves the line break unread. `nextLine()` then returns the empty rest of that first line. Add one extra `nextLine()` to discard it, or read every line as text and parse it."
+    },
+    {
+      "title": "Assigning a double to an int without a cast",
+      "wrong": "double price = 9.99;\nint dollars = price;",
+      "fix": "double price = 9.99;\nint dollars = (int) price;     // 9 (truncates)",
+      "explanation": "The compiler reports \"incompatible types: possible lossy conversion from double to int\". A narrowing conversion can lose information, so Java makes you write the cast to show you accept that. Remember that the cast truncates; use `Math.round` if you want rounding."
+    },
+    {
+      "title": "Casting after the integer division",
+      "wrong": "int sum = 17, count = 4;\ndouble avg = (double) (sum / count);   // 4.0",
+      "fix": "int sum = 17, count = 4;\ndouble avg = (double) sum / count;     // 4.25",
+      "explanation": "The parentheses make `sum / count` an integer division first, giving 4. Converting 4 to 4.0 does not bring the .25 back. Put the cast directly on one operand so that the division itself happens with doubles."
+    },
+    {
+      "title": "Parsing text that is not an int",
+      "wrong": "int x = Integer.parseInt(\"3.5\");",
+      "fix": "double x = Double.parseDouble(\"3.5\");",
+      "explanation": "The program compiles but crashes with `NumberFormatException: For input string: \"3.5\"`. `parseInt` accepts only an optional sign and digits. If the text can contain a decimal point, use `parseDouble`. Spaces also make parsing fail, so use `trim()` on text that came from a line of input."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "e1",
+      "title": "Order total",
+      "prompt": "Read a customer name (one word), a quantity (int) and a unit price (double) from the input, in that order. Print the line `<name> bought <quantity> items` and then the line `Total: <total>` where total is quantity times price shown with exactly 2 decimals. For the input `Ada 3 4.5` the output is shown below.",
+      "starterCode": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        // Read the name, quantity and price, then print the two lines\n    }\n}",
+      "solution": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        String name = in.next();\n        int qty = in.nextInt();\n        double price = in.nextDouble();\n        System.out.println(name + \" bought \" + qty + \" items\");\n        System.out.printf(\"Total: %.2f%n\", qty * price);\n    }\n}",
+      "expectedOutput": "Ada bought 3 items\nTotal: 13.50",
+      "hint": "Read the values in the same order they appear in the input. For the second line, a format specifier with two decimals does the work.",
+      "stdin": "Ada 3 4.5\n"
+    },
+    {
+      "id": "e2",
+      "title": "Exact average",
+      "prompt": "Read three integers and print their average with exactly two decimal places in the form `Average: 7.67`. The average must be calculated with real division, so 7, 8 and 8 must give 7.67 and not 7.00.",
+      "starterCode": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int a = in.nextInt();\n        int b = in.nextInt();\n        int c = in.nextInt();\n        // Calculate and print the average\n    }\n}",
+      "solution": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int a = in.nextInt();\n        int b = in.nextInt();\n        int c = in.nextInt();\n        double average = (a + b + c) / 3.0;\n        System.out.printf(\"Average: %.2f%n\", average);\n    }\n}",
+      "expectedOutput": "Average: 7.67",
+      "hint": "Dividing an int by an int throws away the fraction. Make at least one side of the division a double before dividing.",
+      "stdin": "7 8 8\n"
+    },
+    {
+      "id": "e3",
+      "title": "Name and next birthday",
+      "prompt": "The input has two lines: first an age (int), then a full name with spaces. Print `Name: <full name>` and then `Next year: <age + 1>`. Be careful with the line break that is left over after reading the age.",
+      "starterCode": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int age = in.nextInt();\n        // Read the full name line and print the two lines\n    }\n}",
+      "solution": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int age = in.nextInt();\n        in.nextLine();\n        String name = in.nextLine();\n        System.out.println(\"Name: \" + name);\n        System.out.println(\"Next year: \" + (age + 1));\n    }\n}",
+      "expectedOutput": "Name: Grace Hopper\nNext year: 31",
+      "hint": "After nextInt the first line is not finished yet. Something has to consume the end of that line before you read the name.",
+      "stdin": "30\nGrace Hopper\n"
+    }
+  ],
+  "summaryPoints": [
+    "`Scanner` (imported from `java.util`) reads tokens with `nextInt`, `nextDouble`, `next` and whole lines with `nextLine`.",
+    "After `nextInt`, `nextDouble` or `next`, the line break is still unread; call `nextLine()` once to discard it before reading a full line.",
+    "`printf` and `String.format` use specifiers such as `%d`, `%.2f`, `%s`, `%5d`, `%-5d`, `%05d` and `%,d`; end lines with `%n`.",
+    "Widening conversions (int to double) are automatic. Narrowing casts such as `(int) 3.99` need explicit syntax and truncate toward zero.",
+    "Integer division drops the remainder; cast one operand to `double` before dividing, not the finished result.",
+    "`Integer.parseInt`, `Double.parseDouble` and `String.valueOf` convert between text and numbers; a `char` is a number that you can add to and cast back."
+  ],
+  "nextStep": "Next you will use the values you read to make decisions: if, else if, else and switch let a program choose different actions depending on the data.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which import is needed to use the Scanner class for keyboard input?",
+      "options": [
+        "import java.util.Scanner;",
+        "import java.lang.Scanner;",
+        "import java.io.Input;",
+        "import System.in;"
+      ],
+      "answer": 0,
+      "explanation": "`Scanner` belongs to the `java.util` package. Only `java.lang` (which contains `String` and `System`) is imported automatically."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which Scanner method reads a complete line of text, including spaces?",
+      "options": [
+        "next()",
+        "nextLine()",
+        "nextString()",
+        "readLine()"
+      ],
+      "answer": 1,
+      "explanation": "`nextLine()` returns everything up to the end of the line. `next()` stops at the first whitespace, and `nextString()` and `readLine()` are not Scanner methods."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which of these assignments compiles without a cast?",
+      "options": [
+        "int i = 5.0;",
+        "long l = 5.5;",
+        "double d = 5;",
+        "byte b = 300;"
+      ],
+      "answer": 2,
+      "explanation": "Putting an `int` into a `double` is a widening conversion, which Java does automatically. The other lines would lose information."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "2.5\n2.5",
+        "2\n2",
+        "2.0\n2.5",
+        "2\n2.5"
+      ],
+      "answer": 3,
+      "explanation": "Both operands of `10 / 4` are `int`, so integer division gives `2`. In `10 / 4.0` the 4.0 is a `double`, so the division is real and gives `2.5`.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(10 / 4);\n        System.out.println(10 / 4.0);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "You want to print a price stored in a double with exactly two decimal places. Which call does that?",
+      "options": [
+        "System.out.printf(\"%2d\", price);",
+        "System.out.printf(\"%.2f\", price);",
+        "System.out.println(\"%.2f\", price);",
+        "System.out.printf(\"%s.2\", price);"
+      ],
+      "answer": 1,
+      "explanation": "`%.2f` means a floating-point number with two decimals. `%d` is only for whole numbers, and `println` does not take a format string."
+    },
+    {
+      "id": "q6",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the value of `(int) 9.99`?",
+      "options": [
+        "9",
+        "10",
+        "9.99",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "A cast to `int` truncates: it cuts off the fraction instead of rounding. To round, use `Math.round(9.99)`, which gives 10."
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "n\nn",
+        "n\n110",
+        "n\n111",
+        "o\n111"
+      ],
+      "answer": 2,
+      "explanation": "`c++` moves the char from `'m'` (109) to `'n'` (110), which prints as `n`. `c + 1` is arithmetic, so the char widens to an int and the result is the number 111.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        char c = 'm';\n        c++;\n        System.out.println(c);\n        System.out.println(c + 1);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code does not compile. Which fix is correct?",
+      "options": [
+        "Write int x = 3.5f;",
+        "Write int x = \"3.5\";",
+        "Write integer x = 3.5;",
+        "Write int x = (int) 3.5;"
+      ],
+      "answer": 3,
+      "explanation": "The error is \"possible lossy conversion from double to int\". A cast tells the compiler you accept losing the fraction. A float literal is also lossy, and a String cannot be an int.",
+      "code": "int x = 3.5;"
+    },
+    {
+      "id": "q9",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "The input is \"5\", a line break, then \"Hello\", a line break. What does this program print?",
+      "options": [
+        "[]",
+        "[Hello]",
+        "[5]",
+        "[5Hello]"
+      ],
+      "answer": 0,
+      "explanation": "`nextInt()` reads 5 but leaves the line break after it. `nextLine()` then returns the empty rest of the first line, so `s` is the empty string and the brackets show nothing between them.",
+      "code": "Scanner in = new Scanner(System.in);\nint n = in.nextInt();\nString s = in.nextLine();\nSystem.out.println(\"[\" + s + \"]\");"
+    },
+    {
+      "id": "q10",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why does `nextLine()` return an empty string right after `nextInt()` in the previous question?",
+      "options": [
+        "nextInt() deletes the rest of the input.",
+        "nextInt() does not consume the line break that follows the number.",
+        "nextLine() can only read numbers.",
+        "Scanner ignores all lines that start with a digit."
+      ],
+      "answer": 1,
+      "explanation": "Token methods stop immediately after their token. The line break that ended the line is still unread, so the next `nextLine()` finds the end of the line straight away."
+    },
+    {
+      "id": "q11",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A user typed the text \"42\" into a String variable called s. Which expression gives you the int 42?",
+      "options": [
+        "(int) s",
+        "String.valueOf(s)",
+        "s.toInt()",
+        "Integer.parseInt(s)"
+      ],
+      "answer": 3,
+      "explanation": "`Integer.parseInt` converts text into an `int`. A cast cannot convert a `String`, `valueOf` goes the other direction, and `String` has no `toInt` method."
+    },
+    {
+      "id": "q12",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print? The bars show the field boundaries.",
+      "options": [
+        "42|42|42",
+        "   42|   42|00042",
+        "   42|42   |00042",
+        "42   |   42|42   "
+      ],
+      "answer": 2,
+      "explanation": "`%5d` pads to width 5 on the left, `%-5d` pads on the right (left-aligned), and `%05d` pads with zeros.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.printf(\"%5d|%-5d|%05d%n\", 42, 42, 42);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This program crashes at run time. What is the cause?",
+      "options": [
+        "parseInt cannot read a decimal point; it throws NumberFormatException.",
+        "Strings cannot be converted to numbers.",
+        "The variable name x is reserved.",
+        "The compiler needs a cast to int."
+      ],
+      "answer": 0,
+      "explanation": "The program compiles, but `\"3.5\"` is not a valid int, so `NumberFormatException` is thrown. `Double.parseDouble(\"3.5\")` would work.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int x = Integer.parseInt(\"3.5\");\n        System.out.println(x);\n    }\n}"
+    },
+    {
+      "id": "q14",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the difference between \"\\n\" and \"%n\" in a printf format string?",
+      "options": [
+        "%n prints the letter n.",
+        "%n produces the correct line separator for the current operating system.",
+        "\\n only works with println.",
+        "%n prints a tab."
+      ],
+      "answer": 1,
+      "explanation": "Both start a new line on most systems. `%n` is preferred because it uses whatever separator the platform uses (on Windows `\\r\\n`)."
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "2.5 2.5",
+        "2 2.5",
+        "2.0 2.0",
+        "2.0 2.5"
+      ],
+      "answer": 3,
+      "explanation": "In `5 / 2` the division is integer division giving 2, which is then widened to 2.0 when stored in the double. Only `5 / 2.0` is a real division.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        double r = 5 / 2;\n        double s = 5 / 2.0;\n        System.out.println(r + \" \" + s);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "-56 -7",
+        "200 -8",
+        "-56 -8",
+        "-200 -7"
+      ],
+      "answer": 0,
+      "explanation": "200 does not fit in a byte (maximum 127), so the cast keeps the low 8 bits and the value wraps to -56. `(int) -7.9` truncates toward zero, giving -7, not -8.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        byte b = (byte) 200;\n        int i = (int) -7.9;\n        System.out.println(b + \" \" + i);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "sum and count are ints. Which line computes the average as an exact double?",
+      "options": [
+        "double avg = (double) (sum / count);",
+        "double avg = (double) sum / count;",
+        "double avg = sum / count;",
+        "int avg = sum / count;"
+      ],
+      "answer": 1,
+      "explanation": "Only the first form converts one operand to double before the division happens. The second and third divide two ints first, and the cast in the second line comes too late."
+    },
+    {
+      "id": "q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which line compiles?",
+      "options": [
+        "byte b = 10; b = b + 5;",
+        "int n = 2.5 * 2;",
+        "byte b = 10; b += 5;",
+        "long l = 3.0;"
+      ],
+      "answer": 2,
+      "explanation": "Arithmetic on a byte produces an int, so `b = b + 5;` is a lossy conversion. The compound operator `+=` contains an implicit cast, so `b += 5;` is allowed. The other options assign a double to an int or long."
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "ab\nab\nb",
+        "195\nab\nb",
+        "195\n195\nb",
+        "195\nab\n98"
+      ],
+      "answer": 1,
+      "explanation": "Adding two chars adds their numeric codes (97 + 98 = 195). Starting the expression with an empty String makes it text concatenation, so the output is ab. The cast to char turns 98 back into b.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println('a' + 'b');\n        System.out.println(\"\" + 'a' + 'b');\n        System.out.println((char) ('a' + 1));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "The input is \"Ada Lovelace\". What does `in.next()` return?",
+      "options": [
+        "Ada Lovelace",
+        "Lovelace",
+        "A",
+        "Ada"
+      ],
+      "answer": 3,
+      "explanation": "`next()` reads one token, which ends at the first whitespace. The rest of the line, \" Lovelace\", is still in the input. Use `nextLine()` to get the whole line."
+    },
+    {
+      "id": "q21",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "-2147483648 2147483648",
+        "2147483648 2147483648",
+        "-2147483648 -2147483648",
+        "2147483647 2147483648"
+      ],
+      "answer": 0,
+      "explanation": "In `max + 1` both operands are int, so the addition overflows and wraps to the minimum int before it is widened to long. In `max + 1L` the 1L makes the addition a long operation.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int max = Integer.MAX_VALUE;\n        long a = max + 1;\n        long b = max + 1L;\n        System.out.println(a + \" \" + b);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q22",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does the second line not compile?",
+      "options": [
+        "A char cannot be changed after it is created.",
+        "A char variable cannot hold the letter A.",
+        "c + 1 is an int, and an int needs a cast to be stored in a char.",
+        "The + operator does not work on chars."
+      ],
+      "answer": 2,
+      "explanation": "Arithmetic on a char produces an int, so `c = c + 1;` is a lossy conversion. Write `c = (char) (c + 1);` or use `c++;` or `c += 1;`, which include the cast.",
+      "code": "char c = 'A';\nc = c + 1;"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Scanner",
+      "definition": "A class in java.util that reads and splits input into numbers, words and lines. Usually created over System.in to read the keyboard.",
+      "category": "I/O",
+      "example": "Scanner in = new Scanner(System.in);",
+      "related": [
+        "Token",
+        "nextLine()"
+      ]
+    },
+    {
+      "term": "Token",
+      "definition": "A piece of input separated from its neighbours by whitespace. next, nextInt and nextDouble each read one token.",
+      "category": "I/O",
+      "example": "\"25 1.75 Ada\" has three tokens",
+      "related": [
+        "Scanner",
+        "next()"
+      ]
+    },
+    {
+      "term": "nextInt()",
+      "definition": "A Scanner method that reads the next token as an int. It leaves the rest of the line, including the line break, unread.",
+      "category": "I/O",
+      "example": "int age = in.nextInt();",
+      "related": [
+        "nextDouble()",
+        "Leftover newline"
+      ]
+    },
+    {
+      "term": "nextDouble()",
+      "definition": "A Scanner method that reads the next token as a double, such as 3.75.",
+      "category": "I/O",
+      "example": "double h = in.nextDouble();",
+      "related": [
+        "nextInt()"
+      ]
+    },
+    {
+      "term": "next()",
+      "definition": "A Scanner method that reads the next token as a String, stopping at the first whitespace.",
+      "category": "I/O",
+      "example": "String word = in.next();",
+      "related": [
+        "nextLine()",
+        "Token"
+      ]
+    },
+    {
+      "term": "nextLine()",
+      "definition": "A Scanner method that reads everything up to the end of the current line and then moves to the next line.",
+      "category": "I/O",
+      "example": "String name = in.nextLine();",
+      "related": [
+        "next()",
+        "Leftover newline"
+      ]
+    },
+    {
+      "term": "Leftover newline",
+      "definition": "The line break that stays unread after nextInt, nextDouble or next, so that a following nextLine returns an empty string.",
+      "category": "I/O",
+      "example": "in.nextInt(); in.nextLine();",
+      "related": [
+        "nextLine()",
+        "nextInt()"
+      ]
+    },
+    {
+      "term": "printf",
+      "definition": "A method that prints text built from a format string with placeholders, followed by the values to insert.",
+      "category": "I/O",
+      "example": "System.out.printf(\"%.2f%n\", 2.5);",
+      "related": [
+        "Format specifier",
+        "String.format"
+      ]
+    },
+    {
+      "term": "Format specifier",
+      "definition": "A placeholder in a format string that starts with % and describes how to display a value, such as %d, %.2f or %s.",
+      "category": "I/O",
+      "example": "%-10s",
+      "related": [
+        "printf",
+        "String.format"
+      ]
+    },
+    {
+      "term": "String.format",
+      "definition": "A method that uses a format string like printf but returns the result as a String instead of printing it.",
+      "category": "I/O",
+      "example": "String s = String.format(\"%05d\", 42);",
+      "related": [
+        "printf",
+        "Format specifier"
+      ]
+    },
+    {
+      "term": "Widening conversion",
+      "definition": "Converting a value to a type with a larger range, such as int to double. It is safe and happens automatically.",
+      "category": "Types",
+      "example": "double d = 5;",
+      "related": [
+        "Narrowing conversion",
+        "Type promotion"
+      ]
+    },
+    {
+      "term": "Narrowing conversion",
+      "definition": "Converting a value to a type with a smaller range, such as double to int. It can lose information, so a cast is required.",
+      "category": "Types",
+      "example": "int i = (int) 9.99;",
+      "related": [
+        "Widening conversion",
+        "Cast",
+        "Truncation"
+      ]
+    },
+    {
+      "term": "Cast",
+      "definition": "The target type in parentheses placed before a value to force a conversion, as in (int) price.",
+      "category": "Syntax",
+      "example": "(double) sum / count",
+      "related": [
+        "Narrowing conversion"
+      ]
+    },
+    {
+      "term": "Truncation",
+      "definition": "Cutting off the fractional part of a number during a conversion to an integer type. The value moves toward zero rather than rounding.",
+      "category": "Types",
+      "example": "(int) -2.9 is -2",
+      "related": [
+        "Cast",
+        "Math.round"
+      ]
+    },
+    {
+      "term": "Type promotion",
+      "definition": "The rule that arithmetic on byte, short or char is done with int, and that mixed operands are widened to the larger type.",
+      "category": "Types",
+      "example": "byte + byte gives int",
+      "related": [
+        "Widening conversion"
+      ]
+    },
+    {
+      "term": "Integer.parseInt",
+      "definition": "A method that converts text such as \"123\" into an int. It throws NumberFormatException for text that is not a valid whole number.",
+      "category": "Methods",
+      "example": "int n = Integer.parseInt(\"123\");",
+      "related": [
+        "Double.parseDouble",
+        "NumberFormatException"
+      ]
+    },
+    {
+      "term": "Double.parseDouble",
+      "definition": "A method that converts text such as \"2.5\" into a double.",
+      "category": "Methods",
+      "example": "double d = Double.parseDouble(\"2.5\");",
+      "related": [
+        "Integer.parseInt"
+      ]
+    },
+    {
+      "term": "String.valueOf",
+      "definition": "A method that converts a value of any type, such as an int or a char, into its String form.",
+      "category": "Methods",
+      "example": "String.valueOf(42) returns \"42\"",
+      "related": [
+        "Integer.parseInt"
+      ]
+    },
+    {
+      "term": "NumberFormatException",
+      "definition": "The runtime error thrown when parseInt or parseDouble receives text that is not a valid number.",
+      "category": "Exceptions",
+      "example": "Integer.parseInt(\"abc\")",
+      "related": [
+        "Integer.parseInt"
+      ]
+    }
+  ]
+}

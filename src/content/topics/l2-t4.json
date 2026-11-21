@@ -1,0 +1,831 @@
+{
+  "id": "l2-t4",
+  "level": 2,
+  "order": 4,
+  "title": "Polymorphism, method overriding and method overloading",
+  "summary": "Make one call behave differently depending on the object, and learn the difference between overriding and overloading.",
+  "minutes": 40,
+  "javaVersion": "16 (pattern matching for instanceof; everything else works on Java 8)",
+  "objectives": [
+    "Explain polymorphism and the difference between a variable's declared type and an object's real type.",
+    "Override a method correctly, using `@Override` and the rules for signatures and access.",
+    "Overload methods and predict which version the compiler chooses.",
+    "Compare overriding and overloading, including when each is decided.",
+    "Use `instanceof` and casting safely, and override `toString`, `equals` and `hashCode`."
+  ],
+  "intro": [
+    "**Polymorphism** means \"many forms\". In Java it means that the same method call can do different things depending on which kind of object receives it. A zoo keeper who says \"speak!\" to a dog, a cat and a parrot gets three different sounds, and the keeper does not need to know in advance which animal is which.",
+    "This is one of the most useful ideas in programming. It lets you write code against a general type, such as `Animal` or `Shape`, and have it work with every present and future subclass without changes. Two similar-sounding features, **overriding** and **overloading**, are often confused, so this lesson separates them carefully."
+  ],
+  "sections": [
+    {
+      "heading": "A parent variable can hold a child object",
+      "body": [
+        {
+          "type": "p",
+          "text": "Because a Dog **is an** Animal, Java lets a variable of type `Animal` refer to a Dog object. This is called **upcasting**, and it needs no special syntax."
+        },
+        {
+          "type": "code",
+          "code": "Animal a = new Dog();   // allowed: a Dog is an Animal",
+          "caption": "The variable type is Animal; the object is a Dog."
+        },
+        {
+          "type": "p",
+          "text": "Now there are two types to keep apart. The **declared type** (or static type) is the type written on the variable: `Animal`. The **actual type** (or dynamic type) is the class of the object it currently refers to: `Dog`. The variable can later be pointed at a Cat, and the declared type stays `Animal`."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The compiler uses the **declared type** to decide which members you are allowed to use.",
+            "The JVM uses the **actual type** to decide which version of an overridden method really runs."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Method overriding and dynamic dispatch",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Overriding** means a subclass provides its own version of a method that it inherited, with exactly the same name and parameter list. When you call an overridden method through a parent variable, Java looks at the actual object at **run time** and runs the child's version. This is called **dynamic dispatch** (or late binding)."
+        },
+        {
+          "type": "code",
+          "code": "class Animal {\n    String sound() { return \"...\"; }\n}\nclass Dog extends Animal {\n    @Override String sound() { return \"Woof\"; }\n}\n// Animal a = new Dog();\n// a.sound() returns \"Woof\", not \"...\"",
+          "caption": "The Dog version runs even though the variable says Animal."
+        },
+        {
+          "type": "p",
+          "text": "This is what makes code like \"loop over an array of Animals and call `sound()` on each\" work: every element answers in its own way."
+        },
+        {
+          "type": "p",
+          "text": "The rules for a valid override:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "The method name and parameter types must match exactly (the signature).",
+            "The return type must be the same, or a subtype of the parent's return type.",
+            "The access cannot be **weaker**: a `public` parent method cannot be overridden with a package-private or private one. It may be made **stronger**: `protected` to `public` is fine.",
+            "`final` methods cannot be overridden. `private` methods are not inherited, so a same-named method in the child is just a new, unrelated method. `static` methods are hidden, not overridden, and are not dispatched by the object."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Always add `@Override`. If you get the name or parameters wrong, the compiler reports \"method does not override or implement a method from a supertype\" instead of quietly creating a new method."
+        }
+      ]
+    },
+    {
+      "heading": "Method overloading",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Overloading** means giving several methods in the same class (or inherited by it) the **same name but different parameter lists**: a different number of parameters, different types, or a different order of types. The return type alone is not enough."
+        },
+        {
+          "type": "code",
+          "code": "void print(int n)       { System.out.println(\"int \" + n); }\nvoid print(String s)    { System.out.println(\"String \" + s); }\nvoid print(double d)    { System.out.println(\"double \" + d); }",
+          "caption": "Three methods named print."
+        },
+        {
+          "type": "p",
+          "text": "The compiler picks the version by looking at the **declared types of the arguments** at compile time. If there is no exact match, Java tries to widen the argument, for example `char` to `int`, or `int` to `double`, and picks the closest. If two versions fit equally well and none is clearly better, the compiler reports that the call is ambiguous."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Overloaded methods are chosen from the **declared type** of an argument, not its actual type. If `who(Animal a)` and `who(Dog d)` both exist and you pass a variable declared as `Animal` that holds a Dog, the `Animal` version runs."
+        }
+      ]
+    },
+    {
+      "heading": "Overriding versus overloading",
+      "body": [
+        {
+          "type": "table",
+          "head": [
+            "",
+            "Overriding",
+            "Overloading"
+          ],
+          "rows": [
+            [
+              "Where",
+              "In a subclass",
+              "In the same class or hierarchy"
+            ],
+            [
+              "Signature",
+              "Identical to the parent's",
+              "Same name, different parameters"
+            ],
+            [
+              "Chosen when",
+              "At run time, by the object's actual type",
+              "At compile time, by the arguments' declared types"
+            ],
+            [
+              "Purpose",
+              "Change inherited behaviour",
+              "Offer convenient variations of one operation"
+            ],
+            [
+              "Also called",
+              "Runtime polymorphism, dynamic dispatch",
+              "Compile-time polymorphism, static dispatch"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A good memory aid: **overRIDING replaces** the parent's method, while **overLOADING adds** another method alongside."
+        }
+      ]
+    },
+    {
+      "heading": "Polymorphism in practice",
+      "body": [
+        {
+          "type": "p",
+          "text": "Suppose you need the total area of many different shapes. Without polymorphism you would write a chain of `if (x instanceof Circle) ... else if (x instanceof Square)` and edit it every time a new shape appears. With polymorphism, `Shape` declares `area()`, each subclass overrides it, and one loop handles everything."
+        },
+        {
+          "type": "code",
+          "code": "Shape[] shapes = { new Circle(1), new Square(2) };\ndouble total = 0;\nfor (int i = 0; i < shapes.length; i++) {\n    total += shapes[i].area();   // each element runs its own area()\n}",
+          "caption": "Adding a Triangle later needs no change to this loop."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Whenever you find yourself checking an object's class with `instanceof` to decide what to do, ask whether the behaviour should be an overridden method instead."
+        }
+      ]
+    },
+    {
+      "heading": "Casting and instanceof",
+      "body": [
+        {
+          "type": "p",
+          "text": "Through an `Animal` variable you can only use what `Animal` declares. To use something specific to Dog, you must **downcast**: tell the compiler that you know the object is a Dog. If you are wrong, the program throws a `ClassCastException` at run time, so check first with `instanceof`."
+        },
+        {
+          "type": "code",
+          "code": "if (a instanceof Dog) {\n    Dog d = (Dog) a;     // safe: we just checked\n    d.fetch();\n}",
+          "caption": "The classic way."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "Since **Java 16** you can combine the test and the cast: `if (a instanceof Dog d) { d.fetch(); }`. The variable `d` is created only when the test is true. Java 8 to 15 need the older two-step form."
+        }
+      ]
+    },
+    {
+      "heading": "Overriding Object's methods",
+      "body": [
+        {
+          "type": "p",
+          "text": "Remember that every class inherits `toString()`, `equals()` and `hashCode()` from `Object`. You can override them."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`toString()` returns a readable description, and `println` uses it.",
+            "`equals(Object other)` should say whether two objects are logically the same. The default compares references, like `==`. Its parameter must be of type `Object`; if you write `equals(Point other)` you have only **overloaded** it, and collections will not call it.",
+            "`hashCode()` must give equal results for objects that are `equals`. When you override `equals`, override `hashCode` too, because hash-based collections (Level 3) rely on that rule."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A constructor should not call a method that subclasses can override. The child's version would run before the child's own fields are set up, and would see default values such as 0 or null."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "zoo",
+      "title": "One loop, many behaviours",
+      "description": "An array of Animal holds a Dog, a Cat and a plain Animal. Each answers differently.",
+      "code": "class Animal {\n    String sound() {\n        return \"...\";\n    }\n}\n\nclass Dog extends Animal {\n    @Override\n    String sound() {\n        return \"Woof\";\n    }\n}\n\nclass Cat extends Animal {\n    @Override\n    String sound() {\n        return \"Meow\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Animal[] zoo = { new Dog(), new Cat(), new Animal() };\n        for (int i = 0; i < zoo.length; i++) {\n            System.out.println(zoo[i].sound());\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Woof\nMeow\n...",
+      "lineByLine": [
+        {
+          "lines": "23",
+          "text": "The array's declared element type is Animal, but it holds objects of three different classes."
+        },
+        {
+          "lines": "25",
+          "text": "The same expression runs a different method each time, chosen by the real object. This is polymorphism."
+        },
+        {
+          "lines": "10",
+          "text": "Dog's override of `sound()`."
+        }
+      ]
+    },
+    {
+      "id": "overloading",
+      "title": "Overload resolution",
+      "description": "Which print method runs depends on the argument's type, including a widening conversion.",
+      "code": "class Printer {\n    void print(int n) {\n        System.out.println(\"int \" + n);\n    }\n\n    void print(String s) {\n        System.out.println(\"String \" + s);\n    }\n\n    void print(double d) {\n        System.out.println(\"double \" + d);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Printer p = new Printer();\n        p.print(5);\n        p.print(\"hi\");\n        p.print(2.5);\n        p.print('A');\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "int 5\nString hi\ndouble 2.5\nint 65",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Three methods share the name `print`. Their parameter types differ."
+        },
+        {
+          "lines": "18",
+          "text": "The literal 5 is an int, so the int version is an exact match."
+        },
+        {
+          "lines": "20",
+          "text": "2.5 is a double, so the double version is chosen."
+        },
+        {
+          "lines": "21",
+          "text": "There is no char version. A char widens to int (its code is 65), and int is the closest match."
+        }
+      ]
+    },
+    {
+      "id": "instanceof-cast",
+      "title": "Safe downcasting with instanceof",
+      "description": "Only call fetch() on the objects that really are dogs.",
+      "code": "class Animal { }\n\nclass Dog extends Animal {\n    void fetch() {\n        System.out.println(\"Fetching\");\n    }\n}\n\nclass Cat extends Animal { }\n\npublic class Main {\n    public static void main(String[] args) {\n        Animal[] pets = { new Dog(), new Cat() };\n        for (int i = 0; i < pets.length; i++) {\n            if (pets[i] instanceof Dog d) {\n                d.fetch();\n            } else {\n                System.out.println(\"Not a dog\");\n            }\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Fetching\nNot a dog",
+      "lineByLine": [
+        {
+          "lines": "15",
+          "text": "Tests the real type and, if true, creates the Dog variable `d` (Java 16 and newer)."
+        },
+        {
+          "lines": "16",
+          "text": "`fetch` exists only in Dog. The compiler allows it because `d` is a Dog."
+        },
+        {
+          "lines": "18",
+          "text": "The Cat fails the test, so this branch runs and nothing can go wrong."
+        }
+      ]
+    },
+    {
+      "id": "equals-override",
+      "title": "Overriding toString, equals and hashCode",
+      "description": "Two separate Point objects with the same coordinates are equal.",
+      "code": "class Point {\n    private int x;\n    private int y;\n\n    Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    @Override\n    public String toString() {\n        return \"(\" + x + \", \" + y + \")\";\n    }\n\n    @Override\n    public boolean equals(Object o) {\n        if (this == o) {\n            return true;\n        }\n        if (!(o instanceof Point)) {\n            return false;\n        }\n        Point other = (Point) o;\n        return x == other.x && y == other.y;\n    }\n\n    @Override\n    public int hashCode() {\n        return 31 * x + y;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Point a = new Point(1, 2);\n        Point b = new Point(1, 2);\n        System.out.println(a == b);\n        System.out.println(a.equals(b));\n        System.out.println(a.hashCode() == b.hashCode());\n        System.out.println(a);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "false\ntrue\ntrue\n(1, 2)",
+      "lineByLine": [
+        {
+          "lines": "16",
+          "text": "The parameter must be `Object`, exactly as in the parent, or this would be an overload and not an override."
+        },
+        {
+          "lines": "17-19",
+          "text": "The same object is always equal to itself, a quick shortcut."
+        },
+        {
+          "lines": "20-22",
+          "text": "Rejects `null` and objects of other classes. `instanceof` is false for `null`."
+        },
+        {
+          "lines": "24",
+          "text": "Equal when the coordinates match. Private fields of `other` are accessible inside the same class."
+        },
+        {
+          "lines": "29",
+          "text": "Equal points produce the same hash code, as the contract requires."
+        },
+        {
+          "lines": "37",
+          "text": "`==` compares references, so two separate objects are not `==` even when they are equal."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "An override with the wrong parameters",
+      "wrong": "class Animal {\n    String sound() { return \"...\"; }\n}\nclass Dog extends Animal {\n    @Override\n    String sound(int times) { return \"Woof\"; }\n}",
+      "fix": "class Animal {\n    String sound() { return \"...\"; }\n}\nclass Dog extends Animal {\n    @Override\n    String sound() { return \"Woof\"; }\n}",
+      "explanation": "Thanks to `@Override` the compiler says `method does not override or implement a method from a supertype`. Without the annotation it would silently create an overload, and `new Dog().sound()` would still return \"...\". Match the parent's parameter list exactly."
+    },
+    {
+      "title": "Weaker access in an override",
+      "wrong": "class Animal {\n    public void speak() { }\n}\nclass Dog extends Animal {\n    void speak() { }\n}",
+      "fix": "class Animal {\n    public void speak() { }\n}\nclass Dog extends Animal {\n    @Override\n    public void speak() { }\n}",
+      "explanation": "The compiler reports `attempting to assign weaker access privileges; was public`. Code that treats a Dog as an Animal expects `speak()` to be public, so an override may never be less accessible than the original."
+    },
+    {
+      "title": "Expecting fields to be polymorphic",
+      "wrong": "class Animal {\n    String name = \"Animal\";\n}\nclass Dog extends Animal {\n    String name = \"Dog\";\n}\n// Animal a = new Dog();\n// System.out.println(a.name);   // prints Animal",
+      "fix": "class Animal {\n    String getName() { return \"Animal\"; }\n}\nclass Dog extends Animal {\n    @Override\n    String getName() { return \"Dog\"; }\n}\n// Animal a = new Dog();\n// System.out.println(a.getName());   // prints Dog",
+      "explanation": "Only methods are dispatched by the real object. A field is looked up through the declared type, so `a.name` is Animal's field. This compiles and surprises people. Expose the value through an overridden method instead."
+    },
+    {
+      "title": "Casting without checking",
+      "wrong": "Animal a = new Cat();\nDog d = (Dog) a;",
+      "fix": "Animal a = new Cat();\nif (a instanceof Dog) {\n    Dog d = (Dog) a;\n}",
+      "explanation": "The cast compiles because a Dog is a kind of Animal, but the object is really a Cat, so the program stops at run time with `ClassCastException`. Test with `instanceof` before you downcast."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "A payroll with polymorphism",
+      "prompt": "Salaried and Hourly both extend Worker. Override `pay()` in each: a salaried worker's pay is their `monthly` amount, and an hourly worker's pay is `rate * hours`. `main` adds up the pay of every worker in the array and prints `Total: 4000.0`.",
+      "starterCode": "class Worker {\n    double pay() {\n        return 0;\n    }\n}\n\nclass Salaried extends Worker {\n    private double monthly;\n\n    Salaried(double monthly) {\n        this.monthly = monthly;\n    }\n\n    // override pay()\n}\n\nclass Hourly extends Worker {\n    private double rate;\n    private int hours;\n\n    Hourly(double rate, int hours) {\n        this.rate = rate;\n        this.hours = hours;\n    }\n\n    // override pay()\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Worker[] workers = { new Salaried(3000), new Hourly(20, 50) };\n        double total = 0;\n        for (int i = 0; i < workers.length; i++) {\n            total += workers[i].pay();\n        }\n        System.out.println(\"Total: \" + total);\n    }\n}",
+      "solution": "class Worker {\n    double pay() {\n        return 0;\n    }\n}\n\nclass Salaried extends Worker {\n    private double monthly;\n\n    Salaried(double monthly) {\n        this.monthly = monthly;\n    }\n\n    @Override\n    double pay() {\n        return monthly;\n    }\n}\n\nclass Hourly extends Worker {\n    private double rate;\n    private int hours;\n\n    Hourly(double rate, int hours) {\n        this.rate = rate;\n        this.hours = hours;\n    }\n\n    @Override\n    double pay() {\n        return rate * hours;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Worker[] workers = { new Salaried(3000), new Hourly(20, 50) };\n        double total = 0;\n        for (int i = 0; i < workers.length; i++) {\n            total += workers[i].pay();\n        }\n        System.out.println(\"Total: \" + total);\n    }\n}",
+      "expectedOutput": "Total: 4000.0",
+      "hint": "Add `@Override double pay()` to both classes. Salaried returns `monthly`; Hourly returns `rate * hours`, which is 20 * 50 = 1000. The loop in `main` needs no change."
+    },
+    {
+      "id": "ex2",
+      "title": "Overloaded area",
+      "prompt": "Write two static methods called `area`: one with a single parameter (the radius of a circle, using Math.PI) and one with two parameters (width and height of a rectangle). The program prints `3.14` for `area(1)` and `12.00` for `area(3, 4)`.",
+      "starterCode": "public class Main {\n    static double area(double radius) {\n        return 0; // fix me\n    }\n\n    // add the second area method here\n\n    public static void main(String[] args) {\n        System.out.printf(\"%.2f%n\", area(1));\n        System.out.printf(\"%.2f%n\", area(3, 4));\n    }\n}",
+      "solution": "public class Main {\n    static double area(double radius) {\n        return Math.PI * radius * radius;\n    }\n\n    static double area(double width, double height) {\n        return width * height;\n    }\n\n    public static void main(String[] args) {\n        System.out.printf(\"%.2f%n\", area(1));\n        System.out.printf(\"%.2f%n\", area(3, 4));\n    }\n}",
+      "expectedOutput": "3.14\n12.00",
+      "hint": "The two methods may share the name because their parameter lists differ in length. Replace the placeholder body of the first one with the circle formula."
+    },
+    {
+      "id": "ex3",
+      "title": "Equal money",
+      "prompt": "Override `equals` in Money so that two Money objects with the same `amount` are equal, and `null` or other classes are not. Also override `hashCode`. The program prints `false`, `true`, `false`.",
+      "starterCode": "class Money {\n    private int amount;\n\n    Money(int amount) {\n        this.amount = amount;\n    }\n\n    // override equals and hashCode\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Money a = new Money(5);\n        Money b = new Money(5);\n        System.out.println(a == b);\n        System.out.println(a.equals(b));\n        System.out.println(a.equals(null));\n    }\n}",
+      "solution": "class Money {\n    private int amount;\n\n    Money(int amount) {\n        this.amount = amount;\n    }\n\n    @Override\n    public boolean equals(Object o) {\n        if (!(o instanceof Money)) {\n            return false;\n        }\n        return amount == ((Money) o).amount;\n    }\n\n    @Override\n    public int hashCode() {\n        return amount;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Money a = new Money(5);\n        Money b = new Money(5);\n        System.out.println(a == b);\n        System.out.println(a.equals(b));\n        System.out.println(a.equals(null));\n    }\n}",
+      "expectedOutput": "false\ntrue\nfalse",
+      "hint": "The parameter type must be `Object`. `instanceof` is false for both `null` and other classes, so one test covers those cases. Cast to Money and compare the amounts."
+    }
+  ],
+  "summaryPoints": [
+    "A parent-type variable can hold a child object; the declared type limits what you may call, the actual type decides which override runs.",
+    "Overriding replaces an inherited method (same signature) and is decided at run time. Use `@Override` and never reduce access.",
+    "Overloading adds methods with the same name and different parameters, and is decided at compile time from the argument types.",
+    "Fields and static methods are not polymorphic; only instance methods are dispatched by the real object.",
+    "Check with `instanceof` before downcasting, or the cast may throw a ClassCastException. Java 16+ lets you write `x instanceof Dog d`.",
+    "When overriding `equals`, use an `Object` parameter and override `hashCode` as well."
+  ],
+  "nextStep": "Next you will learn abstraction: abstract classes and interfaces, which define what subclasses must do without saying how.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does polymorphism allow you to do?",
+      "options": [
+        "Give every variable in a program the same type.",
+        "Create objects without using constructors.",
+        "Call the same method on different objects and get behaviour that suits each object.",
+        "Make a class inherit from several parents at once."
+      ],
+      "answer": 2,
+      "explanation": "Polymorphism means one call, many forms. A loop that calls `sound()` on a mix of animals gets the right sound from each one."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is method overriding?",
+      "options": [
+        "A subclass provides its own version of an inherited method with the same signature.",
+        "Writing two methods with the same name and different parameters in one class.",
+        "Calling a method from inside its own body.",
+        "Making a method private so no one can call it."
+      ],
+      "answer": 0,
+      "explanation": "Overriding replaces inherited behaviour. The second answer describes overloading, and the third describes recursion."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is method overloading?",
+      "options": [
+        "A subclass replacing a parent's method.",
+        "A method that runs too slowly because of its size.",
+        "A method that returns more than one value.",
+        "Several methods with the same name but different parameter lists."
+      ],
+      "answer": 3,
+      "explanation": "Overloaded methods are told apart by their parameters. The return type alone cannot distinguish them."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "...",
+        "Woof",
+        "Woof...",
+        "It does not compile."
+      ],
+      "answer": 1,
+      "explanation": "The variable is declared as Animal, but the object is a Dog. Because `sound()` is overridden, Java runs the Dog version at run time.",
+      "code": "class Animal {\n    String sound() {\n        return \"...\";\n    }\n}\n\nclass Dog extends Animal {\n    @Override\n    String sound() {\n        return \"Woof\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Animal a = new Dog();\n        System.out.println(a.sound());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which of these decisions is made at run time?",
+      "options": [
+        "Which overloaded version is called.",
+        "Whether a variable name is spelled correctly.",
+        "Which overridden version of a method runs.",
+        "Which keyword starts a class declaration."
+      ],
+      "answer": 2,
+      "explanation": "Dynamic dispatch looks at the actual object when the call happens. Overload resolution is done by the compiler using the declared argument types."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code does not compile. Why?",
+      "options": [
+        "`@Override` finds no matching method in the parent, because the parameters differ.",
+        "A subclass may not use `@Override`.",
+        "The return type must be `void`.",
+        "Dog needs its own constructor."
+      ],
+      "answer": 0,
+      "explanation": "The compiler says the method does not override or implement a method from a supertype. The parent's `sound()` has no parameters, while this one takes an int.",
+      "code": "class Animal {\n    String sound() {\n        return \"...\";\n    }\n}\n\nclass Dog extends Animal {\n    @Override\n    String sound(int times) {\n        return \"Woof\";\n    }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "int\nString\nString",
+        "int\nString\nint",
+        "int\nint\nint",
+        "It does not compile, because there is no char version."
+      ],
+      "answer": 1,
+      "explanation": "The literal 5 matches the int version, \"a\" the String version, and the char 'a' has no exact match, so it widens to int and uses the int version.",
+      "code": "public class Main {\n    static String f(int x) {\n        return \"int\";\n    }\n\n    static String f(String s) {\n        return \"String\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(f(5));\n        System.out.println(f(\"a\"));\n        System.out.println(f('a'));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "The parent declares `public void speak()`. Which declaration in a child class is a valid override?",
+      "options": [
+        "`void speak()`",
+        "`private void speak()`",
+        "`public int speak()`",
+        "`public void speak()`"
+      ],
+      "answer": 3,
+      "explanation": "An override must keep the same access or make it wider, and it must keep a compatible return type. The first two reduce access, and `int` is not compatible with `void`."
+    },
+    {
+      "id": "q9",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "After these lines, what is the actual (dynamic) type of the object that `a` refers to?",
+      "options": [
+        "Dog",
+        "Animal",
+        "Cat",
+        "Object"
+      ],
+      "answer": 0,
+      "explanation": "`a` points to the Dog created on the first line. `b = a` copies the reference, and the next line re-points only `b` to a Cat, so `a` is unaffected.",
+      "code": "Animal a = new Dog();\nAnimal b = a;\nb = new Cat();"
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You must compute the total area of a mix of circles, squares and triangles stored together. What is the cleanest design?",
+      "options": [
+        "Write one large method with `instanceof` checks for every shape.",
+        "Store each shape type in its own variable and add them by hand.",
+        "Give Shape an `area()` method, override it in each subclass, and loop over a Shape array.",
+        "Make all shapes the same class with a type code number."
+      ],
+      "answer": 2,
+      "explanation": "With overridden methods each shape knows its own area, and the loop never changes when a new shape type is added."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "3",
+        "12",
+        "111",
+        "21"
+      ],
+      "answer": 3,
+      "explanation": "Each element answers `val()` in its own way: A returns 1 and B returns 10. The array holds one A and two B, so the total is 1 + 10 + 10 = 21.",
+      "code": "class A {\n    int val() {\n        return 1;\n    }\n}\n\nclass B extends A {\n    @Override\n    int val() {\n        return 10;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        A[] items = { new A(), new B(), new B() };\n        int sum = 0;\n        for (int i = 0; i < items.length; i++) {\n            sum += items[i].val();\n        }\n        System.out.println(sum);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this assignment fail to compile?",
+      "options": [
+        "Dog and Animal are unrelated classes.",
+        "An Animal variable cannot be assigned to a Dog variable without a cast.",
+        "`new` is missing on the second line.",
+        "The variable must be named differently."
+      ],
+      "answer": 1,
+      "explanation": "The compiler only knows the declared type: `animal` is an Animal, and not every Animal is a Dog. You would need `(Dog) animal`, ideally after an `instanceof` check.",
+      "code": "Animal animal = new Dog();\nDog d = animal;"
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "Animal Dog",
+        "Dog Dog",
+        "Animal Animal",
+        "Dog Animal"
+      ],
+      "answer": 0,
+      "explanation": "Fields are not polymorphic. `a.name` is looked up through the declared type Animal, giving \"Animal\". The method `getName()` is overridden, so the real object (a Dog) answers \"Dog\".",
+      "code": "class Animal {\n    String name = \"Animal\";\n\n    String getName() {\n        return name;\n    }\n}\n\nclass Dog extends Animal {\n    String name = \"Dog\";\n\n    @Override\n    String getName() {\n        return name;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Animal a = new Dog();\n        System.out.println(a.name + \" \" + a.getName());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which kind of method cannot be overridden by a subclass?",
+      "options": [
+        "A `final` method",
+        "A `public` method",
+        "A `protected` method",
+        "A method that has parameters"
+      ],
+      "answer": 0,
+      "explanation": "`final` explicitly forbids overriding. (Private methods are not inherited, and static methods are hidden rather than overridden, but `final` is the keyword designed for this.)"
+    },
+    {
+      "id": "q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "What happens when this code compiles and runs?",
+      "options": [
+        "It fails to compile, because a Cat cannot be cast.",
+        "It prints nothing and works normally.",
+        "It compiles but throws a ClassCastException at run time.",
+        "It converts the Cat into a Dog automatically."
+      ],
+      "answer": 2,
+      "explanation": "The compiler accepts the downcast because an Animal could be a Dog. At run time the JVM sees the object is a Cat and throws `ClassCastException`. Guard the cast with `instanceof`.",
+      "code": "Animal a = new Cat();\nDog d = (Dog) a;"
+    },
+    {
+      "id": "q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "dog",
+        "animal",
+        "animal\ndog",
+        "It does not compile, because the call is ambiguous."
+      ],
+      "answer": 1,
+      "explanation": "Overloads are chosen by the compiler from the **declared** type of the argument. The variable `a` is declared as Animal, so `who(Animal)` is selected even though the object is a Dog.",
+      "code": "class Animal { }\n\nclass Dog extends Animal { }\n\npublic class Main {\n    static void who(Animal x) {\n        System.out.println(\"animal\");\n    }\n\n    static void who(Dog x) {\n        System.out.println(\"dog\");\n    }\n\n    public static void main(String[] args) {\n        Animal a = new Dog();\n        who(a);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why should you override `hashCode` whenever you override `equals`?",
+      "options": [
+        "The compiler rejects `equals` without `hashCode`.",
+        "`hashCode` is called by `println`.",
+        "`equals` stops working if `hashCode` is missing.",
+        "Objects that are equal must produce the same hash code, or hash-based collections will misbehave."
+      ],
+      "answer": 3,
+      "explanation": "The contract says equal objects have equal hash codes. Collections such as HashMap use the hash code to find objects, and an inconsistent pair can make an object impossible to find."
+    },
+    {
+      "id": "q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A new `Triangle` class must be added to a program that already totals areas of many shapes. Which design means you change the least existing code?",
+      "options": [
+        "Triangle extends Shape and overrides `area()`; the total-area loop stays the same.",
+        "Add another `instanceof` branch in the total-area method.",
+        "Add a boolean flag to each class saying whether it is a triangle.",
+        "Copy the whole program and edit the copy."
+      ],
+      "answer": 0,
+      "explanation": "This is the benefit of polymorphism: new subclasses plug in without editing the code that already works with the parent type."
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "true\nfalse",
+        "true\ntrue",
+        "false\nfalse",
+        "false\ntrue"
+      ],
+      "answer": 0,
+      "explanation": "The method `equals(P)` has a parameter of type P, not Object, so it overloads `Object.equals` instead of overriding it. When `a.equals(b)` is called with a P, the overload is chosen, giving true. When the argument is declared as Object, only the inherited `Object.equals` fits, which compares references and returns false.",
+      "code": "class P {\n    int v;\n\n    P(int v) {\n        this.v = v;\n    }\n\n    public boolean equals(P other) {\n        return v == other.v;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        P a = new P(1);\n        P b = new P(1);\n        Object o = b;\n        System.out.println(a.equals(b));\n        System.out.println(a.equals(o));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "n=5",
+        "Parent",
+        "n=0",
+        "It does not compile."
+      ],
+      "answer": 2,
+      "explanation": "The Parent constructor runs first and calls `show()`. Because `show()` is overridden, the Child version runs, but the Child's field `n` has not been assigned yet, so it still has the default value 0. This is why constructors should not call overridable methods.",
+      "code": "class Parent {\n    Parent() {\n        show();\n    }\n\n    void show() {\n        System.out.println(\"Parent\");\n    }\n}\n\nclass Child extends Parent {\n    int n = 5;\n\n    @Override\n    void show() {\n        System.out.println(\"n=\" + n);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Child();\n    }\n}",
+      "verified": true
+    }
+  ],
+  "glossary": [
+    {
+      "term": "polymorphism",
+      "definition": "The ability of one call to behave differently depending on the object it is applied to.",
+      "category": "OOP",
+      "example": "animal.sound() returns different text for each animal",
+      "related": [
+        "dynamic dispatch",
+        "method overriding"
+      ]
+    },
+    {
+      "term": "upcasting",
+      "definition": "Treating a child object as its parent type, for example Animal a = new Dog(). It needs no cast.",
+      "category": "OOP",
+      "example": "Animal a = new Dog();",
+      "related": [
+        "downcasting",
+        "declared type"
+      ]
+    },
+    {
+      "term": "downcasting",
+      "definition": "Converting a parent-typed reference back to a child type with a cast. It can fail at run time.",
+      "category": "OOP",
+      "example": "Dog d = (Dog) a;",
+      "related": [
+        "upcasting",
+        "ClassCastException"
+      ]
+    },
+    {
+      "term": "declared type",
+      "definition": "The type written on a variable. The compiler uses it to decide what you may call. Also called the static type.",
+      "category": "OOP",
+      "example": "Animal in Animal a",
+      "related": [
+        "actual type"
+      ]
+    },
+    {
+      "term": "actual type",
+      "definition": "The real class of the object a variable refers to at run time. Also called the dynamic type.",
+      "category": "OOP",
+      "example": "Dog in Animal a = new Dog();",
+      "related": [
+        "declared type"
+      ]
+    },
+    {
+      "term": "dynamic dispatch",
+      "definition": "Choosing which overridden method to run at run time, based on the object's actual class. Also called late binding.",
+      "category": "OOP",
+      "example": "a.sound() runs Dog.sound()",
+      "related": [
+        "method overriding",
+        "polymorphism"
+      ]
+    },
+    {
+      "term": "covariant return type",
+      "definition": "An override may return a more specific type than the parent method's return type.",
+      "category": "OOP",
+      "example": "Parent returns Animal; the child override returns Dog",
+      "related": [
+        "method overriding"
+      ]
+    },
+    {
+      "term": "ClassCastException",
+      "definition": "The runtime error thrown when a cast fails because the object is not of the requested type.",
+      "category": "Exceptions",
+      "example": "(Dog) new Cat()",
+      "related": [
+        "downcasting"
+      ]
+    },
+    {
+      "term": "instanceof pattern",
+      "definition": "Java 16+ form of instanceof that declares a variable of the tested type in the same expression.",
+      "category": "Language features",
+      "example": "if (a instanceof Dog d) { d.fetch(); }",
+      "related": [
+        "instanceof"
+      ]
+    },
+    {
+      "term": "hashCode method",
+      "definition": "Returns an integer for an object. Objects that are equal must return the same value.",
+      "category": "OOP",
+      "example": "return 31 * x + y;",
+      "related": [
+        "equals method"
+      ]
+    },
+    {
+      "term": "equals and hashCode contract",
+      "definition": "The rule that equal objects must have equal hash codes, so hash-based collections work correctly.",
+      "category": "OOP",
+      "example": "Override both methods together.",
+      "related": [
+        "equals method",
+        "hashCode method"
+      ]
+    },
+    {
+      "term": "static dispatch",
+      "definition": "Choosing which method to call at compile time. Overloaded methods are resolved this way.",
+      "category": "OOP",
+      "example": "who(a) uses the declared type of a",
+      "related": [
+        "method overloading"
+      ]
+    },
+    {
+      "term": "field hiding",
+      "definition": "A subclass field with the same name as a parent field. Fields are looked up by declared type, so they are not polymorphic.",
+      "category": "OOP",
+      "example": "a.name uses Animal's field",
+      "related": [
+        "declared type"
+      ]
+    },
+    {
+      "term": "overload resolution",
+      "definition": "The compiler's process of choosing which overloaded method to call, based on the number and static types of the arguments.",
+      "category": "Methods",
+      "example": "print(5) picks print(int), not print(Object)",
+      "related": [
+        "static dispatch"
+      ]
+    },
+    {
+      "term": "abstract method call",
+      "definition": "A call on an abstract method of a parent type that runs the subclass implementation at run time.",
+      "category": "OOP",
+      "example": "shape.area() runs Circle.area()",
+      "related": [
+        "dynamic dispatch"
+      ]
+    },
+    {
+      "term": "@Override annotation check",
+      "definition": "The compiler check that a method really overrides one from a parent type, so that a typo becomes a compile error.",
+      "category": "OOP",
+      "example": "@Override public String toString()",
+      "related": [
+        "polymorphism"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "name": "codepath-academy",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "CodePath Academy: a free Java learning platform",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit",
+    "test": "vitest run",
+    "validate:content": "node scripts/validate-content.mjs",
+    "validate:content:fast": "node scripts/validate-content.mjs --no-java",
+    "build:standalone": "tsc -b && vite build --mode standalone",
+    "build:livefake": "tsc -b && vite build --mode livefake"
+  },
+  "dependencies": {
+    "d3-geo": "^3.1.2",
+    "firebase": "^11.8.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.6.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "^3.1.1",
+    "@types/geojson": "^7946.0.16",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "@types/topojson-client": "^3.1.5",
+    "@vitejs/plugin-react": "^4.5.1",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.5",
+    "vite-plugin-singlefile": "^2.2.0",
+    "vitest": "^3.1.4"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

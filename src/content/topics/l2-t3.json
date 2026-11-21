@@ -1,0 +1,864 @@
+{
+  "id": "l2-t3",
+  "level": 2,
+  "order": 3,
+  "title": "Inheritance and the super keyword",
+  "summary": "Reuse and extend existing classes with extends, call parent constructors and methods with super, and understand the Object class.",
+  "minutes": 40,
+  "objectives": [
+    "Explain inheritance and the is-a relationship.",
+    "Create a subclass with `extends` and add new members to it.",
+    "Call a parent constructor with `super(...)` and understand constructor chaining.",
+    "Use `super.method()` and `protected` to build on the parent's behaviour.",
+    "Decide when to use inheritance and when to use composition (has-a).",
+    "Describe what the `Object` class provides to every class."
+  ],
+  "intro": [
+    "Dogs, cats and birds are all animals. They share a name and can eat and sleep, yet each also has something unique. Writing the shared parts three times would be wasteful and error-prone. **Inheritance** lets you write the shared parts once, in a **superclass** (also called parent class), and let other classes, the **subclasses** (child classes), receive them automatically.",
+    "A subclass gets everything the parent offers and then adds or changes what it needs. This removes duplication and creates a clear family tree of classes. It is also the doorway to polymorphism, which you will explore in the next lesson."
+  ],
+  "sections": [
+    {
+      "heading": "The is-a relationship",
+      "body": [
+        {
+          "type": "p",
+          "text": "Inheritance models an **is-a** relationship. A Dog **is an** Animal. A Manager **is an** Employee. A Circle **is a** Shape. If you can say the sentence naturally, inheritance may fit. If you cannot, it is the wrong tool."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Sentence",
+            "Use inheritance?",
+            "Why"
+          ],
+          "rows": [
+            [
+              "A Dog is an Animal.",
+              "Yes",
+              "Every dog has everything an animal has."
+            ],
+            [
+              "A Car has an Engine.",
+              "No",
+              "The engine is a part of a car, not a kind of car. Use a field (composition)."
+            ],
+            [
+              "A Stack is an ArrayList.",
+              "Usually no",
+              "A stack should not expose all list operations. Hold a list inside instead."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "extends: creating a subclass",
+      "body": [
+        {
+          "type": "p",
+          "text": "You declare a subclass with the keyword `extends` followed by the parent's name. The subclass receives the parent's fields and methods (the non-private ones can be used by name) and can add its own."
+        },
+        {
+          "type": "code",
+          "code": "class Animal {\n    String name;\n    void eat() {\n        System.out.println(name + \" is eating\");\n    }\n}\n\nclass Dog extends Animal {\n    void bark() {\n        System.out.println(name + \" says Woof!\");\n    }\n}",
+          "caption": "Dog inherits name and eat() and adds bark()."
+        },
+        {
+          "type": "list",
+          "items": [
+            "A Dog object can call both `eat()` and `bark()`.",
+            "An Animal object can call only `eat()`. Inheritance goes one way: children get the parent's members, never the reverse.",
+            "Java allows **single inheritance**: a class can extend exactly one class. (Sharing abilities across unrelated classes is done with interfaces, Lesson 5.)",
+            "**Constructors are not inherited.** Each class needs its own constructors, though a child constructor can call the parent's with `super`.",
+            "**Private members** of the parent exist inside the child object, but the child cannot use them by name. Access to them goes through the parent's public or protected methods."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Constructors and super(...)",
+      "body": [
+        {
+          "type": "p",
+          "text": "When you create a Dog, the Animal part of the object must be built first. So every constructor begins by running a parent constructor. You choose which one with `super(...)`, which must be the **first statement** in the constructor."
+        },
+        {
+          "type": "code",
+          "code": "class Animal {\n    String name;\n    Animal(String name) {\n        this.name = name;\n    }\n}\n\nclass Dog extends Animal {\n    Dog(String name) {\n        super(name);      // runs Animal(String) first\n    }\n}",
+          "caption": "The child hands the name up to the parent."
+        },
+        {
+          "type": "p",
+          "text": "If you write no `super(...)` call, Java silently inserts `super();`, a call to the parent's **no-argument constructor**. That is fine when the parent has one. But if the parent declares only constructors with parameters (as above), the compiler cannot find a no-argument one and reports an error. You must then write the `super(...)` call yourself."
+        },
+        {
+          "type": "p",
+          "text": "Because every constructor starts with a call up the chain, creating an object runs the constructors from the top of the family tree down to the class you asked for. This is **constructor chaining**."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Remember the order: parent first, then child. The parent must finish setting up its own fields before the child uses them."
+        }
+      ]
+    },
+    {
+      "heading": "protected and super.method()",
+      "body": [
+        {
+          "type": "p",
+          "text": "Making parent fields `private` is good encapsulation, but sometimes subclasses legitimately need access. The `protected` modifier allows access from the same package and from subclasses. Another option is to keep the field private and give subclasses a protected or public getter. Prefer that when you can."
+        },
+        {
+          "type": "p",
+          "text": "A subclass can also **override** a method: write a method with the same name and parameters to replace the inherited behaviour. (Lesson 4 treats overriding fully.) Inside it, you can still reach the parent's version with `super.methodName()`. This lets the child build on the parent instead of replacing it."
+        },
+        {
+          "type": "code",
+          "code": "class Employee {\n    protected double salary;\n    double pay() {\n        return salary;\n    }\n}\n\nclass Manager extends Employee {\n    private double bonus;\n    @Override\n    double pay() {\n        return super.pay() + bonus;   // parent's pay, plus the bonus\n    }\n}",
+          "caption": "@Override asks the compiler to check that you really are overriding something."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Always write `@Override` above a method you intend to override. If you misspell the name or get a parameter wrong, the compiler reports an error instead of silently creating a different, unused method."
+        }
+      ]
+    },
+    {
+      "heading": "The Object class",
+      "body": [
+        {
+          "type": "p",
+          "text": "Every class in Java extends one class, even if you never write `extends`. If you do not name a parent, Java uses `java.lang.Object`. That makes `Object` the root of the whole family tree and means every object has the methods that `Object` declares."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "What it does by default"
+          ],
+          "rows": [
+            [
+              "`toString()`",
+              "Returns text like `Dog@1b6d3586`. Override it to print something meaningful."
+            ],
+            [
+              "`equals(Object other)`",
+              "Compares references (the same as `==`). Override it to compare contents."
+            ],
+            [
+              "`hashCode()`",
+              "Returns an integer used by hash-based collections (Level 3)."
+            ],
+            [
+              "`getClass()`",
+              "Returns information about the object's exact class, such as its name."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "This is why `println(p)` always worked: every object has a `toString()` because every class inherits it from `Object`."
+        }
+      ]
+    },
+    {
+      "heading": "Inheritance or composition?",
+      "body": [
+        {
+          "type": "p",
+          "text": "Inheritance is powerful, but it ties the child tightly to the parent: a change in the parent can break every child. Use it for a genuine is-a relationship, where a child can be used wherever the parent is expected. When the relationship is \"has-a\" or \"uses\", put an object inside as a field. This is called **composition**."
+        },
+        {
+          "type": "list",
+          "items": [
+            "A `Library` **has** many `Book`s: composition.",
+            "A `Student` **is a** `Person`: inheritance.",
+            "A `Car` **has an** `Engine`: composition.",
+            "If the child would have to hide or disable inherited methods, the relationship is not really is-a."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Many experienced developers say \"favour composition over inheritance\". Do not build deep family trees. Two or three levels are usually plenty."
+        }
+      ]
+    },
+    {
+      "heading": "Preventing inheritance with final",
+      "body": [
+        {
+          "type": "p",
+          "text": "A class declared `final` cannot be extended, and a method declared `final` cannot be overridden. `String` is a final class, for example, which guarantees nobody can create a subclass that behaves differently. Use `final` when a class or method is not designed to be changed by children."
+        }
+      ]
+    },
+    {
+      "heading": "Checking the family: instanceof",
+      "body": [
+        {
+          "type": "p",
+          "text": "The operator `x instanceof Type` is true when the object `x` refers to is an instance of `Type` or of any subclass of it. A Dog object is `instanceof Dog`, `instanceof Animal` and `instanceof Object`, but an Animal object is not `instanceof Dog`. You will use it in the next lesson to work safely with a mix of subclasses."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "animal-dog",
+      "title": "A subclass reusing its parent",
+      "description": "Dog inherits the name and eat(), and adds bark().",
+      "code": "class Animal {\n    String name;\n\n    Animal(String name) {\n        this.name = name;\n    }\n\n    void eat() {\n        System.out.println(name + \" is eating\");\n    }\n}\n\nclass Dog extends Animal {\n    Dog(String name) {\n        super(name);\n    }\n\n    void bark() {\n        System.out.println(name + \" says Woof!\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Dog d = new Dog(\"Rex\");\n        d.eat();\n        d.bark();\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Rex is eating\nRex says Woof!",
+      "lineByLine": [
+        {
+          "lines": "4-6",
+          "text": "The parent constructor stores the name."
+        },
+        {
+          "lines": "13",
+          "text": "`extends Animal` makes Dog a subclass. Dog gets `name` and `eat()` without writing them."
+        },
+        {
+          "lines": "15",
+          "text": "Calls the parent constructor first and passes the name up. Without it this class would not compile."
+        },
+        {
+          "lines": "26",
+          "text": "`eat()` is not declared in Dog. It is inherited from Animal."
+        },
+        {
+          "lines": "27",
+          "text": "`bark()` belongs only to Dog."
+        }
+      ]
+    },
+    {
+      "id": "constructor-chain",
+      "title": "The order of constructors",
+      "description": "Each constructor silently calls super() first, so the chain runs from the top down.",
+      "code": "class A {\n    A() {\n        System.out.println(\"A constructor\");\n    }\n}\n\nclass B extends A {\n    B() {\n        System.out.println(\"B constructor\");\n    }\n}\n\nclass C extends B {\n    C() {\n        System.out.println(\"C constructor\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new C();\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "A constructor\nB constructor\nC constructor",
+      "lineByLine": [
+        {
+          "lines": "21",
+          "text": "Only one object is created, but three constructors run."
+        },
+        {
+          "lines": "14-16",
+          "text": "Java inserts `super();` as the first line, so B's constructor runs before this body."
+        },
+        {
+          "lines": "8-10",
+          "text": "Likewise B starts by running A's constructor."
+        },
+        {
+          "lines": "3",
+          "text": "A has no parent besides Object, so its body runs first. That is why it prints first."
+        }
+      ]
+    },
+    {
+      "id": "employee-manager",
+      "title": "protected, @Override and super.method()",
+      "description": "The manager's pay builds on the employee's pay.",
+      "code": "class Employee {\n    protected String name;\n    protected double salary;\n\n    Employee(String name, double salary) {\n        this.name = name;\n        this.salary = salary;\n    }\n\n    double pay() {\n        return salary;\n    }\n\n    String describe() {\n        return name + \" earns \" + pay();\n    }\n}\n\nclass Manager extends Employee {\n    private double bonus;\n\n    Manager(String name, double salary, double bonus) {\n        super(name, salary);\n        this.bonus = bonus;\n    }\n\n    @Override\n    double pay() {\n        return super.pay() + bonus;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Employee e = new Employee(\"Ann\", 1000);\n        Manager m = new Manager(\"Bob\", 2000, 500);\n        System.out.println(e.describe());\n        System.out.println(m.describe());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Ann earns 1000.0\nBob earns 2500.0",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Protected fields can be used directly by subclasses."
+        },
+        {
+          "lines": "23",
+          "text": "Pass the shared data to the parent constructor, then set up what is unique to Manager."
+        },
+        {
+          "lines": "27",
+          "text": "Tells the compiler that this method must replace one from the parent."
+        },
+        {
+          "lines": "29",
+          "text": "`super.pay()` runs the parent's version and the manager adds the bonus."
+        },
+        {
+          "lines": "15",
+          "text": "`describe` is written only once, in Employee. When it runs on a Manager, the call to `pay()` uses the Manager's version, so Bob's line shows 2500.0."
+        }
+      ]
+    },
+    {
+      "id": "object-and-instanceof",
+      "title": "The Object class and instanceof",
+      "description": "Every class has Object's methods, and instanceof checks the family tree.",
+      "code": "class Shape { }\n\nclass Circle extends Shape { }\n\npublic class Main {\n    public static void main(String[] args) {\n        Shape s = new Circle();\n        System.out.println(s instanceof Circle);\n        System.out.println(s instanceof Shape);\n        System.out.println(s instanceof Object);\n        Shape plain = new Shape();\n        System.out.println(plain instanceof Circle);\n        System.out.println(new Circle().getClass().getSimpleName());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "true\ntrue\ntrue\nfalse\nCircle",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "A variable of the parent type can hold a child object, because a Circle is a Shape."
+        },
+        {
+          "lines": "8",
+          "text": "The object really is a Circle."
+        },
+        {
+          "lines": "10",
+          "text": "Everything is an Object, even classes that never wrote `extends`."
+        },
+        {
+          "lines": "12",
+          "text": "A plain Shape is not a Circle, so the answer is false."
+        },
+        {
+          "lines": "13",
+          "text": "`getClass()` comes from Object and tells you the real class of the object."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting super(...) when the parent needs arguments",
+      "wrong": "class Animal {\n    Animal(String name) { }\n}\nclass Dog extends Animal {\n    Dog() { }\n}",
+      "fix": "class Animal {\n    Animal(String name) { }\n}\nclass Dog extends Animal {\n    Dog() {\n        super(\"Unknown\");\n    }\n}",
+      "explanation": "The compiler reports `constructor Animal in class Animal cannot be applied to given types`. Java inserted `super()` automatically, but Animal has no constructor without parameters. Call `super(...)` with the arguments it needs."
+    },
+    {
+      "title": "Using a private field of the parent",
+      "wrong": "class Animal {\n    private String name;\n}\nclass Dog extends Animal {\n    void show() {\n        System.out.println(name);\n    }\n}",
+      "fix": "class Animal {\n    private String name;\n    String getName() {\n        return name;\n    }\n}\nclass Dog extends Animal {\n    void show() {\n        System.out.println(getName());\n    }\n}",
+      "explanation": "The compiler says `name has private access in Animal`. A subclass does not get access to private members. Either make the field `protected`, or (usually better) add a getter to the parent."
+    },
+    {
+      "title": "super(...) that is not the first statement",
+      "wrong": "class Dog extends Animal {\n    Dog(String name) {\n        System.out.println(\"Creating\");\n        super(name);\n    }\n}",
+      "fix": "class Dog extends Animal {\n    Dog(String name) {\n        super(name);\n        System.out.println(\"Creating\");\n    }\n}",
+      "explanation": "The compiler reports that the call to `super` must be the first statement in a constructor. The parent part of the object has to be built before anything else in the child runs."
+    },
+    {
+      "title": "Trying to extend two classes",
+      "wrong": "class Pet { }\nclass Machine { }\nclass RobotDog extends Pet, Machine { }",
+      "fix": "class Pet { }\ninterface Machine { }\nclass RobotDog extends Pet implements Machine { }",
+      "explanation": "Java allows a class to extend only one class, so the first version does not compile. A class can inherit abilities from several **interfaces** with `implements`, which you will learn in Lesson 5."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "A Car that extends Vehicle",
+      "prompt": "Car extends Vehicle and adds a `doors` field. Make the constructor store both values, and override `info()` so it returns the parent text followed by `, doors: ` and the number of doors. For `new Car(\"Toyota\", 4)` the program prints `Vehicle: Toyota, doors: 4`.",
+      "starterCode": "class Vehicle {\n    protected String brand;\n\n    Vehicle(String brand) {\n        this.brand = brand;\n    }\n\n    String info() {\n        return \"Vehicle: \" + brand;\n    }\n}\n\nclass Car extends Vehicle {\n    private int doors;\n\n    Car(String brand, int doors) {\n        super(brand);\n        // store the doors\n    }\n\n    // override info() here\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Car c = new Car(\"Toyota\", 4);\n        System.out.println(c.info());\n    }\n}",
+      "solution": "class Vehicle {\n    protected String brand;\n\n    Vehicle(String brand) {\n        this.brand = brand;\n    }\n\n    String info() {\n        return \"Vehicle: \" + brand;\n    }\n}\n\nclass Car extends Vehicle {\n    private int doors;\n\n    Car(String brand, int doors) {\n        super(brand);\n        this.doors = doors;\n    }\n\n    @Override\n    String info() {\n        return super.info() + \", doors: \" + doors;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Car c = new Car(\"Toyota\", 4);\n        System.out.println(c.info());\n    }\n}",
+      "expectedOutput": "Vehicle: Toyota, doors: 4",
+      "hint": "Store `this.doors = doors;` in the constructor. In the override, call `super.info()` to get `Vehicle: Toyota` and append the doors to it."
+    },
+    {
+      "id": "ex2",
+      "title": "Constructor chain",
+      "prompt": "Make creating a `Puppy` print three lines, in this order: `Animal created`, `Dog created`, `Puppy created`. Add one `println` to each constructor and let Java call the parent constructors for you.",
+      "starterCode": "class Animal {\n    Animal() {\n        // print here\n    }\n}\n\nclass Dog extends Animal {\n    Dog() {\n        // print here\n    }\n}\n\nclass Puppy extends Dog {\n    Puppy() {\n        // print here\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Puppy();\n    }\n}",
+      "solution": "class Animal {\n    Animal() {\n        System.out.println(\"Animal created\");\n    }\n}\n\nclass Dog extends Animal {\n    Dog() {\n        System.out.println(\"Dog created\");\n    }\n}\n\nclass Puppy extends Dog {\n    Puppy() {\n        System.out.println(\"Puppy created\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Puppy();\n    }\n}",
+      "expectedOutput": "Animal created\nDog created\nPuppy created",
+      "hint": "Put one `System.out.println(\"... created\");` in each constructor. Do not write `super()` yourself; Java adds it and runs the parent first, which gives the required order."
+    },
+    {
+      "id": "ex3",
+      "title": "Areas of shapes",
+      "prompt": "Shape has a method `area()` that returns 0. Override it in Rectangle (width times height) and in Circle (Math.PI times radius squared). `main` prints each area with two decimal places. For a 3 by 4 rectangle and a circle of radius 1, the output is `12.00` and `3.14`.",
+      "starterCode": "class Shape {\n    double area() {\n        return 0;\n    }\n}\n\nclass Rectangle extends Shape {\n    private double width;\n    private double height;\n\n    Rectangle(double width, double height) {\n        this.width = width;\n        this.height = height;\n    }\n\n    // override area()\n}\n\nclass Circle extends Shape {\n    private double radius;\n\n    Circle(double radius) {\n        this.radius = radius;\n    }\n\n    // override area()\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Rectangle r = new Rectangle(3, 4);\n        Circle c = new Circle(1);\n        System.out.printf(\"%.2f%n\", r.area());\n        System.out.printf(\"%.2f%n\", c.area());\n    }\n}",
+      "solution": "class Shape {\n    double area() {\n        return 0;\n    }\n}\n\nclass Rectangle extends Shape {\n    private double width;\n    private double height;\n\n    Rectangle(double width, double height) {\n        this.width = width;\n        this.height = height;\n    }\n\n    @Override\n    double area() {\n        return width * height;\n    }\n}\n\nclass Circle extends Shape {\n    private double radius;\n\n    Circle(double radius) {\n        this.radius = radius;\n    }\n\n    @Override\n    double area() {\n        return Math.PI * radius * radius;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Rectangle r = new Rectangle(3, 4);\n        Circle c = new Circle(1);\n        System.out.printf(\"%.2f%n\", r.area());\n        System.out.printf(\"%.2f%n\", c.area());\n    }\n}",
+      "expectedOutput": "12.00\n3.14",
+      "hint": "Write a method with exactly the same signature, `double area()`, in each child, with `@Override` above it. The fields are private, but the method is inside the same class, so it can use them."
+    }
+  ],
+  "summaryPoints": [
+    "`class Child extends Parent` gives Child the Parent's members and lets it add more; use it only for a real is-a relationship.",
+    "A class can extend only one class. Every class ultimately extends `Object`.",
+    "Constructors are not inherited. Each constructor starts by calling a parent constructor: `super(...)` (first statement) or an implicit `super()`.",
+    "Objects are built from the top of the family tree down, so the parent's constructor runs before the child's.",
+    "Private members are not accessible in the child; use `protected` members or parent getters.",
+    "`super.method()` calls the parent's version of an overridden method; `@Override` makes the compiler check your override.",
+    "Prefer composition (has-a) when the relationship is not truly is-a."
+  ],
+  "nextStep": "Next you will learn polymorphism: how a parent-type variable can run the right child behaviour, and how overriding differs from overloading.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the keyword `extends` do in `class Dog extends Animal`?",
+      "options": [
+        "It copies the Animal class into a separate file.",
+        "It makes Animal a subclass of Dog.",
+        "It makes Dog a subclass that inherits from Animal.",
+        "It prevents Dog from having its own methods."
+      ],
+      "answer": 2,
+      "explanation": "`extends` creates an inheritance relationship. Dog (the child) receives the members of Animal (the parent) and can add or override its own."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which relationship does inheritance model?",
+      "options": [
+        "An is-a relationship, such as \"a Dog is an Animal\".",
+        "A has-a relationship, such as \"a Car has an Engine\".",
+        "A uses relationship, such as \"a Chef uses a knife\".",
+        "A part-of relationship, such as \"a wheel is part of a bike\"."
+      ],
+      "answer": 0,
+      "explanation": "Use inheritance when the child is a specialised version of the parent. Has-a and part-of relationships are modelled by placing an object in a field (composition)."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In `class Dog extends Animal`, what is Animal called?",
+      "options": [
+        "The subclass",
+        "The interface",
+        "The constructor",
+        "The superclass (parent class)"
+      ],
+      "answer": 3,
+      "explanation": "The class being extended is the superclass or parent class. The class doing the extending is the subclass or child class."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "...",
+        "Woof",
+        "Nothing; it does not compile.",
+        "It throws an exception."
+      ],
+      "answer": 0,
+      "explanation": "Dog declares nothing of its own but inherits `speak()` from Animal, so `new Dog().speak()` runs the Animal version and prints three dots.",
+      "code": "class Animal {\n    void speak() {\n        System.out.println(\"...\");\n    }\n}\n\nclass Dog extends Animal { }\n\npublic class Main {\n    public static void main(String[] args) {\n        new Dog().speak();\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "How many classes can a Java class directly extend?",
+      "options": [
+        "As many as it needs",
+        "Exactly one",
+        "None; extending is not allowed",
+        "At most two"
+      ],
+      "answer": 1,
+      "explanation": "Java has single inheritance for classes. A class gets abilities from several sources by implementing interfaces, which you will learn in a later lesson."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code does not compile. What is the problem?",
+      "options": [
+        "A subclass is not allowed to declare methods.",
+        "`println` cannot print a String field.",
+        "Dog must call `super()` before declaring a method.",
+        "The field `name` is private in Animal, so Dog cannot use it directly."
+      ],
+      "answer": 3,
+      "explanation": "The compiler reports `name has private access in Animal`. Private members are not accessible in subclasses. Use a protected field or a public getter in the parent.",
+      "code": "class Animal {\n    private String name = \"Rex\";\n}\n\nclass Dog extends Animal {\n    void show() {\n        System.out.println(name);\n    }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "A\nB",
+        "B\nA",
+        "B",
+        "A"
+      ],
+      "answer": 0,
+      "explanation": "Creating a B first runs its parent constructor. Java inserts `super();` as the first line of B's constructor, so A prints first and B second.",
+      "code": "class A {\n    A() {\n        System.out.println(\"A\");\n    }\n}\n\nclass B extends A {\n    B() {\n        System.out.println(\"B\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new B();\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does `super(name);` inside a constructor do?",
+      "options": [
+        "It creates a second object called `super`.",
+        "It calls the parent class's constructor with the argument `name`.",
+        "It calls a method named `name` on the parent.",
+        "It copies the parent's fields into the child."
+      ],
+      "answer": 1,
+      "explanation": "`super(...)` is a call to a constructor of the direct parent class. It must be the first statement in the constructor."
+    },
+    {
+      "id": "q9",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does `Dog() { }` fail to compile here?",
+      "options": [
+        "A constructor cannot be empty.",
+        "Dog must be declared `abstract`.",
+        "Java inserts `super()`, but Animal has no constructor without parameters.",
+        "The Animal constructor must be public."
+      ],
+      "answer": 2,
+      "explanation": "With no explicit call, the compiler adds `super();`. Animal declares only `Animal(String name)`, so no match exists. Write `super(\"something\");` in Dog's constructor.",
+      "code": "class Animal {\n    Animal(String name) { }\n}\n\nclass Dog extends Animal {\n    Dog() { }\n}"
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You are modelling a `Car` and an `Engine`. Which design is best?",
+      "options": [
+        "Car has an Engine field (composition).",
+        "Car extends Engine.",
+        "Engine extends Car.",
+        "Make both classes extend Object explicitly and nothing else."
+      ],
+      "answer": 0,
+      "explanation": "A car is not a kind of engine. It contains one. Fields that hold other objects express \"has-a\" and keep the classes independent."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "Extra",
+        "Base\nExtra",
+        "Extra\nBase",
+        "Base"
+      ],
+      "answer": 1,
+      "explanation": "The child's `show()` first calls `super.show()`, which prints \"Base\", and then prints \"Extra\". Without the `super` call only \"Extra\" would appear.",
+      "code": "class Base {\n    void show() {\n        System.out.println(\"Base\");\n    }\n}\n\nclass Child extends Base {\n    @Override\n    void show() {\n        super.show();\n        System.out.println(\"Extra\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Child().show();\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which of these is NOT passed from a parent class to its subclass?",
+      "options": [
+        "Its protected methods",
+        "Its public methods",
+        "Its public fields",
+        "Its constructors"
+      ],
+      "answer": 3,
+      "explanation": "Constructors are never inherited. A child class must declare its own constructors, which can call the parent's with `super(...)`."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "Hello from A",
+        "Hello from",
+        "Hello from B",
+        "It does not compile."
+      ],
+      "answer": 2,
+      "explanation": "`hello()` is defined only in A, but it calls `who()`. The object is really a B, and B overrides `who()`, so the call runs B's version.",
+      "code": "class A {\n    String who() {\n        return \"A\";\n    }\n    String hello() {\n        return \"Hello from \" + who();\n    }\n}\n\nclass B extends A {\n    @Override\n    String who() {\n        return \"B\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(new B().hello());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which class is the ultimate parent of every Java class?",
+      "options": [
+        "`Object`",
+        "`Class`",
+        "`Main`",
+        "`System`"
+      ],
+      "answer": 0,
+      "explanation": "If a class does not name a parent with `extends`, it automatically extends `java.lang.Object`. That is why every object has `toString()`, `equals()` and `getClass()`."
+    },
+    {
+      "id": "q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does this constructor not compile?",
+      "options": [
+        "`println` cannot be used in a constructor.",
+        "The call to `super` must be the first statement.",
+        "A constructor cannot call `super` with arguments.",
+        "The parameter should be named `super`."
+      ],
+      "answer": 1,
+      "explanation": "Java requires the parent constructor call to come first, because the parent part of the object must exist before anything else in the child runs.",
+      "code": "class Dog extends Animal {\n    Dog(String name) {\n        System.out.println(\"Creating\");\n        super(name);\n    }\n}"
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Dog has a method `bark()` that Animal lacks. Why does `a.bark()` fail to compile?",
+      "options": [
+        "An Animal variable cannot refer to a Dog object.",
+        "`bark` must be declared `static`.",
+        "Dog must override `bark()` from Object.",
+        "The variable `a` has type Animal, and Animal declares no `bark`."
+      ],
+      "answer": 3,
+      "explanation": "The compiler checks calls against the declared type of the variable. Even though the object is a Dog, the variable says Animal, so only Animal's members are available. A cast to Dog would be needed.",
+      "code": "Animal a = new Dog();\na.bark();"
+    },
+    {
+      "id": "q17",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "true\nfalse",
+        "true\ntrue",
+        "false\ntrue",
+        "false\nfalse"
+      ],
+      "answer": 0,
+      "explanation": "A Dog is an Animal, so the first test is true. A plain Animal object is not a Dog, so the second is false.",
+      "code": "class Animal { }\n\nclass Dog extends Animal { }\n\npublic class Main {\n    public static void main(String[] args) {\n        Dog d = new Dog();\n        System.out.println(d instanceof Animal);\n        Animal a = new Animal();\n        System.out.println(a instanceof Dog);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Rectangle and Circle both need a name and a colour, and each has its own area formula. What is a good design?",
+      "options": [
+        "Copy the name and colour fields into both classes.",
+        "A Shape superclass with name and colour, and Rectangle and Circle as subclasses.",
+        "Make Circle extend Rectangle, since both have an area.",
+        "Store the name and colour as global variables."
+      ],
+      "answer": 1,
+      "explanation": "Shared state and behaviour belong in the superclass, and each subclass adds what is specific to it. Circle is not a kind of Rectangle, so extending one with the other would be wrong."
+    },
+    {
+      "id": "q19",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does declaring a class `final` do?",
+      "options": [
+        "It prevents objects of the class from being created.",
+        "It makes all of its fields constants.",
+        "It prevents the class from being extended.",
+        "It makes the class visible to all packages."
+      ],
+      "answer": 2,
+      "explanation": "A `final` class cannot have subclasses. `String` is a well-known example. A `final` method similarly cannot be overridden."
+    },
+    {
+      "id": "q20",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "Class A has constructors `A()` and `A(int x)`; the latter prints \"A\" followed by x. Class B extends A and its constructor begins with `super(7);` and then prints \"B\". What does `new B()` print, in order?",
+      "options": [
+        "B, then A7",
+        "A, then B",
+        "A7 only",
+        "A7, then B"
+      ],
+      "answer": 3,
+      "explanation": "`super(7)` selects the one-argument constructor of A, which prints \"A7\". Only after it finishes does the rest of B's constructor print \"B\". The no-argument constructor of A is not called, because the explicit `super(7)` replaces the implicit `super()`."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "inheritance",
+      "definition": "The mechanism by which a class acquires the fields and methods of another class.",
+      "category": "OOP",
+      "example": "class Dog extends Animal",
+      "related": [
+        "extends",
+        "superclass"
+      ]
+    },
+    {
+      "term": "extends",
+      "definition": "The keyword that makes one class a subclass of another.",
+      "category": "OOP",
+      "example": "class Manager extends Employee",
+      "related": [
+        "inheritance",
+        "subclass"
+      ]
+    },
+    {
+      "term": "superclass",
+      "definition": "The class being inherited from. Also called the parent or base class.",
+      "category": "OOP",
+      "example": "Animal in class Dog extends Animal",
+      "related": [
+        "subclass"
+      ]
+    },
+    {
+      "term": "subclass",
+      "definition": "A class that extends another. Also called the child or derived class.",
+      "category": "OOP",
+      "example": "Dog in class Dog extends Animal",
+      "related": [
+        "superclass"
+      ]
+    },
+    {
+      "term": "is-a relationship",
+      "definition": "The test for inheritance: a child class is a specialised kind of its parent.",
+      "category": "OOP",
+      "example": "A Dog is an Animal.",
+      "related": [
+        "inheritance",
+        "composition"
+      ]
+    },
+    {
+      "term": "composition",
+      "definition": "A has-a relationship, built by keeping an object of another class in a field.",
+      "category": "OOP",
+      "example": "A Car has an Engine field.",
+      "related": [
+        "is-a relationship"
+      ]
+    },
+    {
+      "term": "single inheritance",
+      "definition": "The rule that a Java class can extend only one class.",
+      "category": "OOP",
+      "example": "class A extends B, C is illegal",
+      "related": [
+        "interface"
+      ]
+    },
+    {
+      "term": "super (call)",
+      "definition": "Calls a constructor of the direct parent class. It must be the first statement of a constructor.",
+      "category": "OOP",
+      "example": "super(name);",
+      "related": [
+        "constructor chaining"
+      ]
+    },
+    {
+      "term": "super (reference)",
+      "definition": "Refers to the parent's version of a member, used as super.method().",
+      "category": "OOP",
+      "example": "return super.pay() + bonus;",
+      "related": [
+        "method overriding"
+      ]
+    },
+    {
+      "term": "constructor chaining",
+      "definition": "The sequence in which constructors run from the top of the class hierarchy down to the class being created.",
+      "category": "OOP",
+      "example": "new C() runs A, then B, then C",
+      "related": [
+        "super (call)"
+      ]
+    },
+    {
+      "term": "implicit super()",
+      "definition": "The no-argument parent constructor call that Java inserts when a constructor does not start with this(...) or super(...).",
+      "category": "OOP",
+      "example": "Dog() { } is treated as Dog() { super(); }",
+      "related": [
+        "constructor chaining"
+      ]
+    },
+    {
+      "term": "method overriding",
+      "definition": "Writing a method in a subclass with the same signature as an inherited method, to replace its behaviour.",
+      "category": "OOP",
+      "example": "@Override double pay() { ... }",
+      "related": [
+        "@Override"
+      ]
+    },
+    {
+      "term": "@Override",
+      "definition": "An annotation that asks the compiler to check that a method really overrides one from a parent.",
+      "category": "OOP",
+      "example": "@Override String toString()",
+      "related": [
+        "method overriding"
+      ]
+    },
+    {
+      "term": "protected (inheritance)",
+      "definition": "Access level that lets subclasses, and classes in the same package, use a member.",
+      "category": "OOP",
+      "example": "protected double salary;",
+      "related": [
+        "private"
+      ]
+    },
+    {
+      "term": "Object class",
+      "definition": "The root of every class hierarchy. All classes inherit toString(), equals(), hashCode() and getClass() from it.",
+      "category": "OOP",
+      "example": "java.lang.Object",
+      "related": [
+        "toString"
+      ]
+    },
+    {
+      "term": "instanceof",
+      "definition": "An operator that tests whether an object is an instance of a class or of one of its subclasses.",
+      "category": "OOP",
+      "example": "a instanceof Dog",
+      "related": [
+        "subclass"
+      ]
+    },
+    {
+      "term": "final class",
+      "definition": "A class that cannot be extended.",
+      "category": "OOP",
+      "example": "final class Money { }",
+      "related": [
+        "final method"
+      ]
+    },
+    {
+      "term": "final method",
+      "definition": "A method that subclasses cannot override.",
+      "category": "OOP",
+      "example": "final void start() { }",
+      "related": [
+        "final class"
+      ]
+    },
+    {
+      "term": "class hierarchy",
+      "definition": "The tree of classes formed by inheritance, with Object at the top.",
+      "category": "OOP",
+      "example": "Object > Animal > Dog",
+      "related": [
+        "inheritance"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1134 @@
+{
+  "id": "l6-t1",
+  "level": 6,
+  "order": 1,
+  "title": "Design patterns, SOLID and clean code",
+  "summary": "The principles that keep programs understandable as they grow: clean code habits, the five SOLID principles, and the most useful design patterns.",
+  "minutes": 65,
+  "javaVersion": "Concepts apply to every version; the examples use records and lambdas (Java 16 and 8)",
+  "objectives": [
+    "Write clean code: clear names, small methods, no magic numbers and comments that explain why.",
+    "Explain the five SOLID principles and recognise a violation of each.",
+    "Use the main creational, structural and behavioural patterns: singleton, factory, builder, adapter, decorator, facade, strategy, observer and template method.",
+    "Recognise common code smells and refactor in small, safe steps.",
+    "Decide when a pattern helps and when it only adds complexity."
+  ],
+  "intro": [
+    "Almost any program works when it is small. The hard part is keeping it understandable and changeable after months of new features and new people. Programs are **read** far more often than they are written, so the most valuable skill is writing code that the next reader, often yourself in six months, understands quickly.",
+    "This lesson collects the ideas that experienced developers use for exactly that. **Clean code** habits are the daily practice. The **SOLID principles** are guidelines for how classes should depend on each other. **Design patterns** are named, proven solutions to problems that appear again and again, so that a team can say \"use a strategy here\" and everybody knows what is meant.",
+    "**Honest note:** these are guidelines, not laws. Experienced developers disagree about details, and a pattern used where it is not needed makes a program worse. The goal is judgement. Every example below is plain Java, was compiled and run with a real JDK, and prints deterministic output."
+  ],
+  "sections": [
+    {
+      "heading": "Clean code: the daily habits",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**Names reveal intent.** `remainingAttempts` is better than `n`, and `isEligibleForDiscount(customer)` is better than `check(c)`. Use nouns for classes and variables, verbs for methods, and `is`, `has` or `can` for booleans. A good name makes a comment unnecessary.",
+            "**Small methods that do one thing.** If you need the word \"and\" to describe a method, split it. A method that fits on one screen, with a name that says what it does, can be read without scrolling or guessing.",
+            "**No magic numbers.** A bare `86400` or `0.19` in the middle of code has no meaning. Write `private static final int SECONDS_PER_DAY = 86_400;`.",
+            "**Comments explain why, not what.** `i++; // add one to i` is noise. `// the API counts months from 0` is useful. If you need a comment to explain what a block does, extract it into a method with a good name instead.",
+            "**Avoid deep nesting.** Use early returns (guard clauses) for the error cases, so that the normal path is not buried in `if` levels.",
+            "**Do not repeat yourself (DRY).** When the same logic exists in two places, a fix must be made twice, and one of them will be forgotten. Extract it once. But do not merge code that only *looks* similar and changes for different reasons.",
+            "**KISS** (keep it simple) and **YAGNI** (you aren't going to need it): choose the simplest design that works now, and do not build features or flexibility that nobody has asked for.",
+            "**Format consistently** and let the tools do it. Follow the Java naming conventions, and use the formatter of your IDE or a tool such as Spotless in the build.",
+            "**Tests are part of clean code.** Tests let you change code without fear, which is what makes all the other advice practical."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Cohesion and coupling",
+      "body": [
+        {
+          "type": "p",
+          "text": "Two ideas explain most of good design. **Cohesion** is how closely the parts of **one** class belong together. A `Customer` class with name, address and email is cohesive. A class `Utils` with date formatting, password hashing and file copying is not. **Coupling** is how strongly **different** classes depend on each other. When class A needs to know the details of class B, a change in B breaks A."
+        },
+        {
+          "type": "p",
+          "text": "Aim for **high cohesion and low coupling**. The tools for this are the ones you already know: small classes with one purpose, `private` fields, interfaces instead of concrete classes, and passing dependencies in through the constructor. The SOLID principles are mostly ways of achieving it."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Prefer **composition over inheritance**: build behaviour by giving an object other objects to work with (\"has a\"), instead of extending a class (\"is a\"). Inheritance couples the child tightly to the parent.",
+            "The **law of Demeter**: talk to your direct friends only. `order.getCustomer().getAddress().getCity()` makes your code depend on three classes. Ask `order.deliveryCity()` instead."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "The SOLID principles",
+      "body": [
+        {
+          "type": "p",
+          "text": "SOLID is a set of five guidelines for object-oriented design, popularised by Robert C. Martin. Each letter is one principle."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Principle",
+            "Idea",
+            "Violation looks like"
+          ],
+          "rows": [
+            [
+              "**S**: Single Responsibility",
+              "A class should have **one reason to change**",
+              "An `Invoice` that calculates totals, prints itself and saves to the database"
+            ],
+            [
+              "**O**: Open/Closed",
+              "Open for **extension**, closed for **modification**: add behaviour by adding code, not by editing tested code",
+              "An `if/else` chain on a type that must be edited for every new type"
+            ],
+            [
+              "**L**: Liskov Substitution",
+              "An object of a subclass must be usable **wherever its parent is expected**, without surprises",
+              "`Square extends Rectangle`, where setting the width also changes the height"
+            ],
+            [
+              "**I**: Interface Segregation",
+              "Many small, focused interfaces are better than one big one; no class should be forced to implement methods it does not use",
+              "A `Worker` interface with `work()` and `eat()` that a robot must implement"
+            ],
+            [
+              "**D**: Dependency Inversion",
+              "High-level code depends on **abstractions** (interfaces), not on concrete low-level classes",
+              "`OrderService` that calls `new MySqlDatabase()` itself"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "**S** is the most useful for beginners: if you find \"and\" in a class description, split the class.",
+            "**O** and **D** together are what **Strategy** and dependency injection (last lesson) achieve: the service depends on an interface, and a new behaviour is a new implementation.",
+            "**L** warns against inheritance that is only convenient. If a subclass has to throw `UnsupportedOperationException` for an inherited method, or changes the contract, it is the wrong design. Use composition or a different interface.",
+            "Do not apply the principles mechanically. A tiny program does not need an interface for every class. Add an abstraction when there is a real second implementation or a real need for a test double."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Creational patterns: creating objects",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**Singleton**: exactly one instance for the whole program. In Java the safest form is an **enum with one constant**: `enum Config { INSTANCE; ... }`. It is thread-safe and protected from serialisation tricks. Use it sparingly: a singleton is global state, which makes code hard to test. Often an ordinary object passed through the constructor, or a Spring bean (singleton by default), is better.",
+            "**Factory method**: a method that creates objects and decides which concrete class to return, so callers depend only on the interface. Examples in the JDK: `List.of(...)`, `Optional.of(...)`, `LocalDate.of(...)`, `Executors.newFixedThreadPool(...)`. Static factory methods also have names, which constructors do not (`Money.ofCents(250)`).",
+            "**Abstract factory**: a factory of related factories or object families, such as a UI toolkit that creates matching buttons and menus for each theme. It is rare in application code.",
+            "**Builder**: builds a complex object step by step, so that you avoid a constructor with eight parameters in an easy-to-confuse order. The builder collects the values, checks them in `build()`, and returns an **immutable** object. `StringBuilder` and `HttpRequest.newBuilder()` work this way. Records with many optional parts are a typical use.",
+            "**Prototype**: creating a new object by copying an existing one. In Java this is usually a copy constructor or a \"with\" method on an immutable record."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Structural patterns: combining objects",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**Adapter**: wraps a class so that it fits the interface that your code expects. You own `PaymentGateway`, but a library offers `StripeClient`. A small `StripeGatewayAdapter implements PaymentGateway` translates. `Arrays.asList` and `InputStreamReader` (bytes to characters) are adapters in the JDK.",
+            "**Decorator**: wraps an object with the **same interface** and adds behaviour before or after it, and several decorators can be stacked. The Java I/O classes are the classic case: `new BufferedReader(new InputStreamReader(new FileInputStream(f)))`. `Collections.unmodifiableList(list)` is a decorator that removes the ability to change.",
+            "**Facade**: one simple class in front of a complicated subsystem. `OrderFacade.placeOrder(...)` might coordinate stock, payment and shipping. Callers use one method, and the details stay hidden.",
+            "**Proxy**: a stand-in with the same interface that controls access, for example for lazy loading, access checks or caching. Spring uses proxies for `@Transactional`."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Behavioural patterns: how objects work together",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**Strategy**: put each interchangeable algorithm behind an interface and let the caller choose one. It replaces `if/else` chains on a type, and it is the pattern behind `Comparator`: `list.sort(Comparator.comparing(Person::name))`. With lambdas, a strategy is often just a function.",
+            "**Observer**: an object (the subject) keeps a list of listeners and notifies them when something happens, without knowing who they are. Button click handlers, event buses and `PropertyChangeListener` are observers. Keep the listeners decoupled, and remember to **unsubscribe**, or a forgotten listener causes a memory leak.",
+            "**Template method**: a superclass defines the **skeleton** of an algorithm and lets subclasses fill in some steps. `AbstractList` and many framework base classes do this. Strategy (composition) is often more flexible than template method (inheritance).",
+            "**Command**: turn a request into an object (`Runnable` is one), so that you can queue it, log it or undo it.",
+            "**Iterator**: go through a collection without knowing its structure. In Java it is built in: the `Iterable` interface and the for-each loop.",
+            "**State**: an object changes its behaviour when its state changes, with the states as separate classes or enum constants. It replaces large `switch` statements about the status of an order or a connection."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Code smells and refactoring",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **code smell** is a sign in the code that something may be wrong. It is not a bug, but it invites bugs. **Refactoring** means improving the structure of code **without changing what it does**, in small steps, with tests that prove the behaviour stays the same."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Smell",
+            "Why it hurts",
+            "Usual cure"
+          ],
+          "rows": [
+            [
+              "**Long method**",
+              "Cannot be understood or tested in parts",
+              "Extract methods with clear names"
+            ],
+            [
+              "**God class**",
+              "One huge class that knows and does everything",
+              "Split by responsibility"
+            ],
+            [
+              "**Duplicate code**",
+              "Fixes must be made in many places",
+              "Extract a method or class"
+            ],
+            [
+              "**Long parameter list**",
+              "Easy to mix up the arguments",
+              "Introduce a record or a builder"
+            ],
+            [
+              "**Primitive obsession**",
+              "A `String` for an email or an `int` for money has no rules",
+              "Create small types such as `Email` and `Money` records"
+            ],
+            [
+              "**Magic numbers**",
+              "Nobody knows what 7 means",
+              "Named constants or enums"
+            ],
+            [
+              "**Feature envy**",
+              "A method uses another object's data more than its own",
+              "Move the method to that class"
+            ],
+            [
+              "**Deep nesting**",
+              "The normal path is hard to see",
+              "Guard clauses, extracted methods"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "Refactor with a **safety net**: run the tests before and after every small step. If there are no tests, write some first.",
+            "Make **one kind of change at a time**: a refactoring commit should not also change behaviour, so that reviewers can trust it.",
+            "Your IDE can do many refactorings safely: **rename**, **extract method**, **extract variable**, **move**, **inline**.",
+            "**Technical debt** is the future cost of quick-and-dirty solutions. A little debt that you chose deliberately can be fine, but it must be repaid, or every new feature gets slower."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Using patterns with judgement",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "Patterns are a **vocabulary**. Their main value is that a team can describe a design in one word. Learn them to **recognise** them in the JDK and in frameworks, which are full of them.",
+            "Do not start from \"which pattern can I use?\" Start from the problem: where does the code hurt? A long `if/else` on a type points to Strategy or polymorphism. A constructor with many optional parameters points to Builder. A need to react to events points to Observer.",
+            "An **anti-pattern** is a common solution that looks reasonable and makes things worse: the god class, copy-and-paste programming, **spaghetti code**, and a singleton used as a global variable.",
+            "Every pattern costs something: more classes, more indirection. If the simple code is clear, leave it. The best design is often the one that has **fewer** parts.",
+            "In the capstone you will apply these ideas: a controller that only handles HTTP, a service with the rules behind an interface, and small classes with clear names."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A useful test for any design: **how many places must change when a new requirement arrives?** If the answer for a typical change is \"one class\", the design is good."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "strategy-discount",
+      "title": "Strategy: choosing an algorithm",
+      "description": "Each discount is a strategy behind one interface. Adding a new one means adding a line, and checkout never changes.",
+      "code": "import java.util.LinkedHashMap;\nimport java.util.Map;\n\npublic class Main {\n    interface Discount {\n        int apply(int cents);\n    }\n\n    static int checkout(int cents, Discount discount) {\n        return discount.apply(cents);\n    }\n\n    public static void main(String[] args) {\n        Map<String, Discount> strategies = new LinkedHashMap<>();\n        strategies.put(\"none\", cents -> cents);\n        strategies.put(\"student\", cents -> cents * 90 / 100);\n        strategies.put(\"black-friday\", cents -> Math.max(0, cents - 2000));\n        strategies.put(\"member\", cents -> cents - cents / 20);\n\n        for (Map.Entry<String, Discount> entry : strategies.entrySet()) {\n            System.out.println(entry.getKey() + \": \" + checkout(10000, entry.getValue()));\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "none: 10000\nstudent: 9000\nblack-friday: 8000\nmember: 9500",
+      "lineByLine": [
+        {
+          "lines": "5",
+          "text": "The strategy interface has one method, so a lambda can implement it."
+        },
+        {
+          "lines": "9",
+          "text": "checkout depends on the abstraction only. It does not know which discount it gets, which is the open/closed and dependency inversion idea."
+        },
+        {
+          "lines": "15",
+          "text": "The simplest strategy: no change."
+        },
+        {
+          "lines": "16",
+          "text": "Ten per cent off. Integer arithmetic on cents avoids rounding errors with money."
+        },
+        {
+          "lines": "17",
+          "text": "A fixed amount off, but never below zero."
+        },
+        {
+          "lines": "18",
+          "text": "A new rule was added with one line. No if/else chain and no change to checkout."
+        },
+        {
+          "lines": "21",
+          "text": "The same call works with every strategy."
+        }
+      ]
+    },
+    {
+      "id": "builder-pizza",
+      "title": "Builder: constructing a complex object step by step",
+      "description": "The builder collects the parts, build() validates them, and the result is an immutable object. Invalid combinations are rejected in one place.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static final class Pizza {\n        private final String size;\n        private final List<String> toppings;\n        private final boolean extraCheese;\n\n        private Pizza(Builder builder) {\n            this.size = builder.size;\n            this.toppings = List.copyOf(builder.toppings);\n            this.extraCheese = builder.extraCheese;\n        }\n\n        @Override\n        public String toString() {\n            return \"Pizza[size=\" + size + \", toppings=\" + toppings + \", extraCheese=\" + extraCheese + \"]\";\n        }\n\n        static Builder builder() {\n            return new Builder();\n        }\n\n        static final class Builder {\n            private String size;\n            private final List<String> toppings = new ArrayList<>();\n            private boolean extraCheese;\n\n            Builder size(String size) {\n                this.size = size;\n                return this;\n            }\n\n            Builder topping(String topping) {\n                toppings.add(topping);\n                return this;\n            }\n\n            Builder extraCheese() {\n                this.extraCheese = true;\n                return this;\n            }\n\n            Pizza build() {\n                if (size == null) {\n                    throw new IllegalStateException(\"size is required\");\n                }\n                return new Pizza(this);\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        Pizza pizza = Pizza.builder().size(\"large\").topping(\"cheese\").topping(\"olives\").extraCheese().build();\n        System.out.println(pizza);\n\n        try {\n            Pizza.builder().topping(\"ham\").build();\n        } catch (IllegalStateException e) {\n            System.out.println(\"error: \" + e.getMessage());\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Pizza[size=large, toppings=[cheese, olives], extraCheese=true]\nerror: size is required",
+      "lineByLine": [
+        {
+          "lines": "10",
+          "text": "The constructor is private, so a Pizza can only be created through the builder."
+        },
+        {
+          "lines": "12",
+          "text": "Copies the list into an immutable one. Later changes to the builder cannot change the pizza."
+        },
+        {
+          "lines": "21",
+          "text": "A static factory method that starts the building. It reads well: Pizza.builder()."
+        },
+        {
+          "lines": "30",
+          "text": "Each setter returns this, which makes the calls chainable."
+        },
+        {
+          "lines": "40",
+          "text": "A flag with a descriptive method name, which is clearer than a bare true in a constructor."
+        },
+        {
+          "lines": "47",
+          "text": "The rules are checked in one place, before any object exists. An invalid pizza can never be created."
+        },
+        {
+          "lines": "55",
+          "text": "The call chain names every part, so no one has to remember the order of eight constructor arguments."
+        },
+        {
+          "lines": "59",
+          "text": "The size is missing, so build() throws the exception."
+        }
+      ]
+    },
+    {
+      "id": "observer-bus",
+      "title": "Observer: reacting to events",
+      "description": "The event bus does not know its listeners. Anyone can subscribe, and every subscriber is notified of each published message.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.function.Consumer;\n\npublic class Main {\n    static class EventBus {\n        private final List<Consumer<String>> listeners = new ArrayList<>();\n\n        void subscribe(Consumer<String> listener) {\n            listeners.add(listener);\n        }\n\n        void publish(String event) {\n            for (Consumer<String> listener : listeners) {\n                listener.accept(event);\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        EventBus bus = new EventBus();\n        List<String> audit = new ArrayList<>();\n\n        bus.subscribe(event -> System.out.println(\"email: \" + event));\n        bus.subscribe(event -> audit.add(event.toUpperCase()));\n        bus.subscribe(event -> {\n            if (event.contains(\"failed\")) {\n                System.out.println(\"alert: \" + event);\n            }\n        });\n\n        bus.publish(\"order 1 placed\");\n        bus.publish(\"payment failed\");\n        System.out.println(audit);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "email: order 1 placed\nemail: payment failed\nalert: payment failed\n[ORDER 1 PLACED, PAYMENT FAILED]",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "The subject keeps its listeners as functions. It knows nothing else about them."
+        },
+        {
+          "lines": "9",
+          "text": "Anyone can register interest, even code that was written long after the bus."
+        },
+        {
+          "lines": "15",
+          "text": "Each listener is called with the event. The loop is the whole notification mechanism."
+        },
+        {
+          "lines": "24",
+          "text": "The first listener acts like a notification service."
+        },
+        {
+          "lines": "25",
+          "text": "The second listener records an audit trail, and it does not interfere with the first."
+        },
+        {
+          "lines": "27",
+          "text": "The third listener reacts only to some events."
+        },
+        {
+          "lines": "33",
+          "text": "All three listeners see this event, in the order of subscription, and only the third one raises the alert."
+        }
+      ]
+    },
+    {
+      "id": "open-closed-shapes",
+      "title": "Open/closed with polymorphism",
+      "description": "The total area works with any Shape. A new shape is a new record, and no existing, tested code is edited.",
+      "code": "import java.util.List;\nimport java.util.Locale;\n\npublic class Main {\n    interface Shape {\n        double area();\n    }\n\n    record Circle(double radius) implements Shape {\n        public double area() {\n            return Math.PI * radius * radius;\n        }\n    }\n\n    record Rectangle(double width, double height) implements Shape {\n        public double area() {\n            return width * height;\n        }\n    }\n\n    record Triangle(double base, double height) implements Shape {\n        public double area() {\n            return base * height / 2;\n        }\n    }\n\n    static double totalArea(List<Shape> shapes) {\n        double total = 0;\n        for (Shape shape : shapes) {\n            total += shape.area();\n        }\n        return total;\n    }\n\n    public static void main(String[] args) {\n        List<Shape> shapes = List.of(new Circle(1), new Rectangle(2, 3), new Triangle(4, 5));\n        for (Shape shape : shapes) {\n            System.out.println(shape.getClass().getSimpleName() + \" \" + String.format(Locale.ROOT, \"%.2f\", shape.area()));\n        }\n        System.out.println(\"total \" + String.format(Locale.ROOT, \"%.2f\", totalArea(shapes)));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Circle 3.14\nRectangle 6.00\nTriangle 10.00\ntotal 19.14",
+      "lineByLine": [
+        {
+          "lines": "5",
+          "text": "The abstraction. Code that works with Shape does not care about the concrete kinds."
+        },
+        {
+          "lines": "9",
+          "text": "A record implements the interface. Each shape knows how to calculate its own area."
+        },
+        {
+          "lines": "11",
+          "text": "The formula lives in the class that owns the data, which keeps cohesion high."
+        },
+        {
+          "lines": "21",
+          "text": "This was added later without touching totalArea or any other shape. That is what closed for modification, open for extension means."
+        },
+        {
+          "lines": "27",
+          "text": "No if or instanceof chain. Polymorphism picks the right area method for each object."
+        },
+        {
+          "lines": "30",
+          "text": "The call is resolved at run time by the actual class of each element."
+        },
+        {
+          "lines": "38",
+          "text": "Two decimal places, with a dot as separator regardless of the computer's language settings."
+        }
+      ]
+    },
+    {
+      "id": "clean-refactor",
+      "title": "Refactoring: same behaviour, clearer code",
+      "description": "Both methods return the same average of the passing grades. The second one has names that explain the idea and no index bookkeeping.",
+      "code": "import java.util.Arrays;\n\npublic class Main {\n    private static final int PASS_MARK = 50;\n\n    static double f(int[] a) {\n        double s = 0;\n        int c = 0;\n        for (int i = 0; i < a.length; i++) {\n            if (a[i] >= 50) {\n                s += a[i];\n                c++;\n            }\n        }\n        if (c == 0) {\n            return 0;\n        }\n        return s / c;\n    }\n\n    static double averagePassingGrade(int[] grades) {\n        return Arrays.stream(grades)\n                .filter(grade -> grade >= PASS_MARK)\n                .average()\n                .orElse(0);\n    }\n\n    public static void main(String[] args) {\n        int[] grades = {90, 40, 70, 30, 80};\n        System.out.println(\"messy: \" + f(grades));\n        System.out.println(\"clean: \" + averagePassingGrade(grades));\n        System.out.println(\"same: \" + (f(grades) == averagePassingGrade(grades)));\n        System.out.println(\"none passing: \" + averagePassingGrade(new int[] {10, 20}));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "messy: 80.0\nclean: 80.0\nsame: true\nnone passing: 0.0",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "The magic number 50 gets a name that explains it."
+        },
+        {
+          "lines": "6",
+          "text": "A poor name: nothing tells the reader what f does or what a is."
+        },
+        {
+          "lines": "7",
+          "text": "Single-letter variables s and c force the reader to work out their meaning from the loop."
+        },
+        {
+          "lines": "10",
+          "text": "The number 50 is hard-coded and has no explanation."
+        },
+        {
+          "lines": "21",
+          "text": "The method name says exactly what is calculated, so no comment is needed."
+        },
+        {
+          "lines": "23",
+          "text": "Keeps the grades that pass. The rule reads like the sentence in the requirement."
+        },
+        {
+          "lines": "25",
+          "text": "An empty stream has no average. The default makes the edge case explicit instead of a hidden division."
+        },
+        {
+          "lines": "32",
+          "text": "A refactoring must not change behaviour. In a real project, tests give you this proof."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A class that does everything",
+      "wrong": "class Invoice {\n    double total() { ... }\n    void printToPdf() { ... }\n    void saveToDatabase() { ... }\n    void sendByEmail() { ... }\n}",
+      "fix": "record Invoice(List<Line> lines) {\n    double total() { ... }\n}\nclass InvoicePrinter { void print(Invoice invoice) { ... } }\nclass InvoiceRepository { void save(Invoice invoice) { ... } }\nclass InvoiceMailer { void send(Invoice invoice) { ... } }",
+      "explanation": "The first class has four reasons to change: tax rules, the PDF layout, the database and the mail server. Each reason should have a class of its own, so that a change in one area cannot break the others."
+    },
+    {
+      "title": "A growing if/else chain on a type",
+      "wrong": "double price(String type, double base) {\n    if (type.equals(\"student\")) return base * 0.9;\n    else if (type.equals(\"senior\")) return base * 0.8;\n    else if (type.equals(\"member\")) return base * 0.95;\n    else return base;      // every new type edits this method\n}",
+      "fix": "interface Discount { double apply(double base); }\n\nMap<String, Discount> discounts = Map.of(\n        \"student\", base -> base * 0.9,\n        \"senior\", base -> base * 0.8,\n        \"member\", base -> base * 0.95);\n\ndouble price(String type, double base) {\n    return discounts.getOrDefault(type, b -> b).apply(base);\n}",
+      "explanation": "Every new customer type edits tested code and risks the old branches. With a strategy per type, a new type is a new entry and the pricing method stays closed."
+    },
+    {
+      "title": "Singleton used as a global variable",
+      "wrong": "class AppState {\n    static final AppState INSTANCE = new AppState();\n    public String currentUser;        // anyone can read and change it\n}",
+      "fix": "class OrderService {\n    private final UserContext user;\n    OrderService(UserContext user) { this.user = user; }   // passed in, so a test can give a fake\n}",
+      "explanation": "A global, changeable singleton couples every class to it and makes tests depend on each other. Pass what a class needs through its constructor. If one instance is wanted, let the framework or `main` create it once."
+    },
+    {
+      "title": "Misusing inheritance for reuse",
+      "wrong": "class Stack<T> extends ArrayList<T> {      // a stack is NOT an ArrayList\n    void push(T item) { add(item); }\n}\n// callers can now call stack.add(0, x) and break the stack rules",
+      "fix": "class Stack<T> {\n    private final Deque<T> items = new ArrayDeque<>();\n    void push(T item) { items.push(item); }\n    T pop() { return items.pop(); }\n}",
+      "explanation": "Inheritance says \"is a\", and it exposes every method of the parent. Composition says \"has a\" and shows only the methods you choose, which keeps the rules of the class intact."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Chain of steps",
+      "prompt": "A text pipeline is a list of steps, each a `UnaryOperator<String>`. Complete `applyAll` so that it applies the steps in order. The output must be `HELLO WORLD!`.",
+      "starterCode": "import java.util.List;\nimport java.util.function.UnaryOperator;\n\npublic class Main {\n    static String applyAll(List<UnaryOperator<String>> steps, String text) {\n        // apply every step to the result of the previous one\n        return text;\n    }\n\n    public static void main(String[] args) {\n        List<UnaryOperator<String>> steps = List.of(\n                String::trim,\n                String::toUpperCase,\n                s -> s + \"!\");\n        System.out.println(applyAll(steps, \"  hello world \"));\n    }\n}",
+      "solution": "import java.util.List;\nimport java.util.function.UnaryOperator;\n\npublic class Main {\n    static String applyAll(List<UnaryOperator<String>> steps, String text) {\n        String result = text;\n        for (UnaryOperator<String> step : steps) {\n            result = step.apply(result);\n        }\n        return result;\n    }\n\n    public static void main(String[] args) {\n        List<UnaryOperator<String>> steps = List.of(\n                String::trim,\n                String::toUpperCase,\n                s -> s + \"!\");\n        System.out.println(applyAll(steps, \"  hello world \"));\n    }\n}",
+      "expectedOutput": "HELLO WORLD!",
+      "hint": "Keep a `result` variable. For each step, assign `result = step.apply(result)`, and return it at the end."
+    },
+    {
+      "id": "ex2",
+      "title": "An enum singleton",
+      "prompt": "Complete the enum `Counter` so that `next()` returns 1, 2, 3 on successive calls, using one field. Then the program must print `1`, `2`, `3` and `true`.",
+      "starterCode": "public class Main {\n    enum Counter {\n        INSTANCE;\n\n        // add a field and the method int next()\n    }\n\n    public static void main(String[] args) {\n        System.out.println(Counter.INSTANCE.next());\n        System.out.println(Counter.INSTANCE.next());\n        System.out.println(Counter.INSTANCE.next());\n        System.out.println(Counter.INSTANCE == Counter.valueOf(\"INSTANCE\"));\n    }\n}",
+      "solution": "public class Main {\n    enum Counter {\n        INSTANCE;\n\n        private int value;\n\n        int next() {\n            value++;\n            return value;\n        }\n    }\n\n    public static void main(String[] args) {\n        System.out.println(Counter.INSTANCE.next());\n        System.out.println(Counter.INSTANCE.next());\n        System.out.println(Counter.INSTANCE.next());\n        System.out.println(Counter.INSTANCE == Counter.valueOf(\"INSTANCE\"));\n    }\n}",
+      "expectedOutput": "1\n2\n3\ntrue",
+      "hint": "Add `private int value;` and a method `int next()` that increments the field and returns it. The enum constant exists exactly once."
+    },
+    {
+      "id": "ex3",
+      "title": "Add a shape without changing the total",
+      "prompt": "The method `totalArea` already works with any `Shape`. Add a record `Square(double side)` that implements `Shape`, and add `new Square(3)` to the list in `main`. The output must be `total 12.14`.",
+      "starterCode": "import java.util.List;\nimport java.util.Locale;\n\npublic class Main {\n    interface Shape {\n        double area();\n    }\n\n    record Circle(double radius) implements Shape {\n        public double area() {\n            return Math.PI * radius * radius;\n        }\n    }\n\n    // add the record Square here\n\n    static double totalArea(List<Shape> shapes) {\n        double total = 0;\n        for (Shape shape : shapes) {\n            total += shape.area();\n        }\n        return total;\n    }\n\n    public static void main(String[] args) {\n        List<Shape> shapes = List.of(new Circle(1));\n        System.out.println(\"total \" + String.format(Locale.ROOT, \"%.2f\", totalArea(shapes)));\n    }\n}",
+      "solution": "import java.util.List;\nimport java.util.Locale;\n\npublic class Main {\n    interface Shape {\n        double area();\n    }\n\n    record Circle(double radius) implements Shape {\n        public double area() {\n            return Math.PI * radius * radius;\n        }\n    }\n\n    record Square(double side) implements Shape {\n        public double area() {\n            return side * side;\n        }\n    }\n\n    static double totalArea(List<Shape> shapes) {\n        double total = 0;\n        for (Shape shape : shapes) {\n            total += shape.area();\n        }\n        return total;\n    }\n\n    public static void main(String[] args) {\n        List<Shape> shapes = List.of(new Circle(1), new Square(3));\n        System.out.println(\"total \" + String.format(Locale.ROOT, \"%.2f\", totalArea(shapes)));\n    }\n}",
+      "expectedOutput": "total 12.14",
+      "hint": "A record can implement an interface: `record Square(double side) implements Shape` with `public double area() { return side * side; }`. Do not change `totalArea`."
+    }
+  ],
+  "summaryPoints": [
+    "Clean code means revealing names, small methods that do one thing, no magic numbers, comments that explain why, early returns, DRY, KISS and YAGNI, backed by tests.",
+    "Aim for high cohesion (a class's parts belong together) and low coupling (classes know little about each other); prefer composition to inheritance.",
+    "SOLID: single responsibility, open/closed, Liskov substitution, interface segregation, dependency inversion; the last two together give you replaceable parts and easy testing.",
+    "Creational patterns create objects (enum singleton, factory methods, builder); structural patterns combine them (adapter, decorator, facade, proxy); behavioural patterns organise their cooperation (strategy, observer, template method, command, state).",
+    "Code smells such as long methods, god classes, duplication and magic numbers are cured by small refactorings made with the tests running.",
+    "Patterns are a shared vocabulary and not a goal; start from the real problem and keep the simplest design that works."
+  ],
+  "nextStep": "Next you will learn data structures and algorithms in Java: how to choose the right collection and how to measure and reason about the speed of your code.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a design pattern?",
+      "options": [
+        "A proven, reusable solution to a common design problem, described in general terms.",
+        "A fixed library that every program must import.",
+        "A colour scheme for the user interface.",
+        "A rule of the Java compiler for formatting code."
+      ],
+      "answer": 0,
+      "explanation": "Patterns are named ideas, such as strategy or builder, that you adapt to your own code. They are not ready-made code that you copy."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is SOLID in software design?",
+      "options": [
+        "A Java keyword for constant values.",
+        "Five principles for object-oriented design: single responsibility, open/closed, Liskov substitution, interface segregation and dependency inversion.",
+        "A tool that compiles Java to machine code.",
+        "A rule that every class must have exactly one method."
+      ],
+      "answer": 1,
+      "explanation": "SOLID is a set of guidelines for keeping classes focused, replaceable and easy to change."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which variable name follows the clean code advice?",
+      "options": [
+        "`x1`",
+        "`data2`",
+        "`remainingAttempts`",
+        "`tmp`"
+      ],
+      "answer": 2,
+      "explanation": "A name should reveal its purpose, so that the reader needs no comment. Short meaningless names make the code hard to follow."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "0",
+        "1",
+        "INSTANCE",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "The enum has exactly one instance, so the field keeps its value between the calls. The second call returns 2.",
+      "code": "public class Main {\n    enum Counter {\n        INSTANCE;\n\n        private int value;\n\n        int next() {\n            return ++value;\n        }\n    }\n\n    public static void main(String[] args) {\n        Counter.INSTANCE.next();\n        System.out.println(Counter.INSTANCE.next());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a \"magic number\" in code?",
+      "options": [
+        "A number with an unexplained meaning, such as 86400, which should be replaced by a named constant.",
+        "A number that is always prime.",
+        "The number of lines in a class.",
+        "A random number made by Math.random()."
+      ],
+      "answer": 0,
+      "explanation": "A name such as SECONDS_PER_DAY tells the reader what the value means and lets you change it in one place."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Which principle does this class mainly violate?",
+      "options": [
+        "Dependency inversion: it has no constructor.",
+        "Single responsibility: it has several different reasons to change.",
+        "Liskov substitution: it has no subclass.",
+        "Interface segregation: it has too few methods."
+      ],
+      "answer": 1,
+      "explanation": "Calculation, printing and database access change for different reasons and should live in separate classes.",
+      "code": "class Invoice {\n    double total() { ... }\n    void printToPdf() { ... }\n    void saveToDatabase() { ... }\n    void sendByEmail() { ... }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "hi",
+        "HI",
+        "HI!",
+        "hi!"
+      ],
+      "answer": 2,
+      "explanation": "The strategy is a function that changes the text to upper case and adds an exclamation mark.",
+      "code": "import java.util.function.UnaryOperator;\n\npublic class Main {\n    public static void main(String[] args) {\n        UnaryOperator<String> shout = s -> s.toUpperCase() + \"!\";\n        System.out.println(shout.apply(\"hi\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does the open/closed principle say?",
+      "options": [
+        "Files must be opened and closed in every method.",
+        "Classes must be either open source or closed source.",
+        "A program may be changed only by its first author.",
+        "Software should be open for extension but closed for modification: new behaviour is added with new code, not by editing tested code."
+      ],
+      "answer": 3,
+      "explanation": "With an interface and several implementations, a new case is a new class, and the existing, tested code stays untouched."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "ab",
+        "ba",
+        "a",
+        "ab ab"
+      ],
+      "answer": 0,
+      "explanation": "Both listeners are notified in the order in which they subscribed, which is the observer idea.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        StringBuilder sb = new StringBuilder();\n        List<Runnable> listeners = new ArrayList<>();\n        listeners.add(() -> sb.append(\"a\"));\n        listeners.add(() -> sb.append(\"b\"));\n        for (Runnable listener : listeners) {\n            listener.run();\n        }\n        System.out.println(sb);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A method chooses a discount with a long if/else chain on the customer type, and new types appear every month. Which pattern fits best?",
+      "options": [
+        "Singleton: only one customer type may exist.",
+        "Strategy: one implementation per type behind a common interface.",
+        "Iterator: loop over the types with a for-each.",
+        "Proxy: hide the discount behind a stand-in."
+      ],
+      "answer": 1,
+      "explanation": "A strategy per type removes the chain. A new type is a new implementation, and the pricing code does not change."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "<b><i>hi</i></b>",
+        "<i><b>hi",
+        "<i><b>hi</b></i>",
+        "hi"
+      ],
+      "answer": 2,
+      "explanation": "The decorators wrap from the inside out. The inner Bold wraps the text first, and the outer Italic wraps the result.",
+      "code": "public class Main {\n    interface Text {\n        String render();\n    }\n\n    record Plain(String value) implements Text {\n        public String render() {\n            return value;\n        }\n    }\n\n    record Bold(Text inner) implements Text {\n        public String render() {\n            return \"<b>\" + inner.render() + \"</b>\";\n        }\n    }\n\n    record Italic(Text inner) implements Text {\n        public String render() {\n            return \"<i>\" + inner.render() + \"</i>\";\n        }\n    }\n\n    public static void main(String[] args) {\n        System.out.println(new Italic(new Bold(new Plain(\"hi\"))).render());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does the dependency inversion principle say?",
+      "options": [
+        "Every class must inherit from the class that it uses.",
+        "Dependencies must be copied into each project.",
+        "The lowest-level code must run first.",
+        "High-level code should depend on abstractions such as interfaces, not on concrete low-level classes."
+      ],
+      "answer": 3,
+      "explanation": "An OrderService that depends on a Notifier interface can work with email, SMS or a test double, and it never calls new on the concrete class."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print? (A fluent builder returns itself.)",
+      "options": [
+        "a1c",
+        "a 1 c",
+        "abc",
+        "[a, 1, c]"
+      ],
+      "answer": 0,
+      "explanation": "Each append returns the same StringBuilder, so the calls chain, and the result contains the three parts in order.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(new StringBuilder().append(\"a\").append(1).append('c').toString());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Which problem does this design have?",
+      "options": [
+        "Records may not be used in inheritance.",
+        "A Square cannot replace a Rectangle without surprising callers, which violates Liskov substitution.",
+        "The method names are too short.",
+        "A class cannot have two setters."
+      ],
+      "answer": 1,
+      "explanation": "Code that sets the width and then the height of a Rectangle expects both to be independent. A Square breaks that expectation, so inheritance is the wrong tool here.",
+      "code": "class Rectangle {\n    int width, height;\n    void setWidth(int w)  { width = w; }\n    void setHeight(int h) { height = h; }\n}\n\nclass Square extends Rectangle {\n    void setWidth(int w)  { width = w; height = w; }\n    void setHeight(int h) { width = h; height = h; }\n}"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "6.0",
+        "7",
+        "7.0",
+        "5.0"
+      ],
+      "answer": 2,
+      "explanation": "Each shape calculates its own area. The loop adds 6.0 for the rectangle and 1.0 for the square.",
+      "code": "import java.util.List;\n\npublic class Main {\n    interface Shape {\n        double area();\n    }\n\n    record Rect(double w, double h) implements Shape {\n        public double area() {\n            return w * h;\n        }\n    }\n\n    record Square(double side) implements Shape {\n        public double area() {\n            return side * side;\n        }\n    }\n\n    public static void main(String[] args) {\n        double total = 0;\n        for (Shape shape : List.of(new Rect(2, 3), new Square(1))) {\n            total += shape.area();\n        }\n        System.out.println(total);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the idea of a factory method?",
+      "options": [
+        "A method that deletes unused objects.",
+        "A method that must be called only from main.",
+        "A method that copies source code between files.",
+        "A method that creates objects and decides which concrete class to return, so that callers depend only on the interface."
+      ],
+      "answer": 3,
+      "explanation": "Examples from the JDK are List.of and Optional.of. The caller gets the interface and does not know the class."
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A constructor has eight parameters, six of them optional and several of the same type. What is a good solution?",
+      "options": [
+        "Use the builder pattern, with named steps and a validation in build().",
+        "Make all eight parameters static.",
+        "Remove the validation so that the constructor gets shorter.",
+        "Put all values into one long String and split it later."
+      ],
+      "answer": 0,
+      "explanation": "A builder names every value, so nobody has to remember the order, and it can check the combination before the object is created."
+    },
+    {
+      "id": "q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does YAGNI mean?",
+      "options": [
+        "\"You always generate new interfaces.\"",
+        "\"You aren't going to need it\": do not build features or flexibility that nobody needs yet.",
+        "A rule that every class needs a test class.",
+        "A way of naming constants in capital letters."
+      ],
+      "answer": 1,
+      "explanation": "Speculative features cost time and make the code more complex. Add flexibility when a real need appears."
+    },
+    {
+      "id": "q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You must change a method with 200 lines that does many things. What is a sensible approach?",
+      "options": [
+        "Rewrite it all at once without tests.",
+        "Add more lines and comments instead.",
+        "Cover it with tests, then extract small methods with clear names step by step, running the tests after each step.",
+        "Copy it and rename the copy."
+      ],
+      "answer": 2,
+      "explanation": "Refactoring in small, tested steps keeps the behaviour unchanged and makes the structure better."
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "When should you NOT use a design pattern?",
+      "options": [
+        "Never: every program must contain at least five patterns.",
+        "Whenever the program uses an interface.",
+        "Only when working in a team.",
+        "When the simple solution is already clear, because a pattern adds classes and indirection and should solve a real problem."
+      ],
+      "answer": 3,
+      "explanation": "Patterns are tools. Using them without need produces over-engineered code that is harder to read."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "design pattern",
+      "definition": "A named, proven, reusable solution to a common problem in software design.",
+      "category": "Design",
+      "example": "Strategy, Builder, Observer",
+      "related": [
+        "anti-pattern"
+      ]
+    },
+    {
+      "term": "anti-pattern",
+      "definition": "A common solution that seems reasonable but causes more problems than it solves.",
+      "category": "Design",
+      "example": "god class, spaghetti code",
+      "related": [
+        "design pattern"
+      ]
+    },
+    {
+      "term": "clean code",
+      "definition": "Code that is easy to read, understand and change, with clear names and small units.",
+      "category": "Design",
+      "example": "isEligibleForDiscount(customer)",
+      "related": [
+        "refactoring"
+      ]
+    },
+    {
+      "term": "SOLID",
+      "definition": "Five object-oriented design principles: SRP, OCP, LSP, ISP and DIP.",
+      "category": "Design",
+      "example": "S O L I D",
+      "related": [
+        "single responsibility principle"
+      ]
+    },
+    {
+      "term": "single responsibility principle",
+      "definition": "A class should have only one reason to change.",
+      "category": "Design",
+      "example": "split Invoice into Invoice, InvoicePrinter, InvoiceRepository",
+      "related": [
+        "cohesion"
+      ]
+    },
+    {
+      "term": "open/closed principle",
+      "definition": "Software entities should be open for extension but closed for modification.",
+      "category": "Design",
+      "example": "a new Shape record, no change to totalArea",
+      "related": [
+        "polymorphism"
+      ]
+    },
+    {
+      "term": "Liskov substitution principle",
+      "definition": "Objects of a subclass must work wherever the parent type is expected, without surprises.",
+      "category": "Design",
+      "example": "Square vs Rectangle problem",
+      "related": [
+        "inheritance"
+      ]
+    },
+    {
+      "term": "interface segregation principle",
+      "definition": "Prefer small, focused interfaces to one large interface that forces unused methods.",
+      "category": "Design",
+      "example": "Printable and Scannable instead of MultiFunctionDevice",
+      "related": [
+        "interface"
+      ]
+    },
+    {
+      "term": "dependency inversion principle",
+      "definition": "High-level code should depend on abstractions, not on concrete low-level classes.",
+      "category": "Design",
+      "example": "OrderService depends on Notifier",
+      "related": [
+        "dependency injection"
+      ]
+    },
+    {
+      "term": "DRY",
+      "definition": "Don't Repeat Yourself: each piece of knowledge should live in exactly one place.",
+      "category": "Design",
+      "example": "extract a method for duplicated logic",
+      "related": [
+        "KISS"
+      ]
+    },
+    {
+      "term": "KISS",
+      "definition": "Keep It Simple: choose the simplest solution that works.",
+      "category": "Design",
+      "example": "a plain loop instead of a framework",
+      "related": [
+        "YAGNI"
+      ]
+    },
+    {
+      "term": "YAGNI",
+      "definition": "You Aren't Going to Need It: do not build features before they are needed.",
+      "category": "Design",
+      "example": "no plug-in system for one use",
+      "related": [
+        "KISS"
+      ]
+    },
+    {
+      "term": "cohesion",
+      "definition": "How closely the parts of one class belong together; high cohesion is good.",
+      "category": "Design",
+      "example": "Customer with name, address, email",
+      "related": [
+        "coupling"
+      ]
+    },
+    {
+      "term": "coupling",
+      "definition": "How strongly classes depend on each other; low coupling is good.",
+      "category": "Design",
+      "example": "depend on an interface, not a class",
+      "related": [
+        "cohesion"
+      ]
+    },
+    {
+      "term": "composition over inheritance",
+      "definition": "Building behaviour by holding other objects (\"has a\") instead of extending classes (\"is a\").",
+      "category": "Design",
+      "example": "class Stack { private Deque items; }",
+      "related": [
+        "inheritance"
+      ]
+    },
+    {
+      "term": "law of Demeter",
+      "definition": "A rule that an object should talk only to its direct collaborators, not to strangers behind them.",
+      "category": "Design",
+      "example": "order.deliveryCity() not order.getCustomer().getAddress().getCity()",
+      "related": [
+        "coupling"
+      ]
+    },
+    {
+      "term": "magic number",
+      "definition": "A number in code whose meaning is not explained, which should become a named constant.",
+      "category": "Design",
+      "example": "SECONDS_PER_DAY instead of 86400",
+      "related": [
+        "clean code"
+      ]
+    },
+    {
+      "term": "code smell",
+      "definition": "A sign in code that suggests a deeper design problem, although it is not a bug.",
+      "category": "Design",
+      "example": "long method, duplicate code",
+      "related": [
+        "refactoring"
+      ]
+    },
+    {
+      "term": "refactoring",
+      "definition": "Improving the structure of code without changing its behaviour, in small, tested steps.",
+      "category": "Design",
+      "example": "extract method, rename",
+      "related": [
+        "code smell"
+      ]
+    },
+    {
+      "term": "god class",
+      "definition": "A very large class that knows and does too much.",
+      "category": "Design",
+      "example": "class Manager with 5000 lines",
+      "related": [
+        "single responsibility principle"
+      ]
+    },
+    {
+      "term": "spaghetti code",
+      "definition": "Code with tangled control flow and dependencies that is hard to follow.",
+      "category": "Design",
+      "example": "deeply nested if and goto-like jumps",
+      "related": [
+        "anti-pattern"
+      ]
+    },
+    {
+      "term": "primitive obsession",
+      "definition": "Using plain strings and numbers for concepts that deserve their own types.",
+      "category": "Design",
+      "example": "record Email(String value)",
+      "related": [
+        "code smell"
+      ]
+    },
+    {
+      "term": "technical debt",
+      "definition": "The future cost caused by quick, low-quality solutions that must be repaid later.",
+      "category": "Design",
+      "example": "a quick hack without tests",
+      "related": [
+        "refactoring"
+      ]
+    },
+    {
+      "term": "singleton pattern",
+      "definition": "Ensures that only one instance of a class exists, in Java best written as an enum with one constant.",
+      "category": "Design",
+      "example": "enum Config { INSTANCE }",
+      "related": [
+        "global state"
+      ]
+    },
+    {
+      "term": "global state",
+      "definition": "Data that any part of the program can read and change, which makes code hard to test.",
+      "category": "Design",
+      "example": "a public static mutable field",
+      "related": [
+        "singleton pattern"
+      ]
+    },
+    {
+      "term": "factory method pattern",
+      "definition": "A method that creates objects and hides which concrete class is returned.",
+      "category": "Design",
+      "example": "List.of(1, 2, 3)",
+      "related": [
+        "builder pattern"
+      ]
+    },
+    {
+      "term": "builder pattern",
+      "definition": "Builds a complex object step by step and validates it in build().",
+      "category": "Design",
+      "example": "HttpRequest.newBuilder().build()",
+      "related": [
+        "factory method pattern"
+      ]
+    },
+    {
+      "term": "adapter pattern",
+      "definition": "Wraps a class so that it fits the interface your code expects.",
+      "category": "Design",
+      "example": "InputStreamReader",
+      "related": [
+        "decorator pattern"
+      ]
+    },
+    {
+      "term": "decorator pattern",
+      "definition": "Wraps an object with the same interface to add behaviour, and wrappers can be stacked.",
+      "category": "Design",
+      "example": "new BufferedReader(new FileReader(f))",
+      "related": [
+        "adapter pattern"
+      ]
+    },
+    {
+      "term": "facade pattern",
+      "definition": "A single simple class in front of a complicated subsystem.",
+      "category": "Design",
+      "example": "OrderFacade.placeOrder()",
+      "related": [
+        "adapter pattern"
+      ]
+    },
+    {
+      "term": "proxy pattern",
+      "definition": "A stand-in with the same interface that controls access to another object.",
+      "category": "Design",
+      "example": "lazy loading, @Transactional proxies",
+      "related": [
+        "decorator pattern"
+      ]
+    },
+    {
+      "term": "strategy pattern",
+      "definition": "Puts interchangeable algorithms behind an interface so the caller can choose one.",
+      "category": "Design",
+      "example": "Comparator.comparing(Person::name)",
+      "related": [
+        "open/closed principle"
+      ]
+    },
+    {
+      "term": "observer pattern",
+      "definition": "A subject notifies its subscribed listeners about events without knowing them.",
+      "category": "Design",
+      "example": "bus.subscribe(listener)",
+      "related": [
+        "listener"
+      ]
+    },
+    {
+      "term": "template method pattern",
+      "definition": "A superclass defines the skeleton of an algorithm and subclasses supply some steps.",
+      "category": "Design",
+      "example": "abstract class Report { abstract void body(); }",
+      "related": [
+        "strategy pattern"
+      ]
+    },
+    {
+      "term": "command pattern",
+      "definition": "Turns a request into an object, so that it can be queued, logged or undone.",
+      "category": "Design",
+      "example": "Runnable",
+      "related": [
+        "strategy pattern"
+      ]
+    },
+    {
+      "term": "state pattern",
+      "definition": "An object changes its behaviour when its state changes, with each state as its own class or constant.",
+      "category": "Design",
+      "example": "order states: NEW, PAID, SHIPPED",
+      "related": [
+        "enum"
+      ]
+    }
+  ]
+}

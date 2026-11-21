@@ -1,0 +1,828 @@
+{
+  "id": "l2-t5",
+  "level": 2,
+  "order": 5,
+  "title": "Abstraction, abstract classes and interfaces",
+  "summary": "Describe what something must do without saying how: abstract classes, abstract methods, interfaces, default methods and when to use each.",
+  "minutes": 40,
+  "javaVersion": "8 (default and static interface methods); 9 (private interface methods)",
+  "objectives": [
+    "Explain abstraction and why it keeps programs flexible.",
+    "Write abstract classes with abstract and concrete methods, and subclass them.",
+    "Declare and implement interfaces, including several at once.",
+    "Use default and static methods in interfaces and resolve a conflict between two defaults.",
+    "Choose between an abstract class and an interface for a given design."
+  ],
+  "intro": [
+    "When you drive a car you use the steering wheel and pedals. You do not need to know how the engine burns fuel. The controls are an **abstraction**: they show what you can do and hide how it is done. In code, abstraction means describing *what* an object can do, without committing to *how* it does it.",
+    "Java gives you two tools for this. An **abstract class** is a half-finished class that leaves some methods for its subclasses to complete. An **interface** is a pure contract: a list of methods that any class can promise to provide. Both let you write code against a general idea and plug in many different implementations."
+  ],
+  "sections": [
+    {
+      "heading": "Why abstraction?",
+      "body": [
+        {
+          "type": "p",
+          "text": "Imagine a drawing program with circles, squares and triangles. Every shape must be able to report its area, but \"a shape with no particular kind\" has no area formula. It makes no sense to create a plain `Shape` object at all. You want to say: \"every shape has an `area()`, and each concrete shape decides how to compute it.\""
+        },
+        {
+          "type": "p",
+          "text": "That statement is exactly what an abstract class or an interface expresses. The rest of the program can then work with `Shape` or with the interface and never care which concrete kind it received."
+        }
+      ]
+    },
+    {
+      "heading": "Abstract classes and abstract methods",
+      "body": [
+        {
+          "type": "p",
+          "text": "Add the keyword `abstract` to a class to say \"do not create objects of this class directly\". Add it to a method to say \"this method has no body here; every concrete subclass must provide one\"."
+        },
+        {
+          "type": "code",
+          "code": "abstract class Shape {\n    private String name;\n\n    Shape(String name) {\n        this.name = name;\n    }\n\n    abstract double area();          // no body: subclasses must implement it\n\n    String describe() {              // a normal method, inherited as is\n        return name + \" with area \" + area();\n    }\n}",
+          "caption": "An abstract class can mix abstract and ordinary members."
+        },
+        {
+          "type": "list",
+          "items": [
+            "An abstract class **cannot be instantiated**: `new Shape(\"x\")` is a compile error.",
+            "It **can** have fields, constructors, concrete methods, and `private` or `protected` members. The constructor runs when a subclass is created, through `super(...)`.",
+            "An abstract method ends with a semicolon instead of a body. A class that has one must itself be declared `abstract`.",
+            "A subclass must either implement **all** inherited abstract methods or be declared `abstract` itself.",
+            "An abstract class may have **no** abstract methods at all. Declaring it abstract then simply prevents direct instantiation."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Even though you cannot create a `Shape`, you can declare variables and arrays of type `Shape`. They hold objects of concrete subclasses, which is what makes polymorphism work with abstract classes."
+        }
+      ]
+    },
+    {
+      "heading": "Interfaces",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **interface** is a contract. It lists method signatures, and any class that **implements** the interface promises to provide all of them. An interface says what, never how."
+        },
+        {
+          "type": "code",
+          "code": "interface Payable {\n    double amountDue();      // implicitly public and abstract\n}\n\nclass Invoice implements Payable {\n    private double total;\n    Invoice(double total) { this.total = total; }\n    public double amountDue() { return total; }\n}",
+          "caption": "A class implements an interface with the keyword implements."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Interface methods are automatically `public` and `abstract`. The implementing class must declare them `public`, otherwise you reduce access and the compiler complains.",
+            "Fields in an interface are automatically `public static final`: they are constants, not per-object data.",
+            "An interface has **no constructors** and cannot be instantiated.",
+            "A class can implement **many** interfaces, separated by commas: `class Duck implements Swimmer, Flyer`. This is how Java gets around single inheritance of classes.",
+            "An interface can extend one or more other interfaces with `extends`.",
+            "You can use an interface as a type: `Payable p = new Invoice(100);`."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Default and static methods in interfaces",
+      "body": [
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "**Default** and **static** interface methods arrived in **Java 8**. Private interface methods, used as helpers inside an interface, came in **Java 9**."
+        },
+        {
+          "type": "p",
+          "text": "Before Java 8, adding a method to an interface broke every class that implemented it. A **default method** has a body inside the interface, so existing implementers inherit it for free, and may still override it."
+        },
+        {
+          "type": "code",
+          "code": "interface Swimmer {\n    default String swim() {\n        return \"swimming\";\n    }\n}\ninterface Flyer {\n    String fly();\n    static String info() {            // belongs to the interface itself\n        return \"Flyer interface\";\n    }\n}",
+          "caption": "A default method with a body, and a static helper."
+        },
+        {
+          "type": "p",
+          "text": "A **static** interface method is called through the interface name, `Flyer.info()`. It is not inherited by implementing classes."
+        },
+        {
+          "type": "p",
+          "text": "If a class implements two interfaces that each provide a default method with the same signature, the compiler cannot guess which one you want and forces you to resolve it. Override the method in the class, and if you like, pick one with `InterfaceName.super.method()`."
+        }
+      ]
+    },
+    {
+      "heading": "Abstract class or interface?",
+      "body": [
+        {
+          "type": "table",
+          "head": [
+            "",
+            "Abstract class",
+            "Interface"
+          ],
+          "rows": [
+            [
+              "Relationship",
+              "\"is a\" kind of thing (a shared base)",
+              "\"can do\" a role (a capability)"
+            ],
+            [
+              "How many a class can use",
+              "Extend only one",
+              "Implement as many as needed"
+            ],
+            [
+              "State",
+              "Can have instance fields",
+              "Only constants (static final)"
+            ],
+            [
+              "Constructors",
+              "Yes",
+              "No"
+            ],
+            [
+              "Method bodies",
+              "Abstract and concrete methods",
+              "Abstract; plus default and static methods"
+            ],
+            [
+              "Typical use",
+              "Related classes sharing code and data",
+              "Unrelated classes sharing a behaviour"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A practical rule: start with an interface to describe the capability (`Comparable`, `Runnable`, `Payable`). Reach for an abstract class when several closely related classes also share fields or real code. Often you use both: an interface for the contract and an abstract class providing a convenient partial implementation."
+        }
+      ]
+    },
+    {
+      "heading": "The template method idea",
+      "body": [
+        {
+          "type": "p",
+          "text": "An abstract class can define the **outline** of an algorithm in a concrete method, and leave individual steps abstract. Subclasses fill in the steps and the outline stays the same. Marking the outline method `final` prevents subclasses from changing the order."
+        },
+        {
+          "type": "code",
+          "code": "abstract class Game {\n    abstract String name();\n    abstract void play();\n\n    final void run() {\n        System.out.println(\"Starting \" + name());\n        play();\n        System.out.println(\"Finished\");\n    }\n}",
+          "caption": "run() is fixed; name() and play() vary."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Be careful when an abstract class constructor calls an abstract method. The subclass method would run before the subclass's own fields are initialised, which was the trap you saw in the last lesson."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "abstract-shape",
+      "title": "An abstract Shape",
+      "description": "The abstract class provides describe(); each subclass provides its own area().",
+      "code": "abstract class Shape {\n    private String name;\n\n    Shape(String name) {\n        this.name = name;\n    }\n\n    abstract double area();\n\n    String describe() {\n        return name + \" with area \" + area();\n    }\n}\n\nclass Rectangle extends Shape {\n    private double width;\n    private double height;\n\n    Rectangle(double width, double height) {\n        super(\"Rectangle\");\n        this.width = width;\n        this.height = height;\n    }\n\n    @Override\n    double area() {\n        return width * height;\n    }\n}\n\nclass Square extends Shape {\n    private double side;\n\n    Square(double side) {\n        super(\"Square\");\n        this.side = side;\n    }\n\n    @Override\n    double area() {\n        return side * side;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Shape[] shapes = { new Rectangle(3, 4), new Square(5) };\n        for (int i = 0; i < shapes.length; i++) {\n            System.out.println(shapes[i].describe());\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Rectangle with area 12.0\nSquare with area 25.0",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "`abstract` means no `new Shape(...)` is allowed."
+        },
+        {
+          "lines": "8",
+          "text": "No body. Every concrete subclass must implement this method."
+        },
+        {
+          "lines": "11",
+          "text": "A concrete method that uses the abstract one. The real `area()` is found at run time."
+        },
+        {
+          "lines": "20",
+          "text": "The abstract class's constructor is still used, through `super(...)`."
+        },
+        {
+          "lines": "47",
+          "text": "The array type is the abstract class; the elements are concrete shapes."
+        }
+      ]
+    },
+    {
+      "id": "payable-interface",
+      "title": "An interface shared by unrelated classes",
+      "description": "Invoice and Employee have nothing in common except that both can be paid.",
+      "code": "interface Payable {\n    double amountDue();\n}\n\nclass Invoice implements Payable {\n    private double total;\n\n    Invoice(double total) {\n        this.total = total;\n    }\n\n    @Override\n    public double amountDue() {\n        return total;\n    }\n}\n\nclass Employee implements Payable {\n    private double salary;\n\n    Employee(double salary) {\n        this.salary = salary;\n    }\n\n    @Override\n    public double amountDue() {\n        return salary;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Payable[] items = { new Invoice(250.5), new Employee(1000) };\n        double sum = 0;\n        for (int i = 0; i < items.length; i++) {\n            sum += items[i].amountDue();\n        }\n        System.out.println(\"Total due: \" + sum);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Total due: 1250.5",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The contract. It says what a Payable can do and nothing about how."
+        },
+        {
+          "lines": "5",
+          "text": "Invoice promises to provide every method of Payable."
+        },
+        {
+          "lines": "13-15",
+          "text": "Must be `public`, because interface methods are public. Writing it without `public` would not compile."
+        },
+        {
+          "lines": "33",
+          "text": "The array holds objects of two unrelated classes, viewed through the interface."
+        },
+        {
+          "lines": "36",
+          "text": "The loop does not care whether an item is an Invoice or an Employee."
+        }
+      ]
+    },
+    {
+      "id": "default-and-static",
+      "title": "Several interfaces, default and static methods",
+      "description": "A Duck implements two interfaces and inherits a default method.",
+      "code": "interface Swimmer {\n    default String swim() {\n        return \"swimming\";\n    }\n}\n\ninterface Flyer {\n    String fly();\n\n    static String info() {\n        return \"Flyer interface\";\n    }\n}\n\nclass Duck implements Swimmer, Flyer {\n    @Override\n    public String fly() {\n        return \"flying\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Duck d = new Duck();\n        System.out.println(d.swim());\n        System.out.println(d.fly());\n        System.out.println(Flyer.info());\n        Swimmer s = d;\n        System.out.println(s.swim());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "swimming\nflying\nFlyer interface\nswimming",
+      "lineByLine": [
+        {
+          "lines": "2-4",
+          "text": "A default method has a body. Duck gets it without writing anything."
+        },
+        {
+          "lines": "10-12",
+          "text": "A static method belongs to the interface. It is called as `Flyer.info()`."
+        },
+        {
+          "lines": "15",
+          "text": "One class, two interfaces: something class inheritance cannot do."
+        },
+        {
+          "lines": "27",
+          "text": "Static interface methods are called through the interface name, not through an object."
+        },
+        {
+          "lines": "28",
+          "text": "A Duck can be used wherever a Swimmer is expected."
+        }
+      ]
+    },
+    {
+      "id": "template-method",
+      "title": "A template method",
+      "description": "The final run() fixes the order of the steps; Chess provides the steps.",
+      "code": "abstract class Game {\n    abstract String name();\n\n    abstract void play();\n\n    final void run() {\n        System.out.println(\"Starting \" + name());\n        play();\n        System.out.println(\"Finished\");\n    }\n}\n\nclass Chess extends Game {\n    @Override\n    String name() {\n        return \"Chess\";\n    }\n\n    @Override\n    void play() {\n        System.out.println(\"Moving pieces\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Chess().run();\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Starting Chess\nMoving pieces\nFinished",
+      "lineByLine": [
+        {
+          "lines": "6-10",
+          "text": "The outline is `final`, so subclasses cannot change the order of the steps."
+        },
+        {
+          "lines": "4",
+          "text": "A step that each game must supply."
+        },
+        {
+          "lines": "27",
+          "text": "`run()` is inherited from Game and calls Chess's `name()` and `play()`."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Creating an object of an abstract class",
+      "wrong": "abstract class Shape { }\n// somewhere:\nShape s = new Shape();",
+      "fix": "abstract class Shape { }\nclass Square extends Shape { }\n// somewhere:\nShape s = new Square();",
+      "explanation": "The compiler says `Shape is abstract; cannot be instantiated`. An abstract class is incomplete by design. Create an object of a concrete subclass and store it in a Shape variable."
+    },
+    {
+      "title": "Forgetting to implement an abstract method",
+      "wrong": "abstract class Shape {\n    abstract double area();\n}\nclass Circle extends Shape {\n}",
+      "fix": "abstract class Shape {\n    abstract double area();\n}\nclass Circle extends Shape {\n    double radius = 1;\n    @Override\n    double area() {\n        return Math.PI * radius * radius;\n    }\n}",
+      "explanation": "The compiler reports `Circle is not abstract and does not override abstract method area() in Shape`. A concrete class must implement every abstract method it inherits."
+    },
+    {
+      "title": "Implementing an interface method without public",
+      "wrong": "interface Payable {\n    double amountDue();\n}\nclass Invoice implements Payable {\n    double amountDue() {\n        return 10;\n    }\n}",
+      "fix": "interface Payable {\n    double amountDue();\n}\nclass Invoice implements Payable {\n    public double amountDue() {\n        return 10;\n    }\n}",
+      "explanation": "Interface methods are public, so the implementation cannot be less accessible. The compiler says `attempting to assign weaker access privileges; was public`. Add `public`."
+    },
+    {
+      "title": "Using extends with an interface",
+      "wrong": "class Task extends Runnable {\n    public void run() { }\n}",
+      "fix": "class Task implements Runnable {\n    public void run() { }\n}",
+      "explanation": "The compiler reports `no interface expected here`. A class uses `implements` for interfaces and `extends` for a parent class. (An interface extending another interface does use `extends`.)"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Animal sounds",
+      "prompt": "Animal is abstract and declares `abstract String sound();`. Implement it in Cow (returns `Moo`) and Duck (returns `Quack`). The program prints each animal's sound on its own line.",
+      "starterCode": "abstract class Animal {\n    abstract String sound();\n}\n\nclass Cow extends Animal {\n    @Override\n    String sound() {\n        return \"\"; // fix me\n    }\n}\n\nclass Duck extends Animal {\n    @Override\n    String sound() {\n        return \"\"; // fix me\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Animal[] farm = { new Cow(), new Duck() };\n        for (int i = 0; i < farm.length; i++) {\n            System.out.println(farm[i].sound());\n        }\n    }\n}",
+      "solution": "abstract class Animal {\n    abstract String sound();\n}\n\nclass Cow extends Animal {\n    @Override\n    String sound() {\n        return \"Moo\";\n    }\n}\n\nclass Duck extends Animal {\n    @Override\n    String sound() {\n        return \"Quack\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Animal[] farm = { new Cow(), new Duck() };\n        for (int i = 0; i < farm.length; i++) {\n            System.out.println(farm[i].sound());\n        }\n    }\n}",
+      "expectedOutput": "Moo\nQuack",
+      "hint": "Return the strings `\"Moo\"` and `\"Quack\"` from the two overrides. The loop in `main` already works with the abstract type."
+    },
+    {
+      "id": "ex2",
+      "title": "Two greeters",
+      "prompt": "Greeter is an interface with `String greet(String name)`. Make English return `Hello, NAME!` and French return `Bonjour, NAME!`. The program greets `Ana` with both and prints each result on a line.",
+      "starterCode": "interface Greeter {\n    String greet(String name);\n}\n\nclass English implements Greeter {\n    @Override\n    public String greet(String name) {\n        return \"\"; // fix me\n    }\n}\n\nclass French implements Greeter {\n    @Override\n    public String greet(String name) {\n        return \"\"; // fix me\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Greeter[] greeters = { new English(), new French() };\n        for (int i = 0; i < greeters.length; i++) {\n            System.out.println(greeters[i].greet(\"Ana\"));\n        }\n    }\n}",
+      "solution": "interface Greeter {\n    String greet(String name);\n}\n\nclass English implements Greeter {\n    @Override\n    public String greet(String name) {\n        return \"Hello, \" + name + \"!\";\n    }\n}\n\nclass French implements Greeter {\n    @Override\n    public String greet(String name) {\n        return \"Bonjour, \" + name + \"!\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Greeter[] greeters = { new English(), new French() };\n        for (int i = 0; i < greeters.length; i++) {\n            System.out.println(greeters[i].greet(\"Ana\"));\n        }\n    }\n}",
+      "expectedOutput": "Hello, Ana!\nBonjour, Ana!",
+      "hint": "Build each string with `+`. Both methods already have the right header and `public` modifier; only the return value needs writing."
+    },
+    {
+      "id": "ex3",
+      "title": "A default method",
+      "prompt": "Give the interface `Logger` a default method `warn(String msg)` that calls `log(\"WARN: \" + msg)`. ConsoleLogger implements `log` by printing `[LOG] ` followed by the message. The program prints `[LOG] start` and `[LOG] WARN: low disk`.",
+      "starterCode": "interface Logger {\n    void log(String msg);\n\n    default void warn(String msg) {\n        // call log with the WARN: prefix\n    }\n}\n\nclass ConsoleLogger implements Logger {\n    @Override\n    public void log(String msg) {\n        System.out.println(\"[LOG] \" + msg);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Logger l = new ConsoleLogger();\n        l.log(\"start\");\n        l.warn(\"low disk\");\n    }\n}",
+      "solution": "interface Logger {\n    void log(String msg);\n\n    default void warn(String msg) {\n        log(\"WARN: \" + msg);\n    }\n}\n\nclass ConsoleLogger implements Logger {\n    @Override\n    public void log(String msg) {\n        System.out.println(\"[LOG] \" + msg);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Logger l = new ConsoleLogger();\n        l.log(\"start\");\n        l.warn(\"low disk\");\n    }\n}",
+      "expectedOutput": "[LOG] start\n[LOG] WARN: low disk",
+      "hint": "A default method may call the interface's other methods. Inside `warn`, write `log(\"WARN: \" + msg);` and the implementing class's `log` will run."
+    }
+  ],
+  "summaryPoints": [
+    "Abstraction describes what something can do without fixing how; it lets code depend on a general type.",
+    "An abstract class cannot be instantiated; it can hold fields, constructors, concrete methods and abstract methods that subclasses must implement.",
+    "An interface is a contract of public abstract methods (plus constants, default and static methods); a class can implement many interfaces.",
+    "Implementing methods must be `public`; use `implements` for interfaces and `extends` for classes.",
+    "Default methods (Java 8) give interface methods a body; conflicting defaults must be resolved in the class.",
+    "Use an interface for a capability shared by unrelated classes, and an abstract class when related classes share state and code."
+  ],
+  "nextStep": "Next you will study static, final, this, enums and records: the keywords and types that complete your object-oriented toolbox.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What can you NOT do with an abstract class?",
+      "options": [
+        "Declare a variable of its type.",
+        "Extend it with a subclass.",
+        "Create an object directly with `new`.",
+        "Give it fields and constructors."
+      ],
+      "answer": 2,
+      "explanation": "An abstract class is incomplete, so `new` on it is a compile error. You can still use it as a variable type, extend it, and give it ordinary members."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is an abstract method?",
+      "options": [
+        "A method declared without a body that subclasses must implement.",
+        "A method that can never be called.",
+        "A method with an empty body.",
+        "A method that only static code can use."
+      ],
+      "answer": 0,
+      "explanation": "An abstract method ends with a semicolon. It states what must be done and leaves the how to concrete subclasses."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which keyword does a class use to promise to provide an interface's methods?",
+      "options": [
+        "`extends`",
+        "`interface`",
+        "`abstract`",
+        "`implements`"
+      ],
+      "answer": 3,
+      "explanation": "A class implements an interface. `extends` is used for a parent class, or for one interface extending another."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "12.0",
+        "0.0",
+        "7.0",
+        "It does not compile."
+      ],
+      "answer": 0,
+      "explanation": "`Shape` declares `area()` abstractly and Rect implements it. The variable type is Shape, but the object is a Rect, so its `area()` runs and returns 3 * 4 = 12.0.",
+      "code": "abstract class Shape {\n    abstract double area();\n}\n\nclass Rect extends Shape {\n    @Override\n    double area() {\n        return 3 * 4.0;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Shape s = new Rect();\n        System.out.println(s.area());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What access level do the methods of an interface have by default?",
+      "options": [
+        "`private`",
+        "`public`",
+        "Package-private (no modifier)",
+        "`protected`"
+      ],
+      "answer": 1,
+      "explanation": "Interface methods are implicitly public and abstract. That is why implementing methods must also be declared `public`."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code does not compile. What is the error?",
+      "options": [
+        "`area()` must have a body.",
+        "A variable cannot be named `s`.",
+        "The class needs a constructor.",
+        "`Shape` is abstract and cannot be instantiated with `new`."
+      ],
+      "answer": 3,
+      "explanation": "The compiler says `Shape is abstract; cannot be instantiated`. Create an instance of a concrete subclass instead.",
+      "code": "abstract class Shape {\n    abstract double area();\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Shape s = new Shape();\n    }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "hello",
+        "Nothing; it does not compile.",
+        "null",
+        "Hello"
+      ],
+      "answer": 0,
+      "explanation": "`Greeter` provides a default method with a body. `Bot` implements the interface but does not override it, so it inherits the default, which returns \"hello\".",
+      "code": "interface Greeter {\n    default String greet() {\n        return \"hello\";\n    }\n}\n\nclass Bot implements Greeter { }\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(new Bot().greet());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which statement about Java classes is correct?",
+      "options": [
+        "A class can extend several classes but implement one interface.",
+        "A class can extend one class and implement several interfaces.",
+        "A class can extend only interfaces.",
+        "A class can implement only one interface."
+      ],
+      "answer": 1,
+      "explanation": "Single inheritance applies to classes only. A class may implement any number of interfaces, which is how Java provides several \"roles\" for one type."
+    },
+    {
+      "id": "q9",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does Circle fail to compile?",
+      "options": [
+        "A class cannot extend an abstract class.",
+        "`area()` must be declared `static`.",
+        "It does not implement the abstract method `area()` and is not abstract itself.",
+        "Circle must have a constructor with parameters."
+      ],
+      "answer": 2,
+      "explanation": "A concrete subclass must implement every inherited abstract method, or be declared `abstract` too. The error is `Circle is not abstract and does not override abstract method area() in Shape`.",
+      "code": "abstract class Shape {\n    abstract double area();\n}\n\nclass Circle extends Shape {\n}"
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Duck, Plane and Superhero can all fly, but they share no parent class. What is the best way to model \"can fly\"?",
+      "options": [
+        "Declare a `Flyer` interface and let each class implement it.",
+        "Make all three extend one abstract class called Flyer.",
+        "Copy the fly code into each class.",
+        "Use a public static field named `canFly`."
+      ],
+      "answer": 0,
+      "explanation": "An interface expresses a capability across unrelated classes. A common parent would force an inheritance relationship that is not real, and copying code is hard to maintain."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "2",
+        "6",
+        "10",
+        "11"
+      ],
+      "answer": 3,
+      "explanation": "The interface is used as the element type. A returns 1 and B returns 5, and the array holds one A and two B, so the sum is 1 + 5 + 5 = 11.",
+      "code": "interface Valued {\n    int value();\n}\n\nclass A implements Valued {\n    public int value() {\n        return 1;\n    }\n}\n\nclass B implements Valued {\n    public int value() {\n        return 5;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Valued[] v = { new A(), new B(), new B() };\n        int sum = 0;\n        for (int i = 0; i < v.length; i++) {\n            sum += v[i].value();\n        }\n        System.out.println(sum);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What does the compiler say about this class?",
+      "options": [
+        "It reports a missing semicolon after `Runnable`.",
+        "`no interface expected here`; use `implements` instead of `extends`.",
+        "It reports that `run` must be `private`.",
+        "Nothing; it compiles."
+      ],
+      "answer": 1,
+      "explanation": "A class never `extends` an interface. The correct declaration is `class Task implements Runnable`.",
+      "code": "class Task extends Runnable {\n    public void run() { }\n}"
+    },
+    {
+      "id": "q13",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which of these can an interface NOT declare?",
+      "options": [
+        "An ordinary instance field that each object can change.",
+        "A constant (a static final field).",
+        "An abstract method.",
+        "A static method with a body."
+      ],
+      "answer": 0,
+      "explanation": "Interfaces describe behaviour, not per-object state. Any field you declare in one is automatically `public static final`. Instance fields belong in classes."
+    },
+    {
+      "id": "q14",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "A",
+        "AB",
+        "B",
+        "It does not compile."
+      ],
+      "answer": 1,
+      "explanation": "Both interfaces offer `hi()` as a default method, so class C must resolve the conflict by overriding it. `A.super.hi()` and `B.super.hi()` call each interface's version, and the results are joined: \"AB\".",
+      "code": "interface A {\n    default String hi() {\n        return \"A\";\n    }\n}\n\ninterface B {\n    default String hi() {\n        return \"B\";\n    }\n}\n\nclass C implements A, B {\n    public String hi() {\n        return A.super.hi() + B.super.hi();\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(new C().hi());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q15",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which statement correctly contrasts an abstract class with an interface?",
+      "options": [
+        "An interface can have constructors; an abstract class cannot.",
+        "A class can extend many abstract classes but implement one interface.",
+        "An abstract class can have instance fields and constructors; an interface cannot.",
+        "Only interfaces can contain methods with bodies."
+      ],
+      "answer": 2,
+      "explanation": "An abstract class holds state and can have constructors. An interface holds no per-object state and has no constructors. Since Java 8 interfaces can also have default method bodies, but abstract classes still have them too."
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The code below implements `Payable`. Why does it not compile?",
+      "options": [
+        "`Invoice` must be declared abstract.",
+        "`double` is not allowed as a return type.",
+        "The interface needs a constructor.",
+        "The implementation of `amountDue` is not public, but interface methods are."
+      ],
+      "answer": 3,
+      "explanation": "Implementing a method with weaker access is not allowed. The compiler reports `attempting to assign weaker access privileges; was public`.",
+      "code": "interface Payable {\n    double amountDue();\n}\n\nclass Invoice implements Payable {\n    double amountDue() {\n        return 10;\n    }\n}"
+    },
+    {
+      "id": "q17",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "Start\nPlaying\nEnd",
+        "Playing",
+        "Start\nEnd",
+        "Playing\nStart\nEnd"
+      ],
+      "answer": 0,
+      "explanation": "`run()` is a template: it prints \"Start\", calls the abstract `step()`, and prints \"End\". Only the middle part comes from the subclass.",
+      "code": "abstract class Task {\n    abstract void step();\n\n    final void run() {\n        System.out.println(\"Start\");\n        step();\n        System.out.println(\"End\");\n    }\n}\n\nclass Play extends Task {\n    void step() {\n        System.out.println(\"Playing\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Play().run();\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A shop must accept Card, PayPal and later other payment kinds, without changing the checkout code each time. What design fits?",
+      "options": [
+        "One class with a big `if` on a payment-type string.",
+        "A `PaymentMethod` interface with `pay(amount)`, implemented by each kind; checkout uses the interface type.",
+        "Make Card a subclass of PayPal.",
+        "Store the payment code in a static variable."
+      ],
+      "answer": 1,
+      "explanation": "Depending on an interface lets you add a new payment kind by writing one more class, and the checkout code does not change."
+    },
+    {
+      "id": "q19",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Can an abstract class have a constructor?",
+      "options": [
+        "No, because abstract classes cannot be instantiated.",
+        "Yes, but only if it is declared `static`.",
+        "Yes; it runs when a subclass is created, through `super(...)`, and can initialise shared fields.",
+        "No; only interfaces can have constructors."
+      ],
+      "answer": 2,
+      "explanation": "Abstract classes can have constructors. They are never called with `new` directly, but every subclass constructor calls one, explicitly or implicitly."
+    },
+    {
+      "id": "q20",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "In what order are the lines printed by `new Impl()`?",
+      "options": [
+        "Impl, Base, init",
+        "Base, init, Impl",
+        "Base, Impl, init",
+        "init, Base, Impl"
+      ],
+      "answer": 1,
+      "explanation": "The abstract parent constructor runs first and prints \"Base\". It then calls `init()`, which is overridden, so the Impl version prints \"init\" before Impl's constructor body finally prints \"Impl\".",
+      "code": "abstract class Base {\n    Base() {\n        System.out.println(\"Base\");\n        init();\n    }\n    abstract void init();\n}\n\nclass Impl extends Base {\n    Impl() {\n        System.out.println(\"Impl\");\n    }\n    void init() {\n        System.out.println(\"init\");\n    }\n}"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "abstraction",
+      "definition": "Describing what something does while hiding how it does it, so other code can depend on the simple description.",
+      "category": "OOP",
+      "example": "Shape.area()",
+      "related": [
+        "abstract class",
+        "interface"
+      ]
+    },
+    {
+      "term": "abstract class",
+      "definition": "A class declared abstract. It cannot be instantiated and may contain abstract methods for subclasses to implement.",
+      "category": "OOP",
+      "example": "abstract class Shape { abstract double area(); }",
+      "related": [
+        "abstract method",
+        "interface"
+      ]
+    },
+    {
+      "term": "abstract method",
+      "definition": "A method declared without a body. Concrete subclasses must implement it.",
+      "category": "OOP",
+      "example": "abstract double area();",
+      "related": [
+        "abstract class"
+      ]
+    },
+    {
+      "term": "concrete class",
+      "definition": "A class that can be instantiated, meaning all of its inherited abstract methods are implemented.",
+      "category": "OOP",
+      "example": "class Rectangle extends Shape",
+      "related": [
+        "abstract class"
+      ]
+    },
+    {
+      "term": "interface",
+      "definition": "A contract of method signatures (plus constants, default and static methods) that classes can implement.",
+      "category": "OOP",
+      "example": "interface Payable { double amountDue(); }",
+      "related": [
+        "implements",
+        "abstract class"
+      ]
+    },
+    {
+      "term": "implements",
+      "definition": "The keyword a class uses to promise to provide all the methods of one or more interfaces.",
+      "category": "OOP",
+      "example": "class Duck implements Swimmer, Flyer",
+      "related": [
+        "interface"
+      ]
+    },
+    {
+      "term": "default method",
+      "definition": "An interface method with a body, introduced in Java 8. Implementing classes inherit it and may override it.",
+      "category": "OOP",
+      "example": "default String swim() { return \"swimming\"; }",
+      "related": [
+        "interface",
+        "static interface method"
+      ]
+    },
+    {
+      "term": "static interface method",
+      "definition": "A method with a body that belongs to the interface itself and is called through the interface name.",
+      "category": "OOP",
+      "example": "Flyer.info()",
+      "related": [
+        "default method"
+      ]
+    },
+    {
+      "term": "constant (interface field)",
+      "definition": "A field declared in an interface is automatically public static final.",
+      "category": "OOP",
+      "example": "int MAX = 10; inside an interface",
+      "related": [
+        "interface"
+      ]
+    },
+    {
+      "term": "multiple interface implementation",
+      "definition": "A class may implement any number of interfaces, giving it several roles.",
+      "category": "OOP",
+      "example": "class Duck implements Swimmer, Flyer",
+      "related": [
+        "implements"
+      ]
+    },
+    {
+      "term": "interface inheritance",
+      "definition": "An interface can extend one or more other interfaces, collecting their methods.",
+      "category": "OOP",
+      "example": "interface Pet extends Animal, Trainable",
+      "related": [
+        "interface"
+      ]
+    },
+    {
+      "term": "diamond conflict",
+      "definition": "The situation where a class inherits default methods with the same signature from two interfaces and must resolve it.",
+      "category": "OOP",
+      "example": "A.super.hi() + B.super.hi()",
+      "related": [
+        "default method"
+      ]
+    },
+    {
+      "term": "template method",
+      "definition": "A design in which a final method in an abstract class fixes the steps of an algorithm and subclasses supply some of the steps.",
+      "category": "Design",
+      "example": "final void run() { name(); play(); }",
+      "related": [
+        "abstract class",
+        "final method"
+      ]
+    },
+    {
+      "term": "programming to an interface",
+      "definition": "Declaring variables, parameters and arrays using the interface or abstract type rather than a concrete class.",
+      "category": "Design",
+      "example": "Payable p = new Invoice(100);",
+      "related": [
+        "polymorphism"
+      ]
+    },
+    {
+      "term": "capability",
+      "definition": "A role a class can play, such as being comparable or payable. Interfaces express capabilities.",
+      "category": "OOP",
+      "example": "Comparable, Runnable, Payable",
+      "related": [
+        "interface"
+      ]
+    },
+    {
+      "term": "functional interface",
+      "definition": "An interface with exactly one abstract method. It can be used with lambdas (Level 3).",
+      "category": "Language features",
+      "example": "Runnable",
+      "related": [
+        "interface"
+      ]
+    },
+    {
+      "term": "private interface method",
+      "definition": "A helper method inside an interface, usable only by that interface's other methods (Java 9+).",
+      "category": "Language features",
+      "example": "private String helper() { ... }",
+      "related": [
+        "default method"
+      ]
+    },
+    {
+      "term": "abstract class constructor",
+      "definition": "A constructor in an abstract class. It cannot be called with new, but subclass constructors call it with super(...).",
+      "category": "OOP",
+      "example": "Shape(String name) { this.name = name; }",
+      "related": [
+        "abstract class"
+      ]
+    }
+  ]
+}

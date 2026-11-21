@@ -1,0 +1,1108 @@
+{
+  "id": "l5-t2",
+  "level": 5,
+  "order": 2,
+  "title": "Testing with JUnit and Mockito",
+  "summary": "Write automated unit tests with JUnit 5, isolate code with test doubles and Mockito, and understand what good tests look like.",
+  "minutes": 55,
+  "javaVersion": "JUnit 5 needs Java 8 or later (JUnit 5.10 and Mockito 5 are used in the reference code; Mockito 5 needs Java 11)",
+  "objectives": [
+    "Explain why automated tests matter and what the test pyramid is.",
+    "Write JUnit 5 tests with @Test, lifecycle methods and assertions, including assertThrows.",
+    "Structure tests with Arrange-Act-Assert and write parameterised tests.",
+    "Explain the difference between dummy, stub, fake, mock and spy.",
+    "Use Mockito to stub behaviour and verify interactions, and know when not to mock."
+  ],
+  "intro": [
+    "How do you know your code works? You could run it and look at the output. That works once. The next week someone changes a line, and you would have to look again at everything that might be affected. **Automated tests** are small programs that check your code for you, in seconds, every time you build. They are the safety net that lets you change code without fear.",
+    "Java's standard test framework is **JUnit**, and the standard tool for replacing parts of a system during a test is **Mockito**. Both are libraries, so, as in the previous lesson, the online editor cannot run them. The reference examples show the real code to use in your Maven or Gradle project, and the runnable examples build a **tiny test framework and a tiny mock library from plain Java**. Writing those yourself is the best way to understand what JUnit and Mockito actually do."
+  ],
+  "sections": [
+    {
+      "heading": "Why test, and what to test",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**Confidence**: a green test run tells you the code still does what you meant.",
+            "**Regression protection**: a test that once caught a bug keeps catching it if it returns.",
+            "**Design feedback**: code that is hard to test is usually too tightly connected to other code, which is a sign of a design problem.",
+            "**Documentation**: a good test shows how a class is meant to be used."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Tests come in layers, often drawn as a **test pyramid**."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Level",
+            "Tests...",
+            "Speed",
+            "How many"
+          ],
+          "rows": [
+            [
+              "**Unit tests**",
+              "One class or method on its own, with its neighbours replaced by test doubles",
+              "Milliseconds",
+              "Most"
+            ],
+            [
+              "**Integration tests**",
+              "Several parts together, for example a repository with a real database",
+              "Seconds",
+              "Some"
+            ],
+            [
+              "**End-to-end tests**",
+              "The whole application, through its real interface",
+              "Slow and fragile",
+              "Few"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "This lesson is about **unit tests**. A good unit test follows the **FIRST** principles: **F**ast, **I**ndependent (does not depend on other tests or on their order), **R**epeatable (same result every time, on every computer), **S**elf-checking (it decides pass or fail by itself, you do not read output) and **T**imely (written together with the code, not months later)."
+        }
+      ]
+    },
+    {
+      "heading": "JUnit 5: your first tests",
+      "body": [
+        {
+          "type": "p",
+          "text": "JUnit 5 is made of three parts: the **Platform** (starts the tests, used by Maven and Gradle), **Jupiter** (the API you write tests with) and **Vintage** (runs old JUnit 4 tests). You mostly meet Jupiter. Tests live in `src/test/java`, in the same package as the class they test."
+        },
+        {
+          "type": "code",
+          "code": "import org.junit.jupiter.api.BeforeEach;\nimport org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass CalculatorTest {\n    private Calculator calc;\n\n    @BeforeEach\n    void setUp() {\n        calc = new Calculator();          // a fresh object for every test\n    }\n\n    @Test\n    void addsTwoNumbers() {\n        int result = calc.add(2, 3);      // act\n        assertEquals(5, result);          // assert: expected first, actual second\n    }\n\n    @Test\n    void divisionByZeroIsRejected() {\n        assertThrows(ArithmeticException.class, () -> calc.divide(1, 0));\n    }\n}",
+          "caption": "A JUnit 5 test class."
+        },
+        {
+          "type": "list",
+          "items": [
+            "A test is a method marked **`@Test`**. It has no parameters, and JUnit calls it. It passes if it ends normally and fails if an assertion fails or an unexpected exception is thrown.",
+            "Test methods need not be `public` in JUnit 5. The class and method names should say **what is being checked**: `divisionByZeroIsRejected` is better than `test2`.",
+            "JUnit creates a **new instance of the test class for every test method**, so fields cannot leak from one test into another.",
+            "Run them with `./mvnw test` or `./gradlew test`, or from the IDE with the green arrow. The build fails if any test fails."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Assertions",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **assertion** compares what you got with what you expected, and fails the test with a clear message when they differ."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Assertion",
+            "Checks that"
+          ],
+          "rows": [
+            [
+              "`assertEquals(expected, actual)`",
+              "Two values are equal. For `double`, add a tolerance: `assertEquals(0.3, sum, 0.0001)`"
+            ],
+            [
+              "`assertTrue(c)`, `assertFalse(c)`",
+              "A condition is true or false"
+            ],
+            [
+              "`assertNull(x)`, `assertNotNull(x)`",
+              "A reference is or is not null"
+            ],
+            [
+              "`assertSame(a, b)`",
+              "Both references point to the same object (`==`)"
+            ],
+            [
+              "`assertArrayEquals`, `assertIterableEquals`",
+              "Arrays or collections have equal contents"
+            ],
+            [
+              "`assertThrows(Type.class, executable)`",
+              "The code throws that exception, and returns it so you can check its message"
+            ],
+            [
+              "`assertAll(...)`",
+              "Several assertions are all run, and all failures are reported together"
+            ],
+            [
+              "`fail(\"message\")`",
+              "Fails the test at once"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "The **order of the arguments** is `expected, actual`. If you reverse them, the test still passes or fails correctly, but the failure message says \"expected: <actual value> but was: <expected value>\", which sends you looking in the wrong place.",
+            "Never compare floating-point numbers exactly, as 0.1 + 0.2 is not exactly 0.3. Always give a **delta**.",
+            "To test that something **fails**, use `assertThrows`. A `try`/`catch` without a `fail()` in the `try` block passes silently when nothing is thrown."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Structure: Arrange, Act, Assert",
+      "body": [
+        {
+          "type": "p",
+          "text": "Give every test the same three parts, separated by a blank line."
+        },
+        {
+          "type": "code",
+          "code": "@Test\nvoid depositIncreasesBalance() {\n    // Arrange: build the situation\n    Account account = new Account(100);\n\n    // Act: do the one thing being tested\n    account.deposit(50);\n\n    // Assert: check the outcome\n    assertEquals(150, account.getBalance());\n}",
+          "caption": "Arrange, Act, Assert (AAA)."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**One reason to fail per test.** A test that checks ten things is hard to read, and the first failing assertion hides the rest.",
+            "Test **behaviour** (what the code promises), not implementation (how it does it). Tests that copy the internals break at every refactoring.",
+            "Test the edges: empty input, `null`, zero, one, the maximum, and the invalid cases. Most bugs live there.",
+            "**Test fixtures**: use `@BeforeEach` for set-up shared by all tests in the class, `@AfterEach` for clean-up, and `@BeforeAll` / `@AfterAll` (static methods) for expensive one-time set-up. Keep them small.",
+            "Tests must not depend on each other. If test B only works after test A ran, one of them will fail when the order changes, and JUnit does not promise any order."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "More JUnit 5 features",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**`@DisplayName(\"adds two numbers\")`** gives a test a readable name in the report.",
+            "**`@Disabled`** switches a test off (always with a reason, and temporarily).",
+            "**`@ParameterizedTest`** runs the same test for several inputs, with a source such as `@ValueSource`, `@CsvSource` or `@MethodSource`.",
+            "**`@Nested`** groups tests in an inner class, for example one group per situation.",
+            "**`@Timeout`**, **`@RepeatedTest`** and **`@Tag`** limit the run time, repeat a test and group tests for selective runs.",
+            "Libraries such as **AssertJ** (`assertThat(list).hasSize(2).contains(\"a\")`) and **Hamcrest** give more readable assertions."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "@ParameterizedTest\n@CsvSource({ \"2, 3, 5\", \"0, 0, 0\", \"-1, 1, 0\" })\nvoid addsManyCases(int a, int b, int expected) {\n    assertEquals(expected, new Calculator().add(a, b));\n}",
+          "caption": "One test method, three cases. The report shows each case separately."
+        }
+      ]
+    },
+    {
+      "heading": "Test doubles: dummy, stub, fake, mock, spy",
+      "body": [
+        {
+          "type": "p",
+          "text": "A unit test should check **one class**. But classes use other classes: an order service uses a payment gateway, and the real gateway would charge a real credit card, need a network and be slow. So the test replaces the neighbour with a **test double**: a stand-in object that looks like the real one."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Double",
+            "What it does",
+            "Example"
+          ],
+          "rows": [
+            [
+              "**Dummy**",
+              "Is passed in but never used; it only fills a parameter",
+              "`new Order(null)`"
+            ],
+            [
+              "**Stub**",
+              "Returns **prepared answers** so the code under test can continue",
+              "A gateway that always says \"payment accepted\""
+            ],
+            [
+              "**Fake**",
+              "A **working but simplified** version",
+              "An in-memory repository that uses a `HashMap` instead of a database"
+            ],
+            [
+              "**Mock**",
+              "Records **how it was used**, so the test can check the interaction afterwards",
+              "\"The gateway was charged exactly once, with 500 cents\""
+            ],
+            [
+              "**Spy**",
+              "A **real** object that is wrapped so that calls can be recorded (and some of them replaced)",
+              "A real list that counts how often `add` was called"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "To make this possible, the class under test must receive its neighbours from outside, typically through the constructor (**dependency injection**), and talk to them through an **interface**. Code that calls `new RealGateway()` inside itself cannot be tested in isolation."
+        }
+      ]
+    },
+    {
+      "heading": "Mockito",
+      "body": [
+        {
+          "type": "p",
+          "text": "Writing every stub and mock by hand is tedious. **Mockito** creates them for you at run time (using the same dynamic-proxy and byte-code tricks you met in the reflection lesson), and gives a readable way to describe them."
+        },
+        {
+          "type": "code",
+          "code": "import static org.mockito.Mockito.*;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass OrderServiceTest {\n    @Test\n    void successfulPaymentMarksOrderPaid() {\n        PaymentGateway gateway = mock(PaymentGateway.class);        // create a mock\n        when(gateway.charge(\"ann\", 500)).thenReturn(true);          // stub an answer\n        OrderService service = new OrderService(gateway);\n\n        String result = service.checkout(\"ann\", 500);\n\n        assertEquals(\"paid\", result);\n        verify(gateway, times(1)).charge(\"ann\", 500);                // verify the interaction\n    }\n\n    @Test\n    void declinedPaymentIsReported() {\n        PaymentGateway gateway = mock(PaymentGateway.class);\n        when(gateway.charge(anyString(), anyInt())).thenReturn(false);\n        assertEquals(\"declined\", new OrderService(gateway).checkout(\"bob\", 900));\n        verify(gateway, never()).refund(any());\n    }\n}",
+          "caption": "Stubbing with when/thenReturn and checking with verify."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**`mock(Type.class)`** (or the annotations `@Mock` and `@InjectMocks` with `@ExtendWith(MockitoExtension.class)`) creates a mock. Un-stubbed methods return defaults: `false`, `0`, an empty collection or `null`.",
+            "**`when(call).thenReturn(value)`** and **`thenThrow(exception)`** stub the answers. For a `void` method use `doThrow(...).when(mock).method()`.",
+            "**`verify(mock).method(args)`** checks that a call happened, once. Use `times(n)`, `never()`, `atLeastOnce()` for other counts.",
+            "**Argument matchers** such as `any()`, `anyString()`, `anyInt()` and `eq(x)` match groups of values. If you use one matcher in a call, **all** arguments must be matchers.",
+            "**`ArgumentCaptor`** catches the argument a mock received, so you can examine it with assertions.",
+            "**`spy(realObject)`** wraps a real object. Use it rarely."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Mocks are powerful, so they are easy to overuse. Do **not** mock simple value objects, `String` or the collections: use real ones. Do not mock a type you do not own (such as a library class) directly; wrap it in your own interface and mock that. And do not `verify` every single call: tests that check each internal step break whenever the code is refactored, although the behaviour has not changed. Check **results** first and interactions only where the interaction **is** the behaviour (a payment was sent, an email was sent)."
+        }
+      ]
+    },
+    {
+      "heading": "Good habits and test-driven development",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**Test-driven development (TDD)** is a way of working in tiny steps: **red** (write a failing test), **green** (write the least code that passes), **refactor** (clean up, tests still green). It produces testable designs and a safety net from the first minute.",
+            "**Do not test the framework.** Do not write tests for getters, or for code that only calls the JDK. Test your **logic**.",
+            "**Time and randomness**: code that calls `LocalDate.now()` or `Math.random()` is hard to test. Pass in a `Clock` or a supplier, so the test can supply a fixed value.",
+            "**Flaky tests** (sometimes pass, sometimes fail, without a code change) destroy trust. Common causes are shared state, real time, thread timing and the order of a `HashMap`. Fix or delete them; never ignore them.",
+            "**Code coverage** (measured by tools such as JaCoCo) tells you which lines the tests ran. It cannot tell you whether the tests **check** anything. 100 % coverage with no assertions proves nothing. Use it to find untested areas, not as a goal.",
+            "Keep tests fast and run them **on every commit**, locally and on the continuous-integration server."
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "junit-reference",
+      "title": "A JUnit 5 test class",
+      "description": "Lifecycle method, a normal test, an exception test and a parameterised test. It runs inside a Maven or Gradle project.",
+      "code": "import org.junit.jupiter.api.BeforeEach;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\nimport org.junit.jupiter.params.ParameterizedTest;\nimport org.junit.jupiter.params.provider.CsvSource;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nclass CalculatorTest {\n    private Calculator calc;\n\n    @BeforeEach\n    void setUp() {\n        calc = new Calculator();\n    }\n\n    @Test\n    @DisplayName(\"adds two numbers\")\n    void addsTwoNumbers() {\n        assertEquals(5, calc.add(2, 3));\n    }\n\n    @Test\n    void divisionByZeroIsRejected() {\n        ArithmeticException e = assertThrows(ArithmeticException.class, () -> calc.divide(1, 0));\n        assertEquals(\"/ by zero\", e.getMessage());\n    }\n\n    @ParameterizedTest\n    @CsvSource({\"2, 3, 5\", \"0, 0, 0\", \"-1, 1, 0\"})\n    void addsManyCases(int a, int b, int expected) {\n        assertEquals(expected, calc.add(a, b));\n    }\n}",
+      "runnable": false,
+      "requires": "A Maven or Gradle project with the org.junit.jupiter:junit-jupiter dependency in test scope, and a Calculator class with add and divide methods. Run it with ./mvnw test or ./gradlew test.",
+      "lineByLine": [
+        {
+          "lines": "13",
+          "text": "Runs before every test method, so each test gets a fresh Calculator."
+        },
+        {
+          "lines": "19",
+          "text": "A readable name in the test report."
+        },
+        {
+          "lines": "21",
+          "text": "The expected value comes first, the actual value second."
+        },
+        {
+          "lines": "26",
+          "text": "`assertThrows` runs the lambda and passes only if that exception is thrown. It returns the exception for further checks."
+        },
+        {
+          "lines": "31",
+          "text": "Each string is one test case. The values are converted to the parameter types."
+        }
+      ]
+    },
+    {
+      "id": "mockito-reference",
+      "title": "A Mockito test",
+      "description": "The payment gateway is replaced by a mock, an answer is stubbed and the interaction is verified. It runs inside a Maven or Gradle project.",
+      "code": "import org.junit.jupiter.api.Test;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.mockito.ArgumentMatchers.anyInt;\nimport static org.mockito.ArgumentMatchers.anyString;\nimport static org.mockito.Mockito.mock;\nimport static org.mockito.Mockito.never;\nimport static org.mockito.Mockito.times;\nimport static org.mockito.Mockito.verify;\nimport static org.mockito.Mockito.when;\n\nclass OrderServiceTest {\n    @Test\n    void successfulPaymentMarksOrderPaid() {\n        PaymentGateway gateway = mock(PaymentGateway.class);\n        when(gateway.charge(\"ann\", 500)).thenReturn(true);\n        OrderService service = new OrderService(gateway);\n\n        String result = service.checkout(\"ann\", 500);\n\n        assertEquals(\"paid\", result);\n        verify(gateway, times(1)).charge(\"ann\", 500);\n    }\n\n    @Test\n    void declinedPaymentIsReported() {\n        PaymentGateway gateway = mock(PaymentGateway.class);\n        when(gateway.charge(anyString(), anyInt())).thenReturn(false);\n\n        assertEquals(\"declined\", new OrderService(gateway).checkout(\"bob\", 900));\n        verify(gateway, never()).refund(\"bob\");\n    }\n}",
+      "runnable": false,
+      "requires": "A Maven or Gradle project with the junit-jupiter and org.mockito:mockito-core dependencies in test scope, and the types PaymentGateway (charge and refund methods) and OrderService.",
+      "lineByLine": [
+        {
+          "lines": "15",
+          "text": "Mockito builds an object that implements PaymentGateway. No real payment code is involved."
+        },
+        {
+          "lines": "16",
+          "text": "Stubbing: when this call is made with these arguments, return true."
+        },
+        {
+          "lines": "22",
+          "text": "Interaction check: the gateway must have been charged exactly once with these arguments."
+        },
+        {
+          "lines": "28",
+          "text": "Matchers stand for any text and any number."
+        },
+        {
+          "lines": "31",
+          "text": "Checks that a call did not happen."
+        }
+      ]
+    },
+    {
+      "id": "mini-junit",
+      "title": "A tiny test framework in plain Java",
+      "description": "A runner finds the methods marked @Test with reflection, runs them, and reports PASS or FAIL. This is the idea behind JUnit.",
+      "code": "import java.lang.annotation.Retention;\nimport java.lang.annotation.RetentionPolicy;\nimport java.lang.reflect.InvocationTargetException;\nimport java.lang.reflect.Method;\nimport java.util.Arrays;\nimport java.util.Comparator;\n\n@Retention(RetentionPolicy.RUNTIME)\n@interface Test {\n}\n\ninterface Executable {\n    void run() throws Exception;\n}\n\nclass Asserts {\n    static void assertEquals(int expected, int actual) {\n        if (expected != actual) {\n            throw new AssertionError(\"expected \" + expected + \" but was \" + actual);\n        }\n    }\n\n    static void assertThrows(Class<? extends Exception> type, Executable code) {\n        try {\n            code.run();\n        } catch (Exception e) {\n            if (type.isInstance(e)) {\n                return;\n            }\n            throw new AssertionError(\"expected \" + type.getSimpleName() + \" but got \" + e.getClass().getSimpleName());\n        }\n        throw new AssertionError(\"expected \" + type.getSimpleName() + \" but nothing was thrown\");\n    }\n}\n\nclass Calc {\n    static int add(int a, int b) {\n        return a + b;\n    }\n\n    static int divide(int a, int b) {\n        return a / b;\n    }\n}\n\nclass CalcTests {\n    @Test\n    void addWorks() {\n        Asserts.assertEquals(5, Calc.add(2, 3));\n    }\n\n    @Test\n    void divideByZeroThrows() {\n        Asserts.assertThrows(ArithmeticException.class, () -> Calc.divide(1, 0));\n    }\n\n    @Test\n    void brokenExpectation() {\n        Asserts.assertEquals(10, Calc.add(2, 3));\n    }\n\n    void helperIsNotATest() {\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Method[] methods = CalcTests.class.getDeclaredMethods();\n        Arrays.sort(methods, Comparator.comparing(Method::getName));\n        int passed = 0;\n        int failed = 0;\n\n        for (Method m : methods) {\n            if (!m.isAnnotationPresent(Test.class)) {\n                continue;\n            }\n            Object instance = CalcTests.class.getDeclaredConstructor().newInstance();\n            try {\n                m.invoke(instance);\n                System.out.println(\"PASS \" + m.getName());\n                passed++;\n            } catch (InvocationTargetException e) {\n                System.out.println(\"FAIL \" + m.getName() + \": \" + e.getCause().getMessage());\n                failed++;\n            }\n        }\n        System.out.println(passed + \" passed, \" + failed + \" failed\");\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "PASS addWorks\nFAIL brokenExpectation: expected 10 but was 5\nPASS divideByZeroThrows\n2 passed, 1 failed",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "The marker annotation must be readable at run time, or the runner could not see it."
+        },
+        {
+          "lines": "12",
+          "text": "A functional interface for code that may throw, like the one in JUnit."
+        },
+        {
+          "lines": "19",
+          "text": "A failed assertion is an exception, and the message carries the details."
+        },
+        {
+          "lines": "23",
+          "text": "Runs the code and passes only if that exception type appears. All other outcomes are failures."
+        },
+        {
+          "lines": "59",
+          "text": "A deliberately wrong expectation, so that the report shows a failure."
+        },
+        {
+          "lines": "62",
+          "text": "No annotation, so the runner ignores it."
+        },
+        {
+          "lines": "77",
+          "text": "A new test object for every test, as JUnit does, so that no state leaks between tests."
+        },
+        {
+          "lines": "82",
+          "text": "Reflection wraps whatever the test threw. The real AssertionError is the cause."
+        }
+      ]
+    },
+    {
+      "id": "fake-stub",
+      "title": "A fake and a stub instead of the real gateway",
+      "description": "OrderService depends on an interface, so a test can hand it a stand-in. The recording fake also lets the test see what was charged.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\ninterface PaymentGateway {\n    boolean charge(String customer, int cents);\n}\n\nclass OrderService {\n    private final PaymentGateway gateway;\n\n    OrderService(PaymentGateway gateway) {\n        this.gateway = gateway;\n    }\n\n    String checkout(String customer, int cents) {\n        return gateway.charge(customer, cents) ? \"paid\" : \"declined\";\n    }\n}\n\nclass RecordingGateway implements PaymentGateway {\n    final List<String> calls = new ArrayList<>();\n    private final boolean answer;\n\n    RecordingGateway(boolean answer) {\n        this.answer = answer;\n    }\n\n    @Override\n    public boolean charge(String customer, int cents) {\n        calls.add(customer + \":\" + cents);\n        return answer;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        RecordingGateway accepting = new RecordingGateway(true);\n        OrderService service = new OrderService(accepting);\n        System.out.println(service.checkout(\"ann\", 500));\n\n        RecordingGateway rejecting = new RecordingGateway(false);\n        System.out.println(new OrderService(rejecting).checkout(\"bob\", 900));\n\n        System.out.println(accepting.calls + \" \" + rejecting.calls);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "paid\ndeclined\n[ann:500] [bob:900]",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "The service talks to an interface, so any implementation can be used, a real one or a test double."
+        },
+        {
+          "lines": "11",
+          "text": "The dependency is passed in through the constructor (dependency injection). The class never calls `new` on the gateway."
+        },
+        {
+          "lines": "16",
+          "text": "The logic under test: it turns the gateway answer into a result."
+        },
+        {
+          "lines": "20",
+          "text": "A hand-written test double. It is a stub (it gives a fixed answer) and records its calls like a simple mock."
+        },
+        {
+          "lines": "30",
+          "text": "Remembers every call so the test can check the interaction."
+        },
+        {
+          "lines": "37",
+          "text": "A stand-in that accepts every payment. No network, no real money."
+        },
+        {
+          "lines": "44",
+          "text": "Shows exactly what each gateway was asked."
+        }
+      ]
+    },
+    {
+      "id": "mini-mockito",
+      "title": "A tiny mock library from a dynamic proxy",
+      "description": "The JVM builds an object for any interface and sends every call to one handler that records it and returns a stubbed value. Mockito works on this principle.",
+      "code": "import java.lang.reflect.InvocationHandler;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Proxy;\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Collections;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\ninterface PaymentGateway {\n    boolean charge(String customer, int cents);\n\n    int pendingCount();\n}\n\nclass MockHandler implements InvocationHandler {\n    final Map<String, Object> stubs = new HashMap<>();\n    final List<String> calls = new ArrayList<>();\n\n    @Override\n    public Object invoke(Object proxy, Method method, Object[] args) {\n        calls.add(method.getName() + Arrays.toString(args));\n        Object stubbed = stubs.get(method.getName());\n        if (stubbed != null) {\n            return stubbed;\n        }\n        Class<?> type = method.getReturnType();\n        if (type == boolean.class) {\n            return false;\n        }\n        if (type == int.class) {\n            return 0;\n        }\n        return null;\n    }\n\n    int count(String methodName) {\n        int n = 0;\n        for (String c : calls) {\n            if (c.startsWith(methodName + \"[\")) {\n                n++;\n            }\n        }\n        return n;\n    }\n}\n\npublic class Main {\n    static PaymentGateway mockOf(MockHandler handler) {\n        return (PaymentGateway) Proxy.newProxyInstance(\n                PaymentGateway.class.getClassLoader(),\n                new Class<?>[] { PaymentGateway.class },\n                handler);\n    }\n\n    public static void main(String[] args) {\n        MockHandler handler = new MockHandler();\n        handler.stubs.put(\"charge\", true);\n        PaymentGateway gateway = mockOf(handler);\n\n        System.out.println(gateway.charge(\"ann\", 500));\n        System.out.println(gateway.charge(\"bob\", 900));\n        System.out.println(handler.calls);\n        System.out.println(handler.count(\"charge\"));\n\n        PaymentGateway plain = mockOf(new MockHandler());\n        System.out.println(plain.charge(\"x\", 1) + \" \" + plain.pendingCount());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "true\ntrue\n[charge[ann, 500], charge[bob, 900]]\n2\nfalse 0",
+      "lineByLine": [
+        {
+          "lines": "17",
+          "text": "Every method call on the mock ends up in `invoke`."
+        },
+        {
+          "lines": "18",
+          "text": "The prepared answers by method name. Real Mockito also matches the arguments."
+        },
+        {
+          "lines": "23",
+          "text": "Records the call. This is what makes `verify` possible."
+        },
+        {
+          "lines": "29",
+          "text": "A method that was not stubbed returns a harmless default, like Mockito: false, 0 or null."
+        },
+        {
+          "lines": "59",
+          "text": "Stubbing: \"charge\" will return true."
+        },
+        {
+          "lines": "51",
+          "text": "Builds the implementing object at run time, as in the reflection lesson."
+        },
+        {
+          "lines": "65",
+          "text": "A hand-made `verify`: the mock was charged twice."
+        },
+        {
+          "lines": "68",
+          "text": "Without stubs, the defaults come back: false and 0."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Passing the arguments to assertEquals in the wrong order",
+      "wrong": "assertEquals(calc.add(2, 3), 6);\n// failure message: expected: <5> but was: <6>  (the real expected value is 6!)",
+      "fix": "assertEquals(6, calc.add(2, 3));\n// failure message: expected: <6> but was: <5>",
+      "explanation": "The first argument is the **expected** value and the second is the **actual** one. If you swap them, the message points in the wrong direction and makes debugging harder."
+    },
+    {
+      "title": "Catching the exception by hand and forgetting fail()",
+      "wrong": "@Test\nvoid rejectsNegative() {\n    try {\n        service.withdraw(-5);\n    } catch (IllegalArgumentException e) {\n        // expected\n    }\n}   // passes even when nothing is thrown",
+      "fix": "@Test\nvoid rejectsNegative() {\n    assertThrows(IllegalArgumentException.class, () -> service.withdraw(-5));\n}",
+      "explanation": "The first version passes when `withdraw` throws, but it also passes when it does not throw at all. `assertThrows` fails when no exception is thrown."
+    },
+    {
+      "title": "Comparing floating-point numbers exactly",
+      "wrong": "assertEquals(0.3, 0.1 + 0.2);   // fails: the sum is 0.30000000000000004",
+      "fix": "assertEquals(0.3, 0.1 + 0.2, 0.0001);   // passes with a tolerance (delta)",
+      "explanation": "Binary floating-point numbers cannot store most decimals exactly. Give `assertEquals` a delta for `double` and `float`, or use `BigDecimal` for money."
+    },
+    {
+      "title": "Tests that share state",
+      "wrong": "class CartTest {\n    static Cart cart = new Cart();           // shared by all tests\n\n    @Test void addsOne() { cart.add(\"pen\"); assertEquals(1, cart.size()); }\n    @Test void startsEmpty() { assertEquals(0, cart.size()); }   // fails if addsOne ran first\n}",
+      "fix": "class CartTest {\n    private Cart cart;\n\n    @BeforeEach\n    void setUp() { cart = new Cart(); }      // a fresh cart for every test\n\n    @Test void addsOne() { cart.add(\"pen\"); assertEquals(1, cart.size()); }\n    @Test void startsEmpty() { assertEquals(0, cart.size()); }\n}",
+      "explanation": "JUnit does not guarantee an order, so tests that depend on what an earlier test left behind pass or fail by chance. Build the objects you need in `@BeforeEach` and avoid mutable static fields."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Write your own assertion",
+      "prompt": "Complete `assertEquals` so that it throws `new AssertionError(\"expected X but was Y\")` when the values differ. The program must print `ok` and then `expected 5 but was 4`.",
+      "starterCode": "public class Main {\n    static void assertEquals(int expected, int actual) {\n        // throw an AssertionError when they differ\n    }\n\n    public static void main(String[] args) {\n        assertEquals(3, 3);\n        System.out.println(\"ok\");\n        try {\n            assertEquals(5, 4);\n        } catch (AssertionError e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}",
+      "solution": "public class Main {\n    static void assertEquals(int expected, int actual) {\n        if (expected != actual) {\n            throw new AssertionError(\"expected \" + expected + \" but was \" + actual);\n        }\n    }\n\n    public static void main(String[] args) {\n        assertEquals(3, 3);\n        System.out.println(\"ok\");\n        try {\n            assertEquals(5, 4);\n        } catch (AssertionError e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}",
+      "expectedOutput": "ok\nexpected 5 but was 4",
+      "hint": "Compare with `expected != actual` and throw `new AssertionError(\"expected \" + expected + \" but was \" + actual)`."
+    },
+    {
+      "id": "ex2",
+      "title": "A stub for the clock",
+      "prompt": "The greeting depends on the hour of the day, which makes it hard to test. Complete `greet` so that it returns `Good morning` before 12 and `Good afternoon` otherwise. The test passes lambdas as **stubs** of `TimeSource`. The program must print both greetings.",
+      "starterCode": "public class Main {\n    interface TimeSource {\n        int hour();\n    }\n\n    static String greet(TimeSource time) {\n        // use time.hour()\n        return \"\";\n    }\n\n    public static void main(String[] args) {\n        TimeSource nineOClock = () -> 9;\n        TimeSource threeOClock = () -> 15;\n        System.out.println(greet(nineOClock));\n        System.out.println(greet(threeOClock));\n    }\n}",
+      "solution": "public class Main {\n    interface TimeSource {\n        int hour();\n    }\n\n    static String greet(TimeSource time) {\n        return time.hour() < 12 ? \"Good morning\" : \"Good afternoon\";\n    }\n\n    public static void main(String[] args) {\n        TimeSource nineOClock = () -> 9;\n        TimeSource threeOClock = () -> 15;\n        System.out.println(greet(nineOClock));\n        System.out.println(greet(threeOClock));\n    }\n}",
+      "expectedOutput": "Good morning\nGood afternoon",
+      "hint": "Return `time.hour() < 12 ? \"Good morning\" : \"Good afternoon\"`. Because the hour comes from the interface, the test controls it."
+    },
+    {
+      "id": "ex3",
+      "title": "A recording mailer",
+      "prompt": "Complete `RecordingMailer` so that `send` stores the address in the list `sent`. Then `NewsService.sendAll` must send only to addresses that are not blank. The program must print `[ann@x.com, bob@x.com]`.",
+      "starterCode": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    interface Mailer {\n        void send(String address);\n    }\n\n    static class RecordingMailer implements Mailer {\n        final List<String> sent = new ArrayList<>();\n\n        @Override\n        public void send(String address) {\n            // remember the address\n        }\n    }\n\n    static class NewsService {\n        private final Mailer mailer;\n\n        NewsService(Mailer mailer) {\n            this.mailer = mailer;\n        }\n\n        void sendAll(List<String> addresses) {\n            // send to every address that is not blank\n        }\n    }\n\n    public static void main(String[] args) {\n        RecordingMailer mailer = new RecordingMailer();\n        new NewsService(mailer).sendAll(List.of(\"ann@x.com\", \"\", \"bob@x.com\"));\n        System.out.println(mailer.sent);\n    }\n}",
+      "solution": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    interface Mailer {\n        void send(String address);\n    }\n\n    static class RecordingMailer implements Mailer {\n        final List<String> sent = new ArrayList<>();\n\n        @Override\n        public void send(String address) {\n            sent.add(address);\n        }\n    }\n\n    static class NewsService {\n        private final Mailer mailer;\n\n        NewsService(Mailer mailer) {\n            this.mailer = mailer;\n        }\n\n        void sendAll(List<String> addresses) {\n            for (String a : addresses) {\n                if (!a.isBlank()) {\n                    mailer.send(a);\n                }\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        RecordingMailer mailer = new RecordingMailer();\n        new NewsService(mailer).sendAll(List.of(\"ann@x.com\", \"\", \"bob@x.com\"));\n        System.out.println(mailer.sent);\n    }\n}",
+      "expectedOutput": "[ann@x.com, bob@x.com]",
+      "hint": "In `send`, call `sent.add(address)`. In `sendAll`, loop over the list and call `mailer.send(a)` when `!a.isBlank()`."
+    }
+  ],
+  "summaryPoints": [
+    "Automated tests give confidence, protect against regressions and shape better designs; most tests should be fast unit tests, with fewer integration and end-to-end tests.",
+    "A JUnit 5 test is a method marked `@Test`; use `@BeforeEach` for a fresh set-up, assertions such as `assertEquals(expected, actual)` and `assertThrows`, and `@ParameterizedTest` for many cases.",
+    "Structure each test as Arrange, Act, Assert; test behaviour, test the edges, keep tests independent and repeatable, and give doubles a delta when comparing floating-point numbers.",
+    "Test doubles replace neighbours of the class under test: a dummy fills a parameter, a stub returns prepared answers, a fake is a simple working version, a mock records interactions and a spy wraps a real object.",
+    "Mockito creates doubles with `mock`, stubs with `when(...).thenReturn(...)` and checks interactions with `verify(...)`; it needs code that receives its dependencies through constructors and interfaces.",
+    "Do not over-mock: use real value objects, verify only meaningful interactions, never ignore flaky tests, and treat code coverage as a hint rather than a goal."
+  ],
+  "nextStep": "Next you will learn how Java talks to databases: JDBC, SQL, and the ideas behind JPA and Hibernate.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the main benefit of automated unit tests?",
+      "options": [
+        "They check the code automatically on every build, so changes can be made with confidence.",
+        "They make the program run faster in production.",
+        "They replace the need to write documentation or code.",
+        "They are only needed once, right before a release."
+      ],
+      "answer": 0,
+      "explanation": "Tests act as a safety net. They run in seconds and tell you at once when a change breaks something."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which annotation marks a method as a test in JUnit 5?",
+      "options": [
+        "`@Run`",
+        "`@Test`",
+        "`@Check`",
+        "`@Main`"
+      ],
+      "answer": 1,
+      "explanation": "`@Test` from `org.junit.jupiter.api` marks a test method. JUnit finds and runs it automatically."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What do the three letters of AAA stand for in a test?",
+      "options": [
+        "Arrange, Act, Assert.",
+        "Add, Append, Archive.",
+        "Allocate, Allow, Allocate.",
+        "Always, Again, After."
+      ],
+      "answer": 0,
+      "explanation": "First set up the situation (Arrange), then perform the one action under test (Act), then check the outcome (Assert)."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "[ann]",
+        "[500]",
+        "[]",
+        "[ann:500]"
+      ],
+      "answer": 3,
+      "explanation": "The recording gateway stores `customer:cents` for every call. One call was made, so one entry is in the list.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    interface Gateway {\n        boolean charge(String customer, int cents);\n    }\n\n    static class Recording implements Gateway {\n        final List<String> calls = new ArrayList<>();\n\n        public boolean charge(String customer, int cents) {\n            calls.add(customer + \":\" + cents);\n            return true;\n        }\n    }\n\n    public static void main(String[] args) {\n        Recording g = new Recording();\n        g.charge(\"ann\", 500);\n        System.out.println(g.calls);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the difference between a stub and a mock?",
+      "options": [
+        "A stub supplies prepared answers; a mock also records how it was used so the test can verify the interaction.",
+        "A stub is slower than a mock.",
+        "A mock is real production code and a stub is not.",
+        "A stub can only be used with static methods."
+      ],
+      "answer": 0,
+      "explanation": "In practice a single Mockito object can play both roles, but the ideas differ: stubs feed data in, mocks check what went out."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This test always passes, even when `withdraw(-5)` does not throw. Why?",
+      "options": [
+        "`catch` blocks are not allowed in tests.",
+        "The `try` block has no `fail()` call, so nothing fails when no exception occurs.",
+        "The method name is too long.",
+        "`IllegalArgumentException` cannot be caught."
+      ],
+      "answer": 1,
+      "explanation": "Use `assertThrows(IllegalArgumentException.class, () -> service.withdraw(-5));`, which fails when nothing is thrown.",
+      "code": "@Test\nvoid rejectsNegative() {\n    try {\n        service.withdraw(-5);\n    } catch (IllegalArgumentException e) {\n        // expected\n    }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "10",
+        "x",
+        "NFE",
+        "nothing"
+      ],
+      "answer": 2,
+      "explanation": "`Integer.parseInt(\"x\")` throws `NumberFormatException`. This is exactly the event that `assertThrows` waits for in a test.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        try {\n            Integer.parseInt(\"x\");\n            System.out.println(\"10\");\n        } catch (NumberFormatException e) {\n            System.out.println(\"NFE\");\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does a `@BeforeEach` method do?",
+      "options": [
+        "It runs once before the first test of the program.",
+        "It runs after the last test.",
+        "It disables the test that follows it.",
+        "It runs before every test method, usually to create a fresh object."
+      ],
+      "answer": 3,
+      "explanation": "`@BeforeEach` provides a clean set-up for each test, so tests do not influence each other. `@BeforeAll` runs once."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print? (It is a tiny mock built on a dynamic proxy.)",
+      "options": [
+        "false 0",
+        "true 1",
+        "null null",
+        "false 1"
+      ],
+      "answer": 0,
+      "explanation": "The handler has no stubbed values, so it returns defaults by return type: false for boolean and 0 for int. Mockito behaves the same for un-stubbed methods.",
+      "code": "import java.lang.reflect.Proxy;\n\npublic class Main {\n    interface Gateway {\n        boolean charge(String customer, int cents);\n\n        int pending();\n    }\n\n    public static void main(String[] args) {\n        Gateway g = (Gateway) Proxy.newProxyInstance(\n                Gateway.class.getClassLoader(),\n                new Class<?>[] { Gateway.class },\n                (proxy, method, a) -> {\n                    Class<?> t = method.getReturnType();\n                    if (t == boolean.class) {\n                        return false;\n                    }\n                    if (t == int.class) {\n                        return 0;\n                    }\n                    return null;\n                });\n        System.out.println(g.charge(\"x\", 1) + \" \" + g.pending());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A method uses `LocalDate.now()` and returns \"weekend\" or \"weekday\". How can you test both outcomes reliably?",
+      "options": [
+        "Run the test only on Saturdays.",
+        "Change the system clock of the computer before each run.",
+        "Pass in a `Clock` (or a date supplier) so that the test can supply fixed dates.",
+        "Call the method one thousand times and hope."
+      ],
+      "answer": 2,
+      "explanation": "Code that reads the current time directly is not repeatable. Injecting the clock makes the test deterministic."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "true true",
+        "false true",
+        "true false",
+        "false false"
+      ],
+      "answer": 1,
+      "explanation": "The sum 0.1 + 0.2 is 0.30000000000000004, so exact comparison is false. A comparison with a small tolerance, the idea behind a delta, is true.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        double sum = 0.1 + 0.2;\n        System.out.println((sum == 0.3) + \" \" + (Math.abs(sum - 0.3) < 1e-9));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does `assertThrows(IllegalStateException.class, () -> service.run())` check?",
+      "options": [
+        "That `run()` returns the value `IllegalStateException`.",
+        "That the class `IllegalStateException` exists.",
+        "That the code runs without any problem.",
+        "That running the code throws an `IllegalStateException`; the test fails if nothing, or another exception, is thrown."
+      ],
+      "answer": 3,
+      "explanation": "`assertThrows` runs the lambda and passes only when that exception type is thrown. It also returns the exception so that you can examine its message."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "2",
+        "3",
+        "1",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "The runner counts only methods carrying the `@Test` annotation. Two of the three methods have it, so the count is 2.",
+      "code": "import java.lang.annotation.Retention;\nimport java.lang.annotation.RetentionPolicy;\nimport java.lang.reflect.Method;\n\n@Retention(RetentionPolicy.RUNTIME)\n@interface Test {\n}\n\nclass Tests {\n    @Test\n    void a() { }\n\n    @Test\n    void b() { }\n\n    void helper() { }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        for (Method m : Tests.class.getDeclaredMethods()) {\n            if (m.isAnnotationPresent(Test.class)) {\n                count++;\n            }\n        }\n        System.out.println(count);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The test passes alone but fails when the whole class runs, depending on the order of the methods. What is the likely cause?",
+      "options": [
+        "The method names are too short.",
+        "The tests share state through a static field that one test changes.",
+        "JUnit cannot run more than one test per class.",
+        "The assertions use the wrong colour."
+      ],
+      "answer": 1,
+      "explanation": "JUnit does not promise any order, so tests must be independent. Create the object in `@BeforeEach` and avoid mutable static state.",
+      "code": "class CartTest {\n    static Cart cart = new Cart();\n\n    @Test void addsOne() { cart.add(\"pen\"); assertEquals(1, cart.size()); }\n    @Test void startsEmpty() { assertEquals(0, cart.size()); }\n}"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "1 2",
+        "3 3",
+        "3 2",
+        "2 3"
+      ],
+      "answer": 2,
+      "explanation": "A stack is last in, first out. `pop()` returns the last pushed value 3 and removes it. `peek()` then shows the new top, 2.",
+      "code": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class Main {\n    public static void main(String[] args) {\n        Deque<Integer> stack = new ArrayDeque<>();\n        stack.push(1);\n        stack.push(2);\n        stack.push(3);\n        int popped = stack.pop();\n        System.out.println(popped + \" \" + stack.peek());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A mock is used like this, but the code under test never receives it. What is missing?",
+      "options": [
+        "The mock must be passed to the class, for example through its constructor; the class creates its own gateway with `new`.",
+        "The mock must be declared `static`.",
+        "The `verify` call has to come first.",
+        "Mockito needs a `main` method."
+      ],
+      "answer": 0,
+      "explanation": "A class that calls `new RealGateway()` inside itself cannot use a test double. Inject the dependency through the constructor.",
+      "code": "class OrderService {\n    private final PaymentGateway gateway = new RealGateway();   // hard-wired\n\n    String checkout(String c, int cents) {\n        return gateway.charge(c, cents) ? \"paid\" : \"declined\";\n    }\n}"
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Your class needs a `List<String>` of names. In a unit test, what is the best way to provide it?",
+      "options": [
+        "Mock the `List` interface with Mockito and stub every method.",
+        "Use a real `ArrayList` or `List.of(...)`; simple value types should not be mocked.",
+        "Create a subclass of `ArrayList` that prints a message.",
+        "Read the names from a real database in every test."
+      ],
+      "answer": 1,
+      "explanation": "Mocks are for collaborators with behaviour or side effects. A plain list is simple, fast and predictable, so use the real thing."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print? (It models stubbing by argument.)",
+      "options": [
+        "true true",
+        "false false",
+        "false true",
+        "true false"
+      ],
+      "answer": 3,
+      "explanation": "The stub table knows only \"ann\". For any other key `getOrDefault` returns false, like an un-stubbed Mockito call.",
+      "code": "import java.util.Map;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, Boolean> stub = Map.of(\"ann\", true);\n        System.out.println(stub.getOrDefault(\"ann\", false) + \" \" + stub.getOrDefault(\"bob\", false));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print? (It models `verify(mock, times(2)).charge(...)`.)",
+      "options": [
+        "2",
+        "1",
+        "3",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "`Collections.frequency` counts how often an element occurs in the list of recorded calls, which is what `times(n)` verifies.",
+      "code": "import java.util.Collections;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> calls = List.of(\"charge\", \"refund\", \"charge\");\n        System.out.println(Collections.frequency(calls, \"charge\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "A team celebrates 100 % code coverage. What is the correct view?",
+      "options": [
+        "100 % coverage guarantees that the program has no bugs.",
+        "Coverage measures how fast the tests run.",
+        "Coverage only shows which lines ran; tests without meaningful assertions can reach 100 % and still prove nothing.",
+        "Coverage is useless and should never be measured."
+      ],
+      "answer": 2,
+      "explanation": "Coverage is a useful hint for finding untested code, but it does not check the quality of the assertions."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "unit test",
+      "definition": "An automated test that checks one small piece of code, such as a class or method, in isolation.",
+      "category": "Tooling",
+      "example": "a test for Calculator.add",
+      "related": [
+        "integration test"
+      ]
+    },
+    {
+      "term": "integration test",
+      "definition": "A test that checks several parts working together, for example a repository with a real database.",
+      "category": "Tooling",
+      "example": "service + database",
+      "related": [
+        "unit test"
+      ]
+    },
+    {
+      "term": "test pyramid",
+      "definition": "A guide that recommends many fast unit tests, fewer integration tests and very few end-to-end tests.",
+      "category": "Tooling",
+      "example": "unit tests at the base",
+      "related": [
+        "unit test"
+      ]
+    },
+    {
+      "term": "JUnit",
+      "definition": "The standard Java framework for writing and running automated tests.",
+      "category": "Tooling",
+      "example": "org.junit.jupiter",
+      "related": [
+        "Jupiter"
+      ]
+    },
+    {
+      "term": "Jupiter",
+      "definition": "The API and engine of JUnit 5 that you write tests with, with annotations such as @Test.",
+      "category": "Tooling",
+      "example": "junit-jupiter",
+      "related": [
+        "JUnit"
+      ]
+    },
+    {
+      "term": "assertion",
+      "definition": "A statement in a test that compares an actual result with an expected one and fails if they differ.",
+      "category": "Tooling",
+      "example": "assertEquals(5, result)",
+      "related": [
+        "@Test"
+      ]
+    },
+    {
+      "term": "@Test",
+      "definition": "The JUnit annotation that marks a method as a test.",
+      "category": "Tooling",
+      "example": "@Test void adds() { }",
+      "related": [
+        "assertion"
+      ]
+    },
+    {
+      "term": "@BeforeEach",
+      "definition": "A JUnit annotation for a method that runs before every test, usually to build fresh objects.",
+      "category": "Tooling",
+      "example": "@BeforeEach void setUp()",
+      "related": [
+        "test fixture"
+      ]
+    },
+    {
+      "term": "@ParameterizedTest",
+      "definition": "A JUnit annotation that runs the same test method for several sets of input values.",
+      "category": "Tooling",
+      "example": "@CsvSource({\"2, 3, 5\"})",
+      "related": [
+        "@Test"
+      ]
+    },
+    {
+      "term": "assertThrows",
+      "definition": "A JUnit assertion that passes only when the given code throws the expected exception.",
+      "category": "Tooling",
+      "example": "assertThrows(IllegalArgumentException.class, () -> f())",
+      "related": [
+        "assertion"
+      ]
+    },
+    {
+      "term": "test fixture",
+      "definition": "The fixed set-up a test needs, such as objects and data, prepared before each test.",
+      "category": "Tooling",
+      "example": "objects built in @BeforeEach",
+      "related": [
+        "@BeforeEach"
+      ]
+    },
+    {
+      "term": "Arrange-Act-Assert",
+      "definition": "A way to structure a test: set up the situation, perform the action, check the result.",
+      "category": "Tooling",
+      "example": "given / when / then",
+      "related": [
+        "unit test"
+      ]
+    },
+    {
+      "term": "test double",
+      "definition": "An object that replaces a real collaborator during a test.",
+      "category": "Tooling",
+      "example": "stub, mock, fake, dummy, spy",
+      "related": [
+        "stub",
+        "mock"
+      ]
+    },
+    {
+      "term": "dummy",
+      "definition": "A test double that is passed in only to fill a parameter and is never used.",
+      "category": "Tooling",
+      "example": "new Order(null)",
+      "related": [
+        "test double"
+      ]
+    },
+    {
+      "term": "stub",
+      "definition": "A test double that returns prepared answers.",
+      "category": "Tooling",
+      "example": "a gateway that always returns true",
+      "related": [
+        "mock",
+        "test double"
+      ]
+    },
+    {
+      "term": "fake",
+      "definition": "A test double with a working but simplified implementation, such as an in-memory repository.",
+      "category": "Tooling",
+      "example": "HashMap instead of a database",
+      "related": [
+        "test double"
+      ]
+    },
+    {
+      "term": "mock",
+      "definition": "A test double that records how it was used, so a test can verify the interactions.",
+      "category": "Tooling",
+      "example": "verify(gateway).charge(\"ann\", 500)",
+      "related": [
+        "stub",
+        "Mockito"
+      ]
+    },
+    {
+      "term": "spy",
+      "definition": "A real object wrapped so that its calls can be recorded or partly replaced.",
+      "category": "Tooling",
+      "example": "spy(new ArrayList<>())",
+      "related": [
+        "mock"
+      ]
+    },
+    {
+      "term": "Mockito",
+      "definition": "A library that creates mocks and stubs for tests.",
+      "category": "Tooling",
+      "example": "mock(PaymentGateway.class)",
+      "related": [
+        "mock"
+      ]
+    },
+    {
+      "term": "stubbing",
+      "definition": "Telling a mock which answer to give for a call, with when(...).thenReturn(...).",
+      "category": "Tooling",
+      "example": "when(g.charge(\"ann\", 500)).thenReturn(true)",
+      "related": [
+        "Mockito"
+      ]
+    },
+    {
+      "term": "verify",
+      "definition": "The Mockito method that checks whether and how often a mock was called.",
+      "category": "Tooling",
+      "example": "verify(g, times(1)).charge(\"ann\", 500)",
+      "related": [
+        "mock"
+      ]
+    },
+    {
+      "term": "argument matcher",
+      "definition": "A Mockito expression such as any() or anyString() that stands for a group of argument values.",
+      "category": "Tooling",
+      "example": "anyInt()",
+      "related": [
+        "stubbing"
+      ]
+    },
+    {
+      "term": "ArgumentCaptor",
+      "definition": "A Mockito helper that captures the argument passed to a mock so it can be examined.",
+      "category": "Tooling",
+      "example": "ArgumentCaptor<String> c",
+      "related": [
+        "verify"
+      ]
+    },
+    {
+      "term": "dependency injection (testing)",
+      "definition": "Passing a class its collaborators from outside, usually through the constructor, so tests can substitute doubles.",
+      "category": "Design",
+      "example": "new OrderService(gateway)",
+      "related": [
+        "test double"
+      ]
+    },
+    {
+      "term": "TDD",
+      "definition": "Test-driven development: write a failing test, make it pass with the least code, then refactor (red, green, refactor).",
+      "category": "Tooling",
+      "example": "red-green-refactor",
+      "related": [
+        "unit test"
+      ]
+    },
+    {
+      "term": "regression",
+      "definition": "A bug in which something that used to work stops working after a change.",
+      "category": "Tooling",
+      "example": "a feature broken by a refactoring",
+      "related": [
+        "unit test"
+      ]
+    },
+    {
+      "term": "flaky test",
+      "definition": "A test that sometimes passes and sometimes fails without any change to the code.",
+      "category": "Tooling",
+      "example": "depends on timing or order",
+      "related": [
+        "test isolation"
+      ]
+    },
+    {
+      "term": "test isolation",
+      "definition": "The rule that each test works on its own data and does not depend on other tests or their order.",
+      "category": "Tooling",
+      "example": "@BeforeEach creates a new Cart",
+      "related": [
+        "flaky test"
+      ]
+    },
+    {
+      "term": "code coverage",
+      "definition": "A measure of how much of the code is executed by the tests, for example with JaCoCo.",
+      "category": "Tooling",
+      "example": "85 % of lines",
+      "related": [
+        "unit test"
+      ]
+    }
+  ]
+}

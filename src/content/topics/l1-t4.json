@@ -1,0 +1,940 @@
+{
+  "id": "l1-t4",
+  "level": 1,
+  "order": 4,
+  "title": "Conditional statements: if, else and switch",
+  "summary": "Make your programs choose what to do: compare values, combine conditions, and pick between paths with if, else if, else and switch.",
+  "minutes": 30,
+  "javaVersion": "14 (arrow-style switch and switch expressions; everything else works on Java 8)",
+  "objectives": [
+    "Write if, else if and else statements that choose between paths.",
+    "Compare values with relational operators and combine tests with &&, || and !.",
+    "Compare Strings correctly with equals instead of ==.",
+    "Use the ternary operator for short either/or values.",
+    "Choose between values with a classic switch, and avoid fall-through mistakes.",
+    "Use modern switch expressions with arrows and yield."
+  ],
+  "intro": [
+    "So far your programs ran every line from top to bottom. Real programs have to decide: show \"Passed\" or \"Failed\", let someone in or turn them away, charge a discount only to members. In Java you do this with **conditional statements**, which run a block of code only when a condition is true.",
+    "In this lesson you will learn the two tools Java gives you for making choices: `if` / `else` for general conditions, and `switch` for choosing between many fixed values. You will also meet the most common beginner trap in this area, using `=` where you meant `==`, so you can recognise it instantly."
+  ],
+  "sections": [
+    {
+      "heading": "The if statement",
+      "body": [
+        {
+          "type": "p",
+          "text": "An `if` statement has a **condition** in parentheses and a **block** in curly braces. The block runs only if the condition is `true`. If it is `false`, Java skips the block and carries on with the next line."
+        },
+        {
+          "type": "code",
+          "code": "int temperature = 31;\nif (temperature > 30) {\n    System.out.println(\"It is hot today.\");\n}\nSystem.out.println(\"This line always runs.\");",
+          "caption": "The first message only appears when the temperature is above 30."
+        },
+        {
+          "type": "p",
+          "text": "The condition must be a **boolean expression**: something that evaluates to exactly `true` or `false`. Unlike some other languages, Java does not treat the number 1 or a non-empty text as true. If the condition is not a boolean, the program will not compile."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The parentheses around the condition are required.",
+            "Indent the code inside the braces. Java does not need it, but people reading your code do.",
+            "If the block has only one statement, the braces are optional. Always write them anyway; leaving them out is a classic source of bugs (you will see one below)."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "else and else if",
+      "body": [
+        {
+          "type": "p",
+          "text": "Add an `else` block to say what happens when the condition is false. When there are more than two paths, chain tests together with `else if`."
+        },
+        {
+          "type": "code",
+          "code": "int score = 72;\nif (score >= 90) {\n    System.out.println(\"A\");\n} else if (score >= 80) {\n    System.out.println(\"B\");\n} else if (score >= 70) {\n    System.out.println(\"C\");\n} else {\n    System.out.println(\"Try again\");\n}",
+          "caption": "Only one of these blocks runs."
+        },
+        {
+          "type": "p",
+          "text": "Java checks the conditions from the top. The **first** one that is true wins, its block runs, and the rest of the chain is skipped. This makes the **order** of your tests important. If you tested `score >= 70` first, a score of 95 would be reported as a C, because 95 is also at least 70."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "When your conditions are ranges, put the most demanding test first (highest threshold first) and let `else` catch everything that is left over."
+        }
+      ]
+    },
+    {
+      "heading": "Comparing values",
+      "body": [
+        {
+          "type": "p",
+          "text": "Conditions are usually built with the **relational operators**. Each one compares two values and produces a boolean."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Operator",
+            "Meaning",
+            "Example",
+            "Result when x is 5"
+          ],
+          "rows": [
+            [
+              "`==`",
+              "equal to",
+              "`x == 5`",
+              "`true`"
+            ],
+            [
+              "`!=`",
+              "not equal to",
+              "`x != 5`",
+              "`false`"
+            ],
+            [
+              "`<`",
+              "less than",
+              "`x < 3`",
+              "`false`"
+            ],
+            [
+              "`>`",
+              "greater than",
+              "`x > 3`",
+              "`true`"
+            ],
+            [
+              "`<=`",
+              "less than or equal to",
+              "`x <= 5`",
+              "`true`"
+            ],
+            [
+              "`>=`",
+              "greater than or equal to",
+              "`x >= 6`",
+              "`false`"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A single `=` **assigns** a value. Two, `==`, **compare**. Writing `if (x = 5)` is a compile error in Java (\"incompatible types: int cannot be converted to boolean\"), which is Java protecting you from a mistake that silently works in some other languages."
+        },
+        {
+          "type": "p",
+          "text": "Comparing text needs extra care. A `String` is an object, and `==` on objects asks \"are these the exact same object in memory?\" rather than \"do they contain the same characters?\". Two Strings with identical text can fail an `==` test. To compare the contents, use the `equals` method."
+        },
+        {
+          "type": "code",
+          "code": "String answer = \"yes\";\nif (answer.equals(\"yes\")) {\n    System.out.println(\"Confirmed\");\n}\nif (answer.equalsIgnoreCase(\"YES\")) {\n    System.out.println(\"Also confirmed\");\n}",
+          "caption": "equals compares the characters; equalsIgnoreCase ignores capital letters."
+        },
+        {
+          "type": "p",
+          "text": "You can use `==` for numbers, characters and booleans. For Strings, always use `equals`."
+        }
+      ]
+    },
+    {
+      "heading": "Combining conditions",
+      "body": [
+        {
+          "type": "p",
+          "text": "Often one test is not enough. The **logical operators** join boolean values together."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Operator",
+            "Name",
+            "Result is true when..."
+          ],
+          "rows": [
+            [
+              "`&&`",
+              "AND",
+              "both sides are true"
+            ],
+            [
+              "`||`",
+              "OR",
+              "at least one side is true"
+            ],
+            [
+              "`!`",
+              "NOT",
+              "the value is false (it flips true and false)"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "int age = 20;\nboolean hasTicket = true;\nif (age >= 18 && hasTicket) {\n    System.out.println(\"Welcome in\");\n}",
+          "caption": "Both parts must be true."
+        },
+        {
+          "type": "p",
+          "text": "Java uses **short-circuit evaluation**. With `&&`, if the left side is false, the answer must be false, so Java does not even look at the right side. With `||`, if the left side is true, the right side is skipped. This is useful: `y != 0 && x / y > 2` is safe, because the division is never attempted when `y` is zero."
+        },
+        {
+          "type": "p",
+          "text": "When you mix operators, `!` is applied first, then `&&`, then `||`, just as multiplication comes before addition. Add parentheses when it helps readability: `(a || b) && c` is very different from `a || (b && c)`."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Math-style chains do not work. `1 <= x <= 10` will not compile. Write `x >= 1 && x <= 10`."
+        }
+      ]
+    },
+    {
+      "heading": "The ternary operator",
+      "body": [
+        {
+          "type": "p",
+          "text": "For a simple either/or **value**, Java has a one-line shorthand: `condition ? valueIfTrue : valueIfFalse`. It is an expression, so you can store its result or print it directly."
+        },
+        {
+          "type": "code",
+          "code": "int age = 15;\nString label = age >= 18 ? \"adult\" : \"minor\";\nSystem.out.println(label);",
+          "caption": "Prints minor."
+        },
+        {
+          "type": "p",
+          "text": "Use it for small, obvious choices. If you need to run several statements in each branch, or the line becomes hard to read, use a normal `if` / `else`."
+        }
+      ]
+    },
+    {
+      "heading": "The switch statement",
+      "body": [
+        {
+          "type": "p",
+          "text": "When you compare one variable against many fixed values, a long `else if` chain gets tiring. A `switch` states the idea more clearly: look at this value and jump to the matching `case`."
+        },
+        {
+          "type": "code",
+          "code": "int day = 3;\nswitch (day) {\n    case 1:\n        System.out.println(\"Monday\");\n        break;\n    case 2:\n        System.out.println(\"Tuesday\");\n        break;\n    case 3:\n        System.out.println(\"Wednesday\");\n        break;\n    default:\n        System.out.println(\"Another day\");\n}",
+          "caption": "Prints Wednesday."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The value in `switch (...)` can be an `int`, `char`, `byte`, `short`, a `String` (Java 7 and newer) or an enum (Level 2). It cannot be a `long`, `float`, `double` or `boolean`.",
+            "`default` runs when no case matches. It is optional but recommended.",
+            "Each `case` value must be a constant, such as `3`, `'y'` or `\"stop\"`."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The word `break` matters. In the classic form, once Java finds the matching case it keeps running **every following line**, including the code of the next cases, until it reaches a `break` or the end of the switch. This is called **fall-through**. Sometimes it is useful: stacking several case labels together lets them share one block (see the weekday example below). Most of the time, forgetting `break` is a bug."
+        }
+      ]
+    },
+    {
+      "heading": "Modern switch: arrows and expressions",
+      "body": [
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "Arrow-style `case X ->` and switch expressions need **Java 14** or newer. If you must support Java 8, use the classic form from the previous section."
+        },
+        {
+          "type": "p",
+          "text": "Modern Java adds a cleaner form. With an arrow `->`, each case runs only its own code, so there is no fall-through and no `break` is needed. Several values can share one case by separating them with commas."
+        },
+        {
+          "type": "code",
+          "code": "char answer = 'y';\nswitch (answer) {\n    case 'y', 'Y' -> System.out.println(\"yes\");\n    case 'n', 'N' -> System.out.println(\"no\");\n    default -> System.out.println(\"unknown\");\n}",
+          "caption": "Arrow cases do not fall through."
+        },
+        {
+          "type": "p",
+          "text": "A switch can also be an **expression** that produces a value. You assign the result to a variable. When a case needs more than one statement, use a block and the keyword `yield` to hand back the result."
+        },
+        {
+          "type": "code",
+          "code": "int month = 2;\nint days = switch (month) {\n    case 4, 6, 9, 11 -> 30;\n    case 2 -> 28;\n    default -> 31;\n};",
+          "caption": "The whole switch is a value."
+        },
+        {
+          "type": "p",
+          "text": "A switch expression must cover every possible input, which is why it needs a `default` (or, with enums, a case for each constant). If it does not, the compiler refuses to compile it. That is a feature: you can never end up with \"no value\"."
+        }
+      ]
+    },
+    {
+      "heading": "Choosing the right tool",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "Use `if` / `else if` for ranges (`score >= 90`), for combined conditions (`age >= 18 && hasTicket`) and for yes/no decisions.",
+            "Use `switch` when one variable is compared against several exact values, such as a menu choice, a command word or a day number.",
+            "Use the ternary operator for a small value choice that fits comfortably on one line.",
+            "You can place an `if` inside another `if` (**nesting**), but deep nesting is hard to read. Combine tests with `&&` or check the unusual cases first."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "When an `if` has no braces, an `else` belongs to the **nearest** `if` above it, no matter how you indent. Using braces everywhere removes any doubt about which `if` an `else` belongs to."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "grade-chain",
+      "title": "A grade with an else-if chain",
+      "description": "Turn a score into a letter grade, then make a separate pass/fail decision.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int score = 72;\n        String grade;\n        if (score >= 90) {\n            grade = \"A\";\n        } else if (score >= 80) {\n            grade = \"B\";\n        } else if (score >= 70) {\n            grade = \"C\";\n        } else {\n            grade = \"F\";\n        }\n        System.out.println(\"Score \" + score + \" -> grade \" + grade);\n        if (score >= 50) {\n            System.out.println(\"Passed\");\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Score 72 -> grade C\nPassed",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "The score being tested."
+        },
+        {
+          "lines": "4",
+          "text": "`grade` is declared without a value. Every branch below assigns it, so Java accepts using it afterwards."
+        },
+        {
+          "lines": "5-13",
+          "text": "An else-if chain. Java tests the conditions from the top and stops at the first true one."
+        },
+        {
+          "lines": "9-10",
+          "text": "72 is not at least 90 and not at least 80, but it is at least 70, so this block runs and the rest is skipped."
+        },
+        {
+          "lines": "14",
+          "text": "Joins text and numbers with `+` to build the message."
+        },
+        {
+          "lines": "15-17",
+          "text": "A separate `if` with no `else`. It runs on its own, so \"Passed\" prints in addition to the grade."
+        }
+      ]
+    },
+    {
+      "id": "logic-and-ternary",
+      "title": "Logical operators and the ternary operator",
+      "description": "Combine several conditions and pick a label in one line.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int age = 17;\n        boolean hasTicket = true;\n        boolean isMember = false;\n\n        if (age >= 18 && hasTicket) {\n            System.out.println(\"Enter\");\n        } else {\n            System.out.println(\"Stay out\");\n        }\n        if (isMember || age < 18) {\n            System.out.println(\"Discount\");\n        }\n        if (!isMember) {\n            System.out.println(\"Not a member\");\n        }\n        String label = age >= 18 ? \"adult\" : \"minor\";\n        System.out.println(label);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Stay out\nDiscount\nNot a member\nminor",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "`&&` needs both sides true. Age 17 fails the first test, so the whole condition is false."
+        },
+        {
+          "lines": "12",
+          "text": "`||` needs only one side true. The person is not a member, but is under 18, so this is true."
+        },
+        {
+          "lines": "15",
+          "text": "`!isMember` flips false into true."
+        },
+        {
+          "lines": "18",
+          "text": "The ternary operator picks \"minor\" because `age >= 18` is false."
+        }
+      ]
+    },
+    {
+      "id": "classic-switch",
+      "title": "A classic switch with shared cases",
+      "description": "Use stacked case labels, break and default, then switch on a String.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int day = 6;\n        String type;\n        switch (day) {\n            case 1:\n            case 2:\n            case 3:\n            case 4:\n            case 5:\n                type = \"Weekday\";\n                break;\n            case 6:\n            case 7:\n                type = \"Weekend\";\n                break;\n            default:\n                type = \"Invalid day\";\n        }\n        System.out.println(\"Day \" + day + \": \" + type);\n\n        String command = \"stop\";\n        switch (command) {\n            case \"go\":\n                System.out.println(\"Moving\");\n                break;\n            case \"stop\":\n                System.out.println(\"Stopping\");\n                break;\n            default:\n                System.out.println(\"Unknown\");\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Day 6: Weekend\nStopping",
+      "lineByLine": [
+        {
+          "lines": "6-10",
+          "text": "Cases 1 to 5 are stacked with no code between them. Fall-through is used on purpose, so they all reach the same assignment."
+        },
+        {
+          "lines": "12",
+          "text": "`break` leaves the switch. Without it Java would continue into the \"Weekend\" code."
+        },
+        {
+          "lines": "13-15",
+          "text": "Day 6 matches here and runs the same way."
+        },
+        {
+          "lines": "17",
+          "text": "`default` has no `break`; it is the last part, so falling out of the end is fine."
+        },
+        {
+          "lines": "23-32",
+          "text": "A switch on a String. Each case label is compared to the text using its contents."
+        }
+      ]
+    },
+    {
+      "id": "switch-expression",
+      "title": "Switch expressions with yield",
+      "description": "Return a value straight from a switch, with comma-separated labels and a block.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int month = 2;\n        int days = switch (month) {\n            case 1, 3, 5, 7, 8, 10, 12 -> 31;\n            case 4, 6, 9, 11 -> 30;\n            case 2 -> 28;\n            default -> -1;\n        };\n        System.out.println(\"Days: \" + days);\n\n        String code = \"B\";\n        String meaning = switch (code) {\n            case \"A\" -> \"Excellent\";\n            case \"B\" -> {\n                String text = \"Good\";\n                yield text + \" work\";\n            }\n            default -> \"Keep trying\";\n        };\n        System.out.println(meaning);\n\n        char answer = 'y';\n        switch (answer) {\n            case 'y', 'Y' -> System.out.println(\"yes\");\n            case 'n', 'N' -> System.out.println(\"no\");\n            default -> System.out.println(\"unknown\");\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Days: 28\nGood work\nyes",
+      "lineByLine": [
+        {
+          "lines": "4-9",
+          "text": "The switch produces a value that is stored in `days`. The statement ends with a semicolon after the closing brace."
+        },
+        {
+          "lines": "5",
+          "text": "Several values share one case, separated by commas."
+        },
+        {
+          "lines": "15-18",
+          "text": "A case that needs several statements uses a block. `yield` hands the result back as the value of the switch."
+        },
+        {
+          "lines": "24-28",
+          "text": "The arrow form used as a statement. Only the matching line runs; nothing falls through."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using = instead of ==",
+      "wrong": "int x = 5;\nif (x = 10) {\n    System.out.println(\"ten\");\n}",
+      "fix": "int x = 5;\nif (x == 10) {\n    System.out.println(\"ten\");\n}",
+      "explanation": "The compiler says `incompatible types: int cannot be converted to boolean`. `x = 10` assigns 10 and produces the int 10, but an `if` needs a boolean. Use `==` to compare."
+    },
+    {
+      "title": "Comparing Strings with ==",
+      "wrong": "Scanner in = new Scanner(System.in);\nString answer = in.nextLine();\nif (answer == \"yes\") {\n    System.out.println(\"Confirmed\");\n}",
+      "fix": "Scanner in = new Scanner(System.in);\nString answer = in.nextLine();\nif (answer.equals(\"yes\")) {\n    System.out.println(\"Confirmed\");\n}",
+      "explanation": "This compiles, which makes it dangerous. `==` checks whether both sides are the very same object, and text typed by a user is a different object from the literal \"yes\", so the test is false even when the letters match. `equals` compares the characters."
+    },
+    {
+      "title": "Forgetting break in a classic switch",
+      "wrong": "int n = 1;\nswitch (n) {\n    case 1:\n        System.out.println(\"one\");\n    case 2:\n        System.out.println(\"two\");\n        break;\n}",
+      "fix": "int n = 1;\nswitch (n) {\n    case 1:\n        System.out.println(\"one\");\n        break;\n    case 2:\n        System.out.println(\"two\");\n        break;\n}",
+      "explanation": "There is no error message, which is why this bug is easy to miss. With n equal to 1 the first version prints both \"one\" and \"two\", because Java falls through into the next case. Add `break` to the end of each case unless you want the fall-through."
+    },
+    {
+      "title": "A semicolon straight after the if",
+      "wrong": "int n = 3;\nif (n > 5);\n{\n    System.out.println(\"big\");\n}",
+      "fix": "int n = 3;\nif (n > 5) {\n    System.out.println(\"big\");\n}",
+      "explanation": "The semicolon ends the `if` with an empty statement, so the block below is no longer controlled by it and always runs. The program prints \"big\" for n = 3. Never put a semicolon between the closing parenthesis and the opening brace."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Sign and parity",
+      "prompt": "The variable `n` holds a whole number. Print `positive`, `negative` or `zero` on the first line, and then `even` or `odd` on the second line. Use n = -7.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        int n = -7;\n        // Print the sign on the first line and even/odd on the second.\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        int n = -7;\n        if (n > 0) {\n            System.out.println(\"positive\");\n        } else if (n < 0) {\n            System.out.println(\"negative\");\n        } else {\n            System.out.println(\"zero\");\n        }\n        if (n % 2 == 0) {\n            System.out.println(\"even\");\n        } else {\n            System.out.println(\"odd\");\n        }\n    }\n}",
+      "expectedOutput": "negative\nodd",
+      "hint": "Two separate decisions need two separate if statements. Remember that `n % 2` is 0 for even numbers, and that it is -1 (not 1) for negative odd numbers, so compare with `== 0`."
+    },
+    {
+      "id": "ex2",
+      "title": "Leap year",
+      "prompt": "A year is a leap year if it is divisible by 4, except that years divisible by 100 are not, unless they are also divisible by 400. For `year = 2100`, print `2100 is not a leap year`. For a leap year the message would be `... is a leap year`.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        int year = 2100;\n        // Decide and print the message.\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        int year = 2100;\n        boolean leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;\n        if (leap) {\n            System.out.println(year + \" is a leap year\");\n        } else {\n            System.out.println(year + \" is not a leap year\");\n        }\n    }\n}",
+      "expectedOutput": "2100 is not a leap year",
+      "hint": "Build one boolean expression from three divisibility tests. The \"divisible by 4 but not by 100\" part is joined to \"divisible by 400\" with ||. Use parentheses to make the grouping clear."
+    },
+    {
+      "id": "ex3",
+      "title": "Day name with switch",
+      "prompt": "Use a switch (classic or modern) to convert `dayNumber` (1 = Monday ... 7 = Sunday) into a day name and print it. For `dayNumber = 3` print `Wednesday`. Print `Invalid` for any other number.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        int dayNumber = 3;\n        String name = \"\";\n        // Set name with a switch, then print it.\n        System.out.println(name);\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        int dayNumber = 3;\n        String name = switch (dayNumber) {\n            case 1 -> \"Monday\";\n            case 2 -> \"Tuesday\";\n            case 3 -> \"Wednesday\";\n            case 4 -> \"Thursday\";\n            case 5 -> \"Friday\";\n            case 6 -> \"Saturday\";\n            case 7 -> \"Sunday\";\n            default -> \"Invalid\";\n        };\n        System.out.println(name);\n    }\n}",
+      "expectedOutput": "Wednesday",
+      "hint": "Replace the empty initial value with a switch expression, using one `case N ->` line per day and a `default` for everything else. If you prefer the classic form, assign `name` inside each case and finish each case with `break`."
+    }
+  ],
+  "summaryPoints": [
+    "An `if` runs its block only when a boolean condition is true; `else` handles the other case and `else if` adds more paths.",
+    "Java runs the first matching branch of an else-if chain and skips the rest, so order your tests carefully.",
+    "`=` assigns and `==` compares. Compare Strings with `equals`, never `==`.",
+    "Combine conditions with `&&`, `||` and `!`; the right side is skipped when the left already decides the answer.",
+    "The ternary operator `a ? b : c` chooses between two values in one line.",
+    "In a classic `switch`, `break` stops fall-through; arrow cases (Java 14+) never fall through, and a switch expression must cover every input."
+  ],
+  "nextStep": "Next you will learn loops: how to repeat code with for, while and do-while, and how break and continue steer them.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does an `if` statement do?",
+      "options": [
+        "Runs its block once, whatever the condition says.",
+        "Repeats its block as long as the condition is true.",
+        "Runs its block only when the condition is true.",
+        "Declares a variable that holds true or false."
+      ],
+      "answer": 2,
+      "explanation": "An `if` is a decision, not a loop. The block runs once if the condition is true and is skipped if it is false. Repeating code is the job of loops, which come next."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What type of value must the condition of an `if` produce?",
+      "options": [
+        "boolean",
+        "int",
+        "String",
+        "Any type; zero counts as false"
+      ],
+      "answer": 0,
+      "explanation": "Java requires a boolean (true or false) in a condition. Unlike C or JavaScript, numbers and Strings are not automatically treated as true or false."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which operator tests whether two int values are equal?",
+      "options": [
+        "`=`",
+        "`:=`",
+        "`===`",
+        "`==`"
+      ],
+      "answer": 3,
+      "explanation": "A single `=` assigns a value. `==` compares. `===` and `:=` do not exist in Java."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "big",
+        "ten",
+        "small",
+        "ten\nsmall"
+      ],
+      "answer": 1,
+      "explanation": "n is 10. The first test `n > 10` is false. The second test `n == 10` is true, so \"ten\" is printed and the final else is skipped.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int n = 10;\n        if (n > 10) {\n            System.out.println(\"big\");\n        } else if (n == 10) {\n            System.out.println(\"ten\");\n        } else {\n            System.out.println(\"small\");\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In an if / else if / else chain where two conditions are both true, how many blocks run?",
+      "options": [
+        "Every block whose condition is true.",
+        "Only the last block whose condition is true.",
+        "Only the first block whose condition is true.",
+        "None; Java reports an error."
+      ],
+      "answer": 2,
+      "explanation": "Java tests from the top, runs the first true branch and skips the rest of the chain. Later true conditions are never even evaluated."
+    },
+    {
+      "id": "q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does `a && b` mean?",
+      "options": [
+        "a and b must each be true.",
+        "Either a or b must be true.",
+        "a is assigned the value of b.",
+        "a must be true and b must be false."
+      ],
+      "answer": 0,
+      "explanation": "`&&` is logical AND. `||` is the one that needs only one true side. A single `=` would be assignment, not a logical test."
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "Follow the program by hand. What does it print?",
+      "options": [
+        "X\nY\ndone",
+        "Y\ndone",
+        "Y\nZ\ndone",
+        "done"
+      ],
+      "answer": 1,
+      "explanation": "`a > 3 && b < 5` is true and false, so false: X is not printed. `a > 3 || b < 5` is true or false, so true: Y is printed. `!(a == 5)` is the opposite of true, so false: Z is not printed. \"done\" always prints.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int a = 5, b = 8;\n        if (a > 3 && b < 5) {\n            System.out.println(\"X\");\n        }\n        if (a > 3 || b < 5) {\n            System.out.println(\"Y\");\n        }\n        if (!(a == 5)) {\n            System.out.println(\"Z\");\n        }\n        System.out.println(\"done\");\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code does not compile. Why?",
+      "options": [
+        "`if` cannot be used with an int variable.",
+        "The number 5 must be written as \"5\".",
+        "The braces are missing around the condition.",
+        "The condition uses `=`, which assigns an int, but `if` needs a boolean."
+      ],
+      "answer": 3,
+      "explanation": "Writing `x = 5` assigns 5 to x. The result is an int, and the compiler reports \"incompatible types: int cannot be converted to boolean\". The fix is `x == 5`.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int x = 3;\n        if (x = 5) {\n            System.out.println(\"five\");\n        }\n    }\n}"
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this classic switch print?",
+      "options": [
+        "2",
+        "2\n3\n4",
+        "2\n3",
+        "1\n2\n3"
+      ],
+      "answer": 2,
+      "explanation": "The value 2 matches `case 2`. There is no `break` after it, so Java falls through and also runs the code of `case 3`, where the `break` finally stops it. Case 4 is never reached.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int x = 2;\n        switch (x) {\n            case 1:\n                System.out.println(\"1\");\n            case 2:\n                System.out.println(\"2\");\n            case 3:\n                System.out.println(\"3\");\n                break;\n            case 4:\n                System.out.println(\"4\");\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "In a classic switch statement, which keyword prevents execution from falling into the next case?",
+      "options": [
+        "`break`",
+        "`continue`",
+        "`stop`",
+        "`default`"
+      ],
+      "answer": 0,
+      "explanation": "`break` leaves the switch. `continue` belongs to loops. `default` is just the \"nothing matched\" case, and `stop` is not a Java keyword."
+    },
+    {
+      "id": "q11",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "A program reads a line from the user and tests `if (answer == \"yes\")`. The user types yes but the block does not run. What is the best explanation and fix?",
+      "options": [
+        "The user must type \"yes\" with the quotes.",
+        "`==` compares object references, not text; use `answer.equals(\"yes\")`.",
+        "`==` is for Strings but needs a capital Y.",
+        "String comparisons need `>=` instead."
+      ],
+      "answer": 1,
+      "explanation": "Text read at run time is a different String object from the literal \"yes\", so `==` is false. `equals` compares the characters. Use `equalsIgnoreCase` if capital letters should not matter."
+    },
+    {
+      "id": "q12",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "9",
+        "4",
+        "14",
+        "10"
+      ],
+      "answer": 3,
+      "explanation": "`a > b ? a : b` returns the larger of the two. Since 4 is not greater than 9, the ternary picks b, so max is 9. Then 1 is added before printing, so the output is 10.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int a = 4, b = 9;\n        int max = a > b ? a : b;\n        System.out.println(max + 1);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q13",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A menu program reads a number from 1 to 5 and must run different code for each exact value. Which structure fits best?",
+      "options": [
+        "A ternary operator.",
+        "A single if with &&.",
+        "A switch on the number.",
+        "A nested if with no else."
+      ],
+      "answer": 2,
+      "explanation": "One variable compared against several exact values is the standard use of `switch`. A ternary only picks between two values, and a chain of `&&` conditions would not select between five paths."
+    },
+    {
+      "id": "q14",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "Without braces, which `if` does the `else` belong to? What does this print?",
+      "options": [
+        "B\nC",
+        "A\nC",
+        "C",
+        "B"
+      ],
+      "answer": 0,
+      "explanation": "An `else` belongs to the nearest `if`. Here that is `if (n > 5)`, not `if (n > 2)`. n is 4, so the outer test is true, the inner test is false, and the else prints B. The last line is outside both and always prints C. The indentation is misleading, which is why you should always use braces.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int n = 4;\n        if (n > 2)\n            if (n > 5)\n                System.out.println(\"A\");\n            else\n                System.out.println(\"B\");\n        System.out.println(\"C\");\n    }\n}"
+    },
+    {
+      "id": "q15",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is the main difference between `case 1:` and `case 1 ->` in a switch?",
+      "options": [
+        "The arrow form can only be used with Strings.",
+        "The colon form needs no `default`.",
+        "The arrow form never falls through into the next case.",
+        "The arrow form runs every case below it."
+      ],
+      "answer": 2,
+      "explanation": "Arrow cases (Java 14+) run only their own code, so no `break` is needed. Colon cases keep the older fall-through behaviour."
+    },
+    {
+      "id": "q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this switch expression print?",
+      "options": [
+        "30",
+        "35",
+        "3",
+        "15"
+      ],
+      "answer": 1,
+      "explanation": "Level 3 matches `case 2, 3`. The block computes base = 3 * 10 = 30, and `yield base + 5` returns 35 as the value of the whole switch. That value is stored in bonus and printed.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int level = 3;\n        int bonus = switch (level) {\n            case 1 -> 10;\n            case 2, 3 -> {\n                int base = level * 10;\n                yield base + 5;\n            }\n            default -> 0;\n        };\n        System.out.println(bonus);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q17",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does this switch expression fail to compile?",
+      "options": [
+        "It does not cover every possible int, so it needs a `default`.",
+        "`yield` is missing from both cases.",
+        "A switch expression cannot return a String.",
+        "The cases must be listed in numerical order."
+      ],
+      "answer": 0,
+      "explanation": "A switch expression must produce a value for every possible input. With an int there are billions of values, so a `default` is required. The compiler reports that the switch expression does not cover all possible input values.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int n = 2;\n        String s = switch (n) {\n            case 1 -> \"one\";\n            case 2 -> \"two\";\n        };\n        System.out.println(s);\n    }\n}"
+    },
+    {
+      "id": "q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which of these types cannot be used as the selector of a classic switch (Java 8 to 20)?",
+      "options": [
+        "`String`",
+        "`char`",
+        "`double`",
+        "`int`"
+      ],
+      "answer": 2,
+      "explanation": "Classic switch works with int-like types (`byte`, `short`, `char`, `int`), `String` and enums. `long`, `float`, `double` and `boolean` are not allowed because exact matching on them is unreliable or pointless."
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "A student scored 95. What does this program print?",
+      "options": [
+        "A",
+        "F",
+        "D\nA",
+        "D"
+      ],
+      "answer": 3,
+      "explanation": "The chain stops at the first true condition. 95 is at least 60, so the first branch runs and `g` is \"D\", even though 95 also satisfies the later test. The tests are in the wrong order: the highest threshold should come first.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int score = 95;\n        String g;\n        if (score >= 60) {\n            g = \"D\";\n        } else if (score >= 90) {\n            g = \"A\";\n        } else {\n            g = \"F\";\n        }\n        System.out.println(g);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which condition is true exactly when x is between 1 and 10, including both ends?",
+      "options": [
+        "`1 <= x <= 10`",
+        "`x >= 1 && x <= 10`",
+        "`x >= 1 || x <= 10`",
+        "`x > 1 && x < 10`"
+      ],
+      "answer": 1,
+      "explanation": "`1 <= x <= 10` does not compile in Java. With `||` the condition is true for every number (any number is at least 1 or at most 10). `x > 1 && x < 10` leaves out 1 and 10 themselves."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "if statement",
+      "definition": "A statement that runs its block only when its boolean condition is true.",
+      "category": "Control flow",
+      "example": "if (age >= 18) { System.out.println(\"adult\"); }",
+      "related": [
+        "else",
+        "condition"
+      ]
+    },
+    {
+      "term": "else",
+      "definition": "The part of an if statement that runs when the condition is false.",
+      "category": "Control flow",
+      "example": "if (x > 0) { ... } else { ... }",
+      "related": [
+        "if statement",
+        "else if"
+      ]
+    },
+    {
+      "term": "else if",
+      "definition": "An extra test added to an if statement. It is checked only when all the earlier conditions were false.",
+      "category": "Control flow",
+      "example": "if (a) { } else if (b) { } else { }",
+      "related": [
+        "if statement",
+        "else"
+      ]
+    },
+    {
+      "term": "condition",
+      "definition": "The boolean expression in parentheses after if, while and similar keywords. It decides whether code runs.",
+      "category": "Control flow",
+      "example": "score >= 50",
+      "related": [
+        "boolean expression",
+        "if statement"
+      ]
+    },
+    {
+      "term": "boolean expression",
+      "definition": "Any expression whose value is true or false, such as a comparison or a combination of comparisons.",
+      "category": "Types",
+      "example": "age > 12 && age < 20",
+      "related": [
+        "condition",
+        "logical operator"
+      ]
+    },
+    {
+      "term": "short-circuit evaluation",
+      "definition": "Java skips the right side of && when the left is false, and skips the right side of || when the left is true, because the result is already known.",
+      "category": "Control flow",
+      "example": "y != 0 && x / y > 2",
+      "related": [
+        "logical operator"
+      ]
+    },
+    {
+      "term": "ternary operator",
+      "definition": "A one-line choice between two values written condition ? valueIfTrue : valueIfFalse.",
+      "category": "Syntax",
+      "example": "String s = n > 0 ? \"positive\" : \"not positive\";",
+      "related": [
+        "if statement"
+      ]
+    },
+    {
+      "term": "nested if",
+      "definition": "An if statement placed inside the block of another if, used for decisions that depend on earlier decisions.",
+      "category": "Control flow",
+      "example": "if (a) { if (b) { ... } }",
+      "related": [
+        "block"
+      ]
+    },
+    {
+      "term": "dangling else",
+      "definition": "The situation where an else follows two ifs written without braces. The else always attaches to the nearest if.",
+      "category": "Control flow",
+      "example": "if (a) if (b) x(); else y();",
+      "related": [
+        "nested if",
+        "block"
+      ]
+    },
+    {
+      "term": "equals method",
+      "definition": "The method that compares the contents of two objects. For Strings it checks whether they contain the same characters.",
+      "category": "Types",
+      "example": "\"yes\".equals(answer)",
+      "related": [
+        "relational operator"
+      ]
+    },
+    {
+      "term": "switch statement",
+      "definition": "A statement that compares one value against several case labels and runs the matching case.",
+      "category": "Control flow",
+      "example": "switch (day) { case 1: ... break; default: ... }",
+      "related": [
+        "case label",
+        "break",
+        "default"
+      ]
+    },
+    {
+      "term": "case label",
+      "definition": "A constant value inside a switch. If the switch value equals it, execution jumps to that case.",
+      "category": "Control flow",
+      "example": "case \"stop\":",
+      "related": [
+        "switch statement",
+        "default"
+      ]
+    },
+    {
+      "term": "default",
+      "definition": "The case of a switch that runs when no case label matches.",
+      "category": "Control flow",
+      "example": "default: System.out.println(\"Unknown\");",
+      "related": [
+        "switch statement",
+        "case label"
+      ]
+    },
+    {
+      "term": "break",
+      "definition": "A statement that ends the nearest switch or loop immediately.",
+      "category": "Control flow",
+      "example": "case 1: doIt(); break;",
+      "related": [
+        "fall-through",
+        "switch statement"
+      ]
+    },
+    {
+      "term": "fall-through",
+      "definition": "In a classic switch, the behaviour of continuing into the next case when a case does not end with break.",
+      "category": "Control flow",
+      "example": "case 1: print(\"one\"); case 2: print(\"two\");",
+      "related": [
+        "break",
+        "switch statement"
+      ]
+    },
+    {
+      "term": "switch expression",
+      "definition": "A switch (Java 14+) that produces a value. It uses arrow cases or yield and must cover every possible input.",
+      "category": "Language features",
+      "example": "int d = switch (m) { case 2 -> 28; default -> 31; };",
+      "related": [
+        "yield",
+        "switch statement"
+      ]
+    },
+    {
+      "term": "yield",
+      "definition": "A keyword (Java 14+) that returns the value of a block case inside a switch expression.",
+      "category": "Language features",
+      "example": "case 2 -> { int x = 5; yield x * 2; }",
+      "related": [
+        "switch expression"
+      ]
+    }
+  ]
+}

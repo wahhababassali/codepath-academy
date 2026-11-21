@@ -1,0 +1,1077 @@
+{
+  "id": "l4-t4",
+  "level": 4,
+  "order": 4,
+  "title": "Reflection and Annotations",
+  "summary": "Inspect classes at run time, call methods and read fields by name, write your own annotations, and understand how frameworks use both.",
+  "minutes": 50,
+  "javaVersion": "5 (reflection basics and annotations); Java 9+ modules and Java 17 restrict setAccessible on JDK internals; record components need Java 16",
+  "objectives": [
+    "Explain what reflection is and when it is useful.",
+    "Get a Class object and list the fields, methods and constructors of a class.",
+    "Create objects, call methods and read private fields through reflection.",
+    "Write a custom annotation and read it at run time.",
+    "Describe how frameworks such as JUnit and Spring use reflection, annotations and dynamic proxies."
+  ],
+  "intro": [
+    "Normally you write `person.getName()` and the compiler checks that `getName` exists. But sometimes a program has to work with classes it has **never seen** when it was compiled: a test framework that finds and runs every method marked as a test, a library that turns an object into JSON, or a framework that creates objects from a configuration file.",
+    "**Reflection** lets a program examine and use its own classes, methods and fields **at run time**, by name. **Annotations** are labels you attach to code, such as `@Override` or `@Test`, that tools can read. Together they are the engine behind JUnit, Spring, Hibernate and most other Java frameworks, so understanding them helps you understand why those frameworks seem to do magic."
+  ],
+  "sections": [
+    {
+      "heading": "The Class object",
+      "body": [
+        {
+          "type": "p",
+          "text": "For every class that is loaded, the JVM keeps a `Class` object that describes it. It holds the name, the fields, the methods, the constructors and more. It is the starting point for all of reflection. There are three ways to get one."
+        },
+        {
+          "type": "code",
+          "code": "Class<?> a = \"hello\".getClass();            // from an object\nClass<?> b = String.class;                  // from a class literal\nClass<?> c = Class.forName(\"java.util.ArrayList\");   // from a name, may throw ClassNotFoundException",
+          "caption": "Three ways to get a Class object."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`getName()` gives the full name (`java.util.ArrayList`) and `getSimpleName()` just the last part (`ArrayList`).",
+            "`getSuperclass()` and `getInterfaces()` show the family tree. `isInterface()`, `isArray()`, `isEnum()` and `isRecord()` (Java 16) describe the kind of type.",
+            "`Class.forName(\"com.shop.Product\")` loads a class from a **string**. The name can come from a configuration file, which is how a framework chooses a class without having it in its source code.",
+            "The `<?>` is a wildcard from the generics lesson: \"a Class of some type\"."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Looking at members: fields, methods, constructors",
+      "body": [
+        {
+          "type": "table",
+          "head": [
+            "You want",
+            "Method on Class",
+            "Returns"
+          ],
+          "rows": [
+            [
+              "Public fields, including inherited ones",
+              "`getFields()`",
+              "`Field[]`"
+            ],
+            [
+              "All fields declared in this class, of any visibility",
+              "`getDeclaredFields()`",
+              "`Field[]`"
+            ],
+            [
+              "Public methods, including inherited ones",
+              "`getMethods()`",
+              "`Method[]`"
+            ],
+            [
+              "All methods declared in this class, of any visibility",
+              "`getDeclaredMethods()`",
+              "`Method[]`"
+            ],
+            [
+              "One method by name and parameter types",
+              "`getMethod(\"name\", types...)` and `getDeclaredMethod(...)`",
+              "`Method`"
+            ],
+            [
+              "Constructors",
+              "`getConstructors()` and `getDeclaredConstructor(types...)`",
+              "`Constructor<?>`"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "The word **declared** means \"written in this class, whatever the access modifier, but not inherited\". Without it, you get only **public** members, including inherited ones.",
+            "The array order is **not guaranteed**. If you need a stable order, sort by name.",
+            "Each `Field`, `Method` and `Constructor` can tell you its `getName()`, its type, and its modifiers: `Modifier.toString(f.getModifiers())` returns text such as `private static`.",
+            "`record` classes have `getRecordComponents()` (Java 16) and enums have `getEnumConstants()`."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Using members: create, call, read, write",
+      "body": [
+        {
+          "type": "p",
+          "text": "Once you have a `Constructor`, `Method` or `Field`, you can use it on a live object."
+        },
+        {
+          "type": "code",
+          "code": "Class<?> c = Class.forName(\"Person\");\nObject p = c.getDeclaredConstructor(String.class, int.class).newInstance(\"Ann\", 30);\n\nMethod m = c.getMethod(\"getName\");\nObject name = m.invoke(p);                  // like p.getName()\n\nField f = c.getDeclaredField(\"age\");        // a private field\nf.setAccessible(true);                      // switch off the access check\nint age = f.getInt(p);",
+          "caption": "Create an object, call a method and read a private field."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`newInstance(args...)` calls the constructor. `invoke(object, args...)` calls the method on the object (for a `static` method pass `null` as the object).",
+            "Parameter types must match exactly: `int.class` for `int`, `String.class` for `String`.",
+            "`setAccessible(true)` lets you use a private member. This breaks encapsulation, so reserve it for frameworks and tests.",
+            "If the invoked method throws an exception, `invoke` wraps it in an **`InvocationTargetException`**. Use `e.getCause()` to get the real one.",
+            "Other things that can go wrong: `ClassNotFoundException`, `NoSuchMethodException`, `NoSuchFieldException` and `IllegalAccessException`. All of them are checked exceptions and only appear when the program runs."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "From **Java 9** the module system, and more strictly from **Java 17**, blocks `setAccessible(true)` on the internals of JDK classes. You will see `InaccessibleObjectException`, and the workaround flag `--add-opens`. Reflection on **your own** classes still works."
+        }
+      ]
+    },
+    {
+      "heading": "Annotations",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **annotation** is a piece of metadata that you write above a class, method, field or parameter, starting with `@`. It does not change what the code does by itself. It is a label that the compiler, a tool or a framework can read."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Annotation",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "`@Override`",
+              "The compiler checks that this method really overrides a parent method"
+            ],
+            [
+              "`@Deprecated`",
+              "Marks code that should no longer be used; the compiler warns"
+            ],
+            [
+              "`@SuppressWarnings(\"unchecked\")`",
+              "Silences a specific compiler warning"
+            ],
+            [
+              "`@FunctionalInterface`",
+              "The compiler checks that an interface has exactly one abstract method"
+            ],
+            [
+              "`@SafeVarargs`",
+              "Promises that a generic varargs method is safe"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Frameworks define many more: `@Test` in JUnit, `@Entity` in Hibernate, `@RestController` in Spring. An annotation can have **elements**, which look like method calls and are written as `name = value`: `@Route(path = \"/home\", method = \"GET\")`. If an annotation has an element called `value`, you may write only the value: `@SuppressWarnings(\"unchecked\")`."
+        }
+      ]
+    },
+    {
+      "heading": "Writing your own annotation",
+      "body": [
+        {
+          "type": "p",
+          "text": "You declare an annotation with `@interface`. Two **meta-annotations** control how it can be used."
+        },
+        {
+          "type": "code",
+          "code": "@Retention(RetentionPolicy.RUNTIME)   // keep it until run time\n@Target(ElementType.METHOD)           // allowed only on methods\n@interface Run {\n    int times() default 1;\n    String label() default \"\";\n}",
+          "caption": "A custom annotation with two elements and default values."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Retention",
+            "Visible to..."
+          ],
+          "rows": [
+            [
+              "`SOURCE`",
+              "Only the compiler; thrown away afterwards (for example `@Override`)"
+            ],
+            [
+              "`CLASS`",
+              "Stored in the `.class` file but not available at run time (the default)"
+            ],
+            [
+              "`RUNTIME`",
+              "Also readable by reflection while the program runs"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "`@Target` limits where the annotation may be put: `TYPE`, `METHOD`, `FIELD`, `PARAMETER`, `CONSTRUCTOR` and others.",
+            "Elements may be primitives, `String`, `Class`, enums, other annotations, or arrays of these. They cannot be `null`.",
+            "An annotation with no elements, such as `@Test`, is called a **marker annotation**.",
+            "`@Inherited`, `@Documented` and `@Repeatable` are further meta-annotations."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "The most common mistake with custom annotations is forgetting `@Retention(RetentionPolicy.RUNTIME)`. The default is `CLASS`, so reflection never sees the annotation: `isAnnotationPresent` returns `false` and `getAnnotation` returns `null`."
+        }
+      ]
+    },
+    {
+      "heading": "Reading annotations with reflection",
+      "body": [
+        {
+          "type": "code",
+          "code": "for (Method m : Tasks.class.getDeclaredMethods()) {\n    if (m.isAnnotationPresent(Run.class)) {\n        Run info = m.getAnnotation(Run.class);\n        System.out.println(m.getName() + \" x\" + info.times());\n    }\n}",
+          "caption": "Find the annotated methods and read their elements."
+        },
+        {
+          "type": "p",
+          "text": "That small loop is the **core of every test runner**: scan the methods of a class, pick the ones with the annotation, and `invoke` them. The same pattern lets a framework read `@Column` on fields to build a database query, or `@NotEmpty` on fields to validate a form."
+        },
+        {
+          "type": "p",
+          "text": "There is a second kind of tool: an **annotation processor** reads annotations at **compile time** and generates code. Libraries such as Lombok and MapStruct work this way, which means they cost nothing at run time."
+        }
+      ]
+    },
+    {
+      "heading": "Dynamic proxies and where frameworks use all this",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **dynamic proxy** is an object that the JVM builds at run time to implement one or more interfaces. Every method call on it goes to a single `InvocationHandler`, where you can add behaviour before or after calling the real object."
+        },
+        {
+          "type": "code",
+          "code": "Greeter proxy = (Greeter) Proxy.newProxyInstance(\n        Greeter.class.getClassLoader(),\n        new Class<?>[] { Greeter.class },\n        (p, method, args) -> {\n            System.out.println(\"calling \" + method.getName());\n            return method.invoke(real, args);\n        });",
+          "caption": "A proxy that logs every call."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Framework",
+            "What it does with reflection and annotations"
+          ],
+          "rows": [
+            [
+              "**JUnit**",
+              "Scans for methods marked `@Test` and invokes them"
+            ],
+            [
+              "**Spring**",
+              "Finds classes marked `@Component` or `@Service`, creates them, and injects dependencies (**dependency injection**); wraps beans in proxies for transactions and security"
+            ],
+            [
+              "**Hibernate / JPA**",
+              "Reads `@Entity` and `@Column` to map objects to database tables"
+            ],
+            [
+              "**Jackson / Gson**",
+              "Reads the fields or getters of an object to write JSON, and sets fields when reading JSON"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "Reflection is **slower** than a normal call and the compiler cannot check it: a typo in a name string becomes a run-time exception, not a compile error.",
+            "It **breaks encapsulation** when used with `setAccessible`, and it is harder for tools to analyse and optimise.",
+            "Use plain code whenever you know the types at compile time. Reflection is for code that must work with types it does not know in advance."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You rarely write reflection yourself in everyday applications. You do **use** it constantly through frameworks. Knowing the mechanism makes error messages such as `NoSuchMethodException` or `InaccessibleObjectException` understandable."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "inspect",
+      "title": "Inspecting a class",
+      "description": "List the declared fields and methods of a class, sorted by name, together with their modifiers.",
+      "code": "import java.lang.reflect.Field;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\nclass Person {\n    private String name;\n    private int age;\n\n    public String getName() {\n        return name;\n    }\n\n    public void setAge(int age) {\n        this.age = age;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Class<?> c = Person.class;\n        System.out.println(c.getSimpleName());\n\n        List<String> fields = new ArrayList<>();\n        for (Field f : c.getDeclaredFields()) {\n            fields.add(f.getName() + \":\" + f.getType().getSimpleName() + \":\" + Modifier.toString(f.getModifiers()));\n        }\n        Collections.sort(fields);\n        System.out.println(fields);\n\n        List<String> methods = new ArrayList<>();\n        for (Method m : c.getDeclaredMethods()) {\n            methods.add(m.getName());\n        }\n        Collections.sort(methods);\n        System.out.println(methods);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Person\n[age:int:private, name:String:private]\n[getName, setAge]",
+      "lineByLine": [
+        {
+          "lines": "23",
+          "text": "A class literal gives the Class object of Person."
+        },
+        {
+          "lines": "24",
+          "text": "Prints the name without a package."
+        },
+        {
+          "lines": "27",
+          "text": "Returns every field written in Person, whether private or not."
+        },
+        {
+          "lines": "28",
+          "text": "Builds a text from the name, the type and the modifiers of each field."
+        },
+        {
+          "lines": "30",
+          "text": "The order of `getDeclaredFields` is not guaranteed, so the list is sorted to give the same output every time."
+        },
+        {
+          "lines": "34",
+          "text": "Lists the methods declared in Person. Methods inherited from Object are not included."
+        }
+      ]
+    },
+    {
+      "id": "invoke",
+      "title": "Creating objects and calling methods by name",
+      "description": "Build a Person from a class name, call methods and read a private field.",
+      "code": "import java.lang.reflect.Field;\nimport java.lang.reflect.Method;\n\nclass Person {\n    private final String name;\n    private int age;\n\n    public Person(String name, int age) {\n        this.name = name;\n        this.age = age;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public void setAge(int age) {\n        this.age = age;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Class<?> c = Class.forName(\"Person\");\n        Object p = c.getDeclaredConstructor(String.class, int.class).newInstance(\"Ann\", 30);\n\n        Method getName = c.getMethod(\"getName\");\n        System.out.println(getName.invoke(p));\n\n        Method setAge = c.getMethod(\"setAge\", int.class);\n        setAge.invoke(p, 31);\n\n        Field age = c.getDeclaredField(\"age\");\n        age.setAccessible(true);\n        System.out.println(age.getInt(p));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Ann\n31",
+      "lineByLine": [
+        {
+          "lines": "24",
+          "text": "Loads the class from a string. The name could come from a file."
+        },
+        {
+          "lines": "25",
+          "text": "Finds the constructor with these parameter types and calls it. The result is typed as Object, because the compiler does not know the class."
+        },
+        {
+          "lines": "27",
+          "text": "Finds the public method getName that takes no parameters."
+        },
+        {
+          "lines": "28",
+          "text": "`invoke` calls p.getName() and returns the result as an Object."
+        },
+        {
+          "lines": "30",
+          "text": "The parameter types identify the method. `int.class` stands for the primitive int."
+        },
+        {
+          "lines": "31",
+          "text": "Calls p.setAge(31), and the 31 is boxed automatically."
+        },
+        {
+          "lines": "34",
+          "text": "The field is private, so the access check has to be switched off before reading it."
+        },
+        {
+          "lines": "35",
+          "text": "Reads the int field of the object p: 31, the value set by setAge."
+        }
+      ]
+    },
+    {
+      "id": "custom-annotation",
+      "title": "A custom annotation and a tiny runner",
+      "description": "Methods marked with @Run are found by reflection and executed the number of times the annotation says.",
+      "code": "import java.lang.annotation.ElementType;\nimport java.lang.annotation.Retention;\nimport java.lang.annotation.RetentionPolicy;\nimport java.lang.annotation.Target;\nimport java.lang.reflect.Method;\nimport java.util.Arrays;\nimport java.util.Comparator;\n\n@Retention(RetentionPolicy.RUNTIME)\n@Target(ElementType.METHOD)\n@interface Run {\n    int times() default 1;\n}\n\nclass Tasks {\n    @Run(times = 2)\n    public void alpha() {\n        System.out.println(\"alpha\");\n    }\n\n    @Run\n    public void beta() {\n        System.out.println(\"beta\");\n    }\n\n    public void gamma() {\n        System.out.println(\"gamma\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Tasks tasks = new Tasks();\n        Method[] methods = Tasks.class.getDeclaredMethods();\n        Arrays.sort(methods, Comparator.comparing(Method::getName));\n\n        for (Method m : methods) {\n            if (m.isAnnotationPresent(Run.class)) {\n                int times = m.getAnnotation(Run.class).times();\n                for (int i = 0; i < times; i++) {\n                    m.invoke(tasks);\n                }\n            }\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "alpha\nalpha\nbeta",
+      "lineByLine": [
+        {
+          "lines": "9",
+          "text": "Keeps the annotation in the running program. Without this, reflection could not see it."
+        },
+        {
+          "lines": "10",
+          "text": "Allows the annotation only on methods."
+        },
+        {
+          "lines": "11",
+          "text": "This declares an annotation type, not an interface."
+        },
+        {
+          "lines": "12",
+          "text": "An element with a default value, so `@Run` alone means one run."
+        },
+        {
+          "lines": "16",
+          "text": "Sets the element explicitly for `alpha`."
+        },
+        {
+          "lines": "35",
+          "text": "Sorts by name so the order is the same on every JVM."
+        },
+        {
+          "lines": "38",
+          "text": "Only methods carrying @Run are chosen. `gamma` is skipped."
+        },
+        {
+          "lines": "39",
+          "text": "Reads the element value from the annotation on that method."
+        },
+        {
+          "lines": "41",
+          "text": "Calls the method on the tasks object."
+        }
+      ]
+    },
+    {
+      "id": "validator",
+      "title": "A mini validation framework",
+      "description": "Annotations on fields describe the rules, and reflection checks them on any object.",
+      "code": "import java.lang.annotation.ElementType;\nimport java.lang.annotation.Retention;\nimport java.lang.annotation.RetentionPolicy;\nimport java.lang.annotation.Target;\nimport java.lang.reflect.Field;\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Comparator;\nimport java.util.List;\n\n@Retention(RetentionPolicy.RUNTIME)\n@Target(ElementType.FIELD)\n@interface NotEmpty {\n}\n\n@Retention(RetentionPolicy.RUNTIME)\n@Target(ElementType.FIELD)\n@interface Range {\n    int min();\n    int max();\n}\n\nclass Signup {\n    @NotEmpty\n    String name = \"\";\n\n    @NotEmpty\n    String city = \"Nanjing\";\n\n    @Range(min = 18, max = 99)\n    int age = 15;\n}\n\npublic class Main {\n    static List<String> validate(Object target) throws IllegalAccessException {\n        List<String> errors = new ArrayList<>();\n        Field[] fields = target.getClass().getDeclaredFields();\n        Arrays.sort(fields, Comparator.comparing(Field::getName));\n        for (Field f : fields) {\n            f.setAccessible(true);\n            if (f.isAnnotationPresent(NotEmpty.class) && f.get(target).toString().isEmpty()) {\n                errors.add(f.getName() + \" must not be empty\");\n            }\n            Range r = f.getAnnotation(Range.class);\n            if (r != null) {\n                int value = f.getInt(target);\n                if (value < r.min() || value > r.max()) {\n                    errors.add(f.getName() + \" must be between \" + r.min() + \" and \" + r.max());\n                }\n            }\n        }\n        return errors;\n    }\n\n    public static void main(String[] args) throws Exception {\n        for (String error : validate(new Signup())) {\n            System.out.println(error);\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "age must be between 18 and 99\nname must not be empty",
+      "lineByLine": [
+        {
+          "lines": "18",
+          "text": "An annotation with two elements and no defaults, so both must be given every time."
+        },
+        {
+          "lines": "30",
+          "text": "The rule is written next to the field it applies to."
+        },
+        {
+          "lines": "35",
+          "text": "The method accepts any object, because it only uses reflection and does not know the class."
+        },
+        {
+          "lines": "38",
+          "text": "Sorts the fields by name (age, city, name) for a stable output order."
+        },
+        {
+          "lines": "40",
+          "text": "The fields are package-private here, but this call makes the code work for private fields too."
+        },
+        {
+          "lines": "41",
+          "text": "Checks whether this rule is attached to the field."
+        },
+        {
+          "lines": "44",
+          "text": "Returns the annotation, or null when the field does not have one."
+        },
+        {
+          "lines": "48",
+          "text": "The age is 15, which is below the minimum of 18, so a message is added."
+        }
+      ]
+    },
+    {
+      "id": "proxy",
+      "title": "A dynamic proxy that logs calls",
+      "description": "The JVM builds an object that implements Greeter and sends every call to one handler.",
+      "code": "import java.lang.reflect.Proxy;\n\ninterface Greeter {\n    String greet(String name);\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Greeter real = name -> \"Hello \" + name;\n\n        Greeter proxy = (Greeter) Proxy.newProxyInstance(\n                Greeter.class.getClassLoader(),\n                new Class<?>[] { Greeter.class },\n                (p, method, arguments) -> {\n                    System.out.println(\"calling \" + method.getName());\n                    return method.invoke(real, arguments);\n                });\n\n        System.out.println(proxy.greet(\"Ann\"));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "calling greet\nHello Ann",
+      "lineByLine": [
+        {
+          "lines": "9",
+          "text": "The real object, written as a lambda because Greeter has one abstract method."
+        },
+        {
+          "lines": "11",
+          "text": "Asks the JVM to build a class at run time that implements the interface(s) given below."
+        },
+        {
+          "lines": "13",
+          "text": "The list of interfaces the proxy must implement."
+        },
+        {
+          "lines": "14",
+          "text": "The handler receives every call: the proxy, the Method object and the arguments."
+        },
+        {
+          "lines": "15",
+          "text": "Extra behaviour added before the real call, such as logging, security or a transaction."
+        },
+        {
+          "lines": "16",
+          "text": "Forwards the call to the real object and returns its result."
+        },
+        {
+          "lines": "19",
+          "text": "Looks like a normal call, but it goes through the handler first."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting RetentionPolicy.RUNTIME",
+      "wrong": "@Target(ElementType.METHOD)\n@interface Run { }\n\n// Method.isAnnotationPresent(Run.class) is always false",
+      "fix": "@Retention(RetentionPolicy.RUNTIME)\n@Target(ElementType.METHOD)\n@interface Run { }",
+      "explanation": "The default retention is `CLASS`: the annotation is in the `.class` file but is not available to reflection. Add `@Retention(RetentionPolicy.RUNTIME)` to every annotation you want to read at run time."
+    },
+    {
+      "title": "Mixing up getMethod and getDeclaredMethod",
+      "wrong": "class Safe {\n    private void open() { }\n}\nSafe.class.getMethod(\"open\");   // NoSuchMethodException: it is not public",
+      "fix": "Method m = Safe.class.getDeclaredMethod(\"open\");\nm.setAccessible(true);\nm.invoke(new Safe());",
+      "explanation": "`getMethod` finds only **public** methods, including inherited ones. `getDeclaredMethod` finds methods of this class with any visibility, but not inherited ones. A private member also needs `setAccessible(true)` before you call it."
+    },
+    {
+      "title": "Ignoring InvocationTargetException",
+      "wrong": "try {\n    method.invoke(target);\n} catch (Exception e) {\n    System.out.println(e.getMessage());   // prints null, which hides the real problem\n}",
+      "fix": "try {\n    method.invoke(target);\n} catch (InvocationTargetException e) {\n    System.out.println(e.getCause());     // the exception the method really threw\n} catch (ReflectiveOperationException e) {\n    System.out.println(e);\n}",
+      "explanation": "When the invoked method throws, `invoke` wraps the exception in an `InvocationTargetException` whose own message is empty. Always look at `getCause()`."
+    },
+    {
+      "title": "Using reflection when a normal call works",
+      "wrong": "Method m = list.getClass().getMethod(\"size\");\nint n = (int) m.invoke(list);",
+      "fix": "int n = list.size();",
+      "explanation": "Reflection is slower, bypasses compile-time checking and hides typos in names until run time. Use it only when the class or method really is not known when you write the code."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "List the fields",
+      "prompt": "Print the names of the fields declared in `Car`, sorted alphabetically, as a list: `[brand, price, year]`.",
+      "starterCode": "import java.lang.reflect.Field;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\nclass Car {\n    String brand;\n    int year;\n    double price;\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> names = new ArrayList<>();\n        // loop over Car.class.getDeclaredFields() and add each name\n        Collections.sort(names);\n        System.out.println(names);\n    }\n}",
+      "solution": "import java.lang.reflect.Field;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\nclass Car {\n    String brand;\n    int year;\n    double price;\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> names = new ArrayList<>();\n        for (Field f : Car.class.getDeclaredFields()) {\n            names.add(f.getName());\n        }\n        Collections.sort(names);\n        System.out.println(names);\n    }\n}",
+      "expectedOutput": "[brand, price, year]",
+      "hint": "Loop `for (Field f : Car.class.getDeclaredFields())` and call `names.add(f.getName())`."
+    },
+    {
+      "id": "ex2",
+      "title": "Call a method by name",
+      "prompt": "Use reflection to call the method `shout` of `Echo` with the argument `hey` and print the result, which is `HEY!`.",
+      "starterCode": "import java.lang.reflect.Method;\n\nclass Echo {\n    public String shout(String text) {\n        return text.toUpperCase() + \"!\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Echo echo = new Echo();\n        // find the method \"shout\" that takes a String, call it and print the result\n    }\n}",
+      "solution": "import java.lang.reflect.Method;\n\nclass Echo {\n    public String shout(String text) {\n        return text.toUpperCase() + \"!\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Echo echo = new Echo();\n        Method m = Echo.class.getMethod(\"shout\", String.class);\n        System.out.println(m.invoke(echo, \"hey\"));\n    }\n}",
+      "expectedOutput": "HEY!",
+      "hint": "Use `Echo.class.getMethod(\"shout\", String.class)` and then `m.invoke(echo, \"hey\")`."
+    },
+    {
+      "id": "ex3",
+      "title": "Count the important methods",
+      "prompt": "The annotation `@Important` can be read at run time. Count the methods of `Service` that carry it and print the number, which is `2`.",
+      "starterCode": "import java.lang.annotation.Retention;\nimport java.lang.annotation.RetentionPolicy;\nimport java.lang.reflect.Method;\n\n@Retention(RetentionPolicy.RUNTIME)\n@interface Important {\n}\n\nclass Service {\n    @Important\n    void backup() { }\n\n    void cleanup() { }\n\n    @Important\n    void restart() { }\n\n    void log() { }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        // count the methods of Service that have @Important\n        System.out.println(count);\n    }\n}",
+      "solution": "import java.lang.annotation.Retention;\nimport java.lang.annotation.RetentionPolicy;\nimport java.lang.reflect.Method;\n\n@Retention(RetentionPolicy.RUNTIME)\n@interface Important {\n}\n\nclass Service {\n    @Important\n    void backup() { }\n\n    void cleanup() { }\n\n    @Important\n    void restart() { }\n\n    void log() { }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        for (Method m : Service.class.getDeclaredMethods()) {\n            if (m.isAnnotationPresent(Important.class)) {\n                count++;\n            }\n        }\n        System.out.println(count);\n    }\n}",
+      "expectedOutput": "2",
+      "hint": "Loop over `Service.class.getDeclaredMethods()` and increase `count` when `m.isAnnotationPresent(Important.class)` is true."
+    }
+  ],
+  "summaryPoints": [
+    "Reflection lets a program inspect and use classes, fields, methods and constructors at run time, by name, starting from a Class object.",
+    "`getX` finds public members (with inherited ones); `getDeclaredX` finds all members of this class, but needs `setAccessible(true)` for private ones.",
+    "`Constructor.newInstance` creates objects and `Method.invoke` calls methods; exceptions from the called code arrive wrapped in `InvocationTargetException`.",
+    "An annotation is metadata: declare it with `@interface`, restrict it with `@Target`, and add `@Retention(RetentionPolicy.RUNTIME)` if reflection must see it.",
+    "Frameworks combine annotations, reflection and dynamic proxies: JUnit runs `@Test` methods, Spring injects dependencies, Hibernate maps `@Entity` classes.",
+    "Reflection is slower and unchecked by the compiler and breaks encapsulation, so use plain code when the types are known; recent Java versions restrict reflection into JDK internals."
+  ],
+  "nextStep": "Next you will learn about modules and the modern language features: sealed classes, pattern matching, switch expressions, records, text blocks and virtual threads, and which Java version introduced each.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is reflection in Java?",
+      "options": [
+        "The ability of a program to inspect and use its own classes, methods and fields at run time.",
+        "A way to display the program in a mirror image on the screen.",
+        "A tool that makes the compiler produce faster code.",
+        "A type of loop that repeats code backwards."
+      ],
+      "answer": 0,
+      "explanation": "Reflection uses `Class`, `Method`, `Field` and `Constructor` objects to work with code by name while the program is running."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is an annotation?",
+      "options": [
+        "Metadata written with @ above code, which the compiler or tools can read.",
+        "A comment that the compiler removes without reading it.",
+        "A method that runs before `main`.",
+        "A special kind of variable that stores text."
+      ],
+      "answer": 0,
+      "explanation": "Annotations such as `@Override` and `@Test` add information to code. They do not change the logic by themselves."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which of these gives you the `Class` object for `String`?",
+      "options": [
+        "`String.new()`",
+        "`Class.String`",
+        "`String.class`",
+        "`String.getClass()`"
+      ],
+      "answer": 2,
+      "explanation": "A class literal (`String.class`) gives the Class object. `\"text\".getClass()` does the same from an object. The other forms do not exist."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "java.lang.String",
+        "Object",
+        "hello",
+        "String"
+      ],
+      "answer": 3,
+      "explanation": "`getClass()` returns the Class object of the real type of the object, and `getSimpleName()` returns its name without the package.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"hello\".getClass().getSimpleName());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which retention policy lets reflection read an annotation while the program runs?",
+      "options": [
+        "`RetentionPolicy.RUNTIME`",
+        "`RetentionPolicy.SOURCE`",
+        "`RetentionPolicy.CLASS`",
+        "`RetentionPolicy.COMPILE`"
+      ],
+      "answer": 0,
+      "explanation": "SOURCE is discarded by the compiler, CLASS is kept in the file but not available at run time (the default), and RUNTIME is also visible to reflection. `COMPILE` does not exist."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code throws `NoSuchMethodException`, although `open` exists. Why?",
+      "options": [
+        "`open` must be declared `static` before it can be found.",
+        "`getMethod` finds only public methods, and `open` is private.",
+        "Reflection cannot be used with methods that return `void`.",
+        "The class must be loaded with `Class.forName` first."
+      ],
+      "answer": 1,
+      "explanation": "Use `getDeclaredMethod(\"open\")`, then `setAccessible(true)` before invoking it.",
+      "code": "class Safe {\n    private void open() { }\n}\n\nMethod m = Safe.class.getMethod(\"open\");"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "java.util.ArrayList",
+        "ArrayList",
+        "java.util.List",
+        "java.lang.Object"
+      ],
+      "answer": 0,
+      "explanation": "`getName()` returns the fully qualified name of the real class, including the package. The declared variable type `List` is irrelevant.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> list = new ArrayList<>();\n        System.out.println(list.getClass().getName());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the difference between `getMethods()` and `getDeclaredMethods()`?",
+      "options": [
+        "`getMethods()` returns private methods and `getDeclaredMethods()` returns public methods.",
+        "They return exactly the same methods in the same order.",
+        "`getDeclaredMethods()` runs the methods and `getMethods()` only lists them.",
+        "`getMethods()` returns public methods including inherited ones; `getDeclaredMethods()` returns all methods declared in that class only."
+      ],
+      "answer": 3,
+      "explanation": "\"Declared\" means written in that class itself, with any visibility. Without it you get only public members, but also the inherited ones."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "abcd",
+        "4",
+        "0",
+        "3"
+      ],
+      "answer": 1,
+      "explanation": "`getMethod(\"length\")` finds the public method `String.length()`. `invoke(\"abcd\")` calls it on that string, which has 4 characters.",
+      "code": "import java.lang.reflect.Method;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Method m = String.class.getMethod(\"length\");\n        System.out.println(m.invoke(\"abcd\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You are writing a tiny test framework that runs every method marked with your own `@Test` annotation. Which steps are needed?",
+      "options": [
+        "Declare `@Test` with source retention, then call each method directly in `main`.",
+        "Use `Class.forName(\"Test\")` and print the result.",
+        "Give `@Test` runtime retention, loop over `getDeclaredMethods()`, check `isAnnotationPresent(Test.class)` and call `invoke`.",
+        "Make every method `static` and run them in a thread pool."
+      ],
+      "answer": 2,
+      "explanation": "This is how JUnit works in principle: runtime retention makes the annotation visible, and reflection finds and calls the marked methods."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "true",
+        "false",
+        "null",
+        "1"
+      ],
+      "answer": 0,
+      "explanation": "The annotation has runtime retention, so reflection can see it on the method, and `isAnnotationPresent` returns true.",
+      "code": "import java.lang.annotation.Retention;\nimport java.lang.annotation.RetentionPolicy;\n\n@Retention(RetentionPolicy.RUNTIME)\n@interface Mark {\n}\n\nclass X {\n    @Mark\n    void m() { }\n}\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        System.out.println(X.class.getDeclaredMethod(\"m\").isAnnotationPresent(Mark.class));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which is a real disadvantage of reflection?",
+      "options": [
+        "It cannot be used with public methods.",
+        "It is slower than a normal call, and mistakes in names appear only at run time.",
+        "It makes the program use fewer threads.",
+        "It changes the Java version of the program."
+      ],
+      "answer": 1,
+      "explanation": "The compiler cannot check names passed as strings, and reflective calls are slower and harder for tools to optimise."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "true",
+        "null",
+        "0",
+        "false"
+      ],
+      "answer": 3,
+      "explanation": "There is no `@Retention`, so the default `CLASS` applies and the annotation is not available at run time. `isAnnotationPresent` returns false.",
+      "code": "@interface Mark {\n}\n\nclass X {\n    @Mark\n    void m() { }\n}\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        System.out.println(X.class.getDeclaredMethod(\"m\").isAnnotationPresent(Mark.class));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This code throws `IllegalAccessException` when reading the field. What is missing?",
+      "options": [
+        "A call to `f.setAccessible(true)` before reading, since the field is private.",
+        "The field must be declared `static`.",
+        "The object must be created with `new` instead of reflection.",
+        "The method must return the type `Object`."
+      ],
+      "answer": 0,
+      "explanation": "Private members cannot be accessed through reflection until the access check has been switched off for that object.",
+      "code": "class Safe {\n    private int secret = 42;\n}\n\nField f = Safe.class.getDeclaredField(\"secret\");\nint value = f.getInt(new Safe());"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "0",
+        "42",
+        "secret",
+        "The program throws an exception."
+      ],
+      "answer": 1,
+      "explanation": "After `setAccessible(true)` the private field can be read. The value of `secret` in the new object is 42.",
+      "code": "import java.lang.reflect.Field;\n\nclass S {\n    private int secret = 42;\n}\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Field f = S.class.getDeclaredField(\"secret\");\n        f.setAccessible(true);\n        System.out.println(f.get(new S()));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The invoked method throws an `IllegalStateException`, but the log shows only `null`. What is going on?",
+      "options": [
+        "`getMessage()` always returns null in Java.",
+        "The `IllegalStateException` was swallowed by the JVM.",
+        "`invoke` wraps the exception in an `InvocationTargetException`, whose own message is empty; the real one is in `getCause()`.",
+        "The method was never called."
+      ],
+      "answer": 2,
+      "explanation": "Catch `InvocationTargetException` and print `e.getCause()` to see what the called method really threw.",
+      "code": "try {\n    method.invoke(target);\n} catch (Exception e) {\n    System.out.println(e.getMessage());\n}"
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You need to call `list.size()` on a `List<String>` variable. Should you use reflection?",
+      "options": [
+        "Yes: reflection is always preferred over a direct call.",
+        "No: call `list.size()` directly, which is simpler, faster and checked by the compiler.",
+        "Yes, because `size` is a private method.",
+        "No, because reflection can only be used with static methods."
+      ],
+      "answer": 1,
+      "explanation": "Reflection is for code that cannot know the types when it is written. When the types are known, plain calls are safer and faster."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "3 7",
+        "3 3",
+        "7 7",
+        "0 7"
+      ],
+      "answer": 0,
+      "explanation": "`@Level` uses the default value 3 for `value`. `@Level(7)` sets it to 7. The two classes therefore report 3 and 7.",
+      "code": "import java.lang.annotation.Retention;\nimport java.lang.annotation.RetentionPolicy;\n\n@Retention(RetentionPolicy.RUNTIME)\n@interface Level {\n    int value() default 3;\n}\n\n@Level\nclass A {\n}\n\n@Level(7)\nclass B {\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(A.class.getAnnotation(Level.class).value() + \" \"\n                + B.class.getAnnotation(Level.class).value());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "null",
+        "bad",
+        "java.lang.reflect.InvocationTargetException",
+        "ok"
+      ],
+      "answer": 1,
+      "explanation": "The method throws an `IllegalStateException(\"bad\")`. `invoke` wraps it in an `InvocationTargetException`, and `getCause().getMessage()` returns the original message.",
+      "code": "import java.lang.reflect.InvocationTargetException;\nimport java.lang.reflect.Method;\n\npublic class Main {\n    static void boom() {\n        throw new IllegalStateException(\"bad\");\n    }\n\n    public static void main(String[] args) throws Exception {\n        Method m = Main.class.getDeclaredMethod(\"boom\");\n        try {\n            m.invoke(null);\n        } catch (InvocationTargetException e) {\n            System.out.println(e.getCause().getMessage());\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "How does a framework like Spring typically use reflection and annotations?",
+      "options": [
+        "It rewrites your source code and recompiles it each time the program starts.",
+        "It replaces the JVM with its own virtual machine.",
+        "It scans classes for annotations such as `@Component`, creates the objects by reflection and injects their dependencies.",
+        "It stores all your objects in annotations."
+      ],
+      "answer": 2,
+      "explanation": "Annotations tell the framework what to do, and reflection (with dynamic proxies) lets it create, wire and wrap objects without knowing your classes at compile time."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "reflection",
+      "definition": "The ability of a program to inspect and use its own classes, methods and fields at run time.",
+      "category": "Language features",
+      "example": "Class.forName(\"Person\")",
+      "related": [
+        "Class object"
+      ]
+    },
+    {
+      "term": "Class object",
+      "definition": "The object that describes a loaded class: its name, fields, methods and constructors. Obtained with .class, getClass() or Class.forName.",
+      "category": "Language features",
+      "example": "String.class",
+      "related": [
+        "reflection"
+      ]
+    },
+    {
+      "term": "Class.forName",
+      "definition": "A method that loads a class by its fully qualified name given as a String.",
+      "category": "Language features",
+      "example": "Class.forName(\"java.util.ArrayList\")",
+      "related": [
+        "ClassNotFoundException"
+      ]
+    },
+    {
+      "term": "invoke",
+      "definition": "The Method operation that calls a method on an object with given arguments.",
+      "category": "Language features",
+      "example": "m.invoke(obj, 31)",
+      "related": [
+        "InvocationTargetException"
+      ]
+    },
+    {
+      "term": "setAccessible",
+      "definition": "A reflection call that turns off Java's access check so a private member can be used.",
+      "category": "Language features",
+      "example": "f.setAccessible(true)",
+      "related": [
+        "encapsulation"
+      ]
+    },
+    {
+      "term": "getDeclaredMethods",
+      "definition": "Returns all methods declared in a class, with any visibility, but not inherited ones.",
+      "category": "Language features",
+      "example": "c.getDeclaredMethods()",
+      "related": [
+        "getMethods"
+      ]
+    },
+    {
+      "term": "getMethods",
+      "definition": "Returns the public methods of a class, including inherited ones.",
+      "category": "Language features",
+      "example": "c.getMethods()",
+      "related": [
+        "getDeclaredMethods"
+      ]
+    },
+    {
+      "term": "InvocationTargetException",
+      "definition": "The checked exception that wraps an exception thrown by a method called through reflection.",
+      "category": "Exceptions",
+      "example": "e.getCause()",
+      "related": [
+        "invoke"
+      ]
+    },
+    {
+      "term": "ClassNotFoundException",
+      "definition": "The checked exception thrown when Class.forName cannot find the named class.",
+      "category": "Exceptions",
+      "example": "Class.forName(\"Missing\")",
+      "related": [
+        "Class.forName"
+      ]
+    },
+    {
+      "term": "NoSuchMethodException",
+      "definition": "The checked exception thrown when reflection cannot find a method with the given name and parameter types.",
+      "category": "Exceptions",
+      "example": "c.getMethod(\"nothing\")",
+      "related": [
+        "getMethods"
+      ]
+    },
+    {
+      "term": "annotation",
+      "definition": "Metadata written with @ above code, which the compiler or a framework can read.",
+      "category": "Language features",
+      "example": "@Test",
+      "related": [
+        "@interface",
+        "retention policy"
+      ]
+    },
+    {
+      "term": "@interface",
+      "definition": "The syntax used to declare a new annotation type.",
+      "category": "Language features",
+      "example": "@interface Run { int times() default 1; }",
+      "related": [
+        "annotation"
+      ]
+    },
+    {
+      "term": "marker annotation",
+      "definition": "An annotation with no elements, used only as a label.",
+      "category": "Language features",
+      "example": "@Test",
+      "related": [
+        "annotation"
+      ]
+    },
+    {
+      "term": "annotation element",
+      "definition": "A value belonging to an annotation, declared like a method and set like name = value.",
+      "category": "Language features",
+      "example": "@Route(path = \"/home\")",
+      "related": [
+        "annotation"
+      ]
+    },
+    {
+      "term": "meta-annotation",
+      "definition": "An annotation applied to another annotation, such as @Retention and @Target.",
+      "category": "Language features",
+      "example": "@Retention(RetentionPolicy.RUNTIME)",
+      "related": [
+        "retention policy"
+      ]
+    },
+    {
+      "term": "retention policy",
+      "definition": "Says how long an annotation is kept: SOURCE, CLASS (default) or RUNTIME.",
+      "category": "Language features",
+      "example": "RetentionPolicy.RUNTIME",
+      "related": [
+        "meta-annotation"
+      ]
+    },
+    {
+      "term": "@Target",
+      "definition": "A meta-annotation that limits which kinds of code an annotation may be placed on.",
+      "category": "Language features",
+      "example": "@Target(ElementType.METHOD)",
+      "related": [
+        "meta-annotation"
+      ]
+    },
+    {
+      "term": "@Deprecated",
+      "definition": "An annotation that marks code as outdated, causing compiler warnings for users.",
+      "category": "Language features",
+      "example": "@Deprecated void oldMethod() { }",
+      "related": [
+        "annotation"
+      ]
+    },
+    {
+      "term": "@SuppressWarnings",
+      "definition": "An annotation that tells the compiler not to report certain warnings.",
+      "category": "Language features",
+      "example": "@SuppressWarnings(\"unchecked\")",
+      "related": [
+        "annotation"
+      ]
+    },
+    {
+      "term": "annotation processor",
+      "definition": "A tool that reads annotations at compile time and can generate code.",
+      "category": "Tooling",
+      "example": "Lombok, MapStruct",
+      "related": [
+        "annotation"
+      ]
+    },
+    {
+      "term": "dynamic proxy",
+      "definition": "An object built by the JVM at run time that implements interfaces and forwards all calls to a handler.",
+      "category": "Language features",
+      "example": "Proxy.newProxyInstance(...)",
+      "related": [
+        "InvocationHandler"
+      ]
+    },
+    {
+      "term": "InvocationHandler",
+      "definition": "The interface whose single method receives every call made on a dynamic proxy.",
+      "category": "Language features",
+      "example": "(proxy, method, args) -> ...",
+      "related": [
+        "dynamic proxy"
+      ]
+    },
+    {
+      "term": "dependency injection",
+      "definition": "A technique where a framework creates the objects a class needs and passes them in, instead of the class creating them.",
+      "category": "Design",
+      "example": "Spring @Autowired",
+      "related": [
+        "inversion of control"
+      ]
+    },
+    {
+      "term": "inversion of control",
+      "definition": "A design in which a framework calls your code, rather than your code calling the framework.",
+      "category": "Design",
+      "example": "JUnit calls your @Test methods",
+      "related": [
+        "dependency injection"
+      ]
+    }
+  ]
+}

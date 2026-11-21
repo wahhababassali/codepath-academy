@@ -1,0 +1,1024 @@
+{
+  "id": "l3-t5",
+  "level": 3,
+  "order": 5,
+  "title": "The Date and Time API",
+  "summary": "Work with dates, times, time zones, durations and formats using java.time: LocalDate, LocalDateTime, ZonedDateTime, Period, Duration and DateTimeFormatter.",
+  "minutes": 45,
+  "javaVersion": "8 (the whole java.time package); methods such as Duration.toMinutesPart need Java 9",
+  "objectives": [
+    "Explain why java.time replaced Date and Calendar.",
+    "Create and change LocalDate, LocalTime and LocalDateTime values.",
+    "Measure gaps with Period, Duration and ChronoUnit.",
+    "Format and parse text with DateTimeFormatter, using the right pattern letters.",
+    "Convert between time zones and use Instant for machine timestamps."
+  ],
+  "intro": [
+    "Dates and times look easy until you have to handle leap years, months of different lengths, daylight saving time and people in different countries. For years Java's own tools for this, `java.util.Date` and `Calendar`, were a famous source of bugs: they were **mutable**, months were numbered from 0, and the year was stored as an offset from 1900.",
+    "Java 8 replaced them with a clean, modern package called **`java.time`**. Its classes are **immutable**, clearly named and designed for one job each. Learning which class fits which job is most of the work, and this lesson gives you the map."
+  ],
+  "sections": [
+    {
+      "heading": "Why not Date and Calendar?",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "`java.util.Date` stores a point in time but pretends to be a calendar date, and most of its methods are deprecated.",
+            "`Calendar` numbers months from 0, so January is 0 and December is 11. Mixing them up was a classic bug.",
+            "Both are **mutable** and not thread-safe: one part of a program can change a date that another part is still using.",
+            "Formatting with `SimpleDateFormat` is also not thread-safe."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Use `java.time` in all new code. You only need the old classes when a library or database driver gives them to you, and then you convert (see the end of this lesson)."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "**Java 8** introduced `java.time`. On Java 7 or older you would need a library such as Joda-Time, which inspired the design."
+        }
+      ]
+    },
+    {
+      "heading": "The main types",
+      "body": [
+        {
+          "type": "p",
+          "text": "Each class answers a different question. Pick the one that matches the information you really have."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Class",
+            "Holds",
+            "Example",
+            "Use it for"
+          ],
+          "rows": [
+            [
+              "`LocalDate`",
+              "A date with no time and no zone",
+              "2025-12-25",
+              "Birthdays, deadlines, holidays"
+            ],
+            [
+              "`LocalTime`",
+              "A time of day with no date",
+              "09:30",
+              "Opening hours, alarms"
+            ],
+            [
+              "`LocalDateTime`",
+              "A date and a time, no zone",
+              "2025-12-25T09:30",
+              "Appointments in one place"
+            ],
+            [
+              "`ZonedDateTime`",
+              "A date, time and a time zone",
+              "2025-12-25T09:30+08:00[Asia/Shanghai]",
+              "Meetings across countries"
+            ],
+            [
+              "`Instant`",
+              "A moment on the timeline (UTC)",
+              "2025-12-25T01:30:00Z",
+              "Timestamps, logs, storing events"
+            ],
+            [
+              "`Period`",
+              "A gap in years, months and days",
+              "P1Y2M5D",
+              "Ages, subscription lengths"
+            ],
+            [
+              "`Duration`",
+              "A gap in hours, minutes and seconds",
+              "PT8H30M",
+              "Time spent, timeouts"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "\"Local\" means \"without a time zone\": a `LocalDate` is just a date on a calendar, like the one on a wall. It does not know where in the world it is."
+        },
+        {
+          "type": "p",
+          "text": "`java.time` also has small helper types such as `DayOfWeek` (MONDAY to SUNDAY), `Month` (JANUARY to DECEMBER), `Year` and `YearMonth`."
+        }
+      ]
+    },
+    {
+      "heading": "Creating dates and times",
+      "body": [
+        {
+          "type": "p",
+          "text": "You do not use `new`. The classes offer **static factory methods** with clear names."
+        },
+        {
+          "type": "code",
+          "code": "LocalDate today = LocalDate.now();                  // from the system clock\nLocalDate d = LocalDate.of(2025, 12, 25);           // year, month (1 to 12), day\nLocalDate p = LocalDate.parse(\"2025-12-25\");        // ISO text\nLocalTime t = LocalTime.of(9, 30);                  // 09:30\nLocalDateTime dt = LocalDateTime.of(2025, 12, 25, 9, 30);",
+          "caption": "Three ways to get a value: now, of and parse."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`of(...)` checks the values. `LocalDate.of(2023, 2, 29)` throws `DateTimeException`, because 2023 is not a leap year.",
+            "Months run from **1 to 12** in `java.time`. You can also use the enum: `LocalDate.of(2025, Month.DECEMBER, 25)`.",
+            "`parse` expects ISO format (`yyyy-MM-dd`). Bad text throws `DateTimeParseException`.",
+            "`now()` reads the clock, so its result changes every time. Code that uses it directly is harder to test."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Reading and changing values",
+      "body": [
+        {
+          "type": "p",
+          "text": "Every class has getters such as `getYear()`, `getMonthValue()`, `getDayOfMonth()`, `getDayOfWeek()` and `isLeapYear()`. To change a value, use `plus...`, `minus...` and `with...` methods."
+        },
+        {
+          "type": "code",
+          "code": "LocalDate d = LocalDate.of(2024, 2, 28);\nLocalDate later = d.plusDays(2);        // 2024-03-01\nLocalDate monthEnd = d.withDayOfMonth(29);\nboolean leap = d.isLeapYear();          // true",
+          "caption": "Reading and calculating."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "All `java.time` objects are **immutable**. `d.plusDays(2)` does **not** change `d`: it returns a new object. If you write `d.plusDays(2);` and ignore the result, nothing happens. Store the result: `d = d.plusDays(2);`."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The calendar logic is done for you: `LocalDate.of(2025, 1, 31).plusMonths(1)` gives 2025-02-28, because February has no 31st, so the day is moved back to the last valid day.",
+            "Compare with `isBefore`, `isAfter` and `isEqual` (or `equals`). Do not compare with `==`, and do not subtract numbers by hand."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Measuring gaps: Period, Duration and ChronoUnit",
+      "body": [
+        {
+          "type": "p",
+          "text": "There are two ways of measuring \"how long\". `Period` is **date-based**: years, months and days. `Duration` is **time-based**: hours, minutes, seconds. Choose by what you need to say."
+        },
+        {
+          "type": "code",
+          "code": "Period age = Period.between(LocalDate.of(2000, 5, 17), LocalDate.of(2025, 3, 1));\n// 24 years, 9 months, 12 days\nDuration shift = Duration.between(LocalTime.of(9, 15), LocalTime.of(17, 45));\n// PT8H30M, which is 510 minutes\nlong days = ChronoUnit.DAYS.between(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 3, 1));\n// 59 days",
+          "caption": "Three kinds of \"between\"."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`ChronoUnit.DAYS.between(a, b)` gives the total in one unit, such as days or months. Use it for \"how many days until...\".",
+            "`Duration.between` needs values that contain a time. With two `LocalDate` objects it throws `UnsupportedTemporalTypeException`.",
+            "A `Duration` prints as `PT8H30M` and a `Period` as `P1Y2M5D`. These are standard ISO notations."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Formatting and parsing text",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **`DateTimeFormatter`** converts between objects and text using a **pattern**. Build one with `DateTimeFormatter.ofPattern(...)`. A formatter is immutable and safe to share between threads, unlike the old `SimpleDateFormat`."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Letters",
+            "Meaning",
+            "Example"
+          ],
+          "rows": [
+            [
+              "`yyyy`",
+              "Year",
+              "2025"
+            ],
+            [
+              "`MM`",
+              "Month number",
+              "03"
+            ],
+            [
+              "`MMM`, `MMMM`",
+              "Month name",
+              "Mar, March"
+            ],
+            [
+              "`dd`",
+              "Day of the month",
+              "07"
+            ],
+            [
+              "`EEE`, `EEEE`",
+              "Day of the week name",
+              "Fri, Friday"
+            ],
+            [
+              "`HH`",
+              "Hour 0 to 23",
+              "14"
+            ],
+            [
+              "`mm`",
+              "Minutes",
+              "05"
+            ],
+            [
+              "`ss`",
+              "Seconds",
+              "09"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "DateTimeFormatter f = DateTimeFormatter.ofPattern(\"dd/MM/yyyy\");\nString text = LocalDate.of(2025, 12, 25).format(f);    // \"25/12/2025\"\nLocalDate back = LocalDate.parse(\"03/07/2024\", f);     // 2024-07-03",
+          "caption": "Format to text and parse from text."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Pattern letters are **case sensitive**. `MM` is the month but `mm` is minutes. `yyyy` is the normal year but `YYYY` is the week-based year, which gives the wrong year around 31 December. Names such as `MMMM` and `EEEE` depend on the language, so add a locale for predictable output: `DateTimeFormatter.ofPattern(\"EEEE\", Locale.ENGLISH)`."
+        }
+      ]
+    },
+    {
+      "heading": "Time zones and Instant",
+      "body": [
+        {
+          "type": "p",
+          "text": "When people in different places must agree on one moment, you need a **time zone**. A `ZoneId` such as `\"Asia/Shanghai\"` or `\"Europe/London\"` carries the rules, including daylight saving time. `ZonedDateTime` is a `LocalDateTime` plus a `ZoneId`."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`zdt.withZoneSameInstant(zone)` shows the **same moment** on the clocks of another zone. 12:00 in UTC is 20:00 in Shanghai.",
+            "`zdt.withZoneSameLocal(zone)` keeps the clock reading and changes the moment. Be careful: that is usually not what you want.",
+            "An **`Instant`** is a point on the global timeline, counted in seconds since 1 January 1970 UTC (the **epoch**). It is the best type for storing and sending timestamps, because it has no zone ambiguity.",
+            "Store and transmit instants (or UTC). Convert to a zone only when you **show** the time to a person."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "To convert to the old classes, use `Date.from(instant)` and `date.toInstant()`. For databases, modern JDBC drivers accept `LocalDate`, `LocalDateTime` and `Instant` directly."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "local-date",
+      "title": "Working with LocalDate",
+      "description": "Create a date, calculate with it and inspect it. The original value never changes.",
+      "code": "import java.time.LocalDate;\n\npublic class Main {\n    public static void main(String[] args) {\n        LocalDate d = LocalDate.of(2024, 2, 28);\n        LocalDate later = d.plusDays(2);\n        System.out.println(d + \" \" + later);\n        System.out.println(d.getDayOfWeek() + \" \" + d.isLeapYear());\n        System.out.println(LocalDate.of(2025, 1, 31).plusMonths(1));\n        System.out.println(later.isAfter(d));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "2024-02-28 2024-03-01\nWEDNESDAY true\n2025-02-28\ntrue",
+      "lineByLine": [
+        {
+          "lines": "5",
+          "text": "Year, month (1 to 12) and day. Invalid combinations throw an exception."
+        },
+        {
+          "lines": "6",
+          "text": "Returns a new date. 2024 is a leap year, so 28 February plus 2 days is 1 March."
+        },
+        {
+          "lines": "7",
+          "text": "`d` is unchanged. Dates print in ISO format."
+        },
+        {
+          "lines": "8",
+          "text": "Returns the enum DayOfWeek, which prints as WEDNESDAY."
+        },
+        {
+          "lines": "9",
+          "text": "February 2025 has no 31st, so Java uses the last day of the month: 28 February."
+        },
+        {
+          "lines": "10",
+          "text": "1 March is after 28 February, so true."
+        }
+      ]
+    },
+    {
+      "id": "date-time",
+      "title": "LocalTime and LocalDateTime",
+      "description": "Add minutes across midnight and read the parts.",
+      "code": "import java.time.LocalDateTime;\nimport java.time.LocalTime;\n\npublic class Main {\n    public static void main(String[] args) {\n        LocalDateTime start = LocalDateTime.of(2025, 1, 31, 23, 30);\n        LocalDateTime end = start.plusMinutes(45);\n        System.out.println(end);\n        System.out.println(end.getMonth() + \" \" + end.getDayOfMonth());\n\n        LocalTime open = LocalTime.of(9, 0);\n        LocalTime close = LocalTime.of(17, 30);\n        System.out.println(open.isBefore(close) + \" \" + close.minusHours(2));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "2025-02-01T00:15\nFEBRUARY 1\ntrue 15:30",
+      "lineByLine": [
+        {
+          "lines": "6",
+          "text": "Year, month, day, hour, minute: 31 January at 23:30."
+        },
+        {
+          "lines": "7",
+          "text": "45 minutes after 23:30 is 00:15 on the next day, which is in February. Java handles the carry for you."
+        },
+        {
+          "lines": "8",
+          "text": "Date and time are separated by a T in the ISO format."
+        },
+        {
+          "lines": "9",
+          "text": "The month is an enum, so it prints as FEBRUARY."
+        },
+        {
+          "lines": "11",
+          "text": "A time of day with no date."
+        },
+        {
+          "lines": "13",
+          "text": "17:30 minus 2 hours is 15:30."
+        }
+      ]
+    },
+    {
+      "id": "gaps",
+      "title": "Period, Duration and ChronoUnit",
+      "description": "Three different ways to measure the gap between two points.",
+      "code": "import java.time.Duration;\nimport java.time.LocalDate;\nimport java.time.LocalTime;\nimport java.time.Period;\nimport java.time.temporal.ChronoUnit;\n\npublic class Main {\n    public static void main(String[] args) {\n        Period age = Period.between(LocalDate.of(2000, 5, 17), LocalDate.of(2025, 3, 1));\n        System.out.println(age.getYears() + \"y \" + age.getMonths() + \"m \" + age.getDays() + \"d\");\n\n        long days = ChronoUnit.DAYS.between(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 3, 1));\n        System.out.println(days);\n\n        Duration shift = Duration.between(LocalTime.of(9, 15), LocalTime.of(17, 45));\n        System.out.println(shift + \" = \" + shift.toMinutes() + \" minutes\");\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "24y 9m 12d\n59\nPT8H30M = 510 minutes",
+      "lineByLine": [
+        {
+          "lines": "9",
+          "text": "Splits the gap into whole years, months and days, like a person would say an age."
+        },
+        {
+          "lines": "10",
+          "text": "24 years take 17 May 2000 to 17 May 2024, then 9 months to 17 February 2025, then 12 days to 1 March."
+        },
+        {
+          "lines": "12",
+          "text": "Counts the whole gap in one unit: 31 days of January and 28 of February make 59."
+        },
+        {
+          "lines": "15",
+          "text": "Duration measures time-based gaps. These values contain a time, so it works."
+        },
+        {
+          "lines": "16",
+          "text": "8 hours and 30 minutes is 510 minutes."
+        }
+      ]
+    },
+    {
+      "id": "format-parse",
+      "title": "Formatting, parsing and bad input",
+      "description": "DateTimeFormatter turns dates into text and back, and invalid text is rejected.",
+      "code": "import java.time.DateTimeException;\nimport java.time.LocalDate;\nimport java.time.format.DateTimeFormatter;\nimport java.time.format.DateTimeParseException;\nimport java.util.Locale;\n\npublic class Main {\n    public static void main(String[] args) {\n        DateTimeFormatter f = DateTimeFormatter.ofPattern(\"dd/MM/yyyy\");\n        System.out.println(LocalDate.of(2025, 12, 25).format(f));\n        System.out.println(LocalDate.parse(\"03/07/2024\", f));\n\n        DateTimeFormatter long1 = DateTimeFormatter.ofPattern(\"EEEE, d MMMM yyyy\", Locale.ENGLISH);\n        System.out.println(LocalDate.of(2025, 12, 25).format(long1));\n\n        try {\n            LocalDate.parse(\"2024-02-30\");\n        } catch (DateTimeParseException e) {\n            System.out.println(\"bad text\");\n        }\n        try {\n            LocalDate.of(2023, 2, 29);\n        } catch (DateTimeException e) {\n            System.out.println(\"bad date\");\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "25/12/2025\n2024-07-03\nThursday, 25 December 2025\nbad text\nbad date",
+      "lineByLine": [
+        {
+          "lines": "9",
+          "text": "dd is the day, MM the month and yyyy the year. They are case sensitive."
+        },
+        {
+          "lines": "10",
+          "text": "Turns the date into the text \"25/12/2025\"."
+        },
+        {
+          "lines": "11",
+          "text": "The same pattern reads the text back. Day 03, month 07 gives 3 July 2024."
+        },
+        {
+          "lines": "13",
+          "text": "EEEE is the full day name and MMMM the full month name. Locale.ENGLISH makes the names predictable on any computer."
+        },
+        {
+          "lines": "17",
+          "text": "The text has the right shape, but 30 February does not exist, so parse fails."
+        },
+        {
+          "lines": "18",
+          "text": "Parsing problems throw DateTimeParseException."
+        },
+        {
+          "lines": "22",
+          "text": "2023 is not a leap year. Building an invalid date throws DateTimeException."
+        }
+      ]
+    },
+    {
+      "id": "zones",
+      "title": "Time zones and Instant",
+      "description": "The same moment shown in two zones, and an Instant counted from the epoch.",
+      "code": "import java.time.Instant;\nimport java.time.ZoneId;\nimport java.time.ZonedDateTime;\n\npublic class Main {\n    public static void main(String[] args) {\n        ZonedDateTime utc = ZonedDateTime.of(2025, 1, 15, 12, 0, 0, 0, ZoneId.of(\"UTC\"));\n        ZonedDateTime shanghai = utc.withZoneSameInstant(ZoneId.of(\"Asia/Shanghai\"));\n        System.out.println(utc.toLocalTime() + \" -> \" + shanghai.toLocalTime());\n        System.out.println(utc.toInstant().equals(shanghai.toInstant()));\n\n        System.out.println(Instant.ofEpochSecond(0));\n        System.out.println(Instant.parse(\"2025-01-01T00:00:00Z\").getEpochSecond());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "12:00 -> 20:00\ntrue\n1970-01-01T00:00:00Z\n1735689600",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "Noon on 15 January in UTC. The last numbers are seconds and nanoseconds."
+        },
+        {
+          "lines": "8",
+          "text": "Same moment, shown with Shanghai's clock, which is 8 hours ahead of UTC."
+        },
+        {
+          "lines": "9",
+          "text": "The clock readings differ: 12:00 and 20:00."
+        },
+        {
+          "lines": "10",
+          "text": "Both are the same point on the timeline, so the instants are equal."
+        },
+        {
+          "lines": "12",
+          "text": "The epoch itself: midnight UTC on 1 January 1970."
+        },
+        {
+          "lines": "13",
+          "text": "The number of seconds from the epoch to the start of 2025."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Ignoring the new object returned by plus and minus",
+      "wrong": "LocalDate d = LocalDate.of(2025, 5, 5);\nd.plusDays(10);\nSystem.out.println(d);   // still 2025-05-05",
+      "fix": "LocalDate d = LocalDate.of(2025, 5, 5);\nd = d.plusDays(10);\nSystem.out.println(d);   // 2025-05-15",
+      "explanation": "The classes in `java.time` are immutable. `plusDays` returns a new date and leaves the original unchanged, so the result must be stored."
+    },
+    {
+      "title": "Using mm for the month in a pattern",
+      "wrong": "LocalDateTime t = LocalDateTime.of(2025, 3, 7, 10, 45);\nString s = t.format(DateTimeFormatter.ofPattern(\"yyyy-mm-dd\"));   // 2025-45-07",
+      "fix": "LocalDateTime t = LocalDateTime.of(2025, 3, 7, 10, 45);\nString s = t.format(DateTimeFormatter.ofPattern(\"yyyy-MM-dd\"));   // 2025-03-07",
+      "explanation": "Capital `MM` is the month and small `mm` is the minutes. The wrong pattern compiles and runs, and silently prints the wrong value (and for a `LocalDate` it throws an exception, because a date has no minutes)."
+    },
+    {
+      "title": "Using YYYY instead of yyyy",
+      "wrong": "LocalDate d = LocalDate.of(2024, 12, 30);\nd.format(DateTimeFormatter.ofPattern(\"YYYY-MM-dd\"));   // 2025-12-30",
+      "fix": "LocalDate d = LocalDate.of(2024, 12, 30);\nd.format(DateTimeFormatter.ofPattern(\"yyyy-MM-dd\"));   // 2024-12-30",
+      "explanation": "`YYYY` is the **week-based** year, and the last days of December can belong to week 1 of the next year. The output looks right for most of the year and is wrong around New Year. Use lower-case `yyyy` for the ordinary year."
+    },
+    {
+      "title": "Using Duration with plain dates",
+      "wrong": "Duration d = Duration.between(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 5));\n// UnsupportedTemporalTypeException: Unsupported unit: Seconds",
+      "fix": "long days = ChronoUnit.DAYS.between(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 5));   // 4\nPeriod p = Period.between(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 5));              // P4D",
+      "explanation": "A `Duration` counts seconds, which a `LocalDate` does not have. Use `ChronoUnit` or `Period` for gaps between dates."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Days until the holiday",
+      "prompt": "Calculate how many days there are from 1 December 2025 to 25 December 2025 using `ChronoUnit.DAYS`, and print the number.",
+      "starterCode": "import java.time.LocalDate;\nimport java.time.temporal.ChronoUnit;\n\npublic class Main {\n    public static void main(String[] args) {\n        LocalDate start = LocalDate.of(2025, 12, 1);\n        LocalDate holiday = LocalDate.of(2025, 12, 25);\n        // calculate and print the days between the two dates\n    }\n}",
+      "solution": "import java.time.LocalDate;\nimport java.time.temporal.ChronoUnit;\n\npublic class Main {\n    public static void main(String[] args) {\n        LocalDate start = LocalDate.of(2025, 12, 1);\n        LocalDate holiday = LocalDate.of(2025, 12, 25);\n        long days = ChronoUnit.DAYS.between(start, holiday);\n        System.out.println(days);\n    }\n}",
+      "expectedOutput": "24",
+      "hint": "Use `ChronoUnit.DAYS.between(start, holiday)` and print the result. The earlier date goes first."
+    },
+    {
+      "id": "ex2",
+      "title": "A friendly date",
+      "prompt": "Print the holiday as `Thursday, 25 December 2025`. Use a `DateTimeFormatter` with the pattern letters `EEEE, d MMMM yyyy` and `Locale.ENGLISH`.",
+      "starterCode": "import java.time.LocalDate;\nimport java.time.format.DateTimeFormatter;\nimport java.util.Locale;\n\npublic class Main {\n    public static void main(String[] args) {\n        LocalDate holiday = LocalDate.of(2025, 12, 25);\n        // create the formatter and print the formatted date\n    }\n}",
+      "solution": "import java.time.LocalDate;\nimport java.time.format.DateTimeFormatter;\nimport java.util.Locale;\n\npublic class Main {\n    public static void main(String[] args) {\n        LocalDate holiday = LocalDate.of(2025, 12, 25);\n        DateTimeFormatter f = DateTimeFormatter.ofPattern(\"EEEE, d MMMM yyyy\", Locale.ENGLISH);\n        System.out.println(holiday.format(f));\n    }\n}",
+      "expectedOutput": "Thursday, 25 December 2025",
+      "hint": "Create `DateTimeFormatter.ofPattern(\"EEEE, d MMMM yyyy\", Locale.ENGLISH)` and call `holiday.format(f)`."
+    },
+    {
+      "id": "ex3",
+      "title": "Past midnight",
+      "prompt": "A job starts on 10 March 2025 at 22:30 and runs for 90 minutes. Print the moment it ends. Remember that `plusMinutes` returns a new object.",
+      "starterCode": "import java.time.LocalDateTime;\n\npublic class Main {\n    public static void main(String[] args) {\n        LocalDateTime start = LocalDateTime.of(2025, 3, 10, 22, 30);\n        // calculate and print the end\n    }\n}",
+      "solution": "import java.time.LocalDateTime;\n\npublic class Main {\n    public static void main(String[] args) {\n        LocalDateTime start = LocalDateTime.of(2025, 3, 10, 22, 30);\n        LocalDateTime end = start.plusMinutes(90);\n        System.out.println(end);\n    }\n}",
+      "expectedOutput": "2025-03-11T00:00",
+      "hint": "Write `LocalDateTime end = start.plusMinutes(90);` and print `end`. 22:30 plus 90 minutes is exactly midnight of the next day."
+    }
+  ],
+  "summaryPoints": [
+    "Use `java.time` (Java 8+) instead of `Date` and `Calendar`: its classes are immutable, and months run from 1 to 12.",
+    "`LocalDate`, `LocalTime` and `LocalDateTime` have no zone; `ZonedDateTime` adds a zone; `Instant` is a point on the global timeline.",
+    "Create values with `of`, `parse` and `now`; change them with `plus`, `minus` and `with`, always keeping the returned object.",
+    "`Period` measures years, months and days; `Duration` measures hours, minutes and seconds; `ChronoUnit.X.between` counts in one unit.",
+    "Format and parse with `DateTimeFormatter.ofPattern`; remember `MM` is month, `mm` is minutes and `yyyy` (not `YYYY`) is the year.",
+    "Store and send instants or UTC, and convert to a time zone only when displaying times to people."
+  ],
+  "nextStep": "Next you will learn lambdas, functional interfaces, streams and Optional: the modern way to process collections with short, expressive code.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which class should you use to store a birthday, which has a day, month and year but no time?",
+      "options": [
+        "`LocalDateTime`",
+        "`LocalDate`",
+        "`Instant`",
+        "`Duration`"
+      ],
+      "answer": 1,
+      "explanation": "A birthday is just a calendar date, so `LocalDate` is the right match. A `LocalDateTime` would add a time you do not have."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the main problem with the old `java.util.Date` and `Calendar` classes?",
+      "options": [
+        "They can only store dates before the year 2000.",
+        "They are written in a different programming language.",
+        "They are mutable, awkward to use, and months in `Calendar` start from 0.",
+        "They cannot store the year of a date at all."
+      ],
+      "answer": 2,
+      "explanation": "Mutability and confusing numbering caused many bugs, which is why `java.time` was added in Java 8."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the word \"Local\" mean in `LocalDate` and `LocalDateTime`?",
+      "options": [
+        "The value has no time zone attached.",
+        "The value is stored only on the local computer.",
+        "The value cannot be sent over a network.",
+        "The value uses the language of the local country."
+      ],
+      "answer": 0,
+      "explanation": "\"Local\" means \"without a time zone\", like a date on a wall calendar. Use `ZonedDateTime` or `Instant` when the zone matters."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "2024-01-32",
+        "2024-02-01",
+        "2024-01-31",
+        "2024-02-02"
+      ],
+      "answer": 1,
+      "explanation": "January has 31 days, so one day after 31 January 2024 is 1 February 2024.",
+      "code": "import java.time.LocalDate;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(LocalDate.of(2024, 1, 31).plusDays(1));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does \"immutable\" mean for `LocalDate`?",
+      "options": [
+        "The date can never be before the year 1970.",
+        "The date is always stored in a file on disk.",
+        "The date cannot be printed on the screen.",
+        "Once created, the object never changes; methods such as `plusDays` return a new object."
+      ],
+      "answer": 3,
+      "explanation": "Immutable objects are safe to share, but you must keep the returned object: `d = d.plusDays(1);`."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What happens when this code runs?",
+      "options": [
+        "It throws `DateTimeException`, because 2023 is not a leap year and 29 February does not exist.",
+        "It prints 2023-02-29.",
+        "It prints 2023-03-01, moving to the next valid day.",
+        "It does not compile because the month number is invalid."
+      ],
+      "answer": 0,
+      "explanation": "`LocalDate.of` validates its input. The \"move to the next day\" behaviour belongs to calculations such as `plusMonths`, not to `of`.",
+      "code": "LocalDate d = LocalDate.of(2023, 2, 29);\nSystem.out.println(d);"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "2025-02-31",
+        "2025-03-03",
+        "2025-03-01",
+        "2025-02-28"
+      ],
+      "answer": 3,
+      "explanation": "February has no 31st day, so `plusMonths` moves back to the last valid day of the month, 28 February 2025.",
+      "code": "import java.time.LocalDate;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(LocalDate.of(2025, 1, 31).plusMonths(1));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which statement describes `Period` correctly?",
+      "options": [
+        "A time-based gap measured only in seconds.",
+        "A date-based gap measured in years, months and days.",
+        "A point on the timeline counted from 1970.",
+        "A time zone with its daylight saving rules."
+      ],
+      "answer": 1,
+      "explanation": "Period is for date-based gaps like an age. `Duration` is for time-based gaps and `Instant` is a timeline point."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "1 2 5",
+        "1 3 5",
+        "2 1 5",
+        "1 2 4"
+      ],
+      "answer": 0,
+      "explanation": "From 15 January 2020 to 15 March 2021 is 1 year and 2 months. Five more days reach 20 March. The result is 1 year, 2 months and 5 days.",
+      "code": "import java.time.LocalDate;\nimport java.time.Period;\n\npublic class Main {\n    public static void main(String[] args) {\n        Period p = Period.between(LocalDate.of(2020, 1, 15), LocalDate.of(2021, 3, 20));\n        System.out.println(p.getYears() + \" \" + p.getMonths() + \" \" + p.getDays());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You are building an event reminder that stores the exact moment an event happens, to be shown to users around the world. Which type should you store?",
+      "options": [
+        "`LocalDate`, since it is the simplest type.",
+        "`Period`, because events last a while.",
+        "`Instant` (or a `ZonedDateTime`), because it identifies one exact moment.",
+        "`LocalTime`, since only the clock matters."
+      ],
+      "answer": 2,
+      "explanation": "A date or a clock reading alone cannot identify one moment for everyone. An `Instant` (or a zoned value) can."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "PT135H",
+        "PT2H15M",
+        "P2D15M",
+        "PT215M"
+      ],
+      "answer": 1,
+      "explanation": "135 minutes is 2 hours and 15 minutes. A Duration prints in ISO notation, starting with PT.",
+      "code": "import java.time.Duration;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(Duration.ofMinutes(135));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "In a `DateTimeFormatter` pattern, what do `MM` and `mm` mean?",
+      "options": [
+        "`MM` is minutes and `mm` is the month number.",
+        "Both mean the month; the case makes no difference.",
+        "Both mean the minutes; `MM` just adds a leading zero.",
+        "`MM` is the month number and `mm` is the minutes."
+      ],
+      "answer": 3,
+      "explanation": "Pattern letters are case sensitive. Using `mm` for the month is one of the most common formatting bugs."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "07/03/2025",
+        "03/07/2025",
+        "2025/03/07",
+        "7/3/2025"
+      ],
+      "answer": 0,
+      "explanation": "The pattern is day, month, year. For 7 March 2025 that gives dd = 07, MM = 03 and yyyy = 2025.",
+      "code": "import java.time.LocalDate;\nimport java.time.format.DateTimeFormatter;\n\npublic class Main {\n    public static void main(String[] args) {\n        DateTimeFormatter f = DateTimeFormatter.ofPattern(\"dd/MM/yyyy\");\n        System.out.println(LocalDate.of(2025, 3, 7).format(f));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This code prints `2025-45-07`, but `2025-03-07` was expected. What is wrong?",
+      "options": [
+        "The `LocalDateTime` has the wrong time zone.",
+        "The pattern uses `mm` (minutes) where `MM` (month) was meant.",
+        "The date was not stored in the right object.",
+        "The pattern must be written in capital letters only."
+      ],
+      "answer": 1,
+      "explanation": "The time is 10:45, so `mm` printed 45. Capital `MM` prints the month.",
+      "code": "LocalDateTime t = LocalDateTime.of(2025, 3, 7, 10, 45);\nSystem.out.println(t.format(DateTimeFormatter.ofPattern(\"yyyy-mm-dd\")));"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "28",
+        "30",
+        "29",
+        "31"
+      ],
+      "answer": 2,
+      "explanation": "2024 is a leap year, so February has 29 days. The gap from 1 February to 1 March is 29 days.",
+      "code": "import java.time.LocalDate;\nimport java.time.temporal.ChronoUnit;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(ChronoUnit.DAYS.between(LocalDate.of(2024, 2, 1), LocalDate.of(2024, 3, 1)));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why can `YYYY` give the wrong year in a pattern?",
+      "options": [
+        "It stands for the week-based year, which can differ from the calendar year around 31 December.",
+        "It always prints the year 1970.",
+        "It prints the year with only two digits.",
+        "It is not a valid pattern letter and throws an error."
+      ],
+      "answer": 0,
+      "explanation": "The last days of December may belong to week 1 of the next year. Use lower-case `yyyy` for the normal year."
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You must show the number of days between today and a deadline stored as a `LocalDate`. Which expression is correct?",
+      "options": [
+        "`Duration.between(LocalDate.now(), deadline).toDays()`",
+        "`ChronoUnit.DAYS.between(LocalDate.now(), deadline)`",
+        "`deadline - LocalDate.now()`",
+        "`deadline.compareTo(LocalDate.now()) + \" days\"`"
+      ],
+      "answer": 1,
+      "explanation": "`ChronoUnit.DAYS.between` counts whole days between two dates. `Duration` does not work with plain dates, and dates cannot be subtracted with `-`."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "2025-05-15",
+        "2025-05-10",
+        "2025-05-06",
+        "2025-05-05"
+      ],
+      "answer": 3,
+      "explanation": "`plusDays(10)` returns a new date but its result is ignored, and `LocalDate` is immutable, so `d` still holds 5 May 2025.",
+      "code": "import java.time.LocalDate;\n\npublic class Main {\n    public static void main(String[] args) {\n        LocalDate d = LocalDate.of(2025, 5, 5);\n        d.plusDays(10);\n        System.out.println(d);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "20:00",
+        "12:00",
+        "04:00",
+        "08:00"
+      ],
+      "answer": 0,
+      "explanation": "Shanghai is 8 hours ahead of UTC and has no daylight saving. `withZoneSameInstant` keeps the moment and changes the clock reading, so noon becomes 20:00.",
+      "code": "import java.time.ZoneId;\nimport java.time.ZonedDateTime;\n\npublic class Main {\n    public static void main(String[] args) {\n        ZonedDateTime utc = ZonedDateTime.of(2025, 1, 15, 12, 0, 0, 0, ZoneId.of(\"UTC\"));\n        System.out.println(utc.withZoneSameInstant(ZoneId.of(\"Asia/Shanghai\")).toLocalTime());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is the safest way to store timestamps in a database or send them between systems?",
+      "options": [
+        "Store the text of the date written in the local language.",
+        "Store only a `LocalTime` and add the date later.",
+        "Use an `Instant` or UTC value, and convert to a time zone only when showing it to a person.",
+        "Store a `LocalDateTime` with the zone kept in the programmer's head."
+      ],
+      "answer": 2,
+      "explanation": "An `Instant` has no zone ambiguity. A `LocalDateTime` without a recorded zone can mean different moments, and daylight saving changes make that worse."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "java.time",
+      "definition": "The modern date and time package introduced in Java 8.",
+      "category": "Types",
+      "example": "import java.time.*;",
+      "related": [
+        "LocalDate"
+      ]
+    },
+    {
+      "term": "LocalDate",
+      "definition": "A date (year, month, day) with no time and no time zone.",
+      "category": "Types",
+      "example": "LocalDate.of(2025, 12, 25)",
+      "related": [
+        "LocalDateTime"
+      ]
+    },
+    {
+      "term": "LocalTime",
+      "definition": "A time of day (hour, minute, second) with no date and no time zone.",
+      "category": "Types",
+      "example": "LocalTime.of(9, 30)",
+      "related": [
+        "LocalDate"
+      ]
+    },
+    {
+      "term": "LocalDateTime",
+      "definition": "A date and a time of day together, with no time zone.",
+      "category": "Types",
+      "example": "LocalDateTime.of(2025, 12, 25, 9, 30)",
+      "related": [
+        "ZonedDateTime"
+      ]
+    },
+    {
+      "term": "ZonedDateTime",
+      "definition": "A date and time together with a time zone, so it identifies a real moment.",
+      "category": "Types",
+      "example": "ZonedDateTime.now(ZoneId.of(\"Asia/Shanghai\"))",
+      "related": [
+        "ZoneId",
+        "Instant"
+      ]
+    },
+    {
+      "term": "Instant",
+      "definition": "A point on the global timeline, counted from the epoch in UTC.",
+      "category": "Types",
+      "example": "Instant.now()",
+      "related": [
+        "epoch",
+        "UTC"
+      ]
+    },
+    {
+      "term": "ZoneId",
+      "definition": "An identifier of a time zone and its rules, such as Europe/London.",
+      "category": "Types",
+      "example": "ZoneId.of(\"Asia/Shanghai\")",
+      "related": [
+        "ZonedDateTime"
+      ]
+    },
+    {
+      "term": "Period",
+      "definition": "A date-based amount of time in years, months and days.",
+      "category": "Types",
+      "example": "Period.between(a, b)",
+      "related": [
+        "Duration"
+      ]
+    },
+    {
+      "term": "Duration",
+      "definition": "A time-based amount of time in hours, minutes, seconds and nanoseconds.",
+      "category": "Types",
+      "example": "Duration.ofMinutes(135)",
+      "related": [
+        "Period"
+      ]
+    },
+    {
+      "term": "ChronoUnit",
+      "definition": "An enum of units such as DAYS, HOURS and MONTHS, with a between method to count them.",
+      "category": "Types",
+      "example": "ChronoUnit.DAYS.between(a, b)",
+      "related": [
+        "Period"
+      ]
+    },
+    {
+      "term": "DateTimeFormatter",
+      "definition": "A class that converts date and time objects to text and back using a pattern.",
+      "category": "Types",
+      "example": "DateTimeFormatter.ofPattern(\"dd/MM/yyyy\")",
+      "related": [
+        "format pattern"
+      ]
+    },
+    {
+      "term": "format pattern",
+      "definition": "The letters that describe how a date is written, such as yyyy, MM, dd, HH and mm. They are case sensitive.",
+      "category": "Syntax",
+      "example": "\"yyyy-MM-dd HH:mm\"",
+      "related": [
+        "DateTimeFormatter"
+      ]
+    },
+    {
+      "term": "DateTimeException",
+      "definition": "The runtime exception thrown for an invalid date or time value, such as 29 February 2023.",
+      "category": "Exceptions",
+      "example": "LocalDate.of(2023, 2, 29)",
+      "related": [
+        "DateTimeParseException"
+      ]
+    },
+    {
+      "term": "DateTimeParseException",
+      "definition": "The exception thrown when text cannot be parsed into a date or time.",
+      "category": "Exceptions",
+      "example": "LocalDate.parse(\"2024-02-30\")",
+      "related": [
+        "DateTimeException"
+      ]
+    },
+    {
+      "term": "epoch",
+      "definition": "The reference moment for timestamps: 00:00 UTC on 1 January 1970.",
+      "category": "Types",
+      "example": "Instant.ofEpochSecond(0)",
+      "related": [
+        "Instant"
+      ]
+    },
+    {
+      "term": "UTC",
+      "definition": "Coordinated Universal Time: the world time standard with no daylight saving, used as the base for zones.",
+      "category": "Types",
+      "example": "ZoneId.of(\"UTC\")",
+      "related": [
+        "ZoneId"
+      ]
+    },
+    {
+      "term": "daylight saving time",
+      "definition": "A seasonal clock change in some regions. Zone rules handle it, which is why ZonedDateTime is safer than doing arithmetic by hand.",
+      "category": "Types",
+      "example": "clocks move forward one hour in spring",
+      "related": [
+        "ZoneId"
+      ]
+    },
+    {
+      "term": "leap year",
+      "definition": "A year with 29 days in February: divisible by 4, except century years not divisible by 400.",
+      "category": "Types",
+      "example": "LocalDate.isLeapYear()",
+      "related": [
+        "LocalDate"
+      ]
+    },
+    {
+      "term": "ISO 8601",
+      "definition": "The international standard for writing dates and times, used by default in java.time, such as 2025-12-25T09:30.",
+      "category": "Types",
+      "example": "2025-12-25T09:30",
+      "related": [
+        "LocalDateTime"
+      ]
+    },
+    {
+      "term": "week-based year",
+      "definition": "The year a week belongs to; written YYYY in patterns and different from the normal year near 1 January.",
+      "category": "Types",
+      "example": "YYYY versus yyyy",
+      "related": [
+        "format pattern"
+      ]
+    },
+    {
+      "term": "Locale",
+      "definition": "An object that represents a language and region, used for names such as months and days.",
+      "category": "Types",
+      "example": "Locale.ENGLISH",
+      "related": [
+        "DateTimeFormatter"
+      ]
+    },
+    {
+      "term": "DayOfWeek",
+      "definition": "An enum with the seven days, MONDAY to SUNDAY.",
+      "category": "Types",
+      "example": "date.getDayOfWeek()",
+      "related": [
+        "Month"
+      ]
+    },
+    {
+      "term": "Month",
+      "definition": "An enum with the twelve months, JANUARY to DECEMBER, also available as numbers 1 to 12.",
+      "category": "Types",
+      "example": "Month.DECEMBER",
+      "related": [
+        "DayOfWeek"
+      ]
+    }
+  ]
+}

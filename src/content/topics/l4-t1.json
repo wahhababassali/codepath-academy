@@ -1,0 +1,1077 @@
+{
+  "id": "l4-t1",
+  "level": 4,
+  "order": 1,
+  "title": "Multithreading, Synchronization and ExecutorService",
+  "summary": "Run work in parallel with threads, keep shared data safe with synchronized, locks and atomics, and manage threads with ExecutorService.",
+  "minutes": 60,
+  "javaVersion": "5 (java.util.concurrent, ExecutorService, atomics, locks); lambdas as tasks need Java 8; virtual threads (Java 21) come in a later lesson",
+  "objectives": [
+    "Explain the difference between a process and a thread.",
+    "Create and run threads with Runnable, Thread, start and join.",
+    "Explain race conditions, visibility and atomicity, and fix them with synchronized, volatile, atomics and locks.",
+    "Recognise and avoid deadlock.",
+    "Run many tasks with an ExecutorService and collect results with Future."
+  ],
+  "intro": [
+    "Until now your programs did one thing at a time. A real application often needs to do several things at once: download a file while the screen stays responsive, serve many users together, or split a big calculation across the processor cores of the computer.",
+    "Java supports this with **threads**. They are powerful, and they are also the topic where beginners meet the strangest bugs: a program that works 999 times and fails on the 1000th. This lesson teaches you how threads work, why shared data is dangerous, and the tools Java gives you to stay safe."
+  ],
+  "sections": [
+    {
+      "heading": "Processes and threads",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **process** is a running program with its own memory. A **thread** is a path of execution **inside** a process. Every Java program starts with one thread, called `main`. A process can have many threads, and they all **share the same memory** (the heap), which is what makes them useful and what makes them risky."
+        },
+        {
+          "type": "list",
+          "items": [
+            "On a computer with several CPU cores, threads can really run at the same time. This is **parallelism**.",
+            "On any computer, the operating system switches quickly between threads, so they take turns. This is **concurrency**. You do not control when a switch happens.",
+            "Because switches happen at unpredictable moments, the **order** in which threads run can differ from run to run. Good concurrent code gives the right answer whatever the order."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Threads help most when the work **waits** (for a network, a disk or a database) or when it can be split into independent pieces. For a tiny task, creating a thread costs more than it saves."
+        }
+      ]
+    },
+    {
+      "heading": "Creating and running threads",
+      "body": [
+        {
+          "type": "p",
+          "text": "A thread needs a task to run. The task is a `Runnable`, an interface with one method, `run()`. Since Java 8 you can write it as a lambda."
+        },
+        {
+          "type": "code",
+          "code": "Runnable task = () -> System.out.println(\"hello from \" + Thread.currentThread().getName());\nThread t = new Thread(task, \"T-1\");\nt.start();      // begins running task in a NEW thread\nt.join();       // the current thread waits until t has finished",
+          "caption": "Create, start and wait."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**`start()`** creates the new thread and runs `run()` there. You can call it only once per Thread object.",
+            "Calling **`run()`** directly does not create a thread. It simply runs the code in the current thread, like any method.",
+            "**`join()`** makes the calling thread wait until the other one ends. Without it, `main` may finish first.",
+            "`Thread.sleep(millis)` pauses the current thread. Both `join` and `sleep` throw the checked `InterruptedException`.",
+            "You can also write `class Worker extends Thread` and override `run()`, but passing a `Runnable` is preferred: it separates **what** to do from **how** it is run."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A very common beginner mistake is calling `t.run()` instead of `t.start()`. The program seems to work, but everything runs in one thread."
+        }
+      ]
+    },
+    {
+      "heading": "The life of a thread",
+      "body": [
+        {
+          "type": "table",
+          "head": [
+            "State",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "`NEW`",
+              "Created but `start()` has not been called"
+            ],
+            [
+              "`RUNNABLE`",
+              "Running, or ready to run when the CPU is available"
+            ],
+            [
+              "`BLOCKED`",
+              "Waiting to enter a `synchronized` section held by another thread"
+            ],
+            [
+              "`WAITING`",
+              "Waiting without a time limit, for example in `join()` or `wait()`"
+            ],
+            [
+              "`TIMED_WAITING`",
+              "Waiting with a time limit, for example in `sleep(1000)`"
+            ],
+            [
+              "`TERMINATED`",
+              "`run()` has finished"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "`t.getState()` shows the current state. A thread that has terminated cannot be restarted: create a new `Thread` object instead."
+        },
+        {
+          "type": "p",
+          "text": "A **daemon thread** (`t.setDaemon(true)` before `start`) is a background helper. The JVM exits when only daemon threads are left, so they never keep a program alive."
+        }
+      ]
+    },
+    {
+      "heading": "Shared data and race conditions",
+      "body": [
+        {
+          "type": "p",
+          "text": "Because threads share memory, two of them can touch the same variable at the same time. Consider `count++`. It looks like one step, but it is really three: **read** the value, **add** one, **write** the result back."
+        },
+        {
+          "type": "code",
+          "code": "// Two threads both run this 1000 times on the same field:\ncount++;\n// Thread A reads 7. Thread B reads 7. A writes 8. B writes 8.\n// Two increments happened, but the counter only grew by one.",
+          "caption": "A lost update."
+        },
+        {
+          "type": "p",
+          "text": "This is a **race condition**: the result depends on the lucky or unlucky timing of the threads. It will usually give the right answer in small tests and fail under load, which makes it very hard to debug. Three separate problems hide here."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Atomicity**: an operation made of several steps (read, add, write) can be interrupted in the middle.",
+            "**Visibility**: one thread may not see the new value another thread wrote, because each core can cache values.",
+            "**Ordering**: the compiler and processor may reorder instructions, as long as a single thread cannot tell the difference."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Making shared data safe",
+      "body": [
+        {
+          "type": "p",
+          "text": "Java gives you several tools. Choose the simplest one that solves the problem."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Tool",
+            "What it gives you",
+            "Use it for"
+          ],
+          "rows": [
+            [
+              "`synchronized`",
+              "Only one thread at a time may run the code guarded by the same lock; also makes changes visible",
+              "Protecting a group of steps that must happen together"
+            ],
+            [
+              "`volatile`",
+              "Visibility of one variable, no atomicity",
+              "A simple flag such as `running`"
+            ],
+            [
+              "`AtomicInteger`, `AtomicLong`, ...",
+              "Atomic single-variable operations without a lock",
+              "Counters and sequence numbers"
+            ],
+            [
+              "`ReentrantLock`",
+              "An explicit lock with `lock()` and `unlock()`, try-lock and timeouts",
+              "When `synchronized` is too limited"
+            ],
+            [
+              "Concurrent collections",
+              "Thread-safe maps, lists and queues",
+              "`ConcurrentHashMap`, `BlockingQueue`"
+            ],
+            [
+              "Immutability",
+              "Objects that never change need no protection",
+              "Sharing data safely: `String`, records, `List.of`"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "class Counter {\n    private int value;\n\n    synchronized void increment() { value++; }   // lock is the Counter object itself\n    synchronized int get() { return value; }\n}",
+          "caption": "A synchronized method locks the object (this)."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Every object has a built-in **monitor lock**. A thread entering a `synchronized` method or block takes the lock, and others who need the same lock wait (state `BLOCKED`).",
+            "A **synchronized block** locks a chosen object and keeps the protected part small: `synchronized (lock) { ... }`.",
+            "Synchronize **every** access to the shared data, reads as well as writes, using the **same** lock.",
+            "`AtomicInteger.incrementAndGet()` does read-add-write as one indivisible step, and is usually faster than a lock.",
+            "With `ReentrantLock`, always unlock in a `finally` block, so an exception cannot leave the lock held."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`volatile` does **not** make `count++` safe. It guarantees that other threads see the latest value, but the read-add-write sequence can still be interleaved. Use an atomic class or a lock for that."
+        }
+      ]
+    },
+    {
+      "heading": "Deadlock",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **deadlock** happens when threads wait for each other forever. The classic case: thread A holds lock 1 and waits for lock 2, while thread B holds lock 2 and waits for lock 1. Neither can continue and the program hangs without any error message."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Always take multiple locks in the **same order** in every thread.",
+            "Keep synchronized sections short and never call unknown code (such as a callback) while holding a lock.",
+            "Prefer higher-level tools such as executors and concurrent collections to hand-written locking.",
+            "Use `tryLock(timeout)` with a `ReentrantLock` when you cannot guarantee an order."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Related problems are **starvation** (a thread never gets its turn) and **livelock** (threads keep reacting to each other without making progress)."
+        }
+      ]
+    },
+    {
+      "heading": "Thread pools: ExecutorService",
+      "body": [
+        {
+          "type": "p",
+          "text": "Creating a new thread for every small job is slow and can exhaust memory. An **`ExecutorService`** keeps a **pool** of worker threads and gives them jobs from a queue. You describe the work, and the pool decides which thread runs it."
+        },
+        {
+          "type": "code",
+          "code": "ExecutorService pool = Executors.newFixedThreadPool(3);\nFuture<Integer> answer = pool.submit(() -> 6 * 7);   // a Callable\nint value = answer.get();                             // waits for the result\npool.shutdown();                                      // no new tasks; finish queued ones",
+          "caption": "Submit work and collect the result."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`Runnable` has `void run()` and cannot return a value. **`Callable<V>`** has `V call()` and may throw checked exceptions. `submit` accepts either.",
+            "A **`Future<V>`** is a receipt for a result that will exist later. `get()` waits for it, `isDone()` checks, and `cancel(true)` tries to stop it.",
+            "If a task throws, `get()` rethrows it wrapped in an `ExecutionException`.",
+            "`Executors.newFixedThreadPool(n)` has n workers. `newSingleThreadExecutor()` runs tasks one after another. `newCachedThreadPool()` grows as needed.",
+            "`invokeAll(listOfCallables)` runs them all and returns a list of Futures when all have finished."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Always call **`shutdown()`** when you are done. The pool's worker threads keep the JVM alive, so a program that forgets it never exits. Call `awaitTermination(timeout, unit)` afterwards to wait for the queued work to end."
+        }
+      ]
+    },
+    {
+      "heading": "Waiting, interrupting and blocking queues",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "A **`BlockingQueue`** (`LinkedBlockingQueue`, `ArrayBlockingQueue`) is a thread-safe queue. `put` waits when it is full and `take` waits when it is empty. It is the standard tool for the **producer-consumer** pattern.",
+            "**Interrupting**: `t.interrupt()` asks a thread to stop. Blocking methods such as `sleep`, `join` and `take` react by throwing `InterruptedException`. It is a polite request, not a forced kill.",
+            "When you catch `InterruptedException`, either let it propagate, or call `Thread.currentThread().interrupt()` to restore the flag. Do not just ignore it.",
+            "The older `wait()`, `notify()` and `notifyAll()` methods let threads coordinate inside synchronized code. In new code, a `BlockingQueue` or a higher-level utility is almost always easier."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Rules of thumb for safer concurrency: share as little as possible; make shared objects immutable; use ready-made thread-safe classes before writing your own locking; and test with several threads and many repetitions."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "thread-basics",
+      "title": "Creating, starting and joining threads",
+      "description": "Two named threads run the same task one after another, so the output order is certain.",
+      "code": "public class Main {\n    public static void main(String[] args) throws InterruptedException {\n        Runnable task = () -> System.out.println(Thread.currentThread().getName() + \" says hi\");\n\n        Thread a = new Thread(task, \"T-1\");\n        Thread b = new Thread(task, \"T-2\");\n\n        a.start();\n        a.join();\n        b.start();\n        b.join();\n\n        System.out.println(\"main done\");\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "T-1 says hi\nT-2 says hi\nmain done",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "The task is a lambda for `Runnable`. `currentThread().getName()` reports which thread is running the code."
+        },
+        {
+          "lines": "5",
+          "text": "Creates the thread object and gives it a name. Nothing runs yet."
+        },
+        {
+          "lines": "8",
+          "text": "Starts a new thread that runs the task."
+        },
+        {
+          "lines": "9",
+          "text": "Main waits here until T-1 has finished. This is why T-2 always comes second."
+        },
+        {
+          "lines": "10",
+          "text": "Only now is the second thread started."
+        },
+        {
+          "lines": "13",
+          "text": "Runs after both joins, so it is always last. Without joins the order would be unpredictable."
+        }
+      ]
+    },
+    {
+      "id": "sync-counter",
+      "title": "A synchronized counter",
+      "description": "Two threads each add 1000. Because the methods are synchronized, no update is lost.",
+      "code": "class Counter {\n    private int value;\n\n    synchronized void increment() {\n        value++;\n    }\n\n    synchronized int get() {\n        return value;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        Counter counter = new Counter();\n        Runnable job = () -> {\n            for (int i = 0; i < 1000; i++) {\n                counter.increment();\n            }\n        };\n\n        Thread a = new Thread(job);\n        Thread b = new Thread(job);\n        a.start();\n        b.start();\n        a.join();\n        b.join();\n\n        System.out.println(counter.get());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "2000",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "Only one thread at a time can be inside any synchronized method of the same Counter object."
+        },
+        {
+          "lines": "5",
+          "text": "Read, add and write now happen as one protected unit, so no update is lost."
+        },
+        {
+          "lines": "8",
+          "text": "Reads are synchronized too, so the latest value is always visible."
+        },
+        {
+          "lines": "16",
+          "text": "One task object is shared by both threads. Each thread runs its own copy of the loop."
+        },
+        {
+          "lines": "24",
+          "text": "Both threads are now running at the same time."
+        },
+        {
+          "lines": "27",
+          "text": "Main waits for both threads before reading the result."
+        },
+        {
+          "lines": "29",
+          "text": "2 threads times 1000 increments is always 2000."
+        }
+      ]
+    },
+    {
+      "id": "atomic-lock",
+      "title": "AtomicInteger and ReentrantLock",
+      "description": "Two other ways to protect shared data. Both end at exactly 1000.",
+      "code": "import java.util.concurrent.atomic.AtomicInteger;\nimport java.util.concurrent.locks.ReentrantLock;\n\npublic class Main {\n    static final AtomicInteger hits = new AtomicInteger();\n    static final ReentrantLock lock = new ReentrantLock();\n    static int balance = 0;\n\n    static void work() {\n        for (int i = 0; i < 500; i++) {\n            hits.incrementAndGet();\n            lock.lock();\n            try {\n                balance++;\n            } finally {\n                lock.unlock();\n            }\n        }\n    }\n\n    public static void main(String[] args) throws InterruptedException {\n        Thread a = new Thread(Main::work);\n        Thread b = new Thread(Main::work);\n        a.start();\n        b.start();\n        a.join();\n        b.join();\n        System.out.println(hits.get() + \" \" + balance);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "1000 1000",
+      "lineByLine": [
+        {
+          "lines": "5",
+          "text": "An integer whose operations are atomic, so no lock is needed for simple counting."
+        },
+        {
+          "lines": "6",
+          "text": "An explicit lock you take and release yourself."
+        },
+        {
+          "lines": "11",
+          "text": "Adds one and returns the new value as a single indivisible step."
+        },
+        {
+          "lines": "12",
+          "text": "Waits until the lock is free and then takes it."
+        },
+        {
+          "lines": "15",
+          "text": "The `finally` block guarantees the unlock even if the protected code throws."
+        },
+        {
+          "lines": "16",
+          "text": "Releases the lock so the other thread can continue."
+        },
+        {
+          "lines": "22",
+          "text": "A method reference works as the Runnable, because `work` has no parameters and returns nothing."
+        }
+      ]
+    },
+    {
+      "id": "executor",
+      "title": "ExecutorService with Callable and Future",
+      "description": "Five tasks run in a pool of three threads, and their results are collected in order.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\nimport java.util.concurrent.TimeUnit;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        ExecutorService pool = Executors.newFixedThreadPool(3);\n        List<Future<Integer>> futures = new ArrayList<>();\n\n        for (int n = 1; n <= 5; n++) {\n            final int x = n;\n            futures.add(pool.submit(() -> x * x));\n        }\n\n        int sum = 0;\n        for (Future<Integer> f : futures) {\n            sum += f.get();\n        }\n        pool.shutdown();\n\n        System.out.println(\"sum of squares = \" + sum);\n        System.out.println(pool.awaitTermination(5, TimeUnit.SECONDS));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "sum of squares = 55\ntrue",
+      "lineByLine": [
+        {
+          "lines": "10",
+          "text": "A pool with three worker threads. The five tasks share them."
+        },
+        {
+          "lines": "14",
+          "text": "A lambda can only use variables that do not change, so each task gets its own copy of n."
+        },
+        {
+          "lines": "15",
+          "text": "The lambda returns a value, so it is a Callable. `submit` returns a Future immediately, before the task is finished."
+        },
+        {
+          "lines": "20",
+          "text": "`get()` waits until that task is done. We read the results in the order we submitted them: 1 + 4 + 9 + 16 + 25."
+        },
+        {
+          "lines": "22",
+          "text": "Stops accepting new tasks. Without this call the program would never exit."
+        },
+        {
+          "lines": "25",
+          "text": "Waits up to 5 seconds for the pool to finish. It returns true when it did."
+        }
+      ]
+    },
+    {
+      "id": "producer-consumer",
+      "title": "Producer and consumer with a BlockingQueue",
+      "description": "One thread puts numbers in a queue, another takes them out and adds them up.",
+      "code": "import java.util.concurrent.BlockingQueue;\nimport java.util.concurrent.LinkedBlockingQueue;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        BlockingQueue<Integer> queue = new LinkedBlockingQueue<>();\n        AtomicInteger total = new AtomicInteger();\n\n        Thread producer = new Thread(() -> {\n            try {\n                for (int i = 1; i <= 5; i++) {\n                    queue.put(i);\n                }\n                queue.put(-1);\n            } catch (InterruptedException e) {\n                Thread.currentThread().interrupt();\n            }\n        });\n\n        Thread consumer = new Thread(() -> {\n            try {\n                int value;\n                while ((value = queue.take()) != -1) {\n                    total.addAndGet(value);\n                }\n            } catch (InterruptedException e) {\n                Thread.currentThread().interrupt();\n            }\n        });\n\n        producer.start();\n        consumer.start();\n        producer.join();\n        consumer.join();\n        System.out.println(\"sum=\" + total.get());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "sum=15",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "A thread-safe queue. `put` and `take` wait when they must."
+        },
+        {
+          "lines": "13",
+          "text": "Adds a number. With an unlimited queue it never has to wait."
+        },
+        {
+          "lines": "15",
+          "text": "A special \"poison pill\" value tells the consumer that no more data is coming."
+        },
+        {
+          "lines": "16",
+          "text": "`put` and `take` can be interrupted, so the checked exception must be handled inside the lambda."
+        },
+        {
+          "lines": "17",
+          "text": "Restores the interrupted flag instead of silently ignoring the interruption."
+        },
+        {
+          "lines": "24",
+          "text": "`take` waits until a number is available. The loop stops at the poison pill."
+        },
+        {
+          "lines": "25",
+          "text": "Adds the number to the total atomically."
+        },
+        {
+          "lines": "36",
+          "text": "1 + 2 + 3 + 4 + 5 = 15, whatever the timing of the two threads."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Calling run() instead of start()",
+      "wrong": "Thread t = new Thread(() -> System.out.println(Thread.currentThread().getName()));\nt.run();     // prints \"main\": no new thread was created",
+      "fix": "Thread t = new Thread(() -> System.out.println(Thread.currentThread().getName()));\nt.start();   // prints \"Thread-0\": runs in the new thread",
+      "explanation": "`run()` is an ordinary method call, so the code runs in the calling thread and nothing happens in parallel. Only `start()` creates a thread."
+    },
+    {
+      "title": "Updating shared data without protection",
+      "wrong": "class Counter {\n    private int value;\n    void increment() { value++; }    // not thread-safe\n}\n// two threads x 1000 increments: the result is often less than 2000",
+      "fix": "class Counter {\n    private int value;\n    synchronized void increment() { value++; }\n}\n// or: private final AtomicInteger value = new AtomicInteger();",
+      "explanation": "`value++` is three steps, and two threads can overwrite each other's update. Protect the shared variable with `synchronized`, a lock or an atomic class. The unsafe version often passes small tests, which is why this bug is so dangerous."
+    },
+    {
+      "title": "Forgetting to shut down the ExecutorService",
+      "wrong": "ExecutorService pool = Executors.newFixedThreadPool(2);\npool.submit(() -> System.out.println(\"done\"));\n// main ends, but the program never exits",
+      "fix": "ExecutorService pool = Executors.newFixedThreadPool(2);\npool.submit(() -> System.out.println(\"done\"));\npool.shutdown();",
+      "explanation": "Worker threads of a pool are not daemon threads, so they keep the JVM alive. Call `shutdown()` (and optionally `awaitTermination`) when the work is finished."
+    },
+    {
+      "title": "Swallowing InterruptedException",
+      "wrong": "try {\n    Thread.sleep(1000);\n} catch (InterruptedException e) {\n    // ignored\n}",
+      "fix": "try {\n    Thread.sleep(1000);\n} catch (InterruptedException e) {\n    Thread.currentThread().interrupt();   // restore the flag, then stop work\n    return;\n}",
+      "explanation": "An interrupt is a request to stop. Catching the exception and doing nothing hides that request from the rest of the program. Restore the flag, or let the exception propagate."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Two counters, one total",
+      "prompt": "Two threads each add 1 to the shared `AtomicInteger` 500 times. Start both, wait for both, and print the total, which must be `1000`.",
+      "starterCode": "import java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        AtomicInteger total = new AtomicInteger();\n        Runnable job = () -> {\n            // add 1 to total, 500 times\n        };\n        Thread a = new Thread(job);\n        Thread b = new Thread(job);\n        // start both threads, wait for both, then print the total\n    }\n}",
+      "solution": "import java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        AtomicInteger total = new AtomicInteger();\n        Runnable job = () -> {\n            for (int i = 0; i < 500; i++) {\n                total.incrementAndGet();\n            }\n        };\n        Thread a = new Thread(job);\n        Thread b = new Thread(job);\n        a.start();\n        b.start();\n        a.join();\n        b.join();\n        System.out.println(total.get());\n    }\n}",
+      "expectedOutput": "1000",
+      "hint": "Loop 500 times calling `total.incrementAndGet()`. Then `start()` both threads, `join()` both, and print `total.get()`."
+    },
+    {
+      "id": "ex2",
+      "title": "Word lengths in a pool",
+      "prompt": "Submit one Callable per word to the pool, which returns the length of that word. Add up the lengths of `alpha`, `be` and `gamma` (5 + 2 + 5) and print `12`. Remember to shut the pool down.",
+      "starterCode": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        List<String> words = List.of(\"alpha\", \"be\", \"gamma\");\n        ExecutorService pool = Executors.newFixedThreadPool(2);\n        List<Future<Integer>> futures = new ArrayList<>();\n        // submit one task per word\n\n        int total = 0;\n        // add up the results\n\n        pool.shutdown();\n        System.out.println(total);\n    }\n}",
+      "solution": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        List<String> words = List.of(\"alpha\", \"be\", \"gamma\");\n        ExecutorService pool = Executors.newFixedThreadPool(2);\n        List<Future<Integer>> futures = new ArrayList<>();\n        for (String w : words) {\n            futures.add(pool.submit(() -> w.length()));\n        }\n\n        int total = 0;\n        for (Future<Integer> f : futures) {\n            total += f.get();\n        }\n\n        pool.shutdown();\n        System.out.println(total);\n    }\n}",
+      "expectedOutput": "12",
+      "hint": "In the loop, call `futures.add(pool.submit(() -> w.length()));`. Then loop over the futures and add `f.get()` to `total`."
+    },
+    {
+      "id": "ex3",
+      "title": "A safe stock counter",
+      "prompt": "Make `Stock` thread-safe by adding `synchronized` to its three methods. Four threads each add 250 items, and the program must print `1000`.",
+      "starterCode": "class Stock {\n    private int items;\n\n    void add() { items++; }\n\n    int count() { return items; }\n}\n\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        Stock stock = new Stock();\n        Thread[] threads = new Thread[4];\n        for (int t = 0; t < threads.length; t++) {\n            threads[t] = new Thread(() -> {\n                for (int i = 0; i < 250; i++) {\n                    stock.add();\n                }\n            });\n            threads[t].start();\n        }\n        for (Thread t : threads) {\n            t.join();\n        }\n        System.out.println(stock.count());\n    }\n}",
+      "solution": "class Stock {\n    private int items;\n\n    synchronized void add() { items++; }\n\n    synchronized int count() { return items; }\n}\n\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        Stock stock = new Stock();\n        Thread[] threads = new Thread[4];\n        for (int t = 0; t < threads.length; t++) {\n            threads[t] = new Thread(() -> {\n                for (int i = 0; i < 250; i++) {\n                    stock.add();\n                }\n            });\n            threads[t].start();\n        }\n        for (Thread t : threads) {\n            t.join();\n        }\n        System.out.println(stock.count());\n    }\n}",
+      "expectedOutput": "1000",
+      "hint": "Put the word `synchronized` before `void add()` and before `int count()`, so that both methods use the same lock."
+    }
+  ],
+  "summaryPoints": [
+    "A thread is a path of execution inside a process; all threads share the same memory, and their order of execution is not predictable.",
+    "Use `start()` to run a Runnable in a new thread (`run()` does not), and `join()` to wait for it to finish.",
+    "Unprotected shared data causes race conditions: `count++` is three steps and updates can be lost.",
+    "Protect shared data with `synchronized`, locks, atomic classes or concurrent collections; `volatile` gives visibility but not atomicity.",
+    "Deadlock happens when threads wait for each other forever; take locks in the same order and keep locked sections short.",
+    "Use an `ExecutorService` instead of creating threads by hand: submit Runnables or Callables, collect results with Future, and always call `shutdown()`."
+  ],
+  "nextStep": "Next you will learn CompletableFuture and the other concurrency utilities, which let you chain asynchronous steps and coordinate threads without writing locks yourself.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the difference between a process and a thread?",
+      "options": [
+        "A process is a running program with its own memory; threads run inside a process and share its memory.",
+        "A thread is a running program with its own memory, and a process is a path inside it.",
+        "A process always runs faster than a thread because it has more memory.",
+        "There is no difference; the two words mean the same thing."
+      ],
+      "answer": 0,
+      "explanation": "A Java program is one process. Inside it, threads share the heap, which is what makes them lightweight and what makes shared data risky."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which method starts a new thread that runs the task?",
+      "options": [
+        "`run()`",
+        "`start()`",
+        "`join()`",
+        "`sleep()`"
+      ],
+      "answer": 1,
+      "explanation": "`start()` creates the new thread. `run()` is an ordinary method that would execute the code in the calling thread."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does `join()` do?",
+      "options": [
+        "The calling thread waits until the other thread has finished.",
+        "It joins two threads into one thread.",
+        "It starts the thread if it has not started.",
+        "It stops the other thread immediately."
+      ],
+      "answer": 0,
+      "explanation": "Without `join`, `main` could continue (or even end) while worker threads are still running."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "BA",
+        "A",
+        "AB",
+        "B"
+      ],
+      "answer": 2,
+      "explanation": "The new thread prints \"A\". `join()` makes main wait for it, so \"B\" is printed only afterwards.",
+      "code": "public class Main {\n    public static void main(String[] args) throws InterruptedException {\n        Thread t = new Thread(() -> System.out.print(\"A\"));\n        t.start();\n        t.join();\n        System.out.println(\"B\");\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a race condition?",
+      "options": [
+        "A contest to see which thread finishes first.",
+        "A bug where the result depends on the timing of threads that access shared data.",
+        "A compile error caused by two classes with the same name.",
+        "A thread that runs forever without stopping."
+      ],
+      "answer": 1,
+      "explanation": "When threads update shared data without protection, the answer can change from run to run depending on timing."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Two threads each run this loop 1000 times on one shared `Counter`. The final value is often less than 2000. Why?",
+      "options": [
+        "`value++` is a read, an add and a write, so two threads can overwrite each other's update.",
+        "The loop is too short for a thread to finish.",
+        "Java does not allow two threads to use the same object.",
+        "The `int` type cannot hold the value 2000."
+      ],
+      "answer": 0,
+      "explanation": "This is a lost update. Make the method `synchronized`, use a lock, or use an `AtomicInteger`.",
+      "code": "class Counter {\n    private int value;\n    void increment() { value++; }\n    int get() { return value; }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "1000",
+        "1999",
+        "4000",
+        "2000"
+      ],
+      "answer": 3,
+      "explanation": "The synchronized methods stop the threads from interleaving inside `increment`, so every one of the 2 x 1000 updates counts.",
+      "code": "class Counter {\n    private int value;\n    synchronized void increment() { value++; }\n    synchronized int get() { return value; }\n}\n\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        Counter c = new Counter();\n        Runnable job = () -> {\n            for (int i = 0; i < 1000; i++) {\n                c.increment();\n            }\n        };\n        Thread a = new Thread(job);\n        Thread b = new Thread(job);\n        a.start();\n        b.start();\n        a.join();\n        b.join();\n        System.out.println(c.get());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does the `volatile` keyword guarantee?",
+      "options": [
+        "That `count++` on the variable is atomic.",
+        "Other threads see the latest value of the variable, but compound actions like `count++` are still not atomic.",
+        "That only one thread at a time can use the variable.",
+        "That the variable is stored on the disk."
+      ],
+      "answer": 1,
+      "explanation": "`volatile` fixes visibility only. For atomic read-modify-write operations, use an atomic class or a lock."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "main",
+        "worker",
+        "Thread-0",
+        "nothing; the program fails"
+      ],
+      "answer": 0,
+      "explanation": "Calling `run()` directly is a normal method call, so the code runs in the current thread, which is main. `start()` would have used the new thread.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        Thread t = new Thread(() -> System.out.println(Thread.currentThread().getName()));\n        t.setName(\"worker\");\n        t.run();\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Several threads must count page visits in a shared variable. What is the simplest safe choice?",
+      "options": [
+        "A plain `int` field with `count++`.",
+        "A `volatile int` field with `count++`.",
+        "An `AtomicInteger` and its `incrementAndGet()` method.",
+        "A separate `int` for each page, shared without protection."
+      ],
+      "answer": 2,
+      "explanation": "An atomic class makes the read-add-write step indivisible without a lock. A plain or volatile int can still lose updates."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "6",
+        "42",
+        "7",
+        "13"
+      ],
+      "answer": 1,
+      "explanation": "The lambda returns a value, so it is a Callable. `get()` waits for the result, which is 6 x 7 = 42.",
+      "code": "import java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        ExecutorService pool = Executors.newSingleThreadExecutor();\n        System.out.println(pool.submit(() -> 6 * 7).get());\n        pool.shutdown();\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the difference between `Runnable` and `Callable<V>`?",
+      "options": [
+        "`Runnable` returns a value and `Callable` does not.",
+        "`Callable` can only be used with a single thread.",
+        "They are the same interface with two names.",
+        "`Callable` returns a value and may throw checked exceptions; `Runnable` returns nothing."
+      ],
+      "answer": 3,
+      "explanation": "Runnable has `void run()`. Callable has `V call() throws Exception`, and its result is delivered through a Future."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "1 1 2",
+        "0 1 2",
+        "1 2 2",
+        "1 2 3"
+      ],
+      "answer": 0,
+      "explanation": "`incrementAndGet()` adds one and returns the new value (1). `getAndIncrement()` returns the old value (1) and then adds one, so `get()` shows 2.",
+      "code": "import java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) {\n        AtomicInteger a = new AtomicInteger();\n        System.out.println(a.incrementAndGet() + \" \" + a.getAndIncrement() + \" \" + a.get());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This program prints \"done\" but then never ends. What is missing?",
+      "options": [
+        "A call to `System.exit(1)` before `submit`.",
+        "A call to `pool.shutdown()`, because the pool's worker threads keep the JVM alive.",
+        "The task must be declared as `static`.",
+        "The pool needs more than two threads."
+      ],
+      "answer": 1,
+      "explanation": "Pool threads are not daemon threads. Calling `shutdown()` lets them end once the queued work is done.",
+      "code": "ExecutorService pool = Executors.newFixedThreadPool(2);\npool.submit(() -> System.out.println(\"done\"));"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "ab",
+        "ba",
+        "abnull",
+        "nullab"
+      ],
+      "answer": 2,
+      "explanation": "A queue is first in, first out, so `take()` returns \"a\" and then `poll()` returns \"b\". The queue is empty after that, so the last `poll()` returns null, which is printed as \"null\".",
+      "code": "import java.util.concurrent.BlockingQueue;\nimport java.util.concurrent.LinkedBlockingQueue;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BlockingQueue<String> q = new LinkedBlockingQueue<>();\n        q.offer(\"a\");\n        q.offer(\"b\");\n        System.out.println(q.take() + q.poll() + q.poll());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Thread A runs `method1` and thread B runs `method2` at the same moment, and the program sometimes hangs forever. What is the cause?",
+      "options": [
+        "A race condition on a counter variable.",
+        "A missing call to `join()`.",
+        "The lambda should have returned a value.",
+        "A deadlock: each thread holds one lock and waits for the one the other thread holds."
+      ],
+      "answer": 3,
+      "explanation": "The locks are taken in opposite orders. Always acquire several locks in the same order in every thread.",
+      "code": "static final Object lock1 = new Object();\nstatic final Object lock2 = new Object();\n\nstatic void method1() {\n    synchronized (lock1) {\n        synchronized (lock2) { /* work */ }\n    }\n}\n\nstatic void method2() {\n    synchronized (lock2) {\n        synchronized (lock1) { /* work */ }\n    }\n}"
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A server must handle thousands of short tasks. Which approach is best?",
+      "options": [
+        "Create a new `Thread` for every task and never reuse it.",
+        "Submit the tasks to an `ExecutorService` with a fixed number of worker threads.",
+        "Run every task in the main thread, one after the other.",
+        "Start the threads as daemon threads and call `run()` on them."
+      ],
+      "answer": 1,
+      "explanation": "A pool reuses a limited number of threads and queues extra work. Creating thousands of threads wastes memory and time."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "123",
+        "321",
+        "132",
+        "1"
+      ],
+      "answer": 0,
+      "explanation": "A single-thread executor runs tasks one after another in the order they were submitted, so the three values are added in order.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.TimeUnit;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        ExecutorService pool = Executors.newSingleThreadExecutor();\n        List<Integer> out = new ArrayList<>();\n        for (int i = 1; i <= 3; i++) {\n            final int n = i;\n            pool.submit(() -> out.add(n));\n        }\n        pool.shutdown();\n        pool.awaitTermination(5, TimeUnit.SECONDS);\n        System.out.println(out.get(0) + \"\" + out.get(1) + out.get(2));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "1000",
+        "2000",
+        "2",
+        "1"
+      ],
+      "answer": 1,
+      "explanation": "ConcurrentHashMap makes `merge` atomic for a key, so two threads adding 1000 times each give 2000.",
+      "code": "import java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\n\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        Map<String, Integer> map = new ConcurrentHashMap<>();\n        Runnable job = () -> {\n            for (int i = 0; i < 1000; i++) {\n                map.merge(\"k\", 1, Integer::sum);\n            }\n        };\n        Thread a = new Thread(job);\n        Thread b = new Thread(job);\n        a.start();\n        b.start();\n        a.join();\n        b.join();\n        System.out.println(map.get(\"k\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What should you do when you catch an `InterruptedException` and cannot handle it fully?",
+      "options": [
+        "Ignore it with an empty catch block.",
+        "Call `System.exit(0)` immediately.",
+        "Restore the flag with `Thread.currentThread().interrupt()` (or let the exception propagate).",
+        "Convert it into a `NullPointerException`."
+      ],
+      "answer": 2,
+      "explanation": "The interrupt is a request to stop. Swallowing it hides the request from the code that asked, so restore the flag or rethrow."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "process",
+      "definition": "A running program with its own memory space.",
+      "category": "Concurrency",
+      "example": "one running Java program",
+      "related": [
+        "thread"
+      ]
+    },
+    {
+      "term": "thread",
+      "definition": "A path of execution inside a process. Threads of one process share its memory.",
+      "category": "Concurrency",
+      "example": "new Thread(task)",
+      "related": [
+        "process",
+        "Runnable"
+      ]
+    },
+    {
+      "term": "Runnable",
+      "definition": "An interface with one method, void run(), that describes a task to run on a thread.",
+      "category": "Concurrency",
+      "example": "Runnable r = () -> System.out.println(\"hi\");",
+      "related": [
+        "Callable",
+        "thread"
+      ]
+    },
+    {
+      "term": "Callable",
+      "definition": "An interface like Runnable whose call method returns a value and may throw checked exceptions.",
+      "category": "Concurrency",
+      "example": "Callable<Integer> c = () -> 42;",
+      "related": [
+        "Runnable",
+        "Future"
+      ]
+    },
+    {
+      "term": "concurrency",
+      "definition": "Several tasks making progress over the same period, by taking turns or running together.",
+      "category": "Concurrency",
+      "example": "a web server handling many requests",
+      "related": [
+        "parallelism"
+      ]
+    },
+    {
+      "term": "parallelism",
+      "definition": "Several tasks truly running at the same instant on different CPU cores.",
+      "category": "Concurrency",
+      "example": "splitting a calculation across cores",
+      "related": [
+        "concurrency"
+      ]
+    },
+    {
+      "term": "start() vs run()",
+      "definition": "start creates a new thread that runs the task; run is just a method call in the current thread.",
+      "category": "Concurrency",
+      "example": "t.start()",
+      "related": [
+        "thread"
+      ]
+    },
+    {
+      "term": "join",
+      "definition": "A Thread method that makes the caller wait until that thread has finished.",
+      "category": "Concurrency",
+      "example": "t.join()",
+      "related": [
+        "thread"
+      ]
+    },
+    {
+      "term": "daemon thread",
+      "definition": "A background thread that does not keep the JVM alive when all other threads have finished.",
+      "category": "Concurrency",
+      "example": "t.setDaemon(true)",
+      "related": [
+        "thread"
+      ]
+    },
+    {
+      "term": "race condition",
+      "definition": "A bug in which the result depends on the timing of threads using shared data.",
+      "category": "Concurrency",
+      "example": "two threads doing count++",
+      "related": [
+        "atomicity"
+      ]
+    },
+    {
+      "term": "atomicity",
+      "definition": "A property of an operation that happens as one indivisible step that no other thread can interrupt.",
+      "category": "Concurrency",
+      "example": "incrementAndGet()",
+      "related": [
+        "race condition"
+      ]
+    },
+    {
+      "term": "visibility",
+      "definition": "Whether a change made by one thread can be seen by other threads.",
+      "category": "Concurrency",
+      "example": "a volatile flag",
+      "related": [
+        "volatile"
+      ]
+    },
+    {
+      "term": "synchronized",
+      "definition": "A keyword that lets only one thread at a time run code guarded by the same lock.",
+      "category": "Concurrency",
+      "example": "synchronized void increment()",
+      "related": [
+        "monitor lock"
+      ]
+    },
+    {
+      "term": "monitor lock",
+      "definition": "The lock built into every Java object, used by synchronized.",
+      "category": "Concurrency",
+      "example": "synchronized (lock) { }",
+      "related": [
+        "synchronized"
+      ]
+    },
+    {
+      "term": "volatile",
+      "definition": "A field modifier that guarantees visibility of changes between threads, but not atomicity.",
+      "category": "Concurrency",
+      "example": "private volatile boolean running;",
+      "related": [
+        "visibility"
+      ]
+    },
+    {
+      "term": "AtomicInteger",
+      "definition": "An integer with atomic operations such as incrementAndGet, usable without locks.",
+      "category": "Concurrency",
+      "example": "new AtomicInteger()",
+      "related": [
+        "atomicity"
+      ]
+    },
+    {
+      "term": "ReentrantLock",
+      "definition": "An explicit lock with lock and unlock methods, try-lock and timeouts.",
+      "category": "Concurrency",
+      "example": "lock.lock(); try { } finally { lock.unlock(); }",
+      "related": [
+        "synchronized"
+      ]
+    },
+    {
+      "term": "deadlock",
+      "definition": "A situation where threads wait for each other forever, so none can continue.",
+      "category": "Concurrency",
+      "example": "A holds lock 1 and waits for lock 2; B holds 2 and waits for 1",
+      "related": [
+        "starvation"
+      ]
+    },
+    {
+      "term": "starvation",
+      "definition": "A situation where a thread never gets the resources it needs to run.",
+      "category": "Concurrency",
+      "example": "a low-priority thread that never runs",
+      "related": [
+        "deadlock"
+      ]
+    },
+    {
+      "term": "thread pool",
+      "definition": "A set of reusable worker threads that run submitted tasks from a queue.",
+      "category": "Concurrency",
+      "example": "Executors.newFixedThreadPool(4)",
+      "related": [
+        "ExecutorService"
+      ]
+    },
+    {
+      "term": "ExecutorService",
+      "definition": "An interface for running tasks on a pool of threads, with submit, shutdown and invokeAll.",
+      "category": "Concurrency",
+      "example": "Executors.newFixedThreadPool(3)",
+      "related": [
+        "thread pool",
+        "Future"
+      ]
+    },
+    {
+      "term": "Future",
+      "definition": "A receipt for the result of a task that may not be finished yet; get waits for it.",
+      "category": "Concurrency",
+      "example": "Future<Integer> f = pool.submit(task);",
+      "related": [
+        "Callable"
+      ]
+    },
+    {
+      "term": "BlockingQueue",
+      "definition": "A thread-safe queue whose put and take methods wait when the queue is full or empty.",
+      "category": "Concurrency",
+      "example": "new LinkedBlockingQueue<>()",
+      "related": [
+        "producer-consumer"
+      ]
+    },
+    {
+      "term": "producer-consumer",
+      "definition": "A pattern where some threads produce items into a queue and others consume them.",
+      "category": "Concurrency",
+      "example": "a BlockingQueue between two threads",
+      "related": [
+        "BlockingQueue"
+      ]
+    },
+    {
+      "term": "InterruptedException",
+      "definition": "A checked exception thrown by blocking methods when the thread is asked to stop.",
+      "category": "Exceptions",
+      "example": "catch (InterruptedException e)",
+      "related": [
+        "thread"
+      ]
+    },
+    {
+      "term": "thread safety",
+      "definition": "A class is thread-safe if it behaves correctly when used by several threads at once.",
+      "category": "Concurrency",
+      "example": "ConcurrentHashMap",
+      "related": [
+        "race condition"
+      ]
+    }
+  ]
+}

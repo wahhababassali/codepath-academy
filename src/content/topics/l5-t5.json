@@ -1,0 +1,1092 @@
+{
+  "id": "l5-t5",
+  "level": 5,
+  "order": 5,
+  "title": "Spring Boot",
+  "summary": "The most widely used Java framework for web services: dependency injection, controllers, validation, configuration, Spring Data JPA and testing.",
+  "minutes": 65,
+  "javaVersion": "Spring Boot 3 and later require Java 17 or newer (check start.spring.io for the current version)",
+  "objectives": [
+    "Explain what Spring and Spring Boot are, and what a starter and auto-configuration do.",
+    "Understand inversion of control and dependency injection, and use constructor injection.",
+    "Build a layered REST API with controller, service and repository classes.",
+    "Validate input, map errors to status codes, and keep entities apart from DTOs.",
+    "Configure an application with properties and profiles, and know how it is tested and packaged."
+  ],
+  "intro": [
+    "In the last lesson you built a small HTTP server by hand. For a real application you would also need JSON conversion, routing, validation, database access, configuration, security and tests. **Spring Boot** is a framework that provides all of this, so that you write the business logic and not the plumbing.",
+    "Spring Boot is the most widely used way to build Java web services and backends. It is large, so this lesson teaches the **ideas** that everything else rests on: dependency injection, layers, controllers, validation and configuration. With these ideas, the documentation becomes readable.",
+    "**Honest note:** Spring needs libraries that are downloaded by Maven or Gradle, so the Spring examples here are **reference examples** (read them, then run them in your own project). The runnable examples use plain Java to show the same ideas: injection by hand and a tiny annotation router built with reflection. They were compiled and run with a real JDK."
+  ],
+  "sections": [
+    {
+      "heading": "Spring, Spring Boot and starters",
+      "body": [
+        {
+          "type": "p",
+          "text": "The **Spring Framework** is a collection of modules around one core idea: it creates your objects and connects them to each other. **Spring Boot** sits on top of it and removes the setup work with three things:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Starters**: single dependencies that pull in a matching set of libraries. `spring-boot-starter-web` brings a web server, JSON support and the web framework; `spring-boot-starter-data-jpa` brings Hibernate and Spring Data; `spring-boot-starter-test` brings the test tools.",
+            "**Auto-configuration**: Boot looks at what is on the classpath and configures it. If it sees a web starter, it starts an **embedded** Tomcat server. If it sees a database driver and JPA, it sets up a data source. You override only what you want to change.",
+            "**Sensible defaults and packaging**: the result is one runnable JAR (`java -jar app.jar`) with the server inside it. No separate server installation is needed."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Start a new project at **start.spring.io** (Spring Initializr). Choose Maven or Gradle, the Java version and the starters, and download the project. Open it in VS Code or IntelliJ. A minimal application is this class:"
+        },
+        {
+          "type": "code",
+          "code": "@SpringBootApplication\npublic class ShopApplication {\n    public static void main(String[] args) {\n        SpringApplication.run(ShopApplication.class, args);\n    }\n}",
+          "caption": "The entry point. This one annotation switches on configuration and component scanning."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "Spring Boot 3 and later need Java 17 or newer and use the `jakarta.*` packages (for example `jakarta.validation`) where older versions used `javax.*`. Old tutorials with `javax` imports are written for Boot 2."
+        }
+      ]
+    },
+    {
+      "heading": "Inversion of control and dependency injection",
+      "body": [
+        {
+          "type": "p",
+          "text": "Without a framework, a class creates the objects it needs: `new MySqlStore()`. That ties it to one implementation and makes testing hard. With **dependency injection** (DI) the class only **declares** what it needs, usually in its constructor, and somebody else supplies it. This is called **inversion of control** (IoC): the control over creating objects moves from your code to the framework."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Spring keeps the objects it manages in the **application context** (a container). Each managed object is called a **bean**.",
+            "You mark classes with **stereotype annotations**: `@Component` (general), `@Service` (business logic), `@Repository` (data access), `@RestController` (web layer). At startup Spring scans your packages and creates one instance of each, a **singleton** by default.",
+            "When a class has a constructor with parameters, Spring finds a bean for each parameter and passes it in. This is **constructor injection**. Prefer it to field injection with `@Autowired`: the fields can be `final`, the class cannot exist half-built, and a test can simply call `new Service(fakeStore)` without Spring.",
+            "Code against **interfaces**. A service that asks for a `MessageStore` works with any implementation, a real database in production and a map in a test."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The first runnable example below does exactly this by hand, so you can see that there is no magic: a class receives its dependency and does not create it."
+        }
+      ]
+    },
+    {
+      "heading": "The layered architecture",
+      "body": [
+        {
+          "type": "p",
+          "text": "A typical Spring application has three layers, and each class belongs to one of them:"
+        },
+        {
+          "type": "table",
+          "head": [
+            "Layer",
+            "Annotation",
+            "Responsibility",
+            "Must not"
+          ],
+          "rows": [
+            [
+              "**Controller**",
+              "`@RestController`",
+              "Receives HTTP requests, reads input, returns the response and status",
+              "contain business rules or SQL"
+            ],
+            [
+              "**Service**",
+              "`@Service`",
+              "The business logic and rules; transactions",
+              "know about HTTP (no status codes, no request objects)"
+            ],
+            [
+              "**Repository**",
+              "`@Repository`",
+              "Reads and writes the database",
+              "contain business rules"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The request flows downward and the answer flows back up: controller calls service, service calls repository. Each layer depends only on the layer below it. This makes every part easy to test and to replace."
+        }
+      ]
+    },
+    {
+      "heading": "Controllers: handling HTTP requests",
+      "body": [
+        {
+          "type": "p",
+          "text": "A class annotated with `@RestController` handles web requests, and its return values are written as the response body, converted to JSON by Jackson automatically. Mapping annotations connect URLs and methods to Java methods."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Annotation",
+            "Use"
+          ],
+          "rows": [
+            [
+              "`@GetMapping(\"/items/{id}\")`",
+              "Handle GET. There are also `@PostMapping`, `@PutMapping`, `@PatchMapping`, `@DeleteMapping`"
+            ],
+            [
+              "`@PathVariable`",
+              "Read a value from the path: `/items/5` gives `id = 5`"
+            ],
+            [
+              "`@RequestParam`",
+              "Read a query parameter: `/items?category=books`"
+            ],
+            [
+              "`@RequestBody`",
+              "Convert the JSON request body into a Java object"
+            ],
+            [
+              "`ResponseEntity<T>`",
+              "Return a body **and** choose the status code and headers"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "Spring converts types for you: a path value `5` becomes an `int`, a JSON body becomes a record or class, and the returned object becomes JSON.",
+            "If no handler matches, Spring answers `404`. If the URL matches but the method does not, it answers `405`. If the body cannot be read, it answers `400`.",
+            "Use `ResponseEntity.created(location).body(item)` for 201, `ResponseEntity.notFound().build()` for 404 and `ResponseEntity.noContent().build()` for 204. These are the status codes from the REST lesson."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "DTOs, validation and error handling",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**Do not expose database entities directly.** An entity may contain a password hash or internal fields, and changing the table would change your public API. Use separate **DTO** (data transfer object) classes for the request and the response. Java records are ideal for this.",
+            "**Validate input at the boundary.** Add Bean Validation annotations such as `@NotBlank`, `@Size`, `@Min`, `@Email` to the DTO and `@Valid` to the controller parameter. Invalid input is then rejected with `400` before your code runs. You need the `spring-boot-starter-validation` dependency.",
+            "**Handle errors in one place** with a class annotated `@RestControllerAdvice` and methods annotated `@ExceptionHandler`. A service throws a `NotFoundException`, and the handler turns it into `404` with a JSON error body. Controllers then stay free of try-catch blocks.",
+            "Never return stack traces or internal messages to clients: they help attackers. Log the details on the server and return a short, safe message."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Configuration and profiles",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "Settings live in `src/main/resources/application.properties` (or `application.yml`): `server.port=8081`, `spring.datasource.url=...`. Read a value with `@Value(\"${app.name}\")` or, better, bind a group of settings to a class with `@ConfigurationProperties`.",
+            "**Profiles** let one application run in different environments. `application-dev.properties` and `application-prod.properties` hold the differences, and you select one with `--spring.profiles.active=prod` or the environment variable `SPRING_PROFILES_ACTIVE`.",
+            "**Never commit secrets** (database passwords, API keys) to source code. Supply them as environment variables, which Spring reads automatically (`SPRING_DATASOURCE_PASSWORD`), or from a secret store.",
+            "For learning, the in-memory **H2** database needs no installation. For production use PostgreSQL, MySQL or another server database."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Data access with Spring Data JPA",
+      "body": [
+        {
+          "type": "p",
+          "text": "In the JDBC and JPA lesson you wrote repositories by hand. **Spring Data JPA** writes them for you. You declare an interface, and Spring generates the implementation at startup."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`interface ItemRepository extends JpaRepository<Item, Long>` gives you `findAll`, `findById`, `save`, `deleteById`, `count` and more, with no code.",
+            "**Derived queries**: a method named `findByCategoryOrderByPriceAsc(String category)` is turned into the matching SQL from its name alone.",
+            "Annotate service methods that change several rows with `@Transactional`, so that all changes succeed together or are rolled back together.",
+            "Watch for the **N+1 problem** (one query for the list and one more for each element) when you load related entities, and use the logs of the SQL statements to find it."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Testing, monitoring and packaging",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "`spring-boot-starter-test` includes JUnit 5, Mockito and tools for web tests. `@SpringBootTest` starts the whole application, `@WebMvcTest` tests only the web layer with `MockMvc`, and `@DataJpaTest` tests only the repositories against an in-memory database.",
+            "Because of constructor injection, you can also test a service as plain Java: create it with `new` and pass a fake repository. These tests are the fastest ones.",
+            "The **Actuator** starter adds endpoints such as `/actuator/health` for monitoring. Expose only what you need, and protect the others.",
+            "`./mvnw package` (or `./gradlew build`) creates one runnable JAR. Run it with `java -jar`. Many teams put it into a container image for deployment.",
+            "Add **Spring Security** when you need login and permissions. It protects every endpoint by default once it is on the classpath, which is safe but surprising the first time."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not learn Spring by copying annotations you do not understand. When something fails, ask: Was the class **scanned** (right package, right annotation)? Was the dependency **available** as a bean? Is the URL and **method** right? The log at startup usually names the exact problem."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "rest-controller",
+      "title": "A REST controller with validation (reference)",
+      "description": "A Spring Boot controller for the /api/items resource: list, read, create and delete, with a DTO record, validation and the correct status codes.",
+      "code": "import jakarta.validation.Valid;\nimport jakarta.validation.constraints.Min;\nimport jakarta.validation.constraints.NotBlank;\nimport java.net.URI;\nimport java.util.List;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.*;\n\nrecord ItemRequest(@NotBlank String name, @Min(0) int price) { }\n\nrecord ItemResponse(long id, String name, int price) { }\n\n@RestController\n@RequestMapping(\"/api/v1/items\")\nclass ItemController {\n    private final ItemService service;\n\n    ItemController(ItemService service) {\n        this.service = service;\n    }\n\n    @GetMapping\n    List<ItemResponse> list() {\n        return service.findAll();\n    }\n\n    @GetMapping(\"/{id}\")\n    ResponseEntity<ItemResponse> one(@PathVariable long id) {\n        return service.findById(id)\n                .map(ResponseEntity::ok)\n                .orElse(ResponseEntity.notFound().build());\n    }\n\n    @PostMapping\n    ResponseEntity<ItemResponse> create(@Valid @RequestBody ItemRequest request) {\n        ItemResponse created = service.create(request);\n        return ResponseEntity.created(URI.create(\"/api/v1/items/\" + created.id())).body(created);\n    }\n\n    @DeleteMapping(\"/{id}\")\n    ResponseEntity<Void> delete(@PathVariable long id) {\n        return service.delete(id)\n                ? ResponseEntity.noContent().build()\n                : ResponseEntity.notFound().build();\n    }\n}",
+      "runnable": false,
+      "requires": "Reference example: it needs the Spring Boot libraries (added with Maven or Gradle), so it cannot run in the online editor. Create a project at start.spring.io and run it on your own computer.",
+      "lineByLine": [
+        {
+          "lines": "9",
+          "text": "The request DTO is a record. The annotations say that the name must not be blank and the price must not be negative."
+        },
+        {
+          "lines": "13",
+          "text": "Marks the class as a web controller. Its return values become the response body, as JSON."
+        },
+        {
+          "lines": "14",
+          "text": "Every method in the class gets this path as its prefix. The v1 allows later versions."
+        },
+        {
+          "lines": "18",
+          "text": "Constructor injection: Spring passes the ItemService bean in. The controller never creates it."
+        },
+        {
+          "lines": "27",
+          "text": "Handles GET /api/v1/items/5. The part in braces is a path variable."
+        },
+        {
+          "lines": "28",
+          "text": "ResponseEntity lets the method choose the status code. @PathVariable converts the text 5 into the long 5."
+        },
+        {
+          "lines": "31",
+          "text": "An empty Optional becomes a 404 response, and a found item becomes 200."
+        },
+        {
+          "lines": "35",
+          "text": "@RequestBody converts the JSON. @Valid checks the annotations, and invalid input never reaches the method: Spring answers 400."
+        },
+        {
+          "lines": "37",
+          "text": "201 Created with a Location header that tells the client where the new item lives."
+        },
+        {
+          "lines": "43",
+          "text": "204 No Content when the delete worked. Nothing is returned in the body."
+        }
+      ]
+    },
+    {
+      "id": "service-repository",
+      "title": "Service and repository with Spring Data JPA (reference)",
+      "description": "The service holds the business rules, the repository interface is generated by Spring Data, and one handler maps a missing item to a 404 response.",
+      "code": "import jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.Id;\nimport java.util.List;\nimport java.util.Optional;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\nimport org.springframework.web.bind.annotation.ExceptionHandler;\nimport org.springframework.web.bind.annotation.RestControllerAdvice;\n\n@Entity\nclass Item {\n    @Id @GeneratedValue Long id;\n    String name;\n    int price;\n}\n\ninterface ItemRepository extends JpaRepository<Item, Long> {\n    List<Item> findByPriceLessThanOrderByPriceAsc(int maxPrice);\n}\n\n@Service\nclass ItemService {\n    private final ItemRepository repository;\n\n    ItemService(ItemRepository repository) {\n        this.repository = repository;\n    }\n\n    @Transactional\n    ItemResponse create(ItemRequest request) {\n        Item item = new Item();\n        item.name = request.name().trim();\n        item.price = request.price();\n        Item saved = repository.save(item);\n        return new ItemResponse(saved.id, saved.name, saved.price);\n    }\n\n    Optional<ItemResponse> findById(long id) {\n        return repository.findById(id).map(i -> new ItemResponse(i.id, i.name, i.price));\n    }\n}\n\n@RestControllerAdvice\nclass ApiErrors {\n    @ExceptionHandler(IllegalArgumentException.class)\n    ResponseEntity<String> badRequest(IllegalArgumentException e) {\n        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(\"{\\\"error\\\":\\\"\" + e.getMessage() + \"\\\"}\");\n    }\n}",
+      "runnable": false,
+      "requires": "Reference example: it needs the Spring Boot libraries (added with Maven or Gradle), so it cannot run in the online editor. Create a project at start.spring.io and run it on your own computer.",
+      "lineByLine": [
+        {
+          "lines": "14",
+          "text": "Marks the class as a database table. Its fields become columns."
+        },
+        {
+          "lines": "16",
+          "text": "The primary key, whose value the database generates."
+        },
+        {
+          "lines": "21",
+          "text": "You write only the interface. Spring Data creates the implementation with findAll, findById, save and more."
+        },
+        {
+          "lines": "22",
+          "text": "A derived query: Spring reads the method name and generates the SQL. No query text is needed."
+        },
+        {
+          "lines": "25",
+          "text": "Marks the business-logic class as a bean."
+        },
+        {
+          "lines": "29",
+          "text": "The repository is injected through the constructor."
+        },
+        {
+          "lines": "33",
+          "text": "The method runs in a database transaction: all its changes are saved together or rolled back together."
+        },
+        {
+          "lines": "38",
+          "text": "Saves the entity. The returned object contains the generated id."
+        },
+        {
+          "lines": "39",
+          "text": "The entity is turned into a DTO. The entity never leaves the service layer."
+        },
+        {
+          "lines": "47",
+          "text": "One class that handles errors for all controllers."
+        },
+        {
+          "lines": "49",
+          "text": "This method runs whenever any controller or service throws IllegalArgumentException."
+        }
+      ]
+    },
+    {
+      "id": "di-by-hand",
+      "title": "Dependency injection by hand",
+      "description": "A service receives its store through the constructor, exactly as Spring would pass it. No framework is needed to understand the idea.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    interface MessageStore {\n        void save(String message);\n\n        List<String> all();\n    }\n\n    static class MemoryStore implements MessageStore {\n        private final List<String> items = new ArrayList<>();\n\n        public void save(String message) {\n            items.add(message);\n        }\n\n        public List<String> all() {\n            return items;\n        }\n    }\n\n    static class MessageService {\n        private final MessageStore store;\n\n        MessageService(MessageStore store) {\n            this.store = store;\n        }\n\n        void post(String text) {\n            if (text.isBlank()) {\n                throw new IllegalArgumentException(\"empty message\");\n            }\n            store.save(text.trim());\n        }\n\n        int count() {\n            return store.all().size();\n        }\n    }\n\n    public static void main(String[] args) {\n        MessageStore store = new MemoryStore();\n        MessageService service = new MessageService(store);\n\n        service.post(\"  hello \");\n        service.post(\"second\");\n        try {\n            service.post(\"   \");\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"rejected: \" + e.getMessage());\n        }\n        System.out.println(service.count());\n        System.out.println(store.all());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "rejected: empty message\n2\n[hello, second]",
+      "lineByLine": [
+        {
+          "lines": "5",
+          "text": "The service depends on this interface, not on a class. That is what makes the implementation replaceable."
+        },
+        {
+          "lines": "11",
+          "text": "One implementation. In a real application another one could use a database."
+        },
+        {
+          "lines": "24",
+          "text": "The dependency is final: once the service exists, it is complete."
+        },
+        {
+          "lines": "26",
+          "text": "Constructor injection. The service declares what it needs and does not create it."
+        },
+        {
+          "lines": "32",
+          "text": "The business rule lives in the service. A Spring controller advice would turn this exception into a 400 response."
+        },
+        {
+          "lines": "34",
+          "text": "The service delegates the storing to its dependency."
+        },
+        {
+          "lines": "44",
+          "text": "Here main() plays the role of the Spring container: it creates the beans and connects them. A test can pass a fake store in the same way."
+        }
+      ]
+    },
+    {
+      "id": "mini-router",
+      "title": "A tiny annotation router with reflection",
+      "description": "Spring finds your handler methods through annotations at run time. This example does the same with a custom @Get annotation and reflection.",
+      "code": "import java.lang.annotation.ElementType;\nimport java.lang.annotation.Retention;\nimport java.lang.annotation.RetentionPolicy;\nimport java.lang.annotation.Target;\nimport java.lang.reflect.Method;\nimport java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    @Retention(RetentionPolicy.RUNTIME)\n    @Target(ElementType.METHOD)\n    @interface Get {\n        String value();\n    }\n\n    static class HelloController {\n        @Get(\"/hello\")\n        public String hello() {\n            return \"Hello, world\";\n        }\n\n        @Get(\"/zone\")\n        public String zone() {\n            return \"UTC\";\n        }\n\n        public String helper() {\n            return \"not a route\";\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Object controller = new HelloController();\n        Map<String, Method> routes = new TreeMap<>();\n        for (Method method : controller.getClass().getDeclaredMethods()) {\n            Get get = method.getAnnotation(Get.class);\n            if (get != null) {\n                routes.put(get.value(), method);\n            }\n        }\n        System.out.println(routes.keySet());\n\n        for (String path : new String[] {\"/hello\", \"/zone\", \"/nope\"}) {\n            Method method = routes.get(path);\n            if (method == null) {\n                System.out.println(\"404 \" + path);\n            } else {\n                System.out.println(\"200 \" + path + \" -> \" + method.invoke(controller));\n            }\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "[/hello, /zone]\n200 /hello -> Hello, world\n200 /zone -> UTC\n404 /nope",
+      "lineByLine": [
+        {
+          "lines": "10",
+          "text": "Keeps the annotation in the compiled class, so that it can be read while the program runs. Spring annotations work the same way."
+        },
+        {
+          "lines": "11",
+          "text": "This annotation may only be placed on methods."
+        },
+        {
+          "lines": "12",
+          "text": "Declares a new annotation type with one element called value."
+        },
+        {
+          "lines": "17",
+          "text": "Marks the method as the handler of the path /hello, like @GetMapping in Spring."
+        },
+        {
+          "lines": "27",
+          "text": "No annotation, so it is not a route. The scan will skip it."
+        },
+        {
+          "lines": "35",
+          "text": "Reflection lists the methods of the class. Their order is not guaranteed, which is why the routes go into a sorted map."
+        },
+        {
+          "lines": "36",
+          "text": "Returns the annotation, or null when the method does not have it."
+        },
+        {
+          "lines": "38",
+          "text": "Builds the routing table: path to method."
+        },
+        {
+          "lines": "46",
+          "text": "A path without a handler gets 404, as in a real framework."
+        },
+        {
+          "lines": "48",
+          "text": "Calls the handler method by reflection. A framework does this for every request."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A bean that Spring never finds",
+      "wrong": "// package com.shop.service\n// ItemService has no annotation\nclass ItemService { }\n// \"Parameter 0 of constructor in ItemController required a bean of type ItemService that could not be found\"",
+      "fix": "@Service\nclass ItemService { }\n// and keep it in a package below the class with @SpringBootApplication",
+      "explanation": "Spring only manages classes that carry a stereotype annotation and lie in a package below the `@SpringBootApplication` class. A class outside those packages is never scanned."
+    },
+    {
+      "title": "Putting business logic and database code into the controller",
+      "wrong": "@GetMapping(\"/items/{id}\")\nItem one(@PathVariable long id) {\n    return jdbc.queryForObject(\"select ...\", ...);   // SQL in the web layer\n}",
+      "fix": "@GetMapping(\"/items/{id}\")\nResponseEntity<ItemResponse> one(@PathVariable long id) {\n    return service.findById(id).map(ResponseEntity::ok)\n            .orElse(ResponseEntity.notFound().build());\n}",
+      "explanation": "The controller should only translate between HTTP and your application. Rules belong in the service and SQL in the repository, so that each part can be tested and changed alone."
+    },
+    {
+      "title": "Returning the entity itself",
+      "wrong": "@GetMapping(\"/users/{id}\")\nUser one(@PathVariable long id) {\n    return repository.findById(id).orElseThrow();   // includes passwordHash\n}",
+      "fix": "record UserResponse(long id, String name) { }\n\n@GetMapping(\"/users/{id}\")\nUserResponse one(@PathVariable long id) {\n    User u = repository.findById(id).orElseThrow();\n    return new UserResponse(u.getId(), u.getName());\n}",
+      "explanation": "Every field of an entity is written into the JSON, including secrets and internal ones. A DTO makes the public shape of the API explicit and safe."
+    },
+    {
+      "title": "Putting a password into application.properties in the repository",
+      "wrong": "spring.datasource.password=MySecret123",
+      "fix": "spring.datasource.password=${DB_PASSWORD}\n# DB_PASSWORD is set as an environment variable on the machine that runs the program",
+      "explanation": "Files in a repository are visible to everyone with access, forever, even after you delete the line. Keep secrets in environment variables or a secret store."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Validate a request",
+      "prompt": "Complete `validate` so that it returns a list of error messages. A blank name gives `name is required`, and an age below 0 or above 150 gives `age must be 0-150`. A valid request gives an empty list. The output must be `[]` and then `[name is required, age must be 0-150]`.",
+      "starterCode": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static List<String> validate(String name, int age) {\n        List<String> errors = new ArrayList<>();\n        // add an error message for each broken rule\n        return errors;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(validate(\"Ann\", 25));\n        System.out.println(validate(\"\", 200));\n    }\n}",
+      "solution": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static List<String> validate(String name, int age) {\n        List<String> errors = new ArrayList<>();\n        if (name == null || name.isBlank()) {\n            errors.add(\"name is required\");\n        }\n        if (age < 0 || age > 150) {\n            errors.add(\"age must be 0-150\");\n        }\n        return errors;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(validate(\"Ann\", 25));\n        System.out.println(validate(\"\", 200));\n    }\n}",
+      "expectedOutput": "[]\n[name is required, age must be 0-150]",
+      "hint": "Use `name == null || name.isBlank()`, and add each message with `errors.add(...)`. Check both rules, not only the first one."
+    },
+    {
+      "id": "ex2",
+      "title": "A service that answers with status codes",
+      "prompt": "Complete `get` and `delete` for a map of users. `get` returns `200 ` plus the name, or `404 not found`. `delete` returns `204` when the user existed and was removed, and `404 not found` otherwise. The output must be `200 Ann`, `404 not found`, `204`, `404 not found`.",
+      "starterCode": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    static final Map<Integer, String> USERS = new HashMap<>(Map.of(1, \"Ann\", 2, \"Bob\"));\n\n    static String get(int id) {\n        // 200 and the name, or 404\n        return \"\";\n    }\n\n    static String delete(int id) {\n        // 204 when removed, otherwise 404\n        return \"\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(get(1));\n        System.out.println(get(9));\n        System.out.println(delete(1));\n        System.out.println(delete(1));\n    }\n}",
+      "solution": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    static final Map<Integer, String> USERS = new HashMap<>(Map.of(1, \"Ann\", 2, \"Bob\"));\n\n    static String get(int id) {\n        String name = USERS.get(id);\n        return name != null ? \"200 \" + name : \"404 not found\";\n    }\n\n    static String delete(int id) {\n        return USERS.remove(id) != null ? \"204\" : \"404 not found\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(get(1));\n        System.out.println(get(9));\n        System.out.println(delete(1));\n        System.out.println(delete(1));\n    }\n}",
+      "expectedOutput": "200 Ann\n404 not found\n204\n404 not found",
+      "hint": "`Map.get` returns null for a missing key. `Map.remove` returns the old value, or null when nothing was removed."
+    },
+    {
+      "id": "ex3",
+      "title": "Map an entity to a DTO",
+      "prompt": "The record `User` contains a password hash that must never be sent to clients. Complete `toResponse` so that it returns a `UserResponse` with only the name and the email. The output must be `UserResponse[name=Ann, email=ann@example.com]`.",
+      "starterCode": "public class Main {\n    record User(long id, String name, String email, String passwordHash) { }\n\n    record UserResponse(String name, String email) { }\n\n    static UserResponse toResponse(User user) {\n        // copy only the safe fields\n        return null;\n    }\n\n    public static void main(String[] args) {\n        User user = new User(1, \"Ann\", \"ann@example.com\", \"x9f3...\");\n        System.out.println(toResponse(user));\n    }\n}",
+      "solution": "public class Main {\n    record User(long id, String name, String email, String passwordHash) { }\n\n    record UserResponse(String name, String email) { }\n\n    static UserResponse toResponse(User user) {\n        return new UserResponse(user.name(), user.email());\n    }\n\n    public static void main(String[] args) {\n        User user = new User(1, \"Ann\", \"ann@example.com\", \"x9f3...\");\n        System.out.println(toResponse(user));\n    }\n}",
+      "expectedOutput": "UserResponse[name=Ann, email=ann@example.com]",
+      "hint": "Use the accessors `user.name()` and `user.email()`, and leave the password hash out of the new record."
+    }
+  ],
+  "summaryPoints": [
+    "Spring Boot gives you starters (dependency bundles), auto-configuration, an embedded server and one runnable JAR, so you write business logic instead of plumbing.",
+    "With inversion of control, Spring creates and connects the beans; prefer constructor injection and depend on interfaces so classes stay testable.",
+    "Keep the layers separate: controller (HTTP), service (business rules and transactions), repository (database).",
+    "Controllers use mapping annotations, `@PathVariable`, `@RequestParam`, `@RequestBody` and `ResponseEntity` to implement the REST rules with the right status codes.",
+    "Use DTO records instead of exposing entities, validate input with `@Valid`, and handle errors in one `@RestControllerAdvice`.",
+    "Configure with properties and profiles, keep secrets in environment variables, use Spring Data JPA repositories, and test with `@WebMvcTest`, `@DataJpaTest` or plain unit tests."
+  ],
+  "nextStep": "Next you will learn the daily tools of every professional developer: Git for versioning, logging, and debugging.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the main job of Spring Boot?",
+      "options": [
+        "It removes setup work by providing starters, auto-configuration and an embedded server.",
+        "It replaces the Java compiler.",
+        "It is a database that stores web data.",
+        "It is a text editor for Java code."
+      ],
+      "answer": 0,
+      "explanation": "Spring Boot builds on the Spring Framework and configures the typical pieces of an application for you, so that you can focus on your own code."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a \"bean\" in Spring?",
+      "options": [
+        "A Java keyword for constants.",
+        "An object that is created and managed by the Spring container.",
+        "A type of database table.",
+        "A comment style for documentation."
+      ],
+      "answer": 1,
+      "explanation": "Beans are the objects that Spring creates, connects with each other and keeps in the application context."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which layer should contain the business rules of the application?",
+      "options": [
+        "The controller layer.",
+        "The HTML pages.",
+        "The service layer.",
+        "The build file."
+      ],
+      "answer": 2,
+      "explanation": "The controller translates HTTP, the repository talks to the database, and the service holds the rules that make up the actual application logic."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "Hello, null",
+        "Ann",
+        "Greeter",
+        "Hello, Ann"
+      ],
+      "answer": 3,
+      "explanation": "The service receives a Greeter through its constructor and uses it. It does not create the greeter itself, which is the idea of dependency injection.",
+      "code": "public class Main {\n    interface Greeter {\n        String greet(String name);\n    }\n\n    static class Polite implements Greeter {\n        public String greet(String name) {\n            return \"Hello, \" + name;\n        }\n    }\n\n    static class Service {\n        private final Greeter greeter;\n\n        Service(Greeter greeter) {\n            this.greeter = greeter;\n        }\n\n        String run() {\n            return greeter.greet(\"Ann\");\n        }\n    }\n\n    public static void main(String[] args) {\n        System.out.println(new Service(new Polite()).run());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why is constructor injection preferred to field injection with @Autowired?",
+      "options": [
+        "The fields can be final, and a test can create the class with new and pass in a fake dependency.",
+        "It makes the program run faster on every computer.",
+        "It allows a class to have no dependencies at all.",
+        "It is the only way Spring can find beans."
+      ],
+      "answer": 0,
+      "explanation": "Constructor injection makes the dependencies visible and required, and it keeps the class usable without Spring in unit tests."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Spring fails at startup with \"required a bean of type ItemService that could not be found\". What is the most likely cause?",
+      "options": [
+        "The computer has too little memory.",
+        "ItemService has no stereotype annotation such as @Service, or lies outside the scanned packages.",
+        "The class name is longer than 10 characters.",
+        "The Java version must be below 8."
+      ],
+      "answer": 1,
+      "explanation": "Component scanning only registers annotated classes in packages below the main application class.",
+      "code": "// package com.shop.service\nclass ItemService { }\n\n@RestController\nclass ItemController {\n    ItemController(ItemService service) { }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "hi",
+        "Get",
+        "/hi",
+        "null"
+      ],
+      "answer": 2,
+      "explanation": "The annotation has run-time retention, so reflection can read its value from the method.",
+      "code": "import java.lang.annotation.Retention;\nimport java.lang.annotation.RetentionPolicy;\n\npublic class Main {\n    @Retention(RetentionPolicy.RUNTIME)\n    @interface Get {\n        String value();\n    }\n\n    @Get(\"/hi\")\n    static void handler() { }\n\n    public static void main(String[] args) throws Exception {\n        Get get = Main.class.getDeclaredMethod(\"handler\").getAnnotation(Get.class);\n        System.out.println(get.value());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which annotation reads the JSON body of a request into a Java object?",
+      "options": [
+        "@PathVariable",
+        "@RequestParam",
+        "@GetMapping",
+        "@RequestBody"
+      ],
+      "answer": 3,
+      "explanation": "@PathVariable reads a part of the path, @RequestParam a query parameter, and @RequestBody converts the JSON in the body."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print? (A map of beans behaves like a container of singletons.)",
+      "options": [
+        "true",
+        "false",
+        "Item",
+        "2"
+      ],
+      "answer": 0,
+      "explanation": "computeIfAbsent creates the object only once. The second request returns the same instance, like a singleton bean.",
+      "code": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    static class Item { }\n\n    public static void main(String[] args) {\n        Map<Class<?>, Object> beans = new HashMap<>();\n        Object a = beans.computeIfAbsent(Item.class, c -> new Item());\n        Object b = beans.computeIfAbsent(Item.class, c -> new Item());\n        System.out.println(a == b);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A client posts valid data to create an item. Which ResponseEntity expresses the correct REST answer?",
+      "options": [
+        "ResponseEntity.notFound().build()",
+        "ResponseEntity.created(location).body(item), which gives 201 and a Location header.",
+        "ResponseEntity.noContent().build()",
+        "ResponseEntity.status(500).body(item)"
+      ],
+      "answer": 1,
+      "explanation": "201 Created tells the client that a new resource exists, and the Location header says where."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "200",
+        "Optional.empty",
+        "404",
+        "null"
+      ],
+      "answer": 2,
+      "explanation": "The map has no entry for id 9, so the Optional is empty and the status is 404, like a controller that maps a missing item.",
+      "code": "import java.util.Map;\nimport java.util.Optional;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<Integer, String> items = Map.of(1, \"pen\");\n        Optional<String> found = Optional.ofNullable(items.get(9));\n        int status = found.isPresent() ? 200 : 404;\n        System.out.println(status);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why should a controller return a DTO instead of the database entity?",
+      "options": [
+        "A DTO is always faster than any other class.",
+        "Entities cannot be converted to JSON under any circumstance.",
+        "The compiler refuses to return an entity.",
+        "The entity may contain secret or internal fields, and a DTO keeps the public API independent of the table."
+      ],
+      "answer": 3,
+      "explanation": "Returning the entity writes all its fields into the response and couples clients to your database design."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "User[name=Ann, age=25]",
+        "Ann 25",
+        "User@1",
+        "User[Ann, 25]"
+      ],
+      "answer": 0,
+      "explanation": "A record generates a toString that lists the component names and values. Records are a good fit for DTOs.",
+      "code": "public class Main {\n    record User(String name, int age) { }\n\n    public static void main(String[] args) {\n        System.out.println(new User(\"Ann\", 25));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A teammate has committed this line. What is wrong with it?",
+      "options": [
+        "Properties files may not contain the equals sign.",
+        "A real password is stored in a file that everyone with repository access can read, even after the line is deleted.",
+        "The key must be written in capital letters.",
+        "Spring Boot cannot read the datasource settings."
+      ],
+      "answer": 1,
+      "explanation": "Use an environment variable or a secret store, and rotate a password that has ever been committed.",
+      "code": "# application.properties\nspring.datasource.url=jdbc:postgresql://db.example.com/shop\nspring.datasource.password=MySecret123"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print? (It reads the id from a path like a path variable.)",
+      "options": [
+        "42",
+        "/items/42",
+        "421",
+        "43"
+      ],
+      "answer": 3,
+      "explanation": "The path after the prefix is the text 42. Parsed to an integer and increased by one, it gives 43.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String path = \"/items/42\";\n        int id = Integer.parseInt(path.substring(\"/items/\".length()));\n        System.out.println(id + 1);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does @Valid on a @RequestBody parameter do?",
+      "options": [
+        "It checks the validation annotations of the object, and invalid input is rejected with 400 before the method runs.",
+        "It encrypts the request body.",
+        "It stores the object in the database.",
+        "It turns the object into HTML."
+      ],
+      "answer": 0,
+      "explanation": "Bean Validation constraints such as @NotBlank and @Min are checked automatically, and Spring answers with a 400 Bad Request."
+    },
+    {
+      "id": "q17",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What are Spring profiles used for?",
+      "options": [
+        "Storing user profile pictures.",
+        "Choosing different settings for different environments, such as dev and prod.",
+        "Measuring how fast methods run.",
+        "Compiling the program for other operating systems."
+      ],
+      "answer": 1,
+      "explanation": "A file such as application-prod.properties is loaded only when the prod profile is active."
+    },
+    {
+      "id": "q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You want one place that turns a NotFoundException from any controller into a JSON 404 response. What do you use?",
+      "options": [
+        "A try-catch block in every controller method.",
+        "A second main method.",
+        "A comment above the exception class.",
+        "A class with @RestControllerAdvice and an @ExceptionHandler method."
+      ],
+      "answer": 3,
+      "explanation": "Central error handling keeps controllers short and makes all error responses consistent."
+    },
+    {
+      "id": "q19",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does the annotation @Transactional on a service method give you?",
+      "options": [
+        "All database changes of the method are committed together or rolled back together.",
+        "The method runs on a second thread automatically.",
+        "The method result is cached for one day.",
+        "The method can be called without arguments."
+      ],
+      "answer": 0,
+      "explanation": "A transaction keeps related changes consistent: if an exception ends the method, the changes are undone."
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which statement about Spring Data JPA is correct?",
+      "options": [
+        "You must write every SQL statement by hand.",
+        "You declare a repository interface, and Spring generates its implementation, including queries derived from method names.",
+        "It only works with the NoSQL database MongoDB.",
+        "It replaces the need for any database."
+      ],
+      "answer": 1,
+      "explanation": "An interface that extends JpaRepository gets methods such as findAll and save with no code, and names like findByCategory become queries."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Spring Framework",
+      "definition": "A large Java framework whose core creates and connects the objects of an application.",
+      "category": "Web",
+      "example": "ApplicationContext",
+      "related": [
+        "Spring Boot"
+      ]
+    },
+    {
+      "term": "Spring Boot",
+      "definition": "A layer on top of Spring that provides starters, auto-configuration and an embedded server.",
+      "category": "Web",
+      "example": "SpringApplication.run(App.class, args)",
+      "related": [
+        "starter"
+      ]
+    },
+    {
+      "term": "Spring Initializr",
+      "definition": "The web tool at start.spring.io that generates a new Spring Boot project.",
+      "category": "Tooling",
+      "example": "choose Maven, Java and the starters",
+      "related": [
+        "starter"
+      ]
+    },
+    {
+      "term": "starter",
+      "definition": "A single dependency that brings a matching set of libraries, such as spring-boot-starter-web.",
+      "category": "Tooling",
+      "example": "spring-boot-starter-data-jpa",
+      "related": [
+        "auto-configuration"
+      ]
+    },
+    {
+      "term": "auto-configuration",
+      "definition": "Spring Boot setting up beans automatically, based on what is on the classpath.",
+      "category": "Web",
+      "example": "a web starter starts Tomcat",
+      "related": [
+        "starter"
+      ]
+    },
+    {
+      "term": "embedded server",
+      "definition": "A web server such as Tomcat packed inside the application, so one JAR runs by itself.",
+      "category": "Web",
+      "example": "java -jar app.jar",
+      "related": [
+        "Spring Boot"
+      ]
+    },
+    {
+      "term": "@SpringBootApplication",
+      "definition": "The annotation of the main class that enables configuration and component scanning.",
+      "category": "Web",
+      "example": "@SpringBootApplication public class App { }",
+      "related": [
+        "component scanning"
+      ]
+    },
+    {
+      "term": "component scanning",
+      "definition": "Spring searching the packages for annotated classes to create as beans.",
+      "category": "Web",
+      "example": "finds @Service classes",
+      "related": [
+        "bean"
+      ]
+    },
+    {
+      "term": "bean",
+      "definition": "An object that is created and managed by the Spring container.",
+      "category": "Web",
+      "example": "@Service class ItemService",
+      "related": [
+        "ApplicationContext"
+      ]
+    },
+    {
+      "term": "ApplicationContext",
+      "definition": "The Spring container that holds all beans and wires them together.",
+      "category": "Web",
+      "example": "context.getBean(ItemService.class)",
+      "related": [
+        "bean"
+      ]
+    },
+    {
+      "term": "constructor injection",
+      "definition": "Passing dependencies through the constructor, which keeps fields final and tests simple.",
+      "category": "Design",
+      "example": "ItemService(ItemRepository repo)",
+      "related": [
+        "dependency injection"
+      ]
+    },
+    {
+      "term": "@Autowired",
+      "definition": "An annotation that asks Spring to inject a dependency, usually unnecessary on a single constructor.",
+      "category": "Web",
+      "example": "@Autowired private Store store;",
+      "related": [
+        "constructor injection"
+      ]
+    },
+    {
+      "term": "@Component",
+      "definition": "The general stereotype annotation that registers a class as a Spring bean.",
+      "category": "Web",
+      "example": "@Component class Mailer { }",
+      "related": [
+        "@Service"
+      ]
+    },
+    {
+      "term": "@Service",
+      "definition": "A stereotype annotation for business-logic classes.",
+      "category": "Web",
+      "example": "@Service class OrderService { }",
+      "related": [
+        "@Component"
+      ]
+    },
+    {
+      "term": "@RestController",
+      "definition": "A class annotation for web controllers whose return values become the response body.",
+      "category": "Web",
+      "example": "@RestController class ItemController { }",
+      "related": [
+        "@GetMapping"
+      ]
+    },
+    {
+      "term": "@GetMapping",
+      "definition": "Maps an HTTP GET request on a path to a controller method.",
+      "category": "Web",
+      "example": "@GetMapping(\"/items/{id}\")",
+      "related": [
+        "@PathVariable"
+      ]
+    },
+    {
+      "term": "@PathVariable",
+      "definition": "Reads a value from the URL path into a method parameter.",
+      "category": "Web",
+      "example": "@PathVariable long id",
+      "related": [
+        "@RequestParam"
+      ]
+    },
+    {
+      "term": "@RequestParam",
+      "definition": "Reads a query parameter into a method parameter.",
+      "category": "Web",
+      "example": "@RequestParam String category",
+      "related": [
+        "@PathVariable"
+      ]
+    },
+    {
+      "term": "@RequestBody",
+      "definition": "Converts the JSON body of a request into a Java object.",
+      "category": "Web",
+      "example": "@RequestBody ItemRequest request",
+      "related": [
+        "@Valid"
+      ]
+    },
+    {
+      "term": "ResponseEntity",
+      "definition": "A Spring type for a response with a body, a chosen status code and headers.",
+      "category": "Web",
+      "example": "ResponseEntity.notFound().build()",
+      "related": [
+        "status code"
+      ]
+    },
+    {
+      "term": "Bean Validation",
+      "definition": "Rules written as annotations such as @NotBlank and @Min that check an object.",
+      "category": "Web",
+      "example": "@NotBlank String name",
+      "related": [
+        "@Valid"
+      ]
+    },
+    {
+      "term": "@Valid",
+      "definition": "Asks Spring to check the validation annotations of a request object before the method runs.",
+      "category": "Web",
+      "example": "create(@Valid @RequestBody Dto d)",
+      "related": [
+        "Bean Validation"
+      ]
+    },
+    {
+      "term": "@RestControllerAdvice",
+      "definition": "A class that handles exceptions and responses for all controllers in one place.",
+      "category": "Web",
+      "example": "@ExceptionHandler(NotFound.class)",
+      "related": [
+        "@ExceptionHandler"
+      ]
+    },
+    {
+      "term": "@ExceptionHandler",
+      "definition": "Marks a method that turns a certain exception into an HTTP response.",
+      "category": "Exceptions",
+      "example": "@ExceptionHandler(NotFound.class)",
+      "related": [
+        "@RestControllerAdvice"
+      ]
+    },
+    {
+      "term": "layered architecture",
+      "definition": "Splitting an application into controller, service and repository layers with one job each.",
+      "category": "Design",
+      "example": "controller calls service calls repository",
+      "related": [
+        "@Service"
+      ]
+    },
+    {
+      "term": "application.properties",
+      "definition": "The file with the settings of a Spring Boot application.",
+      "category": "Tooling",
+      "example": "server.port=8081",
+      "related": [
+        "profile"
+      ]
+    },
+    {
+      "term": "Spring profile",
+      "definition": "A named set of settings, such as dev or prod, selected when the application starts.",
+      "category": "Tooling",
+      "example": "spring.profiles.active=prod",
+      "related": [
+        "application.properties"
+      ]
+    },
+    {
+      "term": "Spring Data JPA",
+      "definition": "A Spring module that generates repository implementations for JPA entities.",
+      "category": "Data access",
+      "example": "interface ItemRepository extends JpaRepository<Item, Long>",
+      "related": [
+        "JpaRepository"
+      ]
+    },
+    {
+      "term": "JpaRepository",
+      "definition": "A Spring Data interface that provides save, findById, findAll, delete and more with no code.",
+      "category": "Data access",
+      "example": "repository.findById(5L)",
+      "related": [
+        "Spring Data JPA"
+      ]
+    },
+    {
+      "term": "derived query",
+      "definition": "A repository method whose query is generated from its name.",
+      "category": "Data access",
+      "example": "findByCategoryOrderByPriceAsc",
+      "related": [
+        "JpaRepository"
+      ]
+    },
+    {
+      "term": "@Transactional",
+      "definition": "Runs a method in a database transaction, with commit on success and rollback on failure.",
+      "category": "Data access",
+      "example": "@Transactional void transfer(...)",
+      "related": [
+        "Spring Data JPA"
+      ]
+    },
+    {
+      "term": "Actuator",
+      "definition": "A Spring Boot module that adds monitoring endpoints such as /actuator/health.",
+      "category": "Tooling",
+      "example": "/actuator/health",
+      "related": [
+        "Spring Boot"
+      ]
+    },
+    {
+      "term": "@WebMvcTest",
+      "definition": "A test annotation that starts only the web layer, used together with MockMvc.",
+      "category": "Tooling",
+      "example": "@WebMvcTest(ItemController.class)",
+      "related": [
+        "MockMvc"
+      ]
+    },
+    {
+      "term": "MockMvc",
+      "definition": "A Spring test tool that sends fake HTTP requests to controllers without a real server.",
+      "category": "Tooling",
+      "example": "mockMvc.perform(get(\"/items\"))",
+      "related": [
+        "@WebMvcTest"
+      ]
+    }
+  ]
+}

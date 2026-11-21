@@ -1,0 +1,1113 @@
+{
+  "id": "l3-t6",
+  "level": 3,
+  "order": 6,
+  "title": "Lambdas, Functional Interfaces, Streams and Optional",
+  "summary": "Write short anonymous functions with lambdas, use the standard functional interfaces and method references, process collections with Streams, and handle missing values with Optional.",
+  "minutes": 60,
+  "javaVersion": "8 (lambdas, streams, Optional); Stream.toList() needs Java 16 and Optional.isEmpty() needs Java 11",
+  "objectives": [
+    "Write lambda expressions and method references.",
+    "Use Predicate, Function, Consumer, Supplier, BiFunction and Comparator.",
+    "Build stream pipelines with filter, map, sorted, distinct, limit and collect.",
+    "Finish a pipeline with count, sum, reduce, anyMatch, joining or groupingBy.",
+    "Use Optional to represent a value that may be missing."
+  ],
+  "intro": [
+    "Suppose you have a list of names and want the ones that start with \"A\", in capital letters, sorted. With the tools you know, that is a loop, an `if`, a second list and a call to sort. It works, but most of the code describes **how** to do it step by step, and the real idea, **what** you want, gets lost.",
+    "Java 8 added a style that says what you want. A **lambda** is a short piece of behaviour you can pass around like a value. A **stream** is a pipeline that filters, transforms and collects data using those lambdas. **Optional** is a safe wrapper for a value that might be missing. Together they are the biggest change to everyday Java since generics, and you will see them in nearly every modern code base."
+  ],
+  "sections": [
+    {
+      "heading": "Lambda expressions",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **lambda expression** is an anonymous function: a block of code with parameters and a result, but no name and no class around it. The syntax is a parameter list, an arrow `->`, and a body."
+        },
+        {
+          "type": "code",
+          "code": "(a, b) -> a + b                  // two parameters, returns their sum\ns -> s.length() > 4              // one parameter: the brackets are optional\n() -> System.out.println(\"hi\")   // no parameters\n(a, b) -> {                      // block body: use return for a result\n    int total = a + b;\n    return total * 2;\n}",
+          "caption": "Four lambda shapes."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The compiler works out the parameter types from the context, so you normally write only the names.",
+            "A single expression after the arrow is the result. A block in braces needs an explicit `return` if it produces a value.",
+            "A lambda is not a value of its own type. It always becomes an object of a **functional interface**, which is the next idea."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Functional interfaces",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **functional interface** is an interface with exactly **one abstract method**. A lambda supplies the body of that single method. You have used one already: `Comparator` has one method, `compare`, and `Runnable` has one method, `run`."
+        },
+        {
+          "type": "p",
+          "text": "You rarely have to write your own, because `java.util.function` already contains the common shapes. Learn these six first."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Interface",
+            "Method",
+            "Meaning",
+            "Example"
+          ],
+          "rows": [
+            [
+              "`Predicate<T>`",
+              "`boolean test(T t)`",
+              "A yes/no question about a T",
+              "`s -> s.isEmpty()`"
+            ],
+            [
+              "`Function<T, R>`",
+              "`R apply(T t)`",
+              "Turns a T into an R",
+              "`s -> s.length()`"
+            ],
+            [
+              "`Consumer<T>`",
+              "`void accept(T t)`",
+              "Uses a T and returns nothing",
+              "`s -> System.out.println(s)`"
+            ],
+            [
+              "`Supplier<T>`",
+              "`T get()`",
+              "Produces a T from nothing",
+              "`() -> \"hello\"`"
+            ],
+            [
+              "`BiFunction<T, U, R>`",
+              "`R apply(T t, U u)`",
+              "Turns two inputs into one result",
+              "`(a, b) -> a + b`"
+            ],
+            [
+              "`UnaryOperator<T>`",
+              "`T apply(T t)`",
+              "A Function whose input and output are the same type",
+              "`s -> s.trim()`"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "Predicate<String> isLong = s -> s.length() > 4;\nboolean answer = isLong.test(\"banana\");      // true\n\nFunction<String, Integer> length = s -> s.length();\nint n = length.apply(\"lambda\");              // 6",
+          "caption": "A lambda is stored in a variable of a functional interface type."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "To make your own, write an interface with one abstract method and optionally mark it `@FunctionalInterface`. The annotation makes the compiler complain if somebody later adds a second abstract method."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A lambda can read local variables from the method around it, but only if they are **final or effectively final**: assigned once and never changed. This `int count = 0; list.forEach(x -> count++);` does not compile."
+        }
+      ]
+    },
+    {
+      "heading": "Method references",
+      "body": [
+        {
+          "type": "p",
+          "text": "When a lambda only calls one existing method, a **method reference** says the same thing more briefly. It uses a double colon `::`."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Kind",
+            "Lambda",
+            "Method reference"
+          ],
+          "rows": [
+            [
+              "Static method",
+              "`x -> Integer.parseInt(x)`",
+              "`Integer::parseInt`"
+            ],
+            [
+              "Method of a particular object",
+              "`s -> System.out.println(s)`",
+              "`System.out::println`"
+            ],
+            [
+              "Method of the parameter itself",
+              "`s -> s.toUpperCase()`",
+              "`String::toUpperCase`"
+            ],
+            [
+              "Constructor",
+              "`() -> new ArrayList<>()`",
+              "`ArrayList::new`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Method references are only a shorthand. If the lambda form reads more clearly, use the lambda."
+        }
+      ]
+    },
+    {
+      "heading": "Lambdas with collections",
+      "body": [
+        {
+          "type": "p",
+          "text": "The collections you learned earlier gained methods that take lambdas."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`list.forEach(consumer)` does something with every element.",
+            "`list.removeIf(predicate)` deletes every element that matches. This also replaces the iterator code from the Collections lesson.",
+            "`list.replaceAll(unaryOperator)` replaces each element with a transformed one.",
+            "`list.sort(comparator)` sorts using a Comparator.",
+            "`map.merge(key, 1, Integer::sum)` adds to a counter, and `map.computeIfAbsent(key, k -> new ArrayList<>())` creates a missing value."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "`Comparator` has helpful factory methods. `Comparator.comparing(Student::getName)` compares by a property, `comparingInt` avoids boxing for int properties, `.reversed()` flips the order, and `.thenComparing(...)` breaks ties. Together they replace most hand-written `compareTo` methods."
+        },
+        {
+          "type": "code",
+          "code": "students.sort(Comparator.comparingInt(Student::getScore).reversed()\n                        .thenComparing(Student::getName));\n// highest score first, ties by name",
+          "caption": "A multi-level sort in one expression."
+        }
+      ]
+    },
+    {
+      "heading": "Streams: the pipeline",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **stream** is a sequence of elements that can be processed with a pipeline of operations. It is **not** a data structure and it does not store anything. It also never changes the collection it came from."
+        },
+        {
+          "type": "p",
+          "text": "Every pipeline has three parts."
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "**A source**: `list.stream()`, `Arrays.stream(array)`, `Stream.of(a, b, c)` or `IntStream.range(0, 5)`.",
+            "**Intermediate operations**: each returns another stream. They are *lazy*: nothing happens yet. Examples: `filter`, `map`, `sorted`, `distinct`, `limit`, `skip`.",
+            "**A terminal operation**: it starts the work and produces a result. Examples: `collect`, `count`, `sum`, `forEach`, `reduce`, `anyMatch`."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "List<String> result = names.stream()\n        .filter(n -> n.startsWith(\"A\"))     // keep names starting with A\n        .map(String::toUpperCase)            // transform each one\n        .sorted()                            // sort alphabetically\n        .collect(Collectors.toList());       // gather into a list",
+          "caption": "A typical pipeline, read from top to bottom."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Operation",
+            "Kind",
+            "What it does"
+          ],
+          "rows": [
+            [
+              "`filter(predicate)`",
+              "Intermediate",
+              "Keeps the elements that match"
+            ],
+            [
+              "`map(function)`",
+              "Intermediate",
+              "Transforms each element"
+            ],
+            [
+              "`sorted()`, `sorted(comparator)`",
+              "Intermediate",
+              "Sorts the elements"
+            ],
+            [
+              "`distinct()`",
+              "Intermediate",
+              "Removes duplicates (using equals)"
+            ],
+            [
+              "`limit(n)`, `skip(n)`",
+              "Intermediate",
+              "Keeps the first n, or drops the first n"
+            ],
+            [
+              "`collect(collector)`",
+              "Terminal",
+              "Gathers the results into a list, set, map or text"
+            ],
+            [
+              "`count()`",
+              "Terminal",
+              "The number of elements, as a long"
+            ],
+            [
+              "`reduce(identity, op)`",
+              "Terminal",
+              "Combines all elements into one value"
+            ],
+            [
+              "`anyMatch`, `allMatch`, `noneMatch`",
+              "Terminal",
+              "Tests a condition on the elements"
+            ],
+            [
+              "`findFirst()`, `max(comparator)`",
+              "Terminal",
+              "Return an Optional with a single element"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A stream can be used **once**. After a terminal operation it is closed, and using it again throws `IllegalStateException`. Create a new stream from the source each time. Also remember that **without a terminal operation nothing runs at all**."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "`Collectors.toList()` works on Java 8. From **Java 16**, `stream.toList()` is a shorter way to get an unmodifiable list."
+        }
+      ]
+    },
+    {
+      "heading": "Numbers, reduce and collectors",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "Streams of numbers have special versions: `IntStream`, `LongStream` and `DoubleStream`. Convert with `mapToInt(...)`, then use `sum()`, `average()`, `min()` and `max()`.",
+            "`reduce(0, Integer::sum)` combines all the elements into one value by repeating an operation, starting from an identity value (0 for addition).",
+            "`Collectors.joining(\", \", \"[\", \"]\")` joins strings with a separator, a prefix and a suffix.",
+            "`Collectors.groupingBy(function)` builds a map from a key to a list of the elements with that key. Give a downstream collector for other results: `groupingBy(String::length, Collectors.counting())`.",
+            "Collecting into a `HashMap` gives no guaranteed key order. Pass `TreeMap::new` as the second argument to get sorted keys."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Optional: values that may be missing",
+      "body": [
+        {
+          "type": "p",
+          "text": "Methods such as `findFirst()` or `max()` may have no element to return. Returning `null` invites a `NullPointerException`. An **`Optional<T>`** is a small box that either holds a value or is empty, and it forces the caller to think about the empty case."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "What it does"
+          ],
+          "rows": [
+            [
+              "`Optional.of(x)`",
+              "Wraps a value that must not be null"
+            ],
+            [
+              "`Optional.ofNullable(x)`",
+              "Wraps a value that may be null"
+            ],
+            [
+              "`Optional.empty()`",
+              "An empty Optional"
+            ],
+            [
+              "`isPresent()` and `isEmpty()`",
+              "Tests whether a value is there (`isEmpty` needs Java 11)"
+            ],
+            [
+              "`orElse(other)`",
+              "The value, or the default when empty"
+            ],
+            [
+              "`orElseThrow(...)`",
+              "The value, or throws the exception you supply"
+            ],
+            [
+              "`map(function)` and `filter(predicate)`",
+              "Transform or test the value if present"
+            ],
+            [
+              "`ifPresent(consumer)`",
+              "Runs code only when there is a value"
+            ],
+            [
+              "`get()`",
+              "The value, or `NoSuchElementException` when empty. Avoid it."
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "Use `Optional` as a **return type** for \"might not exist\". Do not use it for fields, method parameters or collections: those are better with null checks or empty collections.",
+            "Prefer `orElse`, `orElseThrow`, `map` and `ifPresent` over `isPresent()` followed by `get()`. They make the empty case explicit in one expression."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use streams when you are transforming or summarising data: filtering, mapping, grouping, counting. A plain loop is still the better tool when you need to change variables, stop early with complex logic, or the pipeline would be hard to read. Short and clear beats clever."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "lambda-basics",
+      "title": "Lambdas and the standard interfaces",
+      "description": "Five lambdas stored in five different functional interfaces.",
+      "code": "import java.util.function.BiFunction;\nimport java.util.function.Function;\nimport java.util.function.Predicate;\nimport java.util.function.Supplier;\n\npublic class Main {\n    public static void main(String[] args) {\n        Runnable r = () -> System.out.println(\"run\");\n        Predicate<String> isLong = s -> s.length() > 4;\n        Function<String, Integer> len = String::length;\n        BiFunction<Integer, Integer, Integer> add = (a, b) -> a + b;\n        Supplier<String> hello = () -> \"hello\";\n\n        r.run();\n        System.out.println(isLong.test(\"banana\") + \" \" + isLong.test(\"fig\"));\n        System.out.println(len.apply(\"lambda\"));\n        System.out.println(add.apply(3, 4));\n        System.out.println(hello.get());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "run\ntrue false\n6\n7\nhello",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "No parameters and no result. The body is only created here, and runs when `r.run()` is called."
+        },
+        {
+          "lines": "9",
+          "text": "A yes/no test on a String. The parameter type String comes from the Predicate<String>."
+        },
+        {
+          "lines": "10",
+          "text": "A method reference. It means the same as `s -> s.length()`."
+        },
+        {
+          "lines": "11",
+          "text": "Two inputs and one result. The last type argument is the result type."
+        },
+        {
+          "lines": "12",
+          "text": "Takes nothing and returns a value when asked."
+        },
+        {
+          "lines": "15",
+          "text": "\"banana\" has 6 letters, \"fig\" has 3."
+        },
+        {
+          "lines": "17",
+          "text": "Integers are unboxed, added and boxed again: 7."
+        }
+      ]
+    },
+    {
+      "id": "collections-lambdas",
+      "title": "Lambdas on collections",
+      "description": "Sort with a Comparator, remove, replace and count with lambdas.",
+      "code": "import java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> names = new ArrayList<>(List.of(\"pear\", \"fig\", \"banana\", \"kiwi\", \"apple\"));\n\n        names.sort(Comparator.comparing(String::length).thenComparing(Comparator.naturalOrder()));\n        System.out.println(names);\n\n        names.removeIf(s -> s.length() == 4);\n        System.out.println(names);\n\n        names.replaceAll(String::toUpperCase);\n        System.out.println(names);\n\n        Map<Character, Integer> counts = new TreeMap<>();\n        for (char c : \"banana\".toCharArray()) {\n            counts.merge(c, 1, Integer::sum);\n        }\n        System.out.println(counts);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "[fig, kiwi, pear, apple, banana]\n[fig, apple, banana]\n[FIG, APPLE, BANANA]\n{a=3, b=1, n=2}",
+      "lineByLine": [
+        {
+          "lines": "9",
+          "text": "A changeable copy, because `List.of` alone is immutable."
+        },
+        {
+          "lines": "11",
+          "text": "Sorts by length first. Words with the same length are ordered alphabetically."
+        },
+        {
+          "lines": "14",
+          "text": "Removes every word with exactly four letters: kiwi and pear."
+        },
+        {
+          "lines": "17",
+          "text": "Replaces each element by its upper-case version."
+        },
+        {
+          "lines": "22",
+          "text": "If the letter is new, store 1. Otherwise, add 1 to the existing count with `Integer::sum`."
+        },
+        {
+          "lines": "24",
+          "text": "A TreeMap keeps the letters sorted: a appears 3 times, b once and n twice."
+        }
+      ]
+    },
+    {
+      "id": "stream-pipeline",
+      "title": "A stream pipeline",
+      "description": "Filter, map, sort and collect, then summarise the same data in other ways.",
+      "code": "import java.util.List;\nimport java.util.stream.Collectors;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> nums = List.of(5, 2, 8, 1, 9, 4, 2);\n\n        List<Integer> squares = nums.stream()\n                .filter(n -> n % 2 == 0)\n                .map(n -> n * n)\n                .distinct()\n                .sorted()\n                .collect(Collectors.toList());\n        System.out.println(squares);\n\n        System.out.println(nums.stream().filter(n -> n > 3).count());\n\n        int sum = nums.stream().mapToInt(Integer::intValue).sum();\n        int max = nums.stream().mapToInt(Integer::intValue).max().getAsInt();\n        System.out.println(sum + \" \" + max);\n\n        System.out.println(nums.stream().anyMatch(n -> n > 8) + \" \" + nums.stream().allMatch(n -> n > 1));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "[4, 16, 64]\n4\n31 9\ntrue false",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "The source: a stream of the numbers in the list. The list itself is never changed."
+        },
+        {
+          "lines": "9",
+          "text": "Keeps the even numbers: 2, 8, 4, 2."
+        },
+        {
+          "lines": "10",
+          "text": "Squares each one: 4, 64, 16, 4."
+        },
+        {
+          "lines": "11",
+          "text": "Removes the duplicate 4."
+        },
+        {
+          "lines": "12",
+          "text": "Sorts the remaining numbers in ascending order."
+        },
+        {
+          "lines": "13",
+          "text": "The terminal operation: the pipeline only runs here."
+        },
+        {
+          "lines": "16",
+          "text": "Counts 5, 8, 9 and 4. `count()` returns a long."
+        },
+        {
+          "lines": "18",
+          "text": "`mapToInt` gives an IntStream, which has `sum()`. The total is 31."
+        },
+        {
+          "lines": "19",
+          "text": "On an IntStream, `max()` returns an OptionalInt. `getAsInt()` unwraps it."
+        },
+        {
+          "lines": "22",
+          "text": "True because 9 is bigger than 8."
+        },
+        {
+          "lines": "22",
+          "text": "False because the list contains a 1."
+        }
+      ]
+    },
+    {
+      "id": "grouping",
+      "title": "Grouping and joining",
+      "description": "Collectors build maps and text from a stream.",
+      "code": "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> words = List.of(\"apple\", \"avocado\", \"banana\", \"blueberry\", \"cherry\");\n\n        Map<Character, List<String>> byLetter = words.stream()\n                .collect(Collectors.groupingBy(w -> w.charAt(0), TreeMap::new, Collectors.toList()));\n        System.out.println(byLetter);\n\n        Map<Integer, Long> byLength = words.stream()\n                .collect(Collectors.groupingBy(String::length, TreeMap::new, Collectors.counting()));\n        System.out.println(byLength);\n\n        String text = words.stream()\n                .map(String::toUpperCase)\n                .collect(Collectors.joining(\", \", \"[\", \"]\"));\n        System.out.println(text);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "{a=[apple, avocado], b=[banana, blueberry], c=[cherry]}\n{5=1, 6=2, 7=1, 9=1}\n[APPLE, AVOCADO, BANANA, BLUEBERRY, CHERRY]",
+      "lineByLine": [
+        {
+          "lines": "10",
+          "text": "The result maps a first letter to the list of words that start with it."
+        },
+        {
+          "lines": "11",
+          "text": "The first argument picks the key. `TreeMap::new` gives sorted keys, and `toList()` collects the values."
+        },
+        {
+          "lines": "14",
+          "text": "Here the value is a count, so its type is Long."
+        },
+        {
+          "lines": "15",
+          "text": "Counts the words of each length: two words have 6 letters (banana and cherry)."
+        },
+        {
+          "lines": "20",
+          "text": "Joins the strings with a separator, a prefix and a suffix."
+        }
+      ]
+    },
+    {
+      "id": "optional",
+      "title": "Optional",
+      "description": "findFirst returns an Optional, and the empty case is handled in one expression.",
+      "code": "import java.util.List;\nimport java.util.Optional;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> names = List.of(\"ann\", \"bob\", \"cy\");\n\n        Optional<String> hit = names.stream().filter(s -> s.startsWith(\"b\")).findFirst();\n        Optional<String> miss = names.stream().filter(s -> s.startsWith(\"z\")).findFirst();\n\n        System.out.println(hit.isPresent() + \" \" + hit.get());\n        System.out.println(miss.orElse(\"none\"));\n        System.out.println(hit.map(String::toUpperCase).orElse(\"?\"));\n        hit.ifPresent(s -> System.out.println(\"found \" + s));\n        miss.ifPresent(s -> System.out.println(\"never printed\"));\n        System.out.println(Optional.ofNullable((String) null).isPresent());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "true bob\nnone\nBOB\nfound bob\nfalse",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "The first name starting with \"b\" is wrapped in an Optional."
+        },
+        {
+          "lines": "9",
+          "text": "Nothing matches, so this Optional is empty. No null is involved."
+        },
+        {
+          "lines": "11",
+          "text": "`get()` is safe here only because `isPresent()` was true. Prefer the other methods."
+        },
+        {
+          "lines": "12",
+          "text": "An empty Optional gives the default value instead of a failure."
+        },
+        {
+          "lines": "13",
+          "text": "`map` transforms the value when it is present. The result is still an Optional, so `orElse` unwraps it."
+        },
+        {
+          "lines": "14",
+          "text": "Runs the lambda only when a value exists."
+        },
+        {
+          "lines": "16",
+          "text": "`ofNullable` turns a null into an empty Optional, so this is false."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Changing a local variable inside a lambda",
+      "wrong": "int count = 0;\nnames.forEach(n -> count++);   // compile error",
+      "fix": "long count = names.stream().count();\n// or, for a counter that must change: AtomicInteger counter = new AtomicInteger();",
+      "explanation": "A lambda may read local variables only if they are final or effectively final. Computing the result with a stream avoids the problem, which is usually cleaner than a counter."
+    },
+    {
+      "title": "Reusing a stream",
+      "wrong": "Stream<String> s = names.stream();\nlong a = s.count();\nlong b = s.count();   // IllegalStateException",
+      "fix": "long a = names.stream().count();\nlong b = names.stream().count();",
+      "explanation": "A stream is single-use. After the terminal operation it is closed. Make a new stream from the source whenever you need one."
+    },
+    {
+      "title": "Forgetting the terminal operation",
+      "wrong": "names.stream()\n     .filter(n -> n.startsWith(\"A\"))\n     .map(String::toUpperCase);\n// nothing happens: no terminal operation",
+      "fix": "names.stream()\n     .filter(n -> n.startsWith(\"A\"))\n     .map(String::toUpperCase)\n     .forEach(System.out::println);",
+      "explanation": "Intermediate operations are lazy. The pipeline runs only when a terminal operation such as `forEach`, `collect` or `count` is added."
+    },
+    {
+      "title": "Calling get() on an empty Optional",
+      "wrong": "Optional<String> found = names.stream().filter(n -> n.isEmpty()).findFirst();\nString s = found.get();   // NoSuchElementException when empty",
+      "fix": "Optional<String> found = names.stream().filter(n -> n.isEmpty()).findFirst();\nString s = found.orElse(\"none\");",
+      "explanation": "Calling `get()` without checking is as risky as using a null. Choose what should happen for the empty case with `orElse`, `orElseThrow` or `ifPresent`."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Remove short words",
+      "prompt": "Remove every word shorter than 4 letters from the list using `removeIf`, then print the list. The expected output is `[tree, river, mountain]`.",
+      "starterCode": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> words = new ArrayList<>(List.of(\"tree\", \"sun\", \"river\", \"sky\", \"mountain\"));\n        // remove the short words with a lambda\n        System.out.println(words);\n    }\n}",
+      "solution": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> words = new ArrayList<>(List.of(\"tree\", \"sun\", \"river\", \"sky\", \"mountain\"));\n        words.removeIf(w -> w.length() < 4);\n        System.out.println(words);\n    }\n}",
+      "expectedOutput": "[tree, river, mountain]",
+      "hint": "Call `words.removeIf(w -> w.length() < 4);`. The predicate says which elements to delete."
+    },
+    {
+      "id": "ex2",
+      "title": "Sum of odd squares",
+      "prompt": "Use a stream over the numbers 1 to 10 to add up the squares of the odd numbers: 1 + 9 + 25 + 49 + 81 = 165. Print the total.",
+      "starterCode": "import java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> nums = List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);\n        // filter, map and sum with a stream\n        int total = 0;\n        System.out.println(total);\n    }\n}",
+      "solution": "import java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> nums = List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);\n        int total = nums.stream()\n                .filter(n -> n % 2 == 1)\n                .mapToInt(n -> n * n)\n                .sum();\n        System.out.println(total);\n    }\n}",
+      "expectedOutput": "165",
+      "hint": "Chain `.filter(n -> n % 2 == 1)`, then `.mapToInt(n -> n * n)`, then `.sum()`."
+    },
+    {
+      "id": "ex3",
+      "title": "The longest word",
+      "prompt": "Complete `longest` so that it returns the longest word in the list, or the text `none` when the list is empty. Use `max` with `Comparator.comparingInt` and finish with `orElse`.",
+      "starterCode": "import java.util.Comparator;\nimport java.util.List;\n\npublic class Main {\n    static String longest(List<String> words) {\n        // use a stream, max and orElse\n        return \"\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(longest(List.of(\"kiwi\", \"banana\", \"fig\")));\n        System.out.println(longest(List.of()));\n    }\n}",
+      "solution": "import java.util.Comparator;\nimport java.util.List;\n\npublic class Main {\n    static String longest(List<String> words) {\n        return words.stream()\n                .max(Comparator.comparingInt(String::length))\n                .orElse(\"none\");\n    }\n\n    public static void main(String[] args) {\n        System.out.println(longest(List.of(\"kiwi\", \"banana\", \"fig\")));\n        System.out.println(longest(List.of()));\n    }\n}",
+      "expectedOutput": "banana\nnone",
+      "hint": "`max(Comparator.comparingInt(String::length))` returns an `Optional<String>`, and `.orElse(\"none\")` handles the empty list."
+    }
+  ],
+  "summaryPoints": [
+    "A lambda `(a, b) -> a + b` is a short anonymous function; it becomes an object of a functional interface, which has exactly one abstract method.",
+    "Learn Predicate (test), Function (apply), Consumer (accept), Supplier (get), BiFunction and UnaryOperator; method references such as `String::length` shorten simple lambdas.",
+    "Collections take lambdas in `forEach`, `removeIf`, `replaceAll` and `sort`, and `Comparator.comparing(...).thenComparing(...)` builds sort orders.",
+    "A stream pipeline is a source, lazy intermediate operations (`filter`, `map`, `sorted`, `distinct`) and one terminal operation (`collect`, `count`, `sum`, `reduce`).",
+    "Streams never change their source and can be used only once; without a terminal operation nothing runs.",
+    "Optional makes \"might be missing\" visible in the type. Prefer `orElse`, `orElseThrow`, `map` and `ifPresent` over `get()`."
+  ],
+  "nextStep": "You have finished Level 3. Next comes Level 4, Advanced Java, starting with multithreading: running several tasks at the same time and keeping them safe.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a functional interface?",
+      "options": [
+        "An interface that contains only static methods.",
+        "An interface with exactly one abstract method, which a lambda can implement.",
+        "An interface that can be used only inside streams.",
+        "An interface with no methods at all."
+      ],
+      "answer": 1,
+      "explanation": "Because there is only one abstract method, the compiler knows which method the lambda body belongs to. `Runnable`, `Comparator` and `Predicate` are examples."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the arrow `->` separate in a lambda expression?",
+      "options": [
+        "The parameters on the left from the body on the right.",
+        "The return type from the method name.",
+        "The class name from the method name.",
+        "The condition from the else branch."
+      ],
+      "answer": 0,
+      "explanation": "A lambda has the shape `(parameters) -> body`."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which functional interface represents a yes/no test on a value?",
+      "options": [
+        "`Supplier<T>`",
+        "`Consumer<T>`",
+        "`Predicate<T>`",
+        "`Function<T, R>`"
+      ],
+      "answer": 2,
+      "explanation": "Predicate has the method `boolean test(T t)`. Supplier produces a value, Consumer uses a value without returning one, and Function transforms a value."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "21",
+        "2",
+        "0",
+        "42"
+      ],
+      "answer": 3,
+      "explanation": "The Function doubles its input, so applying it to 21 gives 42.",
+      "code": "import java.util.function.Function;\n\npublic class Main {\n    public static void main(String[] args) {\n        Function<Integer, Integer> twice = x -> x * 2;\n        System.out.println(twice.apply(21));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In a stream pipeline, when does the work actually happen?",
+      "options": [
+        "When a terminal operation such as `collect` or `count` is called.",
+        "As soon as each intermediate operation is written.",
+        "When the stream is created from the list.",
+        "Only after the program has ended."
+      ],
+      "answer": 0,
+      "explanation": "Intermediate operations such as `filter` and `map` are lazy. They only describe what to do. The terminal operation starts the work."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code not compile?",
+      "options": [
+        "`forEach` does not exist on lists.",
+        "A lambda cannot change a local variable, which must be final or effectively final.",
+        "The variable `count` is the wrong type.",
+        "The lambda needs curly braces around its body."
+      ],
+      "answer": 1,
+      "explanation": "Local variables used inside a lambda must not change. Count with a stream instead: `names.stream().count()`.",
+      "code": "int count = 0;\nnames.forEach(n -> count++);\nSystem.out.println(count);"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "3",
+        "6",
+        "2",
+        "4"
+      ],
+      "answer": 0,
+      "explanation": "The filter keeps the even numbers 2, 4 and 6. The `count()` method returns how many remain.",
+      "code": "import java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> nums = List.of(1, 2, 3, 4, 5, 6);\n        System.out.println(nums.stream().filter(n -> n % 2 == 0).count());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does the method reference `String::toUpperCase` mean?",
+      "options": [
+        "It creates a new String object with the text \"toUpperCase\".",
+        "It calls `toUpperCase` on a fixed String chosen by the compiler.",
+        "The same as the lambda `s -> s.toUpperCase()`.",
+        "It converts the class String itself to capital letters."
+      ],
+      "answer": 2,
+      "explanation": "A method reference is shorthand for a lambda that just calls that method on its parameter."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "a-b-c",
+        "A-B-C",
+        "ABC",
+        "A, B, C"
+      ],
+      "answer": 1,
+      "explanation": "`map` converts each element to upper case, and `Collectors.joining(\"-\")` puts the separator between them.",
+      "code": "import java.util.List;\nimport java.util.stream.Collectors;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(List.of(\"a\", \"b\", \"c\").stream()\n                .map(String::toUpperCase)\n                .collect(Collectors.joining(\"-\")));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You have a `List<Product>` with a `getPrice()` method returning a double. How do you sort it from the most expensive to the cheapest?",
+      "options": [
+        "`products.sort(Product::getPrice);`",
+        "`products.stream().sort();`",
+        "`Collections.sort(products, p -> p.getPrice());`",
+        "`products.sort(Comparator.comparingDouble(Product::getPrice).reversed());`"
+      ],
+      "answer": 3,
+      "explanation": "`comparingDouble` builds a Comparator from a property, and `reversed()` flips it to descending order. The other lines pass the wrong type of lambda or call a method that does not exist."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "[1, 2, 4, 5]",
+        "[3, 6]",
+        "[1, 2, 3, 4, 5, 6]",
+        "[1, 2, 4, 5, 6]"
+      ],
+      "answer": 0,
+      "explanation": "`removeIf` deletes every element for which the predicate is true. 3 and 6 are divisible by 3, so they are removed.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> list = new ArrayList<>(List.of(1, 2, 3, 4, 5, 6));\n        list.removeIf(n -> n % 3 == 0);\n        System.out.println(list);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which is a good use of `Optional`?",
+      "options": [
+        "As the type of every field in a class.",
+        "As the element type of every list.",
+        "As a replacement for every `int` parameter.",
+        "As the return type of a method that might not find a result."
+      ],
+      "answer": 3,
+      "explanation": "Optional is designed for return values that may be missing. Using it for fields, parameters and collections adds clutter without benefit."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "null x!",
+        "default x!",
+        "default x",
+        "x! default"
+      ],
+      "answer": 1,
+      "explanation": "The empty Optional returns the default text from `orElse`. The second Optional holds \"x\", `map` appends \"!\", and `get()` returns \"x!\".",
+      "code": "import java.util.Optional;\n\npublic class Main {\n    public static void main(String[] args) {\n        Optional<String> empty = Optional.empty();\n        Optional<String> full = Optional.of(\"x\");\n        System.out.println(empty.orElse(\"default\") + \" \" + full.map(s -> s + \"!\").get());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "What happens when this code runs?",
+      "options": [
+        "The second `count()` throws `IllegalStateException`, because the stream has already been used.",
+        "Both calls return the same number without any error.",
+        "The code does not compile because `count` is missing.",
+        "The second call silently returns 0."
+      ],
+      "answer": 0,
+      "explanation": "A stream can be traversed once. Create a new stream for the second call.",
+      "code": "Stream<String> s = names.stream();\nlong a = s.count();\nlong b = s.count();"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "24",
+        "4",
+        "10",
+        "0"
+      ],
+      "answer": 2,
+      "explanation": "`reduce(0, Integer::sum)` starts at 0 and adds each element: 0 + 1 + 2 + 3 + 4 = 10.",
+      "code": "import java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(List.of(1, 2, 3, 4).stream().reduce(0, Integer::sum));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This code is meant to print the upper-case names starting with A, but it prints nothing. Why?",
+      "options": [
+        "`filter` must come after `map`.",
+        "`String::toUpperCase` cannot be used on names.",
+        "The stream must be sorted before it prints.",
+        "There is no terminal operation, so the lazy pipeline never runs."
+      ],
+      "answer": 3,
+      "explanation": "Add a terminal operation, such as `.forEach(System.out::println)` or `.collect(...)`, to start the pipeline.",
+      "code": "names.stream()\n     .filter(n -> n.startsWith(\"A\"))\n     .map(String::toUpperCase);"
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You need to know how many words in a `List<String>` have more than 5 letters. Which code is best?",
+      "options": [
+        "`words.stream().map(w -> w.length() > 5).sum()`",
+        "`words.stream().filter(w -> w.length() > 5).count()`",
+        "`words.stream().count(w -> w.length() > 5)`",
+        "`words.filter(w -> w.length() > 5).size()`"
+      ],
+      "answer": 1,
+      "explanation": "A list has no `filter` method and `count` takes no argument. Filter the stream first and then use the terminal operation `count()`."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "fa ma fb fc mc [a, c]",
+        "fa fb fc ma mc [a, c]",
+        "fa ma fb ma fc mc [a, c]",
+        "fa fb fc [a, c]"
+      ],
+      "answer": 0,
+      "explanation": "Streams process one element at a time through the whole pipeline. \"a\" passes the filter and goes to map, \"b\" is dropped by the filter, and \"c\" passes both.",
+      "code": "import java.util.stream.Collectors;\nimport java.util.stream.Stream;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(Stream.of(\"a\", \"b\", \"c\")\n                .filter(s -> {\n                    System.out.print(\"f\" + s + \" \");\n                    return !s.equals(\"b\");\n                })\n                .map(s -> {\n                    System.out.print(\"m\" + s + \" \");\n                    return s;\n                })\n                .collect(Collectors.toList()));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "{1=2, 2=3}",
+        "{a=3, b=2}",
+        "{1=3, 2=2}",
+        "{3=1, 2=1}"
+      ],
+      "answer": 2,
+      "explanation": "`groupingBy` groups the words by length. Three words have length 1 and two have length 2, and `counting()` counts each group.",
+      "code": "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<Integer, Long> result = List.of(\"aa\", \"b\", \"cc\", \"d\", \"e\").stream()\n                .collect(Collectors.groupingBy(String::length, TreeMap::new, Collectors.counting()));\n        System.out.println(result);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which of these is NOT a functional interface?",
+      "options": [
+        "An interface with two abstract methods, such as `void start();` and `void stop();`.",
+        "`Runnable`, which has one method named `run`.",
+        "`Comparator<T>`, whose single abstract method is `compare`.",
+        "`Supplier<T>`, which has one method named `get`."
+      ],
+      "answer": 0,
+      "explanation": "A functional interface needs exactly one abstract method. With two, the compiler cannot tell which one a lambda should implement."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "lambda expression",
+      "definition": "A short anonymous function written as (parameters) -> body.",
+      "category": "Language features",
+      "example": "s -> s.length() > 4",
+      "related": [
+        "functional interface"
+      ]
+    },
+    {
+      "term": "@FunctionalInterface",
+      "definition": "An annotation asking the compiler to check that an interface has exactly one abstract method.",
+      "category": "Language features",
+      "example": "@FunctionalInterface interface Greeter { String greet(String n); }",
+      "related": [
+        "functional interface"
+      ]
+    },
+    {
+      "term": "Predicate",
+      "definition": "A functional interface for a boolean test: boolean test(T t).",
+      "category": "Language features",
+      "example": "Predicate<String> isLong = s -> s.length() > 4;",
+      "related": [
+        "Function"
+      ]
+    },
+    {
+      "term": "Function",
+      "definition": "A functional interface that turns one input into one result: R apply(T t).",
+      "category": "Language features",
+      "example": "Function<String, Integer> len = String::length;",
+      "related": [
+        "Predicate",
+        "BiFunction"
+      ]
+    },
+    {
+      "term": "BiFunction",
+      "definition": "A functional interface that takes two inputs and produces one result.",
+      "category": "Language features",
+      "example": "(a, b) -> a + b",
+      "related": [
+        "Function"
+      ]
+    },
+    {
+      "term": "Consumer",
+      "definition": "A functional interface that takes a value and returns nothing: void accept(T t).",
+      "category": "Language features",
+      "example": "Consumer<String> print = System.out::println;",
+      "related": [
+        "Supplier"
+      ]
+    },
+    {
+      "term": "Supplier",
+      "definition": "A functional interface that takes nothing and returns a value: T get().",
+      "category": "Language features",
+      "example": "() -> \"hello\"",
+      "related": [
+        "Consumer"
+      ]
+    },
+    {
+      "term": "UnaryOperator",
+      "definition": "A Function whose input and output have the same type.",
+      "category": "Language features",
+      "example": "UnaryOperator<String> trim = String::trim;",
+      "related": [
+        "Function"
+      ]
+    },
+    {
+      "term": "method reference",
+      "definition": "A shorthand for a lambda that calls one existing method, written with ::.",
+      "category": "Language features",
+      "example": "String::toUpperCase",
+      "related": [
+        "lambda expression"
+      ]
+    },
+    {
+      "term": "Stream",
+      "definition": "A sequence of elements supporting a pipeline of operations. It does not store data and can be used only once.",
+      "category": "Collections",
+      "example": "list.stream()",
+      "related": [
+        "pipeline",
+        "terminal operation"
+      ]
+    },
+    {
+      "term": "pipeline",
+      "definition": "A source, followed by intermediate operations and ending in one terminal operation.",
+      "category": "Collections",
+      "example": "list.stream().filter(...).map(...).collect(...)",
+      "related": [
+        "Stream"
+      ]
+    },
+    {
+      "term": "intermediate operation",
+      "definition": "A stream operation that returns another stream and runs lazily, such as filter, map or sorted.",
+      "category": "Collections",
+      "example": ".filter(n -> n > 0)",
+      "related": [
+        "terminal operation"
+      ]
+    },
+    {
+      "term": "terminal operation",
+      "definition": "A stream operation that starts the pipeline and produces a result or effect, such as collect, count or forEach.",
+      "category": "Collections",
+      "example": ".count()",
+      "related": [
+        "intermediate operation"
+      ]
+    },
+    {
+      "term": "lazy evaluation",
+      "definition": "Delaying work until its result is needed. Stream pipelines do nothing until a terminal operation runs.",
+      "category": "Collections",
+      "example": "filter and map run only at collect",
+      "related": [
+        "Stream"
+      ]
+    },
+    {
+      "term": "Collector",
+      "definition": "An object that describes how to gather stream elements into a result, such as a list, a map or a string.",
+      "category": "Collections",
+      "example": "Collectors.toList()",
+      "related": [
+        "groupingBy"
+      ]
+    },
+    {
+      "term": "groupingBy",
+      "definition": "A collector that groups elements into a map by a key function.",
+      "category": "Collections",
+      "example": "Collectors.groupingBy(String::length)",
+      "related": [
+        "Collector"
+      ]
+    },
+    {
+      "term": "reduce",
+      "definition": "A terminal operation that combines all elements into a single value using an operation.",
+      "category": "Collections",
+      "example": "reduce(0, Integer::sum)",
+      "related": [
+        "Stream"
+      ]
+    },
+    {
+      "term": "IntStream",
+      "definition": "A stream of primitive int values with methods such as sum, average, min and max.",
+      "category": "Collections",
+      "example": "IntStream.range(0, 5)",
+      "related": [
+        "Stream"
+      ]
+    },
+    {
+      "term": "Optional",
+      "definition": "A container that either holds a value or is empty, used instead of returning null.",
+      "category": "Language features",
+      "example": "Optional<String> name",
+      "related": [
+        "orElse"
+      ]
+    },
+    {
+      "term": "orElse",
+      "definition": "An Optional method that returns the value, or a default when the Optional is empty.",
+      "category": "Language features",
+      "example": "opt.orElse(\"none\")",
+      "related": [
+        "Optional"
+      ]
+    }
+  ]
+}

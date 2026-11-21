@@ -1,0 +1,1096 @@
+{
+  "id": "l5-t6",
+  "level": 5,
+  "order": 6,
+  "title": "Git, logging and debugging",
+  "summary": "The daily tools of a professional developer: version control with Git, useful logs with SLF4J, and a calm method for finding bugs.",
+  "minutes": 55,
+  "javaVersion": "Not tied to a Java version (System.Logger since Java 9; SLF4J and Logback are libraries)",
+  "objectives": [
+    "Use Git to record history, work on branches, merge, resolve conflicts and share code.",
+    "Write meaningful commits and keep secrets and build output out of a repository.",
+    "Log with levels and placeholders instead of System.out, and know what must never be logged.",
+    "Read a stack trace and follow the chain of causes.",
+    "Debug with a method: reproduce, narrow down, form a hypothesis, test it, and use the IDE debugger and Git bisect."
+  ],
+  "intro": [
+    "Writing code is only part of a developer's day. The rest is keeping track of changes, working with other people, finding out what a running program did, and fixing it when it does the wrong thing. Three tools cover most of this: **Git**, **logging** and a **debugger**.",
+    "None of them is difficult, but all of them are used badly by many beginners: a folder full of copies named `final_v2_REAL`, `System.out.println` scattered everywhere, and random changes until the bug disappears. This lesson gives you a calm, professional way of working instead.",
+    "**Honest note:** Git commands are shown as code blocks for you to type in a terminal on your own computer (install Git from git-scm.com); they cannot run in the online editor. The Java examples (a small logger, exception causes, a bisect simulation) run anywhere and were compiled and run with a real JDK."
+  ],
+  "sections": [
+    {
+      "heading": "Git: why version control",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Git** is a **version control system**. It records the history of your project as a series of snapshots called **commits**. You can see what changed, when and why, go back to any earlier state, try an idea on a separate **branch** without risking the working code, and combine the work of many people. Every professional team uses it, and so should you, even for a project you build alone."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Git works **locally**: your computer holds the complete history in a hidden `.git` folder. You can commit on a plane with no internet.",
+            "**GitHub**, **GitLab** and **Bitbucket** are websites that host a copy of a repository (a **remote**) for backup and teamwork. They are not Git itself.",
+            "Git tracks **text** very well (source code) and is not the right place for large binary files, build output or secrets."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "The core commands",
+      "body": [
+        {
+          "type": "code",
+          "code": "git init                       # start a repository in the current folder\ngit status                     # what changed, what is staged?\ngit add Main.java              # stage a file (or: git add . for everything)\ngit commit -m \"Add input check for age\"   # record the staged changes\ngit log --oneline              # the history, one line per commit\ngit diff                       # unstaged changes, line by line",
+          "caption": "Your first loop: edit, stage, commit. Type these in a terminal."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Place",
+            "What it holds"
+          ],
+          "rows": [
+            [
+              "**Working directory**",
+              "The files you see and edit"
+            ],
+            [
+              "**Staging area** (index)",
+              "The changes you have chosen for the next commit (`git add`)"
+            ],
+            [
+              "**Repository**",
+              "The saved history of commits (`git commit`)"
+            ],
+            [
+              "**Remote**",
+              "A copy on a server such as GitHub (`git push`, `git pull`)"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "The **staging area** lets you build a commit from only the related changes, even if you edited ten files.",
+            "A commit has an id (a hash such as `a1b2c3d`), an author, a date, a message and a pointer to its parent commit. The commits form a chain, and a **branch** is simply a movable name for one commit. `HEAD` points to where you are now.",
+            "Write **good commit messages**: a short summary in the imperative mood (\"Fix division by zero in average\"), and a longer explanation if the reason is not obvious. Make small commits that do one thing, so that each can be understood and undone alone."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Branches, merging and conflicts",
+      "body": [
+        {
+          "type": "code",
+          "code": "git switch -c feature/login     # create and move to a new branch\n# ...edit, add, commit...\ngit switch main                 # go back to main\ngit merge feature/login         # bring the feature into main\ngit branch -d feature/login     # delete the finished branch",
+          "caption": "A feature branch workflow."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Work on a **branch** for every feature or fix. `main` stays stable, and the branch can be thrown away if the idea fails.",
+            "A **merge** joins the histories. If both branches changed the **same lines**, Git cannot decide and reports a **merge conflict**. It marks the file with `<<<<<<<`, `=======` and `>>>>>>>` around both versions. You edit the file to the correct final text, remove the markers, then `git add` the file and `git commit`.",
+            "**Rebase** (`git rebase main`) replays your commits on top of another branch, which gives a straight, linear history. Never rebase commits that other people already have, because it rewrites history.",
+            "Do not be afraid of conflicts. Small, frequent merges and small commits keep them small."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Working with a remote",
+      "body": [
+        {
+          "type": "code",
+          "code": "git clone https://github.com/user/project.git   # copy a repository to your computer\ngit pull                                        # fetch and merge new commits from the remote\ngit push                                        # send your commits to the remote\ngit push -u origin feature/login                # first push of a new branch",
+          "caption": "Sharing work."
+        },
+        {
+          "type": "list",
+          "items": [
+            "In a team, you normally push a branch and open a **pull request** (PR, called a merge request on GitLab). Colleagues **review** the changes, automated tests run, and then the branch is merged. Reviews catch bugs and spread knowledge.",
+            "Pull before you start work and before you push, so that you build on the latest code.",
+            "Use **SSH keys** or a personal access token to log in to a remote. Do not put your password into a URL."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Ignoring files, undoing mistakes and keeping secrets out",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "A file named `.gitignore` lists what Git must not track: build output (`target/`, `build/`, `*.class`), IDE settings (`.idea/`), and above all **secrets** such as `.env` files and passwords. Generate one for Java at gitignore.io or take the one from Spring Initializr.",
+            "**A secret that was committed is compromised, even if you delete it later**, because it stays in the history, and bots scan public repositories within minutes. Change the password or key immediately (**rotate** it). Removing it from history is a second, separate step.",
+            "Safe ways to undo: `git restore file` discards edits to a file, `git commit --amend` fixes the **last, unpushed** commit, and `git revert <commit>` creates a new commit that undoes an older one without rewriting history.",
+            "Dangerous commands: `git reset --hard` throws away uncommitted work, and `git push --force` overwrites the remote history. Use them only when you know exactly what they do.",
+            "`git stash` puts your unfinished changes aside, and `git stash pop` brings them back, which helps when you must switch branches quickly."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Logging: what a running program tells you",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **log** is a record of what a program did, written while it runs. In production you cannot attach a debugger to a customer's system, so logs are often the only evidence of what happened. `System.out.println` is fine for a first exercise but it is a poor logger: it has no levels, no time, no source, you cannot switch it off, and it fills the output with noise."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Level",
+            "Use it for",
+            "Example"
+          ],
+          "rows": [
+            [
+              "`ERROR`",
+              "Something failed and needs attention",
+              "payment could not be processed"
+            ],
+            [
+              "`WARN`",
+              "Something unexpected, but the program continues",
+              "retrying after a timeout"
+            ],
+            [
+              "`INFO`",
+              "Important normal events",
+              "server started, order 42 placed"
+            ],
+            [
+              "`DEBUG`",
+              "Details for developers while investigating",
+              "query parameters, intermediate values"
+            ],
+            [
+              "`TRACE`",
+              "Extremely detailed steps",
+              "every loop iteration"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "Each environment sets a **minimum level**. Production often runs at `INFO`, and you turn on `DEBUG` for one package when you investigate. Messages below the level are not written.",
+            "The Java standard is to write against the **SLF4J** interface and to let **Logback** (the default in Spring Boot) or another engine do the work. The JDK also has `java.util.logging` and, since Java 9, `System.Logger`.",
+            "Use **placeholders**, not string joining: `log.info(\"order {} placed by {}\", id, user)`. The message is only built if the level is enabled, and the code stays readable.",
+            "Log an exception **with its stack trace** by passing it as the last argument: `log.error(\"payment failed for order {}\", id, e)`. Do not log only `e.getMessage()`, and do not both log an exception and rethrow it at every layer, or you get the same error five times.",
+            "**Never log secrets or personal data**: passwords, tokens, card numbers, full health or ID data. Logs are copied, shipped and read by many people.",
+            "In larger systems, add a **correlation id** (a request id) to each line through the **MDC**, so that you can follow one request through several services. Many systems write logs as **structured JSON** so that tools can search them."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Reading exceptions",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "A **stack trace** lists the chain of method calls at the moment of the error, **most recent call first**. Read the exception type and message first, then go down to the **first line that is in your own code**: that is the best place to start.",
+            "`NullPointerException` messages (Java 14 and later) tell you which expression was null. `ArrayIndexOutOfBoundsException` tells you the index and the length. Read them instead of guessing.",
+            "An exception can have a **cause**: `new ConfigException(\"invalid port\", e)` wraps the original. The trace prints `Caused by:` followed by the original. The **root cause**, the deepest one, is usually the real problem.",
+            "When you catch an exception, either handle it properly or wrap it and rethrow it with the cause. An **empty catch block** hides the very information you will need later."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "A method for debugging",
+      "body": [
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "**Reproduce it.** Find exact steps, or better a small input, that always produces the bug. A bug you cannot reproduce you cannot be sure you have fixed.",
+            "**Read the evidence**: the error message, the stack trace and the logs. Do not change anything yet.",
+            "**Narrow it down.** Split the problem in half: does the wrong value appear before or after this method? Check the middle, then repeat (this is binary search for bugs).",
+            "**Form a hypothesis and test it.** \"The list is empty when it reaches `average`.\" Check this with a log line, a breakpoint or a small test, not by changing code at random.",
+            "**Fix the cause, not the symptom**, then write a **test** that fails without the fix and passes with it, so that the bug cannot return.",
+            "**Look at the whole change** before committing. Remove temporary debug output."
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "The **IDE debugger** (VS Code or IntelliJ) pauses the program at a **breakpoint** (click next to the line number). You can then **step over** a line, **step into** a method, **step out**, look at the values of variables, add **watch expressions**, and use **conditional breakpoints** that stop only when, for example, `i == 99`.",
+            "**Git bisect** finds the commit that introduced a bug by binary search: you mark one commit as bad and one older as good, and Git checks out the middle one for you to test again and again. For 1000 commits, about 10 tests are enough.",
+            "Explaining the problem aloud to a colleague, or to a rubber duck on your desk, often reveals the mistake. This is called **rubber duck debugging**.",
+            "Take a break. Fresh eyes find in five minutes what tired eyes missed for an hour."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "git bisect start\ngit bisect bad                 # the current version has the bug\ngit bisect good v1.2           # this older tag did not\n# Git checks out a commit in the middle: build, test, then tell Git:\ngit bisect good                # or: git bisect bad\n# ...repeat until Git names the first bad commit...\ngit bisect reset               # return to where you started",
+          "caption": "Finding the commit that broke something."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Many bugs are found by **writing down what you believe** and then checking each belief. The bug is almost always in something you were sure was right."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "mini-logger",
+      "title": "A small logger with levels and placeholders",
+      "description": "A hand-written logger shows what libraries such as SLF4J do: filter by level, fill the {} placeholders and format every line the same way.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.regex.Matcher;\n\npublic class Main {\n    enum Level { DEBUG, INFO, WARN, ERROR }\n\n    static class Logger {\n        private final String name;\n        private final Level minimum;\n        private final List<String> lines;\n\n        Logger(String name, Level minimum, List<String> lines) {\n            this.name = name;\n            this.minimum = minimum;\n            this.lines = lines;\n        }\n\n        void log(Level level, String format, Object... args) {\n            if (level.compareTo(minimum) < 0) {\n                return;\n            }\n            String message = format;\n            for (Object arg : args) {\n                message = message.replaceFirst(\"\\\\{\\\\}\", Matcher.quoteReplacement(String.valueOf(arg)));\n            }\n            lines.add(String.format(\"%-5s %s - %s\", level, name, message));\n        }\n    }\n\n    public static void main(String[] args) {\n        List<String> out = new ArrayList<>();\n        Logger log = new Logger(\"OrderService\", Level.INFO, out);\n\n        log.log(Level.DEBUG, \"cart has {} items\", 3);\n        log.log(Level.INFO, \"order {} placed by {}\", 42, \"Ann\");\n        log.log(Level.WARN, \"stock low for {}\", \"pen\");\n        log.log(Level.ERROR, \"payment failed: {}\", \"card declined\");\n\n        out.forEach(System.out::println);\n        System.out.println(out.size() + \" lines written\");\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "INFO  OrderService - order 42 placed by Ann\nWARN  OrderService - stock low for pen\nERROR OrderService - payment failed: card declined\n3 lines written",
+      "lineByLine": [
+        {
+          "lines": "6",
+          "text": "The levels in the order of their importance. The enum order makes them comparable."
+        },
+        {
+          "lines": "10",
+          "text": "The lowest level that is written. Everything below it is dropped."
+        },
+        {
+          "lines": "19",
+          "text": "The varargs parameter takes any number of values for the placeholders."
+        },
+        {
+          "lines": "20",
+          "text": "compareTo on an enum compares the positions. DEBUG is below INFO, so this message is skipped before any work is done."
+        },
+        {
+          "lines": "25",
+          "text": "Replaces the first remaining {} with the next argument. quoteReplacement keeps special characters in the value from being treated as regex syntax."
+        },
+        {
+          "lines": "27",
+          "text": "One fixed format for every line. %-5s pads the level to five characters so that the columns line up."
+        },
+        {
+          "lines": "33",
+          "text": "The minimum level is INFO, as in a typical production setup."
+        },
+        {
+          "lines": "35",
+          "text": "This DEBUG line is filtered out, so it does not appear in the output."
+        },
+        {
+          "lines": "41",
+          "text": "Three of the four messages passed the filter."
+        }
+      ]
+    },
+    {
+      "id": "cause-chain",
+      "title": "Exception causes and the stack",
+      "description": "A low-level NumberFormatException is wrapped in a meaningful ConfigException. The program walks the chain of causes and shows where the exception was created.",
+      "code": "public class Main {\n    static class ConfigException extends Exception {\n        ConfigException(String message, Throwable cause) {\n            super(message, cause);\n        }\n    }\n\n    static int parsePort(String text) throws ConfigException {\n        try {\n            return Integer.parseInt(text);\n        } catch (NumberFormatException e) {\n            throw new ConfigException(\"invalid port '\" + text + \"'\", e);\n        }\n    }\n\n    static void start(String text) throws ConfigException {\n        System.out.println(\"port \" + parsePort(text));\n    }\n\n    public static void main(String[] args) {\n        try {\n            start(\"8080\");\n            start(\"80a\");\n        } catch (ConfigException e) {\n            Throwable t = e;\n            int depth = 0;\n            while (t != null) {\n                System.out.println(\"  \".repeat(depth) + t.getClass().getSimpleName() + \": \" + t.getMessage());\n                t = t.getCause();\n                depth++;\n            }\n            System.out.println(\"created in \" + e.getStackTrace()[0].getMethodName());\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "port 8080\nConfigException: invalid port '80a'\n  NumberFormatException: For input string: \"80a\"\ncreated in parsePort",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "This constructor passes the original exception on as the cause."
+        },
+        {
+          "lines": "10",
+          "text": "Throws a NumberFormatException when the text is not a number."
+        },
+        {
+          "lines": "12",
+          "text": "The low-level error becomes a meaningful one, and the original is kept as the cause, so no information is lost."
+        },
+        {
+          "lines": "22",
+          "text": "The first call works and prints the port."
+        },
+        {
+          "lines": "23",
+          "text": "The second call fails. Control jumps to the catch block."
+        },
+        {
+          "lines": "25",
+          "text": "Starts at the outermost exception."
+        },
+        {
+          "lines": "29",
+          "text": "Moves one step down the chain. The loop ends when there is no cause."
+        },
+        {
+          "lines": "28",
+          "text": "Prints each level indented. The last one in the chain, the root cause, shows the real problem."
+        },
+        {
+          "lines": "32",
+          "text": "The first stack element is where the exception was created, the method parsePort."
+        }
+      ]
+    },
+    {
+      "id": "bisect-demo",
+      "title": "Git bisect as binary search",
+      "description": "Eight commits, the first five good and the rest bad. Binary search finds the first bad commit in three tests instead of eight.",
+      "code": "import java.util.List;\n\npublic class Main {\n    record Commit(String id, boolean passes) { }\n\n    public static void main(String[] args) {\n        List<Commit> commits = List.of(\n                new Commit(\"c1\", true), new Commit(\"c2\", true),\n                new Commit(\"c3\", true), new Commit(\"c4\", true),\n                new Commit(\"c5\", true), new Commit(\"c6\", false),\n                new Commit(\"c7\", false), new Commit(\"c8\", false));\n\n        int low = 0;\n        int high = commits.size() - 1;\n        int tests = 0;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            Commit commit = commits.get(mid);\n            tests++;\n            System.out.println(\"test \" + commit.id() + \": \" + (commit.passes() ? \"good\" : \"bad\"));\n            if (commit.passes()) {\n                low = mid + 1;\n            } else {\n                high = mid;\n            }\n        }\n        System.out.println(\"first bad commit: \" + commits.get(low).id()\n                + \" (\" + tests + \" tests for \" + commits.size() + \" commits)\");\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "test c4: good\ntest c6: bad\ntest c5: good\nfirst bad commit: c6 (3 tests for 8 commits)",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "A commit with an id and the result of running the tests on it."
+        },
+        {
+          "lines": "14",
+          "text": "The last commit is known to be bad, so the first bad commit lies somewhere in the range."
+        },
+        {
+          "lines": "17",
+          "text": "Always test the commit in the middle of the remaining range."
+        },
+        {
+          "lines": "19",
+          "text": "Counts how many times we had to build and test."
+        },
+        {
+          "lines": "22",
+          "text": "A good commit means that the bug came later, so the first half is discarded."
+        },
+        {
+          "lines": "24",
+          "text": "A bad commit might itself be the first bad one, so it stays in the range."
+        },
+        {
+          "lines": "27",
+          "text": "When the range has shrunk to one commit, that is the culprit. Git bisect does exactly this for you."
+        }
+      ]
+    },
+    {
+      "id": "slf4j-usage",
+      "title": "Logging with SLF4J in a service (reference)",
+      "description": "How logging looks in a real Spring Boot or Maven project: a logger per class, placeholders, and an exception with its stack trace.",
+      "code": "import org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\nimport org.slf4j.MDC;\n\npublic class PaymentService {\n    private static final Logger log = LoggerFactory.getLogger(PaymentService.class);\n\n    public void pay(long orderId, String user, int cents) {\n        MDC.put(\"orderId\", String.valueOf(orderId));\n        try {\n            log.info(\"payment started for user {} amount {}\", user, cents);\n            if (log.isDebugEnabled()) {\n                log.debug(\"details: {}\", expensiveDump());\n            }\n            charge(cents);\n            log.info(\"payment finished\");\n        } catch (IllegalStateException e) {\n            log.error(\"payment failed for order {}\", orderId, e);\n            throw e;\n        } finally {\n            MDC.clear();\n        }\n    }\n\n    private void charge(int cents) { }\n\n    private String expensiveDump() {\n        return \"...\";\n    }\n}",
+      "runnable": false,
+      "requires": "Reference example: it needs the SLF4J and Logback libraries (added with Maven or Gradle), so it cannot run in the online editor. Run it in your own project.",
+      "lineByLine": [
+        {
+          "lines": "6",
+          "text": "One logger per class. The class name appears in every line, so you know where a message came from."
+        },
+        {
+          "lines": "9",
+          "text": "Puts a value into the mapped diagnostic context. The logging pattern can print it on every line of this request."
+        },
+        {
+          "lines": "11",
+          "text": "Placeholders: the message text is built only if INFO is enabled."
+        },
+        {
+          "lines": "12",
+          "text": "A guard for an expensive computation. Without it, expensiveDump() would run even when DEBUG is off."
+        },
+        {
+          "lines": "18",
+          "text": "The exception is the last argument, so the full stack trace is written with the message."
+        },
+        {
+          "lines": "19",
+          "text": "The error is rethrown after being logged once at the place that knows the context. Higher layers should not log it again."
+        },
+        {
+          "lines": "21",
+          "text": "The context belongs to the thread, so it must be cleared in finally, or the value leaks into the next request."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Committing build output and secrets",
+      "wrong": "git add .\n# adds target/, .idea/ and .env (with DB_PASSWORD=...) to the repository",
+      "fix": "# .gitignore\ntarget/\n.idea/\n.env\n\ngit status        # check what is staged\ngit add src pom.xml",
+      "explanation": "Create the `.gitignore` before the first commit and check `git status` before you commit. A secret that is committed stays in the history and must be treated as leaked."
+    },
+    {
+      "title": "An empty catch block",
+      "wrong": "try {\n    loadSettings();\n} catch (Exception e) {\n}",
+      "fix": "try {\n    loadSettings();\n} catch (IOException e) {\n    log.error(\"cannot load settings from {}\", path, e);\n    throw new IllegalStateException(\"settings unavailable\", e);\n}",
+      "explanation": "The empty block makes the error disappear, and the program fails later at some unrelated place. Handle the exception, or log it and rethrow it with the cause."
+    },
+    {
+      "title": "Logging a secret",
+      "wrong": "log.info(\"login \" + user + \" password=\" + password);",
+      "fix": "log.info(\"login attempt for user {}\", user);",
+      "explanation": "Logs are stored, copied and read by many people and tools. Never write passwords, tokens or card numbers into them. Placeholders also avoid building the string when the level is off."
+    },
+    {
+      "title": "Changing code at random until the bug goes away",
+      "wrong": "// \"maybe it is the loop... let me change <= to < ... no... add a null check here... \"",
+      "fix": "// 1. reproduce with a small input\n// 2. read the stack trace and the logs\n// 3. state a hypothesis: \"the list is empty when it reaches average()\"\n// 4. check it with a log line or a breakpoint\n// 5. fix the cause, then add a test that failed before the fix",
+      "explanation": "Random changes hide bugs and create new ones. A hypothesis that you test tells you why the program failed, and a regression test keeps the bug from coming back."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Fill the placeholders",
+      "prompt": "Complete `render` so that each `{}` in the template is replaced by the next argument, in order. A `{}` without an argument stays as it is. The output must be `user Ann has 3 items`, `no args` and `a and {}`.",
+      "starterCode": "import java.util.regex.Matcher;\n\npublic class Main {\n    static String render(String template, Object... args) {\n        String message = template;\n        // replace the first {} with each argument in turn\n        return message;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(render(\"user {} has {} items\", \"Ann\", 3));\n        System.out.println(render(\"no args\"));\n        System.out.println(render(\"{} and {}\", \"a\"));\n    }\n}",
+      "solution": "import java.util.regex.Matcher;\n\npublic class Main {\n    static String render(String template, Object... args) {\n        String message = template;\n        for (Object arg : args) {\n            message = message.replaceFirst(\"\\\\{\\\\}\", Matcher.quoteReplacement(String.valueOf(arg)));\n        }\n        return message;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(render(\"user {} has {} items\", \"Ann\", 3));\n        System.out.println(render(\"no args\"));\n        System.out.println(render(\"{} and {}\", \"a\"));\n    }\n}",
+      "expectedOutput": "user Ann has 3 items\nno args\na and {}",
+      "hint": "Loop over `args` and call `replaceFirst(\"\\\\{\\\\}\", Matcher.quoteReplacement(String.valueOf(arg)))` for each one."
+    },
+    {
+      "id": "ex2",
+      "title": "Mask a password in a log line",
+      "prompt": "Complete `mask` so that the value after `password=` is replaced by `***`. Other lines stay unchanged. The output must be `login user=ann password=***` and `order 42 placed`.",
+      "starterCode": "public class Main {\n    static String mask(String line) {\n        // replace everything after \"password=\" up to the next space with ***\n        return line;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(mask(\"login user=ann password=secret123\"));\n        System.out.println(mask(\"order 42 placed\"));\n    }\n}",
+      "solution": "public class Main {\n    static String mask(String line) {\n        return line.replaceAll(\"(password=)\\\\S+\", \"$1***\");\n    }\n\n    public static void main(String[] args) {\n        System.out.println(mask(\"login user=ann password=secret123\"));\n        System.out.println(mask(\"order 42 placed\"));\n    }\n}",
+      "expectedOutput": "login user=ann password=***\norder 42 placed",
+      "hint": "Use `replaceAll` with the pattern `(password=)\\\\S+` and the replacement `$1***`. `\\\\S+` matches the non-space characters, and `$1` keeps the text `password=`."
+    },
+    {
+      "id": "ex3",
+      "title": "Find the first bad version",
+      "prompt": "The array tells for each version whether its test passes. All good versions come first, then all bad ones. Complete `firstBad` with a binary search so that it returns the index of the first `false`, or -1 when every version is good. The output must be `3`, `-1` and `0`.",
+      "starterCode": "public class Main {\n    static int firstBad(boolean[] good) {\n        // binary search: low and high, test the middle\n        return -1;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(firstBad(new boolean[] {true, true, true, false, false}));\n        System.out.println(firstBad(new boolean[] {true, true}));\n        System.out.println(firstBad(new boolean[] {false, false}));\n    }\n}",
+      "solution": "public class Main {\n    static int firstBad(boolean[] good) {\n        int low = 0;\n        int high = good.length;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (good[mid]) {\n                low = mid + 1;\n            } else {\n                high = mid;\n            }\n        }\n        return low == good.length ? -1 : low;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(firstBad(new boolean[] {true, true, true, false, false}));\n        System.out.println(firstBad(new boolean[] {true, true}));\n        System.out.println(firstBad(new boolean[] {false, false}));\n    }\n}",
+      "expectedOutput": "3\n-1\n0",
+      "hint": "Use `low = 0` and `high = good.length`. If the middle is good, move `low` past it. Otherwise set `high = mid`. At the end, `low == good.length` means that no version is bad."
+    }
+  ],
+  "summaryPoints": [
+    "Git records the history of a project as commits; the staging area lets you choose what goes into each commit, and branches let you work on ideas safely.",
+    "Merge conflicts are normal: edit the file to the right text, remove the markers, add and commit. Use pull requests and reviews to share work.",
+    "Keep build output and secrets out of the repository with `.gitignore`; a committed secret must be rotated, because it stays in the history.",
+    "Log with levels, placeholders and a logger per class (SLF4J with Logback); log exceptions with their stack trace, and never log secrets.",
+    "Read a stack trace from the exception type and message down to the first line in your own code, and follow the causes to the root cause.",
+    "Debug with a method: reproduce, read the evidence, narrow down, test a hypothesis, fix the cause and add a test. Use breakpoints and `git bisect` to save time."
+  ],
+  "nextStep": "Level 5 is complete. In Level 6 you will learn design patterns, SOLID and clean code, the principles that keep large programs understandable.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is Git, the tool used by developers?",
+      "options": [
+        "A version control system that records the history of changes to files.",
+        "A website where programmers chat.",
+        "A compiler for the Java language.",
+        "A database for storing user passwords."
+      ],
+      "answer": 0,
+      "explanation": "Git keeps every committed state of your project, so you can compare, restore and share it. GitHub is a separate website that hosts Git repositories."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does git commit do?",
+      "options": [
+        "It uploads the project to GitHub.",
+        "It records the staged changes as a new snapshot in the local history.",
+        "It deletes the working files.",
+        "It installs the program on a server."
+      ],
+      "answer": 1,
+      "explanation": "A commit is a local operation. Sending the commits to a remote is done with git push."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the purpose of log levels such as DEBUG, INFO and ERROR?",
+      "options": [
+        "They make the program run faster in every case.",
+        "They choose the colour of the console window.",
+        "They let you filter messages by importance, so that production shows less than a debugging session.",
+        "They encrypt the messages that are written."
+      ],
+      "answer": 2,
+      "explanation": "A minimum level is set for each environment. Messages below it are not written."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "1",
+        "4",
+        "0",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "The enum order is DEBUG, INFO, WARN, ERROR. With INFO as the minimum, three levels are at or above it.",
+      "code": "public class Main {\n    enum Level { DEBUG, INFO, WARN, ERROR }\n\n    public static void main(String[] args) {\n        int enabled = 0;\n        for (Level level : Level.values()) {\n            if (level.compareTo(Level.INFO) >= 0) {\n                enabled++;\n            }\n        }\n        System.out.println(enabled);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does a breakpoint do in a debugger?",
+      "options": [
+        "It pauses the running program at that line so that you can inspect the variables.",
+        "It deletes the line of code.",
+        "It saves the file to Git.",
+        "It makes the line run twice."
+      ],
+      "answer": 0,
+      "explanation": "At a breakpoint you can look at values and then step through the code line by line."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "The program fails later and nobody can find out why. What in this code makes the search hard?",
+      "options": [
+        "The method name is too long.",
+        "The empty catch block hides the exception, so its message and stack trace are lost.",
+        "The try keyword may not be used with Exception.",
+        "Settings can only be loaded in the main method."
+      ],
+      "answer": 1,
+      "explanation": "Always handle an exception properly, or log it and rethrow it with the cause. Never swallow it silently.",
+      "code": "try {\n    loadSettings();\n} catch (Exception e) {\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "outer",
+        "null",
+        "inner",
+        "RuntimeException"
+      ],
+      "answer": 2,
+      "explanation": "getCause() returns the wrapped exception, and its message is inner. The cause chain keeps the original error.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        Exception e = new RuntimeException(\"outer\", new IllegalStateException(\"inner\"));\n        System.out.println(e.getCause().getMessage());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is a .gitignore file for?",
+      "options": [
+        "It makes Git ignore all errors.",
+        "It stores the passwords of all contributors.",
+        "It lists the people who may not use the repository.",
+        "It lists files and folders that Git must not track, such as build output and secrets."
+      ],
+      "answer": 3,
+      "explanation": "Ignoring `target/`, `.idea/` and `.env` keeps the repository clean and secrets out of the history."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "foo",
+        "main",
+        "Throwable",
+        "getStackTrace"
+      ],
+      "answer": 0,
+      "explanation": "The stack trace is created inside foo, and its first element describes the place where it was created.",
+      "code": "public class Main {\n    static String foo() {\n        return new Throwable().getStackTrace()[0].getMethodName();\n    }\n\n    public static void main(String[] args) {\n        System.out.println(foo());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You found a typo in the message of your last commit, and you have not pushed it yet. What is the usual way to fix it?",
+      "options": [
+        "git reset --hard origin/main",
+        "git commit --amend",
+        "Delete the .git folder and start again.",
+        "git push --force to the shared main branch"
+      ],
+      "answer": 1,
+      "explanation": "`--amend` rewrites the last commit. This is safe only while the commit has not been shared with others."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print? (It is a bisect on versions that are good, then bad.)",
+      "options": [
+        "2",
+        "4",
+        "3",
+        "5"
+      ],
+      "answer": 2,
+      "explanation": "The binary search keeps narrowing until low is the index of the first false value, which is 3.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        boolean[] good = {true, true, true, false, false, false};\n        int low = 0;\n        int high = good.length - 1;\n        while (low < high) {\n            int mid = (low + high) / 2;\n            if (good[mid]) {\n                low = mid + 1;\n            } else {\n                high = mid;\n            }\n        }\n        System.out.println(low);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why should you not rebase commits that you have already shared with others?",
+      "options": [
+        "Rebase deletes the files from the disk.",
+        "Rebase can only be used once per project.",
+        "Rebase is slower than every other command.",
+        "Rebase rewrites the history, so your colleagues' copies no longer match and they get confusing conflicts."
+      ],
+      "answer": 3,
+      "explanation": "Rebasing creates new commits with new ids. Others who built on the old ones then have to repair their history."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "[WARN] disk low",
+        "WARN disk low",
+        "[disk low] WARN",
+        "[%s] %s"
+      ],
+      "answer": 0,
+      "explanation": "String.format replaces each %s, in order, with the next argument.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(String.format(\"[%s] %s\", \"WARN\", \"disk low\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "What is the most serious problem in this logging statement?",
+      "options": [
+        "The word login may not be used in logs.",
+        "It writes a password into the log, where many people and tools can read it.",
+        "The message uses a plus sign for strings.",
+        "The logger has no name."
+      ],
+      "answer": 1,
+      "explanation": "Secrets must never be logged. The joined string is also built even when the level is off, so prefer placeholders without the password.",
+      "code": "log.info(\"login \" + user + \" password=\" + password);"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "user {} logged in",
+        "{} Ann",
+        "user Ann logged in",
+        "user  logged in"
+      ],
+      "answer": 2,
+      "explanation": "replace swaps the placeholder for the argument, which is what logging libraries do after the level check.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String template = \"user {} logged in\";\n        System.out.println(template.replace(\"{}\", \"Ann\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "When does a merge conflict occur?",
+      "options": [
+        "Whenever two people use the same repository.",
+        "Whenever a branch name contains a slash.",
+        "Whenever a commit message is longer than one line.",
+        "When both branches changed the same lines, and Git cannot decide which version to keep."
+      ],
+      "answer": 3,
+      "explanation": "Git marks the file with conflict markers. You edit it to the right result, then add and commit it."
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A bug shows up only in production. What is a sensible first step?",
+      "options": [
+        "Collect the logs and stack trace, then find a small input that reproduces it and write a failing test.",
+        "Change random lines and deploy again.",
+        "Delete the logs so that they cannot confuse you.",
+        "Restart the server every hour and ignore the cause."
+      ],
+      "answer": 0,
+      "explanation": "Reproducing the problem and capturing it in a test lets you prove that the fix works and keeps the bug from returning."
+    },
+    {
+      "id": "q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "You committed an API key by mistake and deleted it in the next commit. What should you do?",
+      "options": [
+        "Nothing: deleting the line removed it for good.",
+        "Treat the key as leaked and rotate it, because it is still in the history.",
+        "Rename the branch.",
+        "Make the repository larger so the key is hidden."
+      ],
+      "answer": 1,
+      "explanation": "The old commit still contains the key, and bots scan public repositories. Replace the key, and clean the history as a second step if needed."
+    },
+    {
+      "id": "q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You get a long stack trace for a NullPointerException. Where do you start reading?",
+      "options": [
+        "At the very last line, which is always unrelated.",
+        "At the line count at the bottom.",
+        "At the exception type and message, then at the first line that is in your own code.",
+        "You cannot learn anything from a stack trace."
+      ],
+      "answer": 2,
+      "explanation": "The top lines often belong to libraries. The first frame in your own packages is usually where the wrong value came from or was used."
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why is log.debug(\"user={}\", user) better than log.debug(\"user=\" + user)?",
+      "options": [
+        "It makes the log line shorter in the file.",
+        "It encrypts the user name.",
+        "It changes the level to ERROR.",
+        "The message is only built when DEBUG is enabled, so no work is wasted when it is off."
+      ],
+      "answer": 3,
+      "explanation": "With concatenation the string is built every time, even when the message is thrown away."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Git",
+      "definition": "A distributed version control system that records the history of a project as commits.",
+      "category": "Tooling",
+      "example": "git commit -m \"Fix bug\"",
+      "related": [
+        "repository"
+      ]
+    },
+    {
+      "term": "version control",
+      "definition": "Software that records changes to files over time so that you can compare and restore them.",
+      "category": "Tooling",
+      "example": "Git",
+      "related": [
+        "Git"
+      ]
+    },
+    {
+      "term": "repository",
+      "definition": "A project together with its complete history, stored in a .git folder.",
+      "category": "Tooling",
+      "example": "git init",
+      "related": [
+        "commit"
+      ]
+    },
+    {
+      "term": "staging area",
+      "definition": "The place where you collect the changes for the next commit.",
+      "category": "Tooling",
+      "example": "git add Main.java",
+      "related": [
+        "commit"
+      ]
+    },
+    {
+      "term": "branch",
+      "definition": "A movable name that points to a line of commits, used to work on a feature separately.",
+      "category": "Tooling",
+      "example": "git switch -c feature/login",
+      "related": [
+        "merge"
+      ]
+    },
+    {
+      "term": "HEAD",
+      "definition": "The pointer to the commit or branch that you currently have checked out.",
+      "category": "Tooling",
+      "example": "git log HEAD~1",
+      "related": [
+        "branch"
+      ]
+    },
+    {
+      "term": "merge",
+      "definition": "Joining the histories of two branches into one.",
+      "category": "Tooling",
+      "example": "git merge feature/login",
+      "related": [
+        "merge conflict"
+      ]
+    },
+    {
+      "term": "merge conflict",
+      "definition": "A situation where both branches changed the same lines and a human must choose the result.",
+      "category": "Tooling",
+      "example": "<<<<<<< HEAD",
+      "related": [
+        "merge"
+      ]
+    },
+    {
+      "term": "rebase",
+      "definition": "Replaying commits on top of another branch to get a linear history; it rewrites commits.",
+      "category": "Tooling",
+      "example": "git rebase main",
+      "related": [
+        "merge"
+      ]
+    },
+    {
+      "term": "remote",
+      "definition": "A copy of the repository on a server, such as GitHub.",
+      "category": "Tooling",
+      "example": "git remote -v",
+      "related": [
+        "push"
+      ]
+    },
+    {
+      "term": "git push",
+      "definition": "Sends your local commits to a remote repository.",
+      "category": "Tooling",
+      "example": "git push origin main",
+      "related": [
+        "git pull"
+      ]
+    },
+    {
+      "term": "git pull",
+      "definition": "Fetches new commits from the remote and merges them into the current branch.",
+      "category": "Tooling",
+      "example": "git pull",
+      "related": [
+        "git push"
+      ]
+    },
+    {
+      "term": "git clone",
+      "definition": "Copies a remote repository, with its history, to your computer.",
+      "category": "Tooling",
+      "example": "git clone https://github.com/user/project.git",
+      "related": [
+        "remote"
+      ]
+    },
+    {
+      "term": "pull request",
+      "definition": "A request to merge a branch, where colleagues review the changes first.",
+      "category": "Tooling",
+      "example": "PR on GitHub",
+      "related": [
+        "code review"
+      ]
+    },
+    {
+      "term": "code review",
+      "definition": "Reading a colleague's changes to find bugs and share knowledge before they are merged.",
+      "category": "Tooling",
+      "example": "comments on a pull request",
+      "related": [
+        "pull request"
+      ]
+    },
+    {
+      "term": ".gitignore",
+      "definition": "A file that lists the files and folders Git should not track.",
+      "category": "Tooling",
+      "example": "target/\n.env",
+      "related": [
+        "repository"
+      ]
+    },
+    {
+      "term": "git stash",
+      "definition": "Puts uncommitted changes aside so that you can switch work and restore them later.",
+      "category": "Tooling",
+      "example": "git stash pop",
+      "related": [
+        "branch"
+      ]
+    },
+    {
+      "term": "git revert",
+      "definition": "Creates a new commit that undoes an older commit without rewriting history.",
+      "category": "Tooling",
+      "example": "git revert a1b2c3d",
+      "related": [
+        "commit"
+      ]
+    },
+    {
+      "term": "git bisect",
+      "definition": "A command that finds the commit that introduced a bug by binary search.",
+      "category": "Tooling",
+      "example": "git bisect start",
+      "related": [
+        "binary search"
+      ]
+    },
+    {
+      "term": "log level",
+      "definition": "The importance of a log message: TRACE, DEBUG, INFO, WARN or ERROR.",
+      "category": "Tooling",
+      "example": "log.warn(\"retrying\")",
+      "related": [
+        "logger"
+      ]
+    },
+    {
+      "term": "logger",
+      "definition": "An object that writes log messages, usually one per class.",
+      "category": "Tooling",
+      "example": "LoggerFactory.getLogger(Main.class)",
+      "related": [
+        "SLF4J"
+      ]
+    },
+    {
+      "term": "SLF4J",
+      "definition": "The Simple Logging Facade for Java: a common logging interface that sits in front of engines such as Logback.",
+      "category": "Tooling",
+      "example": "org.slf4j.Logger",
+      "related": [
+        "Logback"
+      ]
+    },
+    {
+      "term": "Logback",
+      "definition": "A logging engine that is the default in Spring Boot and implements SLF4J.",
+      "category": "Tooling",
+      "example": "logback.xml",
+      "related": [
+        "SLF4J"
+      ]
+    },
+    {
+      "term": "log placeholder",
+      "definition": "A {} in a log message that is filled with an argument only if the level is enabled.",
+      "category": "Tooling",
+      "example": "log.info(\"order {}\", id)",
+      "related": [
+        "logger"
+      ]
+    },
+    {
+      "term": "MDC",
+      "definition": "Mapped Diagnostic Context: per-thread key and value pairs, such as a request id, added to every log line.",
+      "category": "Tooling",
+      "example": "MDC.put(\"requestId\", id)",
+      "related": [
+        "correlation id"
+      ]
+    },
+    {
+      "term": "correlation id",
+      "definition": "An id attached to every log line of one request so that you can follow it across services.",
+      "category": "Tooling",
+      "example": "requestId=7f3a",
+      "related": [
+        "MDC"
+      ]
+    },
+    {
+      "term": "structured logging",
+      "definition": "Writing log events as JSON fields instead of free text so that tools can search them.",
+      "category": "Tooling",
+      "example": "{\"level\":\"INFO\",\"orderId\":42}",
+      "related": [
+        "logger"
+      ]
+    },
+    {
+      "term": "breakpoint",
+      "definition": "A marker that makes a debugger pause the program at a line.",
+      "category": "Tooling",
+      "example": "click next to the line number",
+      "related": [
+        "debugger"
+      ]
+    },
+    {
+      "term": "debugger",
+      "definition": "A tool that runs a program under control, so you can pause it, step through code and inspect values.",
+      "category": "Tooling",
+      "example": "the VS Code or IntelliJ debugger",
+      "related": [
+        "breakpoint"
+      ]
+    },
+    {
+      "term": "step over",
+      "definition": "A debugger command that runs the current line without entering the methods it calls.",
+      "category": "Tooling",
+      "example": "F10 in VS Code",
+      "related": [
+        "step into"
+      ]
+    },
+    {
+      "term": "step into",
+      "definition": "A debugger command that enters the method called on the current line.",
+      "category": "Tooling",
+      "example": "F11 in VS Code",
+      "related": [
+        "step over"
+      ]
+    },
+    {
+      "term": "watch expression",
+      "definition": "An expression that the debugger evaluates and shows again at every pause.",
+      "category": "Tooling",
+      "example": "items.size()",
+      "related": [
+        "breakpoint"
+      ]
+    },
+    {
+      "term": "root cause",
+      "definition": "The deepest, original reason for a failure, found at the end of the chain of causes.",
+      "category": "Exceptions",
+      "example": "NumberFormatException under ConfigException",
+      "related": [
+        "exception cause"
+      ]
+    },
+    {
+      "term": "exception cause",
+      "definition": "The original exception that was wrapped inside another one, read with getCause().",
+      "category": "Exceptions",
+      "example": "new ConfigException(\"bad port\", e)",
+      "related": [
+        "root cause"
+      ]
+    },
+    {
+      "term": "regression test",
+      "definition": "A test written for a fixed bug so that it cannot silently come back.",
+      "category": "Tooling",
+      "example": "assertEquals(3, firstBad(data))",
+      "related": [
+        "bug"
+      ]
+    },
+    {
+      "term": "rubber duck debugging",
+      "definition": "Explaining a problem aloud, even to an object, to discover the mistake yourself.",
+      "category": "Tooling",
+      "example": "talking to a rubber duck",
+      "related": [
+        "debugger"
+      ]
+    }
+  ]
+}

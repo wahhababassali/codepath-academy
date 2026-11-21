@@ -1,0 +1,1072 @@
+{
+  "id": "l4-t5",
+  "level": 4,
+  "order": 5,
+  "title": "Modules and Modern Java Features",
+  "summary": "Understand the module system and the features added since Java 8: var, switch expressions, text blocks, records, sealed classes, pattern matching, sequenced collections and virtual threads, with the version that introduced each.",
+  "minutes": 55,
+  "javaVersion": "9 (modules); 10 (var); 14 (switch expressions); 15 (text blocks); 16 (records, instanceof patterns); 17 (sealed classes); 21 (pattern matching for switch, record patterns, virtual threads, sequenced collections)",
+  "objectives": [
+    "Explain the Java release cycle and what an LTS release is.",
+    "Describe what a module is and read a simple module-info.java.",
+    "Use var, text blocks, switch expressions and new String methods.",
+    "Write records and sealed hierarchies and use pattern matching with instanceof and switch.",
+    "Explain what virtual threads are and when they help."
+  ],
+  "intro": [
+    "Java has changed a great deal since Java 8. Code written today can be much shorter and safer than the code in older books and tutorials, but you will also meet both styles in real projects: old code that was never upgraded and new code that uses the latest features. A good Java developer can read and write both.",
+    "This lesson gives you a guided tour. For every feature you learn what it does, the **Java version that introduced it** (important, because your own computer or your employer may run an older one), and why it is useful. First, we look at the **module system**, the biggest structural change to the platform."
+  ],
+  "sections": [
+    {
+      "heading": "How Java is released",
+      "body": [
+        {
+          "type": "p",
+          "text": "Since 2018, a new Java version appears **every six months**, in March and September. Most of them are supported for only about six months. Every few years one version is designated **LTS** (**long-term support**). Companies prefer those, because they receive security fixes for many years."
+        },
+        {
+          "type": "table",
+          "head": [
+            "LTS version",
+            "Released",
+            "Notable for"
+          ],
+          "rows": [
+            [
+              "Java 8",
+              "March 2014",
+              "Lambdas, streams, Optional, java.time. Still found in a lot of older systems"
+            ],
+            [
+              "Java 11",
+              "September 2018",
+              "First LTS after modules; `var` in lambdas, new String methods, HTTP client"
+            ],
+            [
+              "Java 17",
+              "September 2021",
+              "Records, sealed classes, text blocks, switch expressions"
+            ],
+            [
+              "Java 21",
+              "September 2023",
+              "Pattern matching for switch, record patterns, virtual threads, sequenced collections"
+            ],
+            [
+              "Java 25",
+              "September 2025",
+              "The next LTS, with further language polish such as compact source files and flexible constructor bodies"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "A **preview feature** is complete enough to try but may still change. It must be switched on explicitly with `--enable-preview`, and you should not use it in production.",
+            "The compiler option `javac --release 17` compiles for Java 17 and checks that you only use the Java 17 API, even if you run a newer JDK.",
+            "A class file compiled for a newer Java cannot run on an older JVM. You get `UnsupportedClassVersionError`.",
+            "The rule of thumb for learners: **learn on the newest LTS**, and know which features your project's Java version allows."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Modules (Java 9)",
+      "body": [
+        {
+          "type": "p",
+          "text": "Before Java 9, every JAR file on the **class path** could see every public class of every other JAR. Nothing said which classes were meant for outsiders and which were internal, so libraries relied on each other's internals, and the whole JDK was one huge block. The **Java Platform Module System** (JPMS, also called Project Jigsaw) fixed this."
+        },
+        {
+          "type": "p",
+          "text": "A **module** is a named group of packages with a clear declaration of what it **needs** and what it **offers**. The declaration is a file called `module-info.java` in the root of the source folder."
+        },
+        {
+          "type": "code",
+          "code": "module com.shop.orders {\n    requires java.sql;                    // this module needs the java.sql module\n    requires transitive com.shop.core;    // and passes that dependency on to its users\n    exports com.shop.orders.api;          // other modules may use this package\n    opens com.shop.orders.model to com.fasterxml.jackson.databind;   // reflection allowed\n}",
+          "caption": "A module-info.java."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Keyword",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "`requires X`",
+              "This module depends on module X"
+            ],
+            [
+              "`requires transitive X`",
+              "Anyone who requires this module also gets X"
+            ],
+            [
+              "`exports p`",
+              "The public types of package p are visible to other modules. Packages that are not exported are hidden, even if the classes are public"
+            ],
+            [
+              "`opens p`",
+              "Package p is open for **reflection** at run time, for frameworks such as Jackson or Hibernate"
+            ],
+            [
+              "`uses` / `provides ... with ...`",
+              "Service loading: one module offers an implementation of an interface and another finds it"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Strong encapsulation** is the main benefit: a package that is not exported cannot be used by other modules at all, not even through reflection (unless it is opened).",
+            "The JDK itself is split into modules (`java.base`, `java.sql`, `java.net.http`, ...). `java.base` is always available. This is why reflection into JDK internals is blocked on modern Java.",
+            "Tools: `java --list-modules` lists them, `jdeps` shows which modules your code needs, and **`jlink`** builds a small custom runtime containing only those modules.",
+            "A JAR placed on the **module path** is a module. A plain JAR with no `module-info` becomes an **automatic module**, so older libraries still work."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Most application developers write no `module-info.java` and use the class path, with Maven or Gradle. Modules matter most for library authors, for large systems, and for shipping a small runtime with `jlink`. Still, they explain many error messages, so you should know the idea."
+        }
+      ]
+    },
+    {
+      "heading": "Java 8 to 11: var, strings and small improvements",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**`var` (Java 10)** lets the compiler infer the type of a **local variable** from the value: `var names = new ArrayList<String>();`. The variable is still strongly typed. Use `var` when the type is obvious from the right side, and write the type when it makes the code clearer. It works only for local variables with an initialiser, not for fields, parameters or return types.",
+            "**Collections factories (Java 9)**: `List.of`, `Set.of`, `Map.of`, and **`List.copyOf` (Java 10)** create immutable collections.",
+            "**New String methods (Java 11)**: `isBlank()`, `strip()`, `lines()` and `repeat(n)`. `strip()` is the Unicode-aware version of `trim()`.",
+            "**`Optional.isEmpty()` (Java 11)** and `Optional.orElseThrow()` without arguments (Java 10).",
+            "**Run a single file (Java 11)**: `java Main.java` compiles and runs a file in one step, with no separate `javac`.",
+            "**HTTP client (Java 11)**: `java.net.http.HttpClient` replaced the clumsy `HttpURLConnection`.",
+            "**Private interface methods (Java 9)**, and try-with-resources on an existing effectively-final variable (Java 9)."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Java 14 to 16: switch expressions, text blocks, records",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Switch expressions (Java 14).** A `switch` can now produce a value. The arrow form has no fall-through, so no `break` is needed, and several labels can share one result. It must be **exhaustive**: every possible value has to be covered. When a branch needs several statements, use a block and `yield` the result."
+        },
+        {
+          "type": "code",
+          "code": "String type = switch (day) {\n    case SATURDAY, SUNDAY -> \"weekend\";\n    case MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY -> \"weekday\";\n};",
+          "caption": "No break, no fall-through, and a value as the result."
+        },
+        {
+          "type": "p",
+          "text": "**Text blocks (Java 15).** Triple quotes `\"\"\"` open a multi-line string. No `\\n` or `+` is needed. The compiler removes the indentation that all lines share, which is controlled by the position of the closing quotes."
+        },
+        {
+          "type": "p",
+          "text": "**Records (Java 16).** `record Point(int x, int y) {}` declares an immutable data class and generates the constructor, the accessors `x()` and `y()`, `equals`, `hashCode` and `toString`."
+        },
+        {
+          "type": "p",
+          "text": "**Pattern matching for instanceof (Java 16).** The test and the cast become one step: `if (obj instanceof String s && s.length() > 3) { ... s.toUpperCase() ... }`. The variable `s` exists only where the test is known to be true. Also in Java 16: `Stream.toList()`, which returns an unmodifiable list."
+        }
+      ]
+    },
+    {
+      "heading": "Java 17 to 21: sealed classes and pattern matching for switch",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Sealed classes and interfaces (Java 17).** A sealed type lists exactly which classes may extend or implement it, with `permits`. Each permitted subtype must be `final`, `sealed` or `non-sealed`. The compiler then knows the **complete** set of subtypes."
+        },
+        {
+          "type": "code",
+          "code": "sealed interface Shape permits Circle, Rect { }\nrecord Circle(double r) implements Shape { }\nrecord Rect(double w, double h) implements Shape { }\n\nstatic double area(Shape s) {\n    return switch (s) {                       // no default needed: all cases covered\n        case Circle c -> Math.PI * c.r() * c.r();\n        case Rect(double w, double h) -> w * h;   // record pattern (Java 21)\n    };\n}",
+          "caption": "A sealed type, records, and an exhaustive pattern switch."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Pattern matching for switch (Java 21)**: `case` labels can be **types**, with a variable. A `when` clause adds a condition (a **guard**): `case Integer i when i > 10 -> ...`.",
+            "**Record patterns (Java 21)** take a record apart right in the pattern: `case Rect(double w, double h)`.",
+            "Because `Shape` is sealed, the compiler checks that the switch covers every subtype. If you add a new subtype later, every switch that misses it **stops compiling**, which finds bugs early. This is a big advantage over a chain of `if` and `instanceof`.",
+            "**Sequenced collections (Java 21)**: `List`, `Deque`, `LinkedHashSet` and others gained `getFirst()`, `getLast()` and `reversed()`.",
+            "**Unnamed variables (Java 22)**: the underscore `_` marks a variable you do not use, as in `catch (Exception _)` or `case Circle _ ->`.",
+            "In **Java 25**, among other things, **compact source files and instance `main` methods** let a beginner program be just `void main() { System.out.println(\"Hi\"); }`, and **flexible constructor bodies** allow statements before `super(...)`."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "Java versions at a glance: **9** modules, `List.of`; **10** `var`; **11** String methods, `java Main.java`; **14** switch expressions; **15** text blocks; **16** records, `instanceof` patterns, `Stream.toList()`; **17** sealed classes; **21** switch patterns, record patterns, virtual threads, sequenced collections; **22** unnamed variables. Check the official release notes for the newest additions."
+        }
+      ]
+    },
+    {
+      "heading": "Virtual threads (Java 21)",
+      "body": [
+        {
+          "type": "p",
+          "text": "In the threads lesson, every `Thread` was a **platform thread**: a thin wrapper over an operating-system thread. These are expensive. A server can run only some thousands of them, so a server that waits a lot (for databases and networks) runs out of threads long before it runs out of CPU."
+        },
+        {
+          "type": "p",
+          "text": "A **virtual thread** is a lightweight thread managed by the JVM, not the operating system. You can have **millions** of them. When a virtual thread blocks, for example waiting for a network reply, the JVM parks it and lets another one use the underlying OS thread (the **carrier thread**)."
+        },
+        {
+          "type": "code",
+          "code": "Thread t = Thread.ofVirtual().start(() -> System.out.println(\"hello\"));\nt.join();\n\ntry (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {\n    for (int i = 0; i < 10_000; i++) {\n        pool.submit(() -> { Thread.sleep(100); return 1; });   // 10,000 cheap threads\n    }\n}   // close() waits for all tasks (ExecutorService is AutoCloseable since Java 19)",
+          "caption": "Virtual threads with the executor you already know."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The programming model does not change: it is the same `Thread`, `ExecutorService` and blocking code. You simply get cheap threads, so you can write simple one-thread-per-request code again.",
+            "**Do not pool virtual threads.** They are cheap to create. Create one per task, and use a `Semaphore` if you need to limit concurrency.",
+            "They help with **waiting** work (I/O). They do **not** speed up CPU-heavy calculations, which are limited by the number of cores.",
+            "Locks still need care: in some cases, such as waiting inside `synchronized` in older versions, a virtual thread can get **pinned** to its carrier thread. Prefer `ReentrantLock` in code that blocks for long.",
+            "`Thread.currentThread().isVirtual()` tells you which kind you are on."
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "var-strings",
+      "title": "var, text blocks and String methods",
+      "description": "Java 10 to 15: let the compiler infer local types, write multi-line text and use the newer String methods. Needs Java 15 or later.",
+      "code": "import java.util.ArrayList;\n\npublic class Main {\n    public static void main(String[] args) {\n        var name = \"Ada\";\n        var scores = new ArrayList<Integer>();\n        scores.add(90);\n        scores.add(85);\n\n        String poem = \"\"\"\n                Roses are red,\n                Violets are blue\n                \"\"\";\n\n        System.out.println(poem.lines().count());\n        System.out.println(name.repeat(2) + \" \" + \"   \".isBlank() + \" \" + \"  hi \".strip() + \"|\");\n        System.out.println(scores);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "2\nAdaAda true hi|\n[90, 85]",
+      "lineByLine": [
+        {
+          "lines": "5",
+          "text": "The compiler infers String from the value. `name` is still a String and cannot hold a number later."
+        },
+        {
+          "lines": "6",
+          "text": "The type is clear from the right side, so `var` avoids repeating it."
+        },
+        {
+          "lines": "10",
+          "text": "Opens a text block. The content starts on the next line."
+        },
+        {
+          "lines": "11",
+          "text": "Each line becomes a line of the string. The indentation shared by all lines is removed."
+        },
+        {
+          "lines": "15",
+          "text": "`lines()` splits the text into lines. The block has two of them."
+        },
+        {
+          "lines": "16",
+          "text": "`repeat(2)` joins the text with itself: AdaAda."
+        },
+        {
+          "lines": "16",
+          "text": "`isBlank()` is true for an empty string or one with only white space."
+        },
+        {
+          "lines": "16",
+          "text": "`strip()` removes white space at both ends. The bar shows that nothing is left around \"hi\"."
+        }
+      ]
+    },
+    {
+      "id": "switch-instanceof",
+      "title": "Switch expressions and instanceof patterns",
+      "description": "Java 14 and 16: a switch that returns a value and a test that also declares the variable.",
+      "code": "public class Main {\n    static String kind(int n) {\n        return switch (n % 3) {\n            case 0 -> \"fizz\";\n            case 1 -> \"one\";\n            default -> \"other\";\n        };\n    }\n\n    static int score(String level) {\n        return switch (level) {\n            case \"easy\", \"basic\" -> 1;\n            case \"hard\" -> {\n                int bonus = 5;\n                yield 10 + bonus;\n            }\n            default -> 0;\n        };\n    }\n\n    public static void main(String[] args) {\n        System.out.println(kind(3) + \" \" + kind(4) + \" \" + kind(5));\n        System.out.println(score(\"basic\") + \" \" + score(\"hard\") + \" \" + score(\"none\"));\n\n        Object o = \"hello\";\n        if (o instanceof String s && s.length() > 3) {\n            System.out.println(s.toUpperCase());\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "fizz one other\n1 15 0\nHELLO",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "The whole switch is an expression, so it can be returned directly."
+        },
+        {
+          "lines": "4",
+          "text": "The arrow gives the result for this case. No `break` is needed, and there is no fall-through."
+        },
+        {
+          "lines": "6",
+          "text": "A switch expression must cover all values, so the default case is required here."
+        },
+        {
+          "lines": "12",
+          "text": "Several labels can share one result."
+        },
+        {
+          "lines": "15",
+          "text": "In a block, `yield` hands the value back as the result of the switch."
+        },
+        {
+          "lines": "26",
+          "text": "Tests the type and creates the variable `s` in one step. `s` can be used in the rest of the condition and inside the block."
+        },
+        {
+          "lines": "27",
+          "text": "No cast was needed, because `s` is already a String."
+        }
+      ]
+    },
+    {
+      "id": "sealed-records",
+      "title": "Records, sealed types and pattern matching for switch",
+      "description": "Java 17 to 21: the compiler checks that every kind of shape is handled. Needs Java 21.",
+      "code": "sealed interface Shape permits Circle, Rect {\n}\n\nrecord Circle(double r) implements Shape {\n}\n\nrecord Rect(double w, double h) implements Shape {\n}\n\npublic class Main {\n    static double area(Shape s) {\n        return switch (s) {\n            case Circle c -> Math.PI * c.r() * c.r();\n            case Rect(double w, double h) -> w * h;\n        };\n    }\n\n    static String describe(Object o) {\n        return switch (o) {\n            case Integer i when i > 10 -> \"big int\";\n            case Integer i -> \"int\";\n            case String s -> \"string of \" + s.length();\n            default -> \"other\";\n        };\n    }\n\n    public static void main(String[] args) {\n        System.out.println(area(new Rect(3, 4)) + \" \" + String.format(\"%.2f\", area(new Circle(1))));\n        System.out.println(String.join(\"|\", describe(42), describe(7), describe(\"hey\"), describe(2.5)));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "12.0 3.14\nbig int|int|string of 3|other",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Only Circle and Rect may implement Shape. The compiler knows the complete list."
+        },
+        {
+          "lines": "4",
+          "text": "A record is a compact, immutable class. It is allowed because it is final by nature."
+        },
+        {
+          "lines": "12",
+          "text": "A switch over a sealed type needs no `default`: if all subtypes are covered, it is exhaustive."
+        },
+        {
+          "lines": "13",
+          "text": "A type pattern: if `s` is a Circle, it is available as `c`."
+        },
+        {
+          "lines": "14",
+          "text": "A record pattern takes the record apart in the pattern itself."
+        },
+        {
+          "lines": "20",
+          "text": "A `when` guard adds a condition. Cases are tried from top to bottom, so the more specific one must come first."
+        },
+        {
+          "lines": "23",
+          "text": "For `Object` there are endless subtypes, so a default is required."
+        },
+        {
+          "lines": "28",
+          "text": "The area is pi, rounded to two decimals."
+        }
+      ]
+    },
+    {
+      "id": "api-additions",
+      "title": "Newer collection and string APIs",
+      "description": "Sequenced collections (Java 21), Stream.toList (16), formatted (15) and immutability.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.stream.Stream;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> nums = new ArrayList<>(List.of(1, 2, 3));\n        System.out.println(nums.getFirst() + \" \" + nums.getLast());\n        System.out.println(nums.reversed());\n\n        List<Integer> squares = nums.stream().map(n -> n * n).toList();\n        System.out.println(squares);\n\n        try {\n            squares.add(99);\n        } catch (UnsupportedOperationException e) {\n            System.out.println(\"immutable\");\n        }\n\n        System.out.println(\"%s has %d\".formatted(\"Ann\", 3));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "1 3\n[3, 2, 1]\n[1, 4, 9]\nimmutable\nAnn has 3",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "A changeable list built from an immutable one."
+        },
+        {
+          "lines": "8",
+          "text": "Java 21 added `getFirst()` and `getLast()` to every List, replacing `get(0)` and `get(size() - 1)`."
+        },
+        {
+          "lines": "9",
+          "text": "`reversed()` gives a view of the list in the opposite order."
+        },
+        {
+          "lines": "11",
+          "text": "`Stream.toList()` (Java 16) is shorter than `collect(Collectors.toList())`."
+        },
+        {
+          "lines": "15",
+          "text": "The list from `toList()` cannot be changed, so this throws."
+        },
+        {
+          "lines": "20",
+          "text": "`formatted` (Java 15) is the instance version of `String.format`."
+        }
+      ]
+    },
+    {
+      "id": "virtual-threads",
+      "title": "Virtual threads",
+      "description": "A thousand tasks that each wait for 10 milliseconds, with one cheap thread per task. Needs Java 21.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\nimport java.util.concurrent.atomic.AtomicBoolean;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        AtomicBoolean wasVirtual = new AtomicBoolean();\n        Thread t = Thread.ofVirtual().start(() -> wasVirtual.set(Thread.currentThread().isVirtual()));\n        t.join();\n        System.out.println(wasVirtual.get());\n\n        int total = 0;\n        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {\n            List<Future<Integer>> futures = new ArrayList<>();\n            for (int i = 0; i < 1000; i++) {\n                futures.add(pool.submit(() -> {\n                    Thread.sleep(10);\n                    return 1;\n                }));\n            }\n            for (Future<Integer> f : futures) {\n                total += f.get();\n            }\n        }\n        System.out.println(total);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "true\n1000",
+      "lineByLine": [
+        {
+          "lines": "11",
+          "text": "Starts a virtual thread. The API is the same Thread class you already know."
+        },
+        {
+          "lines": "11",
+          "text": "Records from inside the thread whether it is virtual. An AtomicBoolean carries the result out safely."
+        },
+        {
+          "lines": "16",
+          "text": "Creates a new virtual thread for every task. Since Java 19 the executor is AutoCloseable, so try-with-resources waits for the tasks and shuts it down."
+        },
+        {
+          "lines": "20",
+          "text": "Each task blocks for 10 ms. A blocked virtual thread frees its carrier thread for other tasks."
+        },
+        {
+          "lines": "25",
+          "text": "Collects the 1000 results. With platform threads in a small pool this would take far longer than with virtual threads."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using var where the type cannot be inferred",
+      "wrong": "var x;                       // error: no initialiser\nvar y = null;                // error: null has no type\nvar f = () -> 5;             // error: a lambda needs a target type",
+      "fix": "int x;\nString y = null;\nSupplier<Integer> f = () -> 5;",
+      "explanation": "`var` needs a value from which the compiler can work out the type. It also cannot be used for fields, parameters or return types. Write the type when you have no initialiser or when it makes the code easier to read."
+    },
+    {
+      "title": "A switch expression that does not cover every case",
+      "wrong": "enum Level { LOW, MEDIUM, HIGH }\n\nint points = switch (level) {\n    case LOW -> 1;\n    case MEDIUM -> 2;\n};   // compile error: HIGH is not covered",
+      "fix": "int points = switch (level) {\n    case LOW -> 1;\n    case MEDIUM -> 2;\n    case HIGH -> 3;\n};",
+      "explanation": "A switch expression must produce a value for every possible input. For enums and sealed types, list all the cases (the compiler tells you which one is missing). Add `default` only when new values should be handled in the same way."
+    },
+    {
+      "title": "Running a newer class file on an older Java",
+      "wrong": "// compiled with JDK 21, started on Java 17:\n// java.lang.UnsupportedClassVersionError: ... class file version 65.0,\n//   this version of the Java Runtime only recognizes class file versions up to 61.0",
+      "fix": "javac --release 17 Main.java    # compile for Java 17, even with a newer JDK\njava Main                       # runs on Java 17 and later",
+      "explanation": "Every Java version has a class file version (Java 8 is 52, 11 is 55, 17 is 61, 21 is 65). The JVM refuses classes that are newer than itself. Compile with `--release` set to the oldest version you must support, or run on a newer JVM."
+    },
+    {
+      "title": "Using virtual threads for the wrong job",
+      "wrong": "try (var pool = Executors.newFixedThreadPool(100)) {      // a pool of virtual threads\n    // ... pooling virtual threads and running heavy calculations in them\n}",
+      "fix": "try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {\n    // one virtual thread per task, for tasks that mostly wait for I/O\n}\n// CPU-heavy work: use a pool sized to the number of cores",
+      "explanation": "Virtual threads are cheap, so create one per task rather than pooling them. They help when tasks spend their time **waiting**. For CPU-bound calculations the number of cores is the limit, and more threads of any kind do not help."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Weekday or weekend",
+      "prompt": "Replace the if-else chain with a switch expression that returns `weekend` for `SAT` and `SUN` and `weekday` for anything else. The program must print `weekday` and then `weekend`.",
+      "starterCode": "public class Main {\n    static String type(String day) {\n        // use a switch expression\n        return \"\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(type(\"MON\"));\n        System.out.println(type(\"SUN\"));\n    }\n}",
+      "solution": "public class Main {\n    static String type(String day) {\n        return switch (day) {\n            case \"SAT\", \"SUN\" -> \"weekend\";\n            default -> \"weekday\";\n        };\n    }\n\n    public static void main(String[] args) {\n        System.out.println(type(\"MON\"));\n        System.out.println(type(\"SUN\"));\n    }\n}",
+      "expectedOutput": "weekday\nweekend",
+      "hint": "Write `return switch (day) { case \"SAT\", \"SUN\" -> \"weekend\"; default -> \"weekday\"; };`."
+    },
+    {
+      "id": "ex2",
+      "title": "Areas of sealed shapes",
+      "prompt": "Complete the switch in `area` so it handles both records: a square (side times side) and a triangle (base times height divided by 2). The output must be `16.0` and `6.0`. Needs Java 21.",
+      "starterCode": "sealed interface Shape permits Square, Triangle {\n}\n\nrecord Square(double side) implements Shape {\n}\n\nrecord Triangle(double base, double height) implements Shape {\n}\n\npublic class Main {\n    static double area(Shape s) {\n        return switch (s) {\n            // add one case for each record\n        };\n    }\n\n    public static void main(String[] args) {\n        System.out.println(area(new Square(4)));\n        System.out.println(area(new Triangle(3, 4)));\n    }\n}",
+      "solution": "sealed interface Shape permits Square, Triangle {\n}\n\nrecord Square(double side) implements Shape {\n}\n\nrecord Triangle(double base, double height) implements Shape {\n}\n\npublic class Main {\n    static double area(Shape s) {\n        return switch (s) {\n            case Square sq -> sq.side() * sq.side();\n            case Triangle t -> t.base() * t.height() / 2;\n        };\n    }\n\n    public static void main(String[] args) {\n        System.out.println(area(new Square(4)));\n        System.out.println(area(new Triangle(3, 4)));\n    }\n}",
+      "expectedOutput": "16.0\n6.0",
+      "hint": "Write `case Square sq -> sq.side() * sq.side();` and `case Triangle t -> t.base() * t.height() / 2;`. No default is needed, because Shape is sealed."
+    },
+    {
+      "id": "ex3",
+      "title": "Lines of a text block",
+      "prompt": "The text block has three lines. Print how many lines it has, and then its first line in capital letters. The output must be `3` and `FIRST LINE`.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        String text = \"\"\"\n                first line\n                second line\n                third line\n                \"\"\";\n        // print the number of lines\n        // print the first line in upper case\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        String text = \"\"\"\n                first line\n                second line\n                third line\n                \"\"\";\n        System.out.println(text.lines().count());\n        System.out.println(text.lines().findFirst().get().toUpperCase());\n    }\n}",
+      "expectedOutput": "3\nFIRST LINE",
+      "hint": "Use `text.lines().count()`. For the first line, use `text.lines().findFirst().get().toUpperCase()`, or `text.split(\"\\n\")[0]`."
+    }
+  ],
+  "summaryPoints": [
+    "Java is released every six months; LTS versions (8, 11, 17, 21, 25) get long support, and a class file from a newer Java cannot run on an older JVM.",
+    "A module (Java 9) is declared in `module-info.java` with `requires`, `exports` and `opens`; non-exported packages are strongly encapsulated, and `jlink` can build a small custom runtime.",
+    "`var` (10), text blocks (15), switch expressions (14) and the new String and collection methods make everyday code shorter and safer.",
+    "Records (16) are immutable data carriers; sealed types (17) list all their subtypes; together with pattern matching for `instanceof` (16) and `switch` (21) the compiler can check that every case is handled.",
+    "Pattern matching for switch supports type patterns, guards with `when`, and record patterns; a switch over a sealed type needs no default.",
+    "Virtual threads (21) are cheap JVM-managed threads: create one per task for waiting (I/O) work, do not pool them, and do not expect them to speed up CPU-bound code."
+  ],
+  "nextStep": "You have finished Level 4. Next comes Level 5, Professional Java, which starts with build tools: Maven and Gradle, dependencies and project structure.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does LTS mean for a Java release?",
+      "options": [
+        "Latest test snapshot: a version that is only for testing.",
+        "Language template system: a tool for generating code.",
+        "Limited threading support: a version with fewer threads.",
+        "Long-term support: the version receives updates for many years."
+      ],
+      "answer": 3,
+      "explanation": "LTS versions (8, 11, 17, 21, 25) are the ones companies choose, because they receive security fixes for years."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the purpose of `module-info.java`?",
+      "options": [
+        "It stores the main method of the application.",
+        "It lists all the variables in a project.",
+        "It declares what a module requires and which packages it exports.",
+        "It is a backup copy of the compiled classes."
+      ],
+      "answer": 2,
+      "explanation": "The module declaration names the module, its dependencies (`requires`) and its public packages (`exports`)."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does `var` do in `var list = new ArrayList<String>();`?",
+      "options": [
+        "It makes the variable untyped, so it can hold any type later.",
+        "It makes the list global to the whole program.",
+        "It converts the list into a text value.",
+        "The compiler infers the type of the local variable from the value on the right."
+      ],
+      "answer": 3,
+      "explanation": "`var` is still statically typed. The variable here is an `ArrayList<String>` and cannot change its type."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "x10",
+        "10",
+        "x",
+        "10x"
+      ],
+      "answer": 3,
+      "explanation": "The variable `n` is an int and `s` a String. The `+` joins them: 10 followed by x.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        var n = 10;\n        var s = \"x\";\n        System.out.println(n + s);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does `record Point(int x, int y) {}` give you automatically?",
+      "options": [
+        "Only a constructor; the rest must be written by hand.",
+        "A constructor, accessors `x()` and `y()`, and `equals`, `hashCode` and `toString`.",
+        "A mutable class with setters for `x` and `y`.",
+        "A class that can have any number of subclasses."
+      ],
+      "answer": 1,
+      "explanation": "A record is an immutable data carrier. The compiler generates all the common boilerplate from the list of components."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this line not compile?",
+      "options": [
+        "`var` needs an initialiser from which the type can be inferred.",
+        "`var` can only be used for numbers.",
+        "The name `x` is reserved by Java.",
+        "Variables must be declared at the top of the class."
+      ],
+      "answer": 0,
+      "explanation": "Write `int x;` or give `x` a value. The same applies to `var y = null;`, which has no type to infer.",
+      "code": "var x;\nx = 5;"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "weekday",
+        "weekend",
+        "?",
+        "3"
+      ],
+      "answer": 0,
+      "explanation": "The value 3 matches the label list `2, 3, 4, 5, 6`, and the arrow form returns that result with no fall-through.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int d = 3;\n        String t = switch (d) {\n            case 1, 7 -> \"weekend\";\n            case 2, 3, 4, 5, 6 -> \"weekday\";\n            default -> \"?\";\n        };\n        System.out.println(t);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the advantage of a `sealed` interface?",
+      "options": [
+        "The compiler knows every permitted subtype, so a switch over it can be checked for completeness.",
+        "It makes the interface faster at run time.",
+        "It stops the interface from having any methods.",
+        "It hides the interface from other packages."
+      ],
+      "answer": 0,
+      "explanation": "With `permits`, the full set of subtypes is known. A switch that forgets one will not compile."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "Point@1 true",
+        "Point[x=1, y=2] true",
+        "Point[x=1, y=2] false",
+        "x=1, y=2 true"
+      ],
+      "answer": 1,
+      "explanation": "A record gets a generated `toString` in the form `Name[component=value, ...]` and an `equals` that compares the components, so two points with equal values are equal.",
+      "code": "public class Main {\n    record Point(int x, int y) {\n    }\n\n    public static void main(String[] args) {\n        System.out.println(new Point(1, 2) + \" \" + new Point(1, 2).equals(new Point(1, 2)));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You need a small class that only carries the name and price of a product, with value-based `equals` and `toString`, and it should never change. What fits best?",
+      "options": [
+        "A class with public mutable fields and no methods.",
+        "An abstract class with a private constructor.",
+        "A `record Product(String name, double price) {}`",
+        "An interface with two default methods."
+      ],
+      "answer": 2,
+      "explanation": "A record is made for immutable data carriers and generates `equals`, `hashCode` and `toString` from the components."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "1",
+        "3",
+        "0",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "The text block has two content lines. The closing quotes are on their own line, which adds no extra line, so `lines().count()` is 2.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String t = \"\"\"\n                a\n                b\n                \"\"\";\n        System.out.println(t.lines().count());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does the `exports` directive in a module declaration do?",
+      "options": [
+        "It copies the module to another folder.",
+        "It makes the public types of a package visible to other modules.",
+        "It deletes the package at run time.",
+        "It converts the module into a JAR automatically."
+      ],
+      "answer": 1,
+      "explanation": "Packages that are not exported are hidden from other modules, even if their classes are declared `public`."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "big",
+        "small",
+        "other",
+        "5"
+      ],
+      "answer": 0,
+      "explanation": "The first matching case wins. The value is an Integer greater than 3, so the guarded case applies. Needs Java 21.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        Object o = 5;\n        String r = switch (o) {\n            case Integer i when i > 3 -> \"big\";\n            case Integer i -> \"small\";\n            default -> \"other\";\n        };\n        System.out.println(r);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This switch expression does not compile. Why?",
+      "options": [
+        "An enum cannot be used in a switch.",
+        "The arrow `->` is not allowed with enums.",
+        "It is not exhaustive: the case `HIGH` has no branch and there is no default.",
+        "The variable `points` must be declared `final`."
+      ],
+      "answer": 2,
+      "explanation": "A switch expression has to produce a value for every possible input. Add `case HIGH -> 3;` or a `default` branch.",
+      "code": "enum Level { LOW, MEDIUM, HIGH }\n\nint points = switch (level) {\n    case LOW -> 1;\n    case MEDIUM -> 2;\n};"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "7.0",
+        "12.0",
+        "12",
+        "3.0"
+      ],
+      "answer": 1,
+      "explanation": "The switch over the sealed interface uses a record pattern to take the Rect apart: 3.0 x 4.0 = 12.0. Needs Java 21.",
+      "code": "sealed interface Shape permits Circle, Rect {\n}\n\nrecord Circle(double r) implements Shape {\n}\n\nrecord Rect(double w, double h) implements Shape {\n}\n\npublic class Main {\n    static double area(Shape s) {\n        return switch (s) {\n            case Circle c -> Math.PI * c.r() * c.r();\n            case Rect(double w, double h) -> w * h;\n        };\n    }\n\n    public static void main(String[] args) {\n        System.out.println(area(new Rect(3, 4)));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A program compiled with JDK 21 fails on a server with `UnsupportedClassVersionError ... only recognizes class file versions up to 61.0`. What is the fix?",
+      "options": [
+        "Rename the class file to a shorter name.",
+        "Delete the `module-info.java` file.",
+        "Run it on Java 21 or newer, or compile with `javac --release 17` for the server's Java version.",
+        "Add the `-Xmx` flag to the command."
+      ],
+      "answer": 2,
+      "explanation": "Version 61 is Java 17, while the class file was compiled for 65 (Java 21). The JVM cannot run classes newer than itself."
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A web server handles thousands of requests at once, and each request mostly waits for a database. Which Java 21 feature helps most?",
+      "options": [
+        "Virtual threads, one per request.",
+        "Text blocks for the SQL queries.",
+        "Sealed classes for the request types.",
+        "Records for the response objects."
+      ],
+      "answer": 0,
+      "explanation": "Virtual threads make blocking cheap, so simple one-thread-per-request code scales to thousands of waiting tasks. The other features are useful but do not change the thread cost."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "immutable",
+        "[1, 2, 3]",
+        "UnsupportedOperationException",
+        "nothing; the program fails"
+      ],
+      "answer": 0,
+      "explanation": "`Stream.toList()` returns an unmodifiable list, so `add` throws `UnsupportedOperationException`, which the catch block turns into a message.",
+      "code": "import java.util.stream.Stream;\n\npublic class Main {\n    public static void main(String[] args) {\n        try {\n            Stream.of(1, 2).toList().add(3);\n        } catch (UnsupportedOperationException e) {\n            System.out.println(\"immutable\");\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "false",
+        "true",
+        "null",
+        "1"
+      ],
+      "answer": 1,
+      "explanation": "`Thread.ofVirtual().start(...)` creates a virtual thread, and `isVirtual()` called from inside it returns true. Needs Java 21.",
+      "code": "import java.util.concurrent.atomic.AtomicBoolean;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        AtomicBoolean flag = new AtomicBoolean();\n        Thread t = Thread.ofVirtual().start(() -> flag.set(Thread.currentThread().isVirtual()));\n        t.join();\n        System.out.println(flag.get());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "How do virtual threads differ from platform threads?",
+      "options": [
+        "They run only on a graphics card.",
+        "They are faster for CPU-heavy calculations because they use more cores.",
+        "They are lightweight threads managed by the JVM, so millions can exist, and a blocked one frees its carrier thread.",
+        "They replace the need for any locking or synchronisation."
+      ],
+      "answer": 2,
+      "explanation": "Virtual threads make waiting cheap. They do not add CPU power, and shared data still needs protection."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "release cadence",
+      "definition": "Java's schedule of a new feature release every six months, in March and September.",
+      "category": "Tooling",
+      "example": "Java 21 in September 2023",
+      "related": [
+        "LTS release"
+      ]
+    },
+    {
+      "term": "preview feature",
+      "definition": "A complete but not yet final feature that must be enabled with --enable-preview and may still change.",
+      "category": "Tooling",
+      "example": "javac --enable-preview --release 21",
+      "related": [
+        "release cadence"
+      ]
+    },
+    {
+      "term": "--release flag",
+      "definition": "A javac option that compiles for a specific Java version and checks the API of that version.",
+      "category": "Tooling",
+      "example": "javac --release 17 Main.java",
+      "related": [
+        "class file version"
+      ]
+    },
+    {
+      "term": "class file version",
+      "definition": "A number stored in every .class file that says which Java version it was compiled for (52 is Java 8, 65 is Java 21).",
+      "category": "JVM",
+      "example": "UnsupportedClassVersionError",
+      "related": [
+        "--release flag"
+      ]
+    },
+    {
+      "term": "UnsupportedClassVersionError",
+      "definition": "The error thrown when a JVM is asked to run a class file compiled for a newer Java version.",
+      "category": "Exceptions",
+      "example": "class file version 65.0",
+      "related": [
+        "class file version"
+      ]
+    },
+    {
+      "term": "module",
+      "definition": "A named group of packages with a declaration of what it requires and what it exports.",
+      "category": "Language features",
+      "example": "module com.shop.orders { ... }",
+      "related": [
+        "module-info.java"
+      ]
+    },
+    {
+      "term": "module-info.java",
+      "definition": "The file in the source root that declares a module, its dependencies and its exported packages.",
+      "category": "Language features",
+      "example": "exports com.shop.api;",
+      "related": [
+        "module"
+      ]
+    },
+    {
+      "term": "JPMS",
+      "definition": "The Java Platform Module System introduced in Java 9, also known as Project Jigsaw.",
+      "category": "Language features",
+      "example": "java --list-modules",
+      "related": [
+        "module"
+      ]
+    },
+    {
+      "term": "exports",
+      "definition": "A module directive that makes the public types of a package visible to other modules.",
+      "category": "Language features",
+      "example": "exports com.shop.api;",
+      "related": [
+        "requires"
+      ]
+    },
+    {
+      "term": "requires",
+      "definition": "A module directive that declares a dependency on another module.",
+      "category": "Language features",
+      "example": "requires java.sql;",
+      "related": [
+        "exports"
+      ]
+    },
+    {
+      "term": "module path",
+      "definition": "The list of places the JVM searches for modules, as opposed to the class path.",
+      "category": "Tooling",
+      "example": "java --module-path libs -m app/Main",
+      "related": [
+        "module"
+      ]
+    },
+    {
+      "term": "strong encapsulation",
+      "definition": "The rule that packages that a module does not export cannot be used by other modules, even with reflection.",
+      "category": "Language features",
+      "example": "blocked access to JDK internals",
+      "related": [
+        "exports"
+      ]
+    },
+    {
+      "term": "jlink",
+      "definition": "A tool that builds a small custom Java runtime containing only the modules an application needs.",
+      "category": "Tooling",
+      "example": "jlink --add-modules java.base --output rt",
+      "related": [
+        "module"
+      ]
+    },
+    {
+      "term": "jdeps",
+      "definition": "A tool that analyses which modules and packages a program depends on.",
+      "category": "Tooling",
+      "example": "jdeps app.jar",
+      "related": [
+        "jlink"
+      ]
+    },
+    {
+      "term": "local variable type inference",
+      "definition": "The feature behind var: the compiler works out the type of a local variable from its initial value.",
+      "category": "Language features",
+      "example": "var count = 10;",
+      "related": [
+        "var"
+      ]
+    },
+    {
+      "term": "switch arrow form",
+      "definition": "The case label -> result syntax, which has no fall-through and needs no break.",
+      "category": "Language features",
+      "example": "case 1, 7 -> \"weekend\";",
+      "related": [
+        "switch expression"
+      ]
+    },
+    {
+      "term": "exhaustive switch",
+      "definition": "A switch that covers every possible value, as required for switch expressions and switches over sealed types.",
+      "category": "Language features",
+      "example": "all enum constants listed",
+      "related": [
+        "sealed class"
+      ]
+    },
+    {
+      "term": "sealed class",
+      "definition": "A class or interface that lists exactly which classes may extend or implement it, using permits (Java 17).",
+      "category": "Language features",
+      "example": "sealed interface Shape permits Circle, Rect",
+      "related": [
+        "permits"
+      ]
+    },
+    {
+      "term": "permits",
+      "definition": "The clause of a sealed type that names its allowed direct subtypes.",
+      "category": "Language features",
+      "example": "permits Circle, Rect",
+      "related": [
+        "sealed class"
+      ]
+    },
+    {
+      "term": "non-sealed",
+      "definition": "A modifier that opens a permitted subclass of a sealed type for unrestricted extension again.",
+      "category": "Language features",
+      "example": "non-sealed class Custom implements Shape",
+      "related": [
+        "sealed class"
+      ]
+    },
+    {
+      "term": "pattern matching",
+      "definition": "Testing a value against a pattern (a type, a record shape) and extracting variables in the same step.",
+      "category": "Language features",
+      "example": "case Circle c ->",
+      "related": [
+        "type pattern",
+        "record pattern"
+      ]
+    },
+    {
+      "term": "type pattern",
+      "definition": "A pattern that tests the type of a value and declares a variable of that type.",
+      "category": "Language features",
+      "example": "case String s ->",
+      "related": [
+        "pattern matching"
+      ]
+    },
+    {
+      "term": "record pattern",
+      "definition": "A pattern that tests a record and takes its components apart, available from Java 21.",
+      "category": "Language features",
+      "example": "case Rect(double w, double h) ->",
+      "related": [
+        "pattern matching"
+      ]
+    },
+    {
+      "term": "guard (when)",
+      "definition": "A condition added to a case label with the word when; the case applies only if the condition is true.",
+      "category": "Language features",
+      "example": "case Integer i when i > 10 ->",
+      "related": [
+        "pattern matching"
+      ]
+    },
+    {
+      "term": "sequenced collection",
+      "definition": "A collection with a defined first and last element, offering getFirst, getLast and reversed (Java 21).",
+      "category": "Collections",
+      "example": "list.getLast()",
+      "related": [
+        "List"
+      ]
+    },
+    {
+      "term": "virtual thread",
+      "definition": "A lightweight thread scheduled by the JVM rather than the operating system, introduced in Java 21.",
+      "category": "Concurrency",
+      "example": "Thread.ofVirtual().start(task)",
+      "related": [
+        "platform thread",
+        "carrier thread"
+      ]
+    },
+    {
+      "term": "platform thread",
+      "definition": "A traditional Java thread that is a thin wrapper over an operating-system thread.",
+      "category": "Concurrency",
+      "example": "new Thread(task)",
+      "related": [
+        "virtual thread"
+      ]
+    },
+    {
+      "term": "carrier thread",
+      "definition": "The platform thread on which a virtual thread is currently running.",
+      "category": "Concurrency",
+      "example": "a ForkJoinPool worker",
+      "related": [
+        "virtual thread"
+      ]
+    },
+    {
+      "term": "thread pinning",
+      "definition": "A situation in which a virtual thread cannot move off its carrier thread while blocked, reducing the benefit of virtual threads.",
+      "category": "Concurrency",
+      "example": "blocking inside synchronized",
+      "related": [
+        "virtual thread"
+      ]
+    },
+    {
+      "term": "unnamed variable",
+      "definition": "The underscore _ used for a variable that is declared but not used (Java 22).",
+      "category": "Language features",
+      "example": "catch (Exception _)",
+      "related": [
+        "pattern matching"
+      ]
+    },
+    {
+      "term": "compact source file",
+      "definition": "A source file in which main may be written without a class declaration or static modifier, for beginners (final in Java 25).",
+      "category": "Language features",
+      "example": "void main() { System.out.println(\"Hi\"); }",
+      "related": [
+        "release cadence"
+      ]
+    }
+  ]
+}

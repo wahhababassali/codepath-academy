@@ -1,0 +1,1162 @@
+{
+  "id": "l5-t3",
+  "level": 5,
+  "order": 3,
+  "title": "JDBC, SQL, JPA and Hibernate",
+  "summary": "Store data in a relational database: SQL basics, JDBC with PreparedStatement and transactions, and object-relational mapping with JPA and Hibernate.",
+  "minutes": 60,
+  "javaVersion": "1.1 (JDBC); 7 (try-with-resources for connections); 8 (java.time types in JDBC 4.2); JPA 3 and later use the jakarta.persistence package",
+  "objectives": [
+    "Describe tables, rows, primary keys and foreign keys, and write basic SQL.",
+    "Connect to a database with JDBC and run queries with PreparedStatement and ResultSet.",
+    "Explain SQL injection and prevent it with parameters.",
+    "Use transactions: commit and rollback.",
+    "Explain what JPA and Hibernate do, and recognise entities, EntityManager, JPQL and the N+1 problem."
+  ],
+  "intro": [
+    "Variables disappear when a program ends, and a file is awkward when many users must read and change the same data at the same moment. Most real applications keep their data in a **database**: shops keep products and orders, schools keep students and grades, banks keep accounts.",
+    "In this lesson you learn how Java talks to a **relational database**. First comes the language of such databases, **SQL**. Then **JDBC**, the standard low-level Java API. Finally **JPA** and **Hibernate**, which map rows to objects so that you can work with `User` objects instead of rows.",
+    "**An honest note about this lesson:** a database needs a server or a driver library, which the online editor does not have. The JDBC and JPA examples are therefore **reference code** that you run on your own computer with a project (see the previous two lessons). The runnable examples and exercises use plain Java to practise the same ideas: building safe queries, repositories and rollback."
+  ],
+  "sections": [
+    {
+      "heading": "Relational databases in five minutes",
+      "body": [
+        {
+          "type": "p",
+          "text": "A relational database stores data in **tables**. A table has **columns** (the fields) and **rows** (one record each). Tables are linked through keys."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Idea",
+            "Meaning",
+            "Example"
+          ],
+          "rows": [
+            [
+              "**Table**",
+              "A named collection of rows of the same shape",
+              "`users`, `orders`"
+            ],
+            [
+              "**Primary key**",
+              "A column (or columns) that identifies each row, unique and never NULL",
+              "`users.id`"
+            ],
+            [
+              "**Foreign key**",
+              "A column that points to the primary key of another table",
+              "`orders.user_id` refers to `users.id`"
+            ],
+            [
+              "**NULL**",
+              "The special value \"unknown or missing\". It is not 0 and not an empty string",
+              "a user without a phone number"
+            ],
+            [
+              "**Index**",
+              "A structure that makes searching a column fast, at some cost for writes",
+              "an index on `users.email`"
+            ],
+            [
+              "**Schema**",
+              "The structure of tables, columns and constraints",
+              "all `CREATE TABLE` statements"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Well-known systems are PostgreSQL, MySQL/MariaDB, SQL Server and Oracle. **H2** and **SQLite** are small ones that are convenient for learning and tests. SQL is largely the same everywhere, with small differences."
+        }
+      ]
+    },
+    {
+      "heading": "SQL: the statements you need",
+      "body": [
+        {
+          "type": "code",
+          "code": "CREATE TABLE users (\n    id    INT PRIMARY KEY AUTO_INCREMENT,\n    name  VARCHAR(50) NOT NULL,\n    age   INT\n);\n\nINSERT INTO users (name, age) VALUES ('Ann', 25);\n\nSELECT id, name FROM users WHERE age >= 18 ORDER BY name LIMIT 10;\n\nUPDATE users SET age = 26 WHERE id = 1;\n\nDELETE FROM users WHERE id = 1;\n\nSELECT u.name, o.total\nFROM users u\nJOIN orders o ON o.user_id = u.id\nWHERE o.total > 100;\n\nSELECT user_id, COUNT(*), SUM(total) FROM orders GROUP BY user_id;",
+          "caption": "The core of SQL, in SQL (not Java)."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`SELECT` reads, `INSERT` adds, `UPDATE` changes and `DELETE` removes rows.",
+            "**Always** put a `WHERE` on `UPDATE` and `DELETE`. Without it, every row changes or disappears.",
+            "`JOIN` combines rows from two tables where the key columns match. `GROUP BY` with `COUNT`, `SUM`, `AVG`, `MIN` and `MAX` summarises groups of rows.",
+            "Store money in `DECIMAL`/`NUMERIC` columns and use `BigDecimal` in Java, never `double`, which cannot represent most decimal fractions exactly.",
+            "In `WHERE`, test for missing values with `IS NULL`, not `= NULL`."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "JDBC: the Java side",
+      "body": [
+        {
+          "type": "p",
+          "text": "**JDBC** (Java Database Connectivity) is the standard API in `java.sql`. It defines interfaces such as `Connection`, `PreparedStatement` and `ResultSet`. The database vendor supplies a **JDBC driver**, a JAR that implements them for that database. You add the driver as a dependency (Maven or Gradle) and write code against the standard interfaces."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Type",
+            "Role"
+          ],
+          "rows": [
+            [
+              "`DriverManager` / `DataSource`",
+              "Gives you a `Connection`. In real applications a `DataSource` with a connection pool is used"
+            ],
+            [
+              "`Connection`",
+              "One open conversation with the database. Expensive to create, so it must always be closed"
+            ],
+            [
+              "`Statement`",
+              "Runs a fixed SQL text. Avoid it for anything that includes input"
+            ],
+            [
+              "`PreparedStatement`",
+              "Runs SQL with `?` placeholders that you fill with `setString`, `setInt`, ... The safe default"
+            ],
+            [
+              "`ResultSet`",
+              "The rows returned by a query. `next()` moves to the next row, and `getString(\"name\")`, `getInt(\"age\")` read columns"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "A JDBC URL names the database: `jdbc:h2:mem:demo`, `jdbc:postgresql://localhost:5432/shop`, `jdbc:mysql://localhost:3306/shop`.",
+            "`executeQuery()` runs a `SELECT` and returns a `ResultSet`. `executeUpdate()` runs `INSERT`, `UPDATE` and `DELETE` and returns the number of changed rows.",
+            "A `Connection`, a `PreparedStatement` and a `ResultSet` all hold resources, so open them in **try-with-resources**. They are closed automatically, in reverse order, even when an exception happens.",
+            "All JDBC methods throw the **checked** `SQLException`.",
+            "Column and parameter numbers in JDBC start at **1**, not 0.",
+            "A SQL `NULL` read with `getInt` returns 0. Call `rs.wasNull()` afterwards, or read with `getObject(..., Integer.class)`, if you must tell them apart."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "SQL injection: never build SQL with +",
+      "body": [
+        {
+          "type": "p",
+          "text": "Suppose you build a query by gluing the user's text into the SQL: `\"SELECT * FROM users WHERE name = '\" + name + \"'\"`. If the user types `x' OR '1'='1`, the query becomes `... WHERE name = 'x' OR '1'='1'`, which is true for **every row**. This is **SQL injection**. With worse input an attacker can read secret tables or delete data. It has been among the most common causes of real-world data breaches for decades."
+        },
+        {
+          "type": "p",
+          "text": "The cure is simple and absolute: **keep the SQL and the data apart.** With a `PreparedStatement`, the SQL text with its `?` placeholders is sent first. The values are sent separately and can **never** be treated as SQL commands."
+        },
+        {
+          "type": "code",
+          "code": "// WRONG: the input becomes part of the SQL\nString bad = \"SELECT * FROM users WHERE name = '\" + name + \"'\";\n\n// RIGHT: the input is only ever a value\ntry (PreparedStatement ps = con.prepareStatement(\"SELECT * FROM users WHERE name = ?\")) {\n    ps.setString(1, name);\n    ...\n}",
+          "caption": "Two ways of writing the same query."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Placeholders work only for **values**. You cannot use `?` for a table or column name or for `ASC`/`DESC`. If a column name comes from the user (for example for sorting), allow only names from a fixed list in your code."
+        }
+      ]
+    },
+    {
+      "heading": "Transactions",
+      "body": [
+        {
+          "type": "p",
+          "text": "Transferring 30 from one account to another is two updates: subtract here, add there. If the program fails after the first, the money disappears. A **transaction** groups statements so that they succeed or fail **as one unit**. Databases promise the **ACID** properties."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Letter",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "**A**tomicity",
+              "All the statements take effect, or none"
+            ],
+            [
+              "**C**onsistency",
+              "The data always obeys the rules (keys, constraints)"
+            ],
+            [
+              "**I**solation",
+              "Concurrent transactions do not see each other's half-finished work"
+            ],
+            [
+              "**D**urability",
+              "After a commit the data survives a crash"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "By default JDBC is in **auto-commit** mode: every statement is its own transaction. Call `con.setAutoCommit(false)` to group several.",
+            "`con.commit()` makes the changes permanent. `con.rollback()` undoes everything since the last commit.",
+            "The standard pattern is: turn auto-commit off, run the statements, commit, and roll back in the `catch` block.",
+            "**Isolation levels** (read committed, repeatable read, serializable) trade safety against speed when many users work at once. The default of your database is usually right to start with.",
+            "Opening a connection is slow, so applications use a **connection pool** such as **HikariCP**, which keeps ready connections and lends them out. `close()` on a pooled connection returns it to the pool."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Object-relational mapping: JPA and Hibernate",
+      "body": [
+        {
+          "type": "p",
+          "text": "Copying columns into objects with `rs.getString(...)` is repetitive. **JPA** (Jakarta Persistence API, formerly Java Persistence API) is a standard that lets you describe the mapping between classes and tables with annotations, and then work with objects. **Hibernate** is the most widely used implementation of JPA. It generates the SQL for you. This idea is called **ORM** (object-relational mapping)."
+        },
+        {
+          "type": "list",
+          "items": [
+            "An **entity** is a class marked `@Entity`. Its `@Id` field is the primary key. `@Column`, `@Table` and `@GeneratedValue` configure details.",
+            "Relationships are declared with `@ManyToOne`, `@OneToMany`, `@OneToOne` and `@ManyToMany`.",
+            "The **`EntityManager`** is the main interface: `persist(obj)` saves a new entity, `find(User.class, id)` loads one, `remove(obj)` deletes, and `createQuery(...)` runs a query.",
+            "**JPQL** is a query language like SQL, but it uses class and field names: `SELECT u FROM User u WHERE u.age >= :min`.",
+            "The **persistence context** is a cache of the entities that the `EntityManager` manages. Changes to a managed entity are detected and written to the database automatically at commit. This is called **dirty checking**.",
+            "**Spring Data JPA** goes further: you write only an interface such as `interface UserRepository extends JpaRepository<User, Long>`, and Spring creates the implementation at run time, including methods like `findByAgeGreaterThanEqual`.",
+            "Since JPA 3 (Jakarta EE 9) the package is `jakarta.persistence`, not `javax.persistence`. Older tutorials use the old name."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Pitfalls and good habits",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**Lazy loading.** Related collections are fetched only when you first touch them. If the `EntityManager` is already closed at that point, you get a `LazyInitializationException`.",
+            "**The N+1 problem.** Loading 100 customers is one query. If you then loop over them and touch each customer's orders, Hibernate runs **100 more queries**, one per customer: 1 + N. The fix is to fetch the data you need in one query, for example with `JOIN FETCH` in JPQL.",
+            "**Do not expose entities directly** in a web API. Convert them to simple **DTOs** (data transfer objects, records work well), to avoid leaking fields and lazy-loading surprises.",
+            "**Use migrations.** Tools such as **Flyway** and **Liquibase** keep the schema in versioned scripts, so every environment has the same structure. Do not rely on automatic schema creation in production.",
+            "**Index the columns you search on**, and look at the query plan (`EXPLAIN`) when a query is slow.",
+            "**The DAO / repository pattern.** Put all database code behind one interface such as `UserRepository`. The rest of the program then does not care whether the data comes from JDBC, JPA or, in a test, an in-memory list.",
+            "For tests, use an in-memory database such as H2, or better, a real one in a container (Testcontainers)."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Which tool when? Plain JDBC (or Spring's `JdbcTemplate`) gives full control and is good for reports and bulk operations. JPA/Hibernate saves a lot of code for ordinary create, read, update and delete work. Many projects use both. Whatever you pick, learn SQL first: you will need it to understand what the ORM is doing."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "jdbc-query",
+      "title": "Create, insert and query with JDBC",
+      "description": "A complete JDBC program using an in-memory H2 database. Reference code: it needs a project with the H2 driver.",
+      "code": "import java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.PreparedStatement;\nimport java.sql.ResultSet;\nimport java.sql.SQLException;\nimport java.sql.Statement;\n\npublic class Main {\n    public static void main(String[] args) throws SQLException {\n        String url = \"jdbc:h2:mem:demo\";\n        try (Connection con = DriverManager.getConnection(url, \"sa\", \"\")) {\n            try (Statement st = con.createStatement()) {\n                st.execute(\"CREATE TABLE users (id INT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(50), age INT)\");\n            }\n\n            String insert = \"INSERT INTO users (name, age) VALUES (?, ?)\";\n            try (PreparedStatement ps = con.prepareStatement(insert)) {\n                ps.setString(1, \"Ann\");\n                ps.setInt(2, 25);\n                ps.executeUpdate();\n                ps.setString(1, \"Bo\");\n                ps.setInt(2, 41);\n                ps.executeUpdate();\n            }\n\n            String query = \"SELECT id, name, age FROM users WHERE age >= ? ORDER BY name\";\n            try (PreparedStatement ps = con.prepareStatement(query)) {\n                ps.setInt(1, 30);\n                try (ResultSet rs = ps.executeQuery()) {\n                    while (rs.next()) {\n                        System.out.println(rs.getInt(\"id\") + \" \" + rs.getString(\"name\") + \" \" + rs.getInt(\"age\"));\n                    }\n                }\n            }\n        }\n    }\n}",
+      "runnable": false,
+      "requires": "A Maven or Gradle project with the dependency com.h2database:h2 (for example version 2.2.224). The expected output is \"2 Bo 41\". It needs the H2 driver, so it cannot run in the online editor.",
+      "lineByLine": [
+        {
+          "lines": "10",
+          "text": "The JDBC URL: the protocol, the database type, an in-memory database called demo that disappears when the connection closes."
+        },
+        {
+          "lines": "11",
+          "text": "Opens the connection and guarantees that it is closed, even after an exception."
+        },
+        {
+          "lines": "13",
+          "text": "A fixed statement without any input, so a plain Statement is fine here."
+        },
+        {
+          "lines": "16",
+          "text": "Two placeholders. The values are filled in separately, never glued into the text."
+        },
+        {
+          "lines": "18",
+          "text": "Parameter numbers start at 1. The driver sends \"Ann\" as a value, not as SQL."
+        },
+        {
+          "lines": "20",
+          "text": "Runs the INSERT. The same prepared statement is reused for the second row."
+        },
+        {
+          "lines": "28",
+          "text": "Sets the minimum age for the WHERE clause."
+        },
+        {
+          "lines": "30",
+          "text": "`next()` moves to the next row and returns false when there are no more."
+        },
+        {
+          "lines": "31",
+          "text": "Reads a column of the current row by name."
+        }
+      ]
+    },
+    {
+      "id": "jdbc-transaction",
+      "title": "A transaction with commit and rollback",
+      "description": "Two updates that must succeed together. Reference code.",
+      "code": "import java.math.BigDecimal;\nimport java.sql.Connection;\nimport java.sql.PreparedStatement;\nimport java.sql.SQLException;\n\npublic class AccountDao {\n    public void transfer(Connection con, int from, int to, BigDecimal amount) throws SQLException {\n        boolean oldAutoCommit = con.getAutoCommit();\n        con.setAutoCommit(false);\n        try (PreparedStatement debit = con.prepareStatement(\"UPDATE account SET balance = balance - ? WHERE id = ?\");\n             PreparedStatement credit = con.prepareStatement(\"UPDATE account SET balance = balance + ? WHERE id = ?\")) {\n            debit.setBigDecimal(1, amount);\n            debit.setInt(2, from);\n            debit.executeUpdate();\n\n            credit.setBigDecimal(1, amount);\n            credit.setInt(2, to);\n            credit.executeUpdate();\n\n            con.commit();\n        } catch (SQLException e) {\n            con.rollback();\n            throw e;\n        } finally {\n            con.setAutoCommit(oldAutoCommit);\n        }\n    }\n}",
+      "runnable": false,
+      "requires": "A JDBC driver for your database, a table account(id, balance) and an open Connection, for example from a DataSource.",
+      "lineByLine": [
+        {
+          "lines": "9",
+          "text": "From now on, nothing is permanent until `commit()` is called."
+        },
+        {
+          "lines": "10",
+          "text": "Both statements are opened in one try-with-resources and are closed automatically."
+        },
+        {
+          "lines": "12",
+          "text": "Money is passed as BigDecimal to avoid rounding errors."
+        },
+        {
+          "lines": "14",
+          "text": "The first update. It is not yet permanent."
+        },
+        {
+          "lines": "20",
+          "text": "Both updates become permanent together."
+        },
+        {
+          "lines": "22",
+          "text": "If anything failed, every change since the last commit is undone, so the money cannot disappear."
+        },
+        {
+          "lines": "25",
+          "text": "Puts the connection back as it was, which matters for pooled connections."
+        }
+      ]
+    },
+    {
+      "id": "jpa-entity",
+      "title": "A JPA entity, a query and a Spring Data repository",
+      "description": "The same data with objects instead of rows. Reference code for a project with Hibernate or Spring Boot.",
+      "code": "import jakarta.persistence.Column;\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport jakarta.persistence.Table;\nimport java.util.List;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\n@Entity\n@Table(name = \"users\")\npublic class User {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(nullable = false, length = 50)\n    private String name;\n\n    private int age;\n\n    protected User() {\n    }\n\n    public User(String name, int age) {\n        this.name = name;\n        this.age = age;\n    }\n\n    public Long getId() { return id; }\n    public String getName() { return name; }\n    public int getAge() { return age; }\n}\n\ninterface UserRepository extends JpaRepository<User, Long> {\n    List<User> findByAgeGreaterThanEqualOrderByName(int age);\n}\n\n// With a plain EntityManager:\n//   em.getTransaction().begin();\n//   em.persist(new User(\"Ann\", 25));\n//   em.getTransaction().commit();\n//   User u = em.find(User.class, 1L);\n//   List<User> adults = em.createQuery(\n//           \"SELECT u FROM User u WHERE u.age >= :min ORDER BY u.name\", User.class)\n//       .setParameter(\"min\", 18)\n//       .getResultList();",
+      "runnable": false,
+      "requires": "A Spring Boot project with the spring-boot-starter-data-jpa dependency and a database driver (Spring Boot 3 uses jakarta.persistence). It cannot run in the online editor.",
+      "lineByLine": [
+        {
+          "lines": "10",
+          "text": "Tells JPA that instances of this class are stored in a table."
+        },
+        {
+          "lines": "11",
+          "text": "The table name. Without it, the class name would be used."
+        },
+        {
+          "lines": "13",
+          "text": "This field is the primary key."
+        },
+        {
+          "lines": "14",
+          "text": "The database creates the id with its auto-increment column."
+        },
+        {
+          "lines": "17",
+          "text": "Column settings: NOT NULL and VARCHAR(50)."
+        },
+        {
+          "lines": "22",
+          "text": "JPA needs a no-argument constructor, which it calls by reflection. It can be protected."
+        },
+        {
+          "lines": "35",
+          "text": "Spring Data generates the implementation, with save, findById, findAll and delete included."
+        },
+        {
+          "lines": "36",
+          "text": "Spring reads the method name and builds the query from it: age >= ? ORDER BY name."
+        }
+      ]
+    },
+    {
+      "id": "query-builder",
+      "title": "A safe query builder (plain Java)",
+      "description": "Values never enter the SQL text. They travel in a separate list, like the parameters of a PreparedStatement. Compare with the unsafe concatenation.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\nclass Query {\n    private final String sql;\n    private final List<Object> params;\n\n    Query(String sql, List<Object> params) {\n        this.sql = sql;\n        this.params = params;\n    }\n\n    String sql() {\n        return sql;\n    }\n\n    List<Object> params() {\n        return params;\n    }\n}\n\nclass QueryBuilder {\n    private final String table;\n    private final List<String> conditions = new ArrayList<>();\n    private final List<Object> params = new ArrayList<>();\n    private String order;\n\n    QueryBuilder(String table) {\n        this.table = table;\n    }\n\n    QueryBuilder where(String condition, Object value) {\n        conditions.add(condition + \" ?\");\n        params.add(value);\n        return this;\n    }\n\n    QueryBuilder orderBy(String column) {\n        this.order = column;\n        return this;\n    }\n\n    Query build() {\n        StringBuilder sb = new StringBuilder(\"SELECT * FROM \").append(table);\n        if (!conditions.isEmpty()) {\n            sb.append(\" WHERE \").append(String.join(\" AND \", conditions));\n        }\n        if (order != null) {\n            sb.append(\" ORDER BY \").append(order);\n        }\n        return new Query(sb.toString(), new ArrayList<>(params));\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Query q = new QueryBuilder(\"users\").where(\"age >\", 18).where(\"city =\", \"Nanjing\").orderBy(\"name\").build();\n        System.out.println(q.sql());\n        System.out.println(q.params());\n\n        String name = \"x' OR '1'='1\";\n        String unsafe = \"SELECT * FROM users WHERE name = '\" + name + \"'\";\n        System.out.println(unsafe);\n\n        Query safe = new QueryBuilder(\"users\").where(\"name =\", name).build();\n        System.out.println(safe.sql());\n        System.out.println(safe.params());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "SELECT * FROM users WHERE age > ? AND city = ? ORDER BY name\n[18, Nanjing]\nSELECT * FROM users WHERE name = 'x' OR '1'='1'\nSELECT * FROM users WHERE name = ?\n[x' OR '1'='1]",
+      "lineByLine": [
+        {
+          "lines": "33",
+          "text": "Only the condition text and a question mark go into the SQL. The condition comes from your code, not from the user."
+        },
+        {
+          "lines": "34",
+          "text": "The value is stored in a separate list. A real PreparedStatement would send it to the database in the same way."
+        },
+        {
+          "lines": "35",
+          "text": "Returning the builder itself makes chained calls possible."
+        },
+        {
+          "lines": "46",
+          "text": "Joins all conditions with AND."
+        },
+        {
+          "lines": "57",
+          "text": "Builds a query with two conditions and a sort order."
+        },
+        {
+          "lines": "62",
+          "text": "The dangerous way: the input has become part of the SQL text and added an OR condition that is always true."
+        },
+        {
+          "lines": "65",
+          "text": "The safe way: the SQL still contains only a placeholder."
+        },
+        {
+          "lines": "67",
+          "text": "The malicious text is just a value in the list. The database will search for a user with that exact odd name."
+        }
+      ]
+    },
+    {
+      "id": "in-memory-repository",
+      "title": "An in-memory repository (plain Java)",
+      "description": "A repository hides where data is stored. This one keeps rows in a map, like a table with an auto-increment key.",
+      "code": "import java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.TreeMap;\n\nrecord User(Integer id, String name, int age) {\n}\n\nclass UserRepository {\n    private final Map<Integer, User> table = new TreeMap<>();\n    private int nextId = 1;\n\n    User save(User user) {\n        int id = user.id() == null ? nextId++ : user.id();\n        User saved = new User(id, user.name(), user.age());\n        table.put(id, saved);\n        return saved;\n    }\n\n    Optional<User> findById(int id) {\n        return Optional.ofNullable(table.get(id));\n    }\n\n    List<User> findAll() {\n        return new ArrayList<>(table.values());\n    }\n\n    List<User> findByMinAge(int min) {\n        List<User> result = new ArrayList<>();\n        for (User u : table.values()) {\n            if (u.age() >= min) {\n                result.add(u);\n            }\n        }\n        result.sort(Comparator.comparing(User::name));\n        return result;\n    }\n\n    boolean deleteById(int id) {\n        return table.remove(id) != null;\n    }\n\n    int count() {\n        return table.size();\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        UserRepository repo = new UserRepository();\n        repo.save(new User(null, \"Cy\", 30));\n        repo.save(new User(null, \"Ann\", 25));\n        repo.save(new User(null, \"Bo\", 41));\n        System.out.println(repo.findAll());\n        System.out.println(repo.findByMinAge(30));\n\n        repo.save(new User(2, \"Ann\", 26));\n        System.out.println(repo.findById(2).get().age());\n        System.out.println(repo.deleteById(1) + \" \" + repo.deleteById(1));\n        System.out.println(repo.count() + \" \" + repo.findById(1).isPresent());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "[User[id=1, name=Cy, age=30], User[id=2, name=Ann, age=25], User[id=3, name=Bo, age=41]]\n[User[id=3, name=Bo, age=41], User[id=1, name=Cy, age=30]]\n26\ntrue false\n2 false",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "A record as the row type. The id is an Integer so that it can be null for a new, unsaved user."
+        },
+        {
+          "lines": "12",
+          "text": "The map plays the role of a table, with the id as primary key."
+        },
+        {
+          "lines": "16",
+          "text": "A new user gets the next number, like an auto-increment column. A user with an id replaces the existing row."
+        },
+        {
+          "lines": "23",
+          "text": "An Optional says openly that the row may not exist."
+        },
+        {
+          "lines": "37",
+          "text": "Like ORDER BY name in SQL."
+        },
+        {
+          "lines": "42",
+          "text": "`remove` returns the old row or null, so this tells whether anything was deleted."
+        },
+        {
+          "lines": "59",
+          "text": "Saving with an existing id is an update: Ann's age becomes 26."
+        },
+        {
+          "lines": "61",
+          "text": "The first call deletes Cy (true). The second finds nothing (false)."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Building SQL by joining strings",
+      "wrong": "String sql = \"SELECT * FROM users WHERE name = '\" + name + \"'\";\nStatement st = con.createStatement();\nResultSet rs = st.executeQuery(sql);",
+      "fix": "try (PreparedStatement ps = con.prepareStatement(\"SELECT * FROM users WHERE name = ?\")) {\n    ps.setString(1, name);\n    try (ResultSet rs = ps.executeQuery()) {\n        // read rows\n    }\n}",
+      "explanation": "Input glued into SQL lets an attacker change the meaning of the query (SQL injection). A `PreparedStatement` sends the values separately, so they can never become SQL. Use it for every query that contains a value."
+    },
+    {
+      "title": "Not closing the connection",
+      "wrong": "Connection con = DriverManager.getConnection(url, user, password);\nPreparedStatement ps = con.prepareStatement(\"SELECT 1\");\nResultSet rs = ps.executeQuery();\n// if an exception happens here, nothing is ever closed",
+      "fix": "try (Connection con = DriverManager.getConnection(url, user, password);\n     PreparedStatement ps = con.prepareStatement(\"SELECT 1\");\n     ResultSet rs = ps.executeQuery()) {\n    // use rs\n}",
+      "explanation": "A database allows only a limited number of connections. Leaked ones eventually make every request fail. Try-with-resources closes all three in reverse order, even on errors."
+    },
+    {
+      "title": "UPDATE or DELETE without WHERE",
+      "wrong": "DELETE FROM users;\nUPDATE users SET age = 0;",
+      "fix": "DELETE FROM users WHERE id = 7;\nUPDATE users SET age = 0 WHERE id = 7;",
+      "explanation": "Without a `WHERE` clause, the statement affects every row of the table. Check the condition before running it, and run risky statements inside a transaction so that you can roll back."
+    },
+    {
+      "title": "Falling into the N+1 query problem",
+      "wrong": "List<Customer> customers = em.createQuery(\"SELECT c FROM Customer c\", Customer.class).getResultList();\nfor (Customer c : customers) {\n    System.out.println(c.getOrders().size());   // one extra query per customer\n}",
+      "fix": "List<Customer> customers = em.createQuery(\n        \"SELECT DISTINCT c FROM Customer c JOIN FETCH c.orders\", Customer.class).getResultList();\nfor (Customer c : customers) {\n    System.out.println(c.getOrders().size());   // already loaded\n}",
+      "explanation": "With lazy loading, the first query returns the customers and every access to `getOrders()` runs another query: 1 + N in all. Fetch what you need in one query with `JOIN FETCH`, or use a projection or a DTO query."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Generate an INSERT statement",
+      "prompt": "Complete `insertSql` so that it returns a parameterised INSERT statement for the given table and columns. For `users` and `name`, `age` it must return `INSERT INTO users (name, age) VALUES (?, ?)`. Use `String.join` and `Collections.nCopies`.",
+      "starterCode": "import java.util.Collections;\nimport java.util.List;\n\npublic class Main {\n    static String insertSql(String table, List<String> columns) {\n        // build the statement with one ? per column\n        return \"\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(insertSql(\"users\", List.of(\"name\", \"age\")));\n    }\n}",
+      "solution": "import java.util.Collections;\nimport java.util.List;\n\npublic class Main {\n    static String insertSql(String table, List<String> columns) {\n        String names = String.join(\", \", columns);\n        String marks = String.join(\", \", Collections.nCopies(columns.size(), \"?\"));\n        return \"INSERT INTO \" + table + \" (\" + names + \") VALUES (\" + marks + \")\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(insertSql(\"users\", List.of(\"name\", \"age\")));\n    }\n}",
+      "expectedOutput": "INSERT INTO users (name, age) VALUES (?, ?)",
+      "hint": "Join the column names with \", \". Build the question marks with `String.join(\", \", Collections.nCopies(columns.size(), \"?\"))`."
+    },
+    {
+      "id": "ex2",
+      "title": "Find by name, ignoring case",
+      "prompt": "Complete `findByName` in the repository so that it returns the names of all users whose name equals the argument, ignoring upper and lower case, in the order stored. The program must print `[Ann, ann]`.",
+      "starterCode": "import java.util.ArrayList;\nimport java.util.List;\n\nclass NameRepository {\n    private final List<String> rows = new ArrayList<>(List.of(\"Ann\", \"Bo\", \"ann\", \"Cy\"));\n\n    List<String> findByName(String name) {\n        // return the matching rows\n        return new ArrayList<>();\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(new NameRepository().findByName(\"ANN\"));\n    }\n}",
+      "solution": "import java.util.ArrayList;\nimport java.util.List;\n\nclass NameRepository {\n    private final List<String> rows = new ArrayList<>(List.of(\"Ann\", \"Bo\", \"ann\", \"Cy\"));\n\n    List<String> findByName(String name) {\n        List<String> result = new ArrayList<>();\n        for (String row : rows) {\n            if (row.equalsIgnoreCase(name)) {\n                result.add(row);\n            }\n        }\n        return result;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(new NameRepository().findByName(\"ANN\"));\n    }\n}",
+      "expectedOutput": "[Ann, ann]",
+      "hint": "Loop over `rows` and add every row for which `row.equalsIgnoreCase(name)` is true."
+    },
+    {
+      "id": "ex3",
+      "title": "A transaction with rollback",
+      "prompt": "Complete `transfer`. It takes a snapshot of the balances, moves the amount, and if the sender would go below zero it throws and restores the snapshot, returning `false`. Otherwise it returns `true`. Expected output: `true`, `{alice=70, bob=80}`, `false`, `{alice=70, bob=80}`.",
+      "starterCode": "import java.util.HashMap;\nimport java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    static boolean transfer(Map<String, Integer> accounts, String from, String to, int amount) {\n        // 1. snapshot  2. debit and credit  3. on failure restore the snapshot\n        return false;\n    }\n\n    public static void main(String[] args) {\n        Map<String, Integer> accounts = new TreeMap<>();\n        accounts.put(\"alice\", 100);\n        accounts.put(\"bob\", 50);\n\n        System.out.println(transfer(accounts, \"alice\", \"bob\", 30));\n        System.out.println(accounts);\n        System.out.println(transfer(accounts, \"alice\", \"bob\", 500));\n        System.out.println(accounts);\n    }\n}",
+      "solution": "import java.util.HashMap;\nimport java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    static boolean transfer(Map<String, Integer> accounts, String from, String to, int amount) {\n        Map<String, Integer> snapshot = new HashMap<>(accounts);\n        try {\n            accounts.put(from, accounts.get(from) - amount);\n            if (accounts.get(from) < 0) {\n                throw new IllegalStateException(\"insufficient funds\");\n            }\n            accounts.put(to, accounts.get(to) + amount);\n            return true;\n        } catch (IllegalStateException e) {\n            accounts.clear();\n            accounts.putAll(snapshot);\n            return false;\n        }\n    }\n\n    public static void main(String[] args) {\n        Map<String, Integer> accounts = new TreeMap<>();\n        accounts.put(\"alice\", 100);\n        accounts.put(\"bob\", 50);\n\n        System.out.println(transfer(accounts, \"alice\", \"bob\", 30));\n        System.out.println(accounts);\n        System.out.println(transfer(accounts, \"alice\", \"bob\", 500));\n        System.out.println(accounts);\n    }\n}",
+      "expectedOutput": "true\n{alice=70, bob=80}\nfalse\n{alice=70, bob=80}",
+      "hint": "Copy the map first: `new HashMap<>(accounts)`. In the `catch` block call `accounts.clear()` and `accounts.putAll(snapshot)`. This is what `rollback()` does for a real database."
+    }
+  ],
+  "summaryPoints": [
+    "A relational database stores rows in tables linked by primary and foreign keys; SQL reads (`SELECT`), adds (`INSERT`), changes (`UPDATE`) and removes (`DELETE`) rows, and `JOIN` and `GROUP BY` combine and summarise them.",
+    "JDBC is the standard Java API (`Connection`, `PreparedStatement`, `ResultSet`); a driver JAR supplies the database-specific part, and everything is opened in try-with-resources.",
+    "Never glue input into SQL: always use `PreparedStatement` placeholders, which keep values apart from the SQL and prevent SQL injection.",
+    "A transaction (ACID) makes several statements succeed or fail together: turn auto-commit off, `commit()` on success and `rollback()` on failure; use a connection pool in real applications.",
+    "JPA is the standard for object-relational mapping and Hibernate is its most popular implementation: `@Entity` classes, the `EntityManager`, JPQL, and Spring Data repositories.",
+    "Watch for the N+1 problem and lazy-loading errors, use DTOs and migrations, and hide data access behind a repository so that the rest of the code does not depend on it."
+  ],
+  "nextStep": "Next you will learn networking and REST APIs: how programs talk over the network with sockets and HTTP, what REST means, and how to call and build web services.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is JDBC, in the Java language?",
+      "options": [
+        "A JavaScript library for drawing charts in a browser.",
+        "The standard Java API in java.sql for talking to relational databases.",
+        "A Java compiler option for faster programs.",
+        "A type of collection that stores rows in memory."
+      ],
+      "answer": 1,
+      "explanation": "JDBC defines the interfaces (`Connection`, `PreparedStatement`, `ResultSet`). A driver for your database implements them."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does a primary key do?",
+      "options": [
+        "It encrypts the data in the table.",
+        "It lists all the columns of another table.",
+        "It makes a column accept only numbers.",
+        "It identifies each row of a table; it is unique and never NULL."
+      ],
+      "answer": 3,
+      "explanation": "Every row needs a way to be found exactly. Foreign keys in other tables point to the primary key."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Why should you use a `PreparedStatement` rather than building a SQL string with `+`?",
+      "options": [
+        "Values are sent separately from the SQL, which prevents SQL injection.",
+        "A PreparedStatement is the only class that can read a ResultSet.",
+        "String concatenation does not work with numbers.",
+        "A PreparedStatement automatically creates the tables."
+      ],
+      "answer": 0,
+      "explanation": "With placeholders, user input is only ever a value and can never change the structure of the query."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "???",
+        "3",
+        "?, ?, ?",
+        "?,?,?"
+      ],
+      "answer": 2,
+      "explanation": "`Collections.nCopies(3, \"?\")` is a list of three question marks, and `String.join(\", \", ...)` puts a comma and a space between them. This is how the placeholders of an INSERT are generated.",
+      "code": "import java.util.Collections;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(String.join(\", \", Collections.nCopies(3, \"?\")));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is SQL injection?",
+      "options": [
+        "An attack in which user input changes the meaning of a SQL query because it was glued into the SQL text.",
+        "A way of making a database faster by adding data.",
+        "A feature that copies tables between databases.",
+        "A bug that makes a program use too much memory."
+      ],
+      "answer": 0,
+      "explanation": "Input such as `x' OR '1'='1` can make a WHERE clause true for every row. Parameters prevent it."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code is used for a login form. What is the serious problem?",
+      "options": [
+        "`executeQuery` cannot be used with a `String`.",
+        "The `Statement` should be created before the connection.",
+        "The column name `name` is reserved and must be capitalised.",
+        "The user's text is joined into the SQL, so it is open to SQL injection."
+      ],
+      "answer": 3,
+      "explanation": "Use `con.prepareStatement(\"SELECT * FROM users WHERE name = ?\")` and `setString(1, name)`.",
+      "code": "String sql = \"SELECT * FROM users WHERE name = '\" + name + \"'\";\nStatement st = con.createStatement();\nResultSet rs = st.executeQuery(sql);"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "SELECT * FROM users WHERE name = ?",
+        "SELECT * FROM users WHERE name = 'x' OR '1'='1'",
+        "SELECT * FROM users WHERE name = 'x OR 1=1'",
+        "SELECT * FROM users"
+      ],
+      "answer": 1,
+      "explanation": "The input text is placed into the SQL as it is, so the query now contains an extra OR condition that is true for every row.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String name = \"x' OR '1'='1\";\n        System.out.println(\"SELECT * FROM users WHERE name = '\" + name + \"'\");\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the purpose of an ORM such as Hibernate?",
+      "options": [
+        "It replaces the database with files on the disk.",
+        "It compiles SQL into bytecode.",
+        "It maps tables and rows to classes and objects and generates the SQL for common operations.",
+        "It encrypts all passwords automatically."
+      ],
+      "answer": 2,
+      "explanation": "ORM saves you from copying columns into objects by hand. It does not remove the need to understand SQL."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "use\nclose rs\nclose stmt\nclose conn",
+        "use\nclose conn\nclose stmt\nclose rs",
+        "close rs\nclose stmt\nclose conn\nuse",
+        "use"
+      ],
+      "answer": 0,
+      "explanation": "Resources declared in try-with-resources are closed in the reverse order of their creation, after the body has finished. JDBC connections, statements and result sets behave the same way.",
+      "code": "public class Main {\n    static class Res implements AutoCloseable {\n        private final String name;\n\n        Res(String name) {\n            this.name = name;\n        }\n\n        public void close() {\n            System.out.println(\"close \" + name);\n        }\n    }\n\n    public static void main(String[] args) {\n        try (Res c = new Res(\"conn\"); Res s = new Res(\"stmt\"); Res r = new Res(\"rs\")) {\n            System.out.println(\"use\");\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which Java type should you use for a money amount read from a `DECIMAL` column?",
+      "options": [
+        "`double`",
+        "`float`",
+        "`String`",
+        "`BigDecimal`"
+      ],
+      "answer": 3,
+      "explanation": "double and float cannot represent most decimal fractions exactly (0.1 for example) and rounding errors add up. BigDecimal keeps the exact value."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "0",
+        "NULL column into int",
+        "null",
+        "The program ends without printing anything."
+      ],
+      "answer": 1,
+      "explanation": "A missing value is null. Unboxing the null `Integer` into an `int` throws a NullPointerException, which is the same trap as reading a nullable column with a primitive.",
+      "code": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, Integer> row = new HashMap<>();\n        row.put(\"age\", null);\n        try {\n            int age = row.get(\"age\");\n            System.out.println(age);\n        } catch (NullPointerException e) {\n            System.out.println(\"NULL column into int\");\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "How are JPA and Hibernate related?",
+      "options": [
+        "Hibernate is the standard and JPA is one of its libraries.",
+        "JPA is a database and Hibernate is its driver.",
+        "JPA is a standard (a specification), and Hibernate is the most popular implementation of it.",
+        "They are two names for exactly the same library."
+      ],
+      "answer": 2,
+      "explanation": "Code written against JPA (`jakarta.persistence`) can in principle run with another provider, but Hibernate is the common choice and the default in Spring Boot."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "[]",
+        "[1, 2, 3, 4]",
+        "[2, 3]",
+        "[1, 2, 3]"
+      ],
+      "answer": 3,
+      "explanation": "The snapshot is a copy of the original data. After the \"failed\" changes, clearing the list and adding the snapshot back restores it, just as a rollback undoes changes.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> data = new ArrayList<>(List.of(1, 2, 3));\n        List<Integer> snapshot = new ArrayList<>(data);\n        data.add(4);\n        data.remove(0);\n        data.clear();\n        data.addAll(snapshot);\n        System.out.println(data);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "After some hours the application fails with \"too many connections\". What is the most likely cause in this code?",
+      "options": [
+        "The connection is never closed, so connections leak; use try-with-resources.",
+        "The query is too long for the database.",
+        "The method should be declared `static`.",
+        "The column names are written in lower case."
+      ],
+      "answer": 0,
+      "explanation": "Each call opens a connection and never closes it. A database accepts only a limited number, so it eventually refuses new ones.",
+      "code": "List<String> names() throws SQLException {\n    Connection con = DriverManager.getConnection(url, user, pass);\n    PreparedStatement ps = con.prepareStatement(\"SELECT name FROM users\");\n    ResultSet rs = ps.executeQuery();\n    List<String> result = new ArrayList<>();\n    while (rs.next()) {\n        result.add(rs.getString(1));\n    }\n    return result;\n}"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print? It counts how many queries a lazy loop causes.",
+      "options": [
+        "3",
+        "4",
+        "1",
+        "12"
+      ],
+      "answer": 1,
+      "explanation": "One query loads the 3 customers, and the loop then runs one more query for each customer: 1 + 3 = 4. This is the N+1 problem.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int customers = 3;\n        int queries = 1;\n        for (int i = 0; i < customers; i++) {\n            queries++;\n        }\n        System.out.println(queries);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The log shows hundreds of SQL queries for one page. Loading the list of customers is a single query. What is going on?",
+      "options": [
+        "The database is running out of disk space.",
+        "JPA cannot load more than one entity at a time.",
+        "The primary key is missing from the table.",
+        "The N+1 problem: touching the lazy orders of each customer triggers one extra query each."
+      ],
+      "answer": 3,
+      "explanation": "Fetch the data in one query with `JOIN FETCH`, or use a DTO query that selects only what the page needs.",
+      "code": "List<Customer> list = em.createQuery(\"SELECT c FROM Customer c\", Customer.class).getResultList();\nfor (Customer c : list) {\n    System.out.println(c.getName() + \": \" + c.getOrders().size());\n}"
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A query `SELECT * FROM users WHERE email = ?` is very slow on a table with millions of rows. What is the best first step?",
+      "options": [
+        "Create an index on the `email` column and check the query plan.",
+        "Convert the column to `double`.",
+        "Fetch all rows and filter them in Java.",
+        "Restart the database every hour."
+      ],
+      "answer": 0,
+      "explanation": "Without an index the database reads every row. An index finds the matching rows quickly. `EXPLAIN` shows whether it is used."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print? (Counting and grouping are what `GROUP BY` does in SQL.)",
+      "options": [
+        "{a=1, b=2}",
+        "{a=3}",
+        "{a=2, b=1}",
+        "{ant=1, apple=1, bee=1}"
+      ],
+      "answer": 2,
+      "explanation": "The words are grouped by first letter and counted: two start with a, one with b. A TreeMap keeps the keys in order.",
+      "code": "import java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.stream.Collectors;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<Character, Long> counts = List.of(\"ant\", \"apple\", \"bee\").stream()\n                .collect(Collectors.groupingBy(w -> w.charAt(0), TreeMap::new, Collectors.counting()));\n        System.out.println(counts);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print? (Saving with an existing key is an update, like `INSERT ... ON DUPLICATE KEY UPDATE`.)",
+      "options": [
+        "2 b",
+        "1 a",
+        "2 a",
+        "1 b"
+      ],
+      "answer": 3,
+      "explanation": "The map holds one value per key. The second `put` with the same key replaces the first value, so the table still has one row, now with \"b\".",
+      "code": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<Integer, String> table = new HashMap<>();\n        table.put(1, \"a\");\n        table.put(1, \"b\");\n        System.out.println(table.size() + \" \" + table.get(1));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does the \"A\" in ACID (atomicity) guarantee?",
+      "options": [
+        "Every query returns the same result.",
+        "All the statements of a transaction take effect, or none of them do.",
+        "Every table has at least one index.",
+        "The database accepts only one user at a time."
+      ],
+      "answer": 1,
+      "explanation": "Atomicity is why a failed money transfer cannot leave the money subtracted from one account and not added to the other."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "relational database",
+      "definition": "A database that stores data in tables of rows and columns, linked by keys, and is queried with SQL.",
+      "category": "Data access",
+      "example": "PostgreSQL, MySQL, H2",
+      "related": [
+        "SQL",
+        "table"
+      ]
+    },
+    {
+      "term": "SQL",
+      "definition": "Structured Query Language: the standard language for reading and changing data in relational databases.",
+      "category": "Data access",
+      "example": "SELECT name FROM users",
+      "related": [
+        "relational database"
+      ]
+    },
+    {
+      "term": "table",
+      "definition": "A named collection of rows that all have the same columns.",
+      "category": "Data access",
+      "example": "CREATE TABLE users (...)",
+      "related": [
+        "primary key"
+      ]
+    },
+    {
+      "term": "primary key",
+      "definition": "A column or set of columns that uniquely identifies each row of a table and is never NULL.",
+      "category": "Data access",
+      "example": "id INT PRIMARY KEY",
+      "related": [
+        "foreign key"
+      ]
+    },
+    {
+      "term": "foreign key",
+      "definition": "A column that holds the primary key of a row in another table, linking the two.",
+      "category": "Data access",
+      "example": "orders.user_id -> users.id",
+      "related": [
+        "primary key",
+        "JOIN"
+      ]
+    },
+    {
+      "term": "database index",
+      "definition": "A data structure that speeds up searching on a column, at some cost for writes and storage.",
+      "category": "Data access",
+      "example": "CREATE INDEX idx_email ON users(email)",
+      "related": [
+        "SQL"
+      ]
+    },
+    {
+      "term": "JDBC",
+      "definition": "Java Database Connectivity: the standard API in java.sql for talking to relational databases.",
+      "category": "Data access",
+      "example": "DriverManager.getConnection(url)",
+      "related": [
+        "JDBC driver"
+      ]
+    },
+    {
+      "term": "JDBC driver",
+      "definition": "A library from the database vendor that implements the JDBC interfaces for that database.",
+      "category": "Data access",
+      "example": "org.postgresql:postgresql",
+      "related": [
+        "JDBC"
+      ]
+    },
+    {
+      "term": "JDBC URL",
+      "definition": "The text that names a database for JDBC, starting with jdbc: and the database type.",
+      "category": "Data access",
+      "example": "jdbc:postgresql://localhost:5432/shop",
+      "related": [
+        "JDBC"
+      ]
+    },
+    {
+      "term": "Connection",
+      "definition": "A JDBC object that represents one open conversation with a database; it must always be closed.",
+      "category": "Data access",
+      "example": "try (Connection con = ...)",
+      "related": [
+        "DataSource"
+      ]
+    },
+    {
+      "term": "DataSource",
+      "definition": "A factory for database connections, usually backed by a connection pool.",
+      "category": "Data access",
+      "example": "dataSource.getConnection()",
+      "related": [
+        "connection pool"
+      ]
+    },
+    {
+      "term": "connection pool",
+      "definition": "A set of ready database connections that are lent out and returned, because opening connections is slow.",
+      "category": "Data access",
+      "example": "HikariCP",
+      "related": [
+        "DataSource"
+      ]
+    },
+    {
+      "term": "PreparedStatement",
+      "definition": "A JDBC statement with ? placeholders for values, which is safe against SQL injection.",
+      "category": "Data access",
+      "example": "ps.setString(1, name)",
+      "related": [
+        "SQL injection"
+      ]
+    },
+    {
+      "term": "ResultSet",
+      "definition": "The rows returned by a query, read with next() and getters such as getString.",
+      "category": "Data access",
+      "example": "while (rs.next()) { ... }",
+      "related": [
+        "PreparedStatement"
+      ]
+    },
+    {
+      "term": "SQL injection",
+      "definition": "An attack in which input glued into a SQL text changes the meaning of the query.",
+      "category": "Data access",
+      "example": "name = 'x' OR '1'='1'",
+      "related": [
+        "PreparedStatement"
+      ]
+    },
+    {
+      "term": "SQLException",
+      "definition": "The checked exception thrown by JDBC methods when a database operation fails.",
+      "category": "Exceptions",
+      "example": "throws SQLException",
+      "related": [
+        "JDBC"
+      ]
+    },
+    {
+      "term": "transaction",
+      "definition": "A group of database operations that succeed or fail as one unit.",
+      "category": "Data access",
+      "example": "setAutoCommit(false); ... commit();",
+      "related": [
+        "commit",
+        "rollback"
+      ]
+    },
+    {
+      "term": "commit",
+      "definition": "Makes all the changes of a transaction permanent.",
+      "category": "Data access",
+      "example": "con.commit()",
+      "related": [
+        "rollback"
+      ]
+    },
+    {
+      "term": "rollback",
+      "definition": "Undoes all the changes of a transaction since the last commit.",
+      "category": "Data access",
+      "example": "con.rollback()",
+      "related": [
+        "commit"
+      ]
+    },
+    {
+      "term": "ACID",
+      "definition": "The four guarantees of database transactions: atomicity, consistency, isolation and durability.",
+      "category": "Data access",
+      "example": "a bank transfer",
+      "related": [
+        "transaction"
+      ]
+    },
+    {
+      "term": "isolation level",
+      "definition": "A setting that controls how much concurrent transactions can see of each other's uncommitted work.",
+      "category": "Data access",
+      "example": "READ COMMITTED",
+      "related": [
+        "ACID"
+      ]
+    },
+    {
+      "term": "ORM",
+      "definition": "Object-relational mapping: a technique and tools that map database tables to classes and rows to objects.",
+      "category": "Data access",
+      "example": "Hibernate",
+      "related": [
+        "JPA"
+      ]
+    },
+    {
+      "term": "JPA",
+      "definition": "Jakarta Persistence API: the standard for ORM in Java, based on annotations and the EntityManager.",
+      "category": "Data access",
+      "example": "@Entity, EntityManager",
+      "related": [
+        "Hibernate",
+        "ORM"
+      ]
+    },
+    {
+      "term": "Hibernate",
+      "definition": "The most widely used implementation of JPA; it generates the SQL for entities.",
+      "category": "Data access",
+      "example": "org.hibernate:hibernate-core",
+      "related": [
+        "JPA"
+      ]
+    },
+    {
+      "term": "entity",
+      "definition": "A class marked @Entity whose objects are stored as rows in a table.",
+      "category": "Data access",
+      "example": "@Entity class User { ... }",
+      "related": [
+        "EntityManager"
+      ]
+    },
+    {
+      "term": "EntityManager",
+      "definition": "The main JPA interface for saving, finding, removing and querying entities.",
+      "category": "Data access",
+      "example": "em.persist(user)",
+      "related": [
+        "persistence context"
+      ]
+    },
+    {
+      "term": "persistence context",
+      "definition": "The set of entities currently managed by an EntityManager; its changes are written to the database at commit.",
+      "category": "Data access",
+      "example": "dirty checking",
+      "related": [
+        "EntityManager"
+      ]
+    },
+    {
+      "term": "JPQL",
+      "definition": "The Java Persistence Query Language: SQL-like queries written in terms of entity classes and fields.",
+      "category": "Data access",
+      "example": "SELECT u FROM User u WHERE u.age >= :min",
+      "related": [
+        "entity"
+      ]
+    },
+    {
+      "term": "lazy loading",
+      "definition": "Loading related data only when it is first accessed instead of together with the owner.",
+      "category": "Data access",
+      "example": "order.getItems() runs a query on first use",
+      "related": [
+        "N+1 problem"
+      ]
+    },
+    {
+      "term": "N+1 problem",
+      "definition": "One query for a list plus one extra query for each element, caused by lazy loading in a loop.",
+      "category": "Data access",
+      "example": "1 + 100 queries for 100 customers",
+      "related": [
+        "lazy loading"
+      ]
+    },
+    {
+      "term": "Spring Data repository",
+      "definition": "An interface such as JpaRepository whose implementation Spring generates, including queries from method names.",
+      "category": "Data access",
+      "example": "interface UserRepository extends JpaRepository<User, Long>",
+      "related": [
+        "JPA"
+      ]
+    },
+    {
+      "term": "DAO",
+      "definition": "Data Access Object: a class or interface that hides all database code for one kind of data.",
+      "category": "Design",
+      "example": "UserDao.findById(id)",
+      "related": [
+        "repository pattern"
+      ]
+    },
+    {
+      "term": "repository pattern",
+      "definition": "A design where an object with collection-like methods hides where and how data is stored.",
+      "category": "Design",
+      "example": "UserRepository",
+      "related": [
+        "DAO"
+      ]
+    },
+    {
+      "term": "DTO",
+      "definition": "Data Transfer Object: a simple object, often a record, that carries data between layers or over the network.",
+      "category": "Design",
+      "example": "record UserDto(String name, int age) {}",
+      "related": [
+        "entity"
+      ]
+    },
+    {
+      "term": "database migration",
+      "definition": "A versioned script that changes the schema, applied in order by tools such as Flyway or Liquibase.",
+      "category": "Tooling",
+      "example": "V1__create_users.sql",
+      "related": [
+        "Flyway"
+      ]
+    },
+    {
+      "term": "Flyway",
+      "definition": "A tool that applies versioned SQL migration scripts so every environment has the same schema.",
+      "category": "Tooling",
+      "example": "V2__add_email.sql",
+      "related": [
+        "database migration"
+      ]
+    }
+  ]
+}

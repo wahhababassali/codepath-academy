@@ -1,0 +1,965 @@
+{
+  "id": "l3-t4",
+  "level": 3,
+  "order": 4,
+  "title": "File I/O and NIO",
+  "summary": "Read and write files with Path, Files, BufferedReader and BufferedWriter, manage directories, and close resources safely.",
+  "minutes": 50,
+  "javaVersion": "7 (NIO.2: Path, Paths and Files); Files.readString, Files.writeString and Path.of need Java 11",
+  "objectives": [
+    "Describe a Path and build one in a portable way.",
+    "Read and write text files with the Files class.",
+    "Read large files line by line with BufferedReader and write with BufferedWriter.",
+    "Create, copy, move, list and delete files and directories.",
+    "Handle IOException and always close files with try-with-resources."
+  ],
+  "intro": [
+    "Everything your program keeps in variables disappears when it stops. To remember anything, such as settings, scores, notes or a log, a program has to save data in a **file**. Reading from and writing to files and other data sources is called **input and output**, or **I/O**.",
+    "Java offers two generations of file tools. The old `java.io` package (`File`, `FileReader`, `FileWriter`) is still everywhere in existing code. The newer **NIO.2** package, `java.nio.file`, arrived in Java 7 with `Path` and `Files`. It is simpler, more complete and gives better error messages, so this lesson makes it the main tool, and shows you the older classes you will meet in the wild."
+  ],
+  "sections": [
+    {
+      "heading": "Paths: naming a file",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **`Path`** is the location of a file or folder on disk. It is only a name: creating a `Path` does not create or open anything, and the file does not even have to exist. You can build one with `Paths.get(...)` (Java 7) or `Path.of(...)` (Java 11)."
+        },
+        {
+          "type": "code",
+          "code": "Path notes = Paths.get(\"data\", \"notes\", \"a.txt\");\nnotes.getFileName();     // a.txt\nnotes.getParent();       // data/notes\nnotes.getNameCount();    // 3\nPath full = Paths.get(\"data\").resolve(\"b.txt\");   // data/b.txt",
+          "caption": "Building and inspecting paths."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Pass the parts separately, as above, instead of typing a separator yourself. Windows uses `\\` and Linux and macOS use `/`, and Java adds the right one.",
+            "A path is **relative** if it starts from the program's working directory (`data/a.txt`) and **absolute** if it starts from the root (`/home/ann/a.txt` or `C:\\Users\\Ann\\a.txt`).",
+            "`resolve` joins a path and a name. `normalize` removes `.` and `..` parts. `toAbsolutePath` makes a path absolute."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A backslash inside a Java string starts an escape. Writing `\"C:\\data\\new.txt\"` must be `\"C:\\\\data\\\\new.txt\"`, or the `\\n` becomes a line break. Building paths from parts avoids the problem."
+        }
+      ]
+    },
+    {
+      "heading": "Reading and writing small text files with Files",
+      "body": [
+        {
+          "type": "p",
+          "text": "The `Files` class (with an s) is a toolbox of static methods. For small files that fit comfortably in memory, two calls are enough."
+        },
+        {
+          "type": "code",
+          "code": "Path file = Paths.get(\"todo.txt\");\nFiles.write(file, Arrays.asList(\"buy milk\", \"call Ann\"));   // writes two lines\nList<String> lines = Files.readAllLines(file);               // reads them back",
+          "caption": "The shortest way to save and load lines of text."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`Files.write(path, lines)` creates the file, or **replaces** it if it already exists.",
+            "`Files.readAllLines(path)` returns a `List<String>`. Text is read as UTF-8 by default.",
+            "To add to the end of an existing file, pass an option: `Files.write(path, lines, StandardOpenOption.APPEND)`. Add `StandardOpenOption.CREATE` too if the file might not exist yet.",
+            "Many `Files` methods throw `IOException`, which is a **checked exception** (see the previous lesson), so you must catch it or declare `throws IOException`."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "From **Java 11**, `Files.readString(path)` returns the whole file as one String and `Files.writeString(path, text)` writes one. On Java 8, use `readAllLines` or `Files.readAllBytes` with `new String(bytes, StandardCharsets.UTF_8)`."
+        }
+      ]
+    },
+    {
+      "heading": "Streaming: BufferedReader and BufferedWriter",
+      "body": [
+        {
+          "type": "p",
+          "text": "`readAllLines` loads the entire file at once. For a large log file that could use gigabytes of memory. A **`BufferedReader`** reads one line at a time, so memory use stays small. Its partner for output is **`BufferedWriter`**. The word *buffered* means they collect data in memory and move it in big chunks, which is much faster than touching the disk character by character."
+        },
+        {
+          "type": "code",
+          "code": "try (BufferedReader in = Files.newBufferedReader(file)) {\n    String line;\n    while ((line = in.readLine()) != null) {\n        System.out.println(line);\n    }\n}",
+          "caption": "readLine returns null at the end of the file."
+        },
+        {
+          "type": "p",
+          "text": "The loop condition does two things: it reads a line into `line` and then compares it to `null`. `readLine()` returns `null` when there is nothing left. For output, `Files.newBufferedWriter(file)` gives a writer with `write(String)` and `newLine()`."
+        }
+      ]
+    },
+    {
+      "heading": "Always close: try-with-resources",
+      "body": [
+        {
+          "type": "p",
+          "text": "An open file is a limited resource of the operating system. A reader or writer that is not closed can keep the file locked, lose data that is still in its buffer, or leak until the program ends. You met the solution in the exceptions lesson: **try-with-resources**. Anything that implements `AutoCloseable` (readers, writers, streams, directory streams) can be declared in the parentheses, and Java closes it automatically, even if an exception happens."
+        },
+        {
+          "type": "code",
+          "code": "try (BufferedWriter out = Files.newBufferedWriter(file)) {\n    out.write(\"first\");\n    out.newLine();\n    out.write(\"second\");\n}   // closed here, and the buffer is flushed to the disk",
+          "caption": "No finally block is needed."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A writer's data may sit in the buffer until the writer is closed or flushed. If you forget to close it, the last lines can be missing from the file."
+        }
+      ]
+    },
+    {
+      "heading": "Working with files and directories",
+      "body": [
+        {
+          "type": "p",
+          "text": "`Files` also manages the file system itself. Each method does one clear job."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Task",
+            "Method"
+          ],
+          "rows": [
+            [
+              "Does it exist?",
+              "`Files.exists(path)`, `Files.notExists(path)`"
+            ],
+            [
+              "Is it a folder or a regular file?",
+              "`Files.isDirectory(path)`, `Files.isRegularFile(path)`"
+            ],
+            [
+              "Size in bytes",
+              "`Files.size(path)`"
+            ],
+            [
+              "Create a folder (and any missing parents)",
+              "`Files.createDirectory(path)`, `Files.createDirectories(path)`"
+            ],
+            [
+              "Create an empty file",
+              "`Files.createFile(path)`"
+            ],
+            [
+              "Copy and move",
+              "`Files.copy(from, to)`, `Files.move(from, to)`"
+            ],
+            [
+              "Delete",
+              "`Files.delete(path)` (throws if missing), `Files.deleteIfExists(path)`"
+            ],
+            [
+              "Temporary file or folder",
+              "`Files.createTempFile(prefix, suffix)`, `Files.createTempDirectory(prefix)`"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "`copy` and `move` fail with `FileAlreadyExistsException` if the target exists, unless you pass `StandardCopyOption.REPLACE_EXISTING`.",
+            "`Files.delete` on a folder that still contains files throws `DirectoryNotEmptyException`. Delete the contents first.",
+            "To list a folder, use `Files.newDirectoryStream(dir)`, which you can loop over with enhanced for and must close with try-with-resources. The order of the entries is not guaranteed, so sort them if the order matters."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "The older java.io classes",
+      "body": [
+        {
+          "type": "p",
+          "text": "You will see these in tutorials and older projects, so you should recognise them."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`java.io.File` represents a path, with methods such as `exists()`, `delete()` and `listFiles()`. `path.toFile()` and `file.toPath()` convert between the two styles.",
+            "`FileReader` and `FileWriter` read and write characters. Wrap them in `BufferedReader` and `BufferedWriter` for speed and line handling.",
+            "`PrintWriter` offers `println` and `printf` for files, just like `System.out`.",
+            "`Scanner` can read from a file as well as the keyboard: `new Scanner(file.toFile())`.",
+            "`FileInputStream` and `FileOutputStream` handle raw **bytes**, used for images, PDFs and other binary data. Readers and writers are for **text** only."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Reader and writer classes translate bytes to characters using a **character encoding**. UTF-8 is the safe choice everywhere. The NIO.2 methods use UTF-8 by default. With old classes such as `FileReader` on Java 8, the default depends on the computer, so name the encoding explicitly."
+        }
+      ]
+    },
+    {
+      "heading": "Where does the program look? Practical advice",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "A relative path such as `data.txt` is resolved from the **working directory**, which depends on how the program was started (your IDE, a terminal, or a different folder). If a file \"cannot be found\", print `Paths.get(\"data.txt\").toAbsolutePath()` to see where Java is actually looking.",
+            "Check `Files.exists` when a missing file is a normal situation, such as a first start with no saved settings. Catch `NoSuchFileException` (a subclass of `IOException`) to handle it.",
+            "Never build a path from text a user typed without checking it. An input such as `../../secret.txt` can escape the folder you meant. Call `normalize()` and check that the result still starts with your base folder.",
+            "Online editors usually run your code in a restricted sandbox. Files in the temporary folder normally work, but the layout of the disk and the rules can differ from your own computer."
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "write-read",
+      "title": "Save and load lines of text",
+      "description": "Write three lines with Files.write, read them back and clean up.",
+      "code": "import java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.Arrays;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path file = Files.createTempFile(\"demo\", \".txt\");\n        Files.write(file, Arrays.asList(\"alpha\", \"beta\", \"gamma\"));\n\n        List<String> lines = Files.readAllLines(file);\n        System.out.println(lines.size() + \" \" + lines.get(1));\n\n        Files.delete(file);\n        System.out.println(Files.exists(file));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "3 beta\nfalse",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "File methods throw the checked IOException, so main declares it."
+        },
+        {
+          "lines": "9",
+          "text": "Creates an empty file with a unique name in the temporary folder, so the example never clashes with your own files."
+        },
+        {
+          "lines": "10",
+          "text": "Writes each element as one line and replaces any old content."
+        },
+        {
+          "lines": "12",
+          "text": "Reads the whole file back into a list of lines."
+        },
+        {
+          "lines": "13",
+          "text": "Three lines were written, and index 1 holds the second one, \"beta\"."
+        },
+        {
+          "lines": "15",
+          "text": "Removes the file again to keep the disk clean."
+        },
+        {
+          "lines": "16",
+          "text": "The Path object still exists, but the file is gone, so this prints false."
+        }
+      ]
+    },
+    {
+      "id": "buffered",
+      "title": "Line by line with BufferedReader and BufferedWriter",
+      "description": "Stream data in and out, closing both files automatically.",
+      "code": "import java.io.BufferedReader;\nimport java.io.BufferedWriter;\nimport java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path file = Files.createTempFile(\"fruit\", \".txt\");\n\n        try (BufferedWriter out = Files.newBufferedWriter(file)) {\n            out.write(\"red apple\");\n            out.newLine();\n            out.write(\"green pear\");\n            out.newLine();\n            out.write(\"yellow banana\");\n            out.newLine();\n        }\n\n        int number = 0;\n        try (BufferedReader in = Files.newBufferedReader(file)) {\n            String line;\n            while ((line = in.readLine()) != null) {\n                number++;\n                System.out.println(number + \": \" + line);\n            }\n        }\n\n        Files.delete(file);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "1: red apple\n2: green pear\n3: yellow banana",
+      "lineByLine": [
+        {
+          "lines": "11",
+          "text": "The writer is declared in the parentheses, so Java closes it automatically at the end of the block."
+        },
+        {
+          "lines": "12",
+          "text": "Writes the text. It does not add a line break by itself."
+        },
+        {
+          "lines": "13",
+          "text": "Adds the correct line break for the operating system."
+        },
+        {
+          "lines": "21",
+          "text": "The reader is also closed automatically, even if an exception happens inside."
+        },
+        {
+          "lines": "23",
+          "text": "Reads one line and tests it for null in a single step. Null means the end of the file."
+        },
+        {
+          "lines": "25",
+          "text": "Prints the running line number and the text."
+        }
+      ]
+    },
+    {
+      "id": "paths",
+      "title": "Working with Path",
+      "description": "Build a path from parts and ask for its pieces. The file does not need to exist.",
+      "code": "import java.nio.file.Path;\nimport java.nio.file.Paths;\n\npublic class Main {\n    public static void main(String[] args) {\n        Path notes = Paths.get(\"data\", \"notes\", \"a.txt\");\n        System.out.println(notes.getFileName());\n        System.out.println(notes.getParent().getFileName());\n        System.out.println(notes.getNameCount());\n        System.out.println(notes.isAbsolute());\n        System.out.println(notes.getParent().resolve(\"b.txt\").getFileName());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "a.txt\nnotes\n3\nfalse\nb.txt",
+      "lineByLine": [
+        {
+          "lines": "6",
+          "text": "Joins the parts with the separator of your operating system. Nothing is read from the disk."
+        },
+        {
+          "lines": "7",
+          "text": "The last part of the path: a.txt."
+        },
+        {
+          "lines": "8",
+          "text": "The parent is data/notes, whose own last part is \"notes\"."
+        },
+        {
+          "lines": "9",
+          "text": "There are three names in the path: data, notes and a.txt."
+        },
+        {
+          "lines": "10",
+          "text": "The path does not start from the root of the disk, so it is relative."
+        },
+        {
+          "lines": "11",
+          "text": "`resolve` appends a name to a path, giving data/notes/b.txt."
+        }
+      ]
+    },
+    {
+      "id": "dir-ops",
+      "title": "Copy, move, list and delete",
+      "description": "Manage files in a temporary folder and list its contents in sorted order.",
+      "code": "import java.io.IOException;\nimport java.nio.charset.StandardCharsets;\nimport java.nio.file.DirectoryStream;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path dir = Files.createTempDirectory(\"lab\");\n        Path a = dir.resolve(\"a.txt\");\n        Path b = dir.resolve(\"b.txt\");\n        Path c = dir.resolve(\"c.txt\");\n\n        Files.write(a, \"hello\".getBytes(StandardCharsets.UTF_8));\n        Files.copy(a, b);\n        Files.move(b, c);\n\n        List<String> names = new ArrayList<>();\n        try (DirectoryStream<Path> entries = Files.newDirectoryStream(dir)) {\n            for (Path entry : entries) {\n                names.add(entry.getFileName().toString());\n            }\n        }\n        Collections.sort(names);\n        System.out.println(names);\n        System.out.println(Files.exists(b) + \" \" + Files.size(c));\n\n        Files.delete(a);\n        Files.delete(c);\n        Files.delete(dir);\n        System.out.println(Files.exists(dir));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "[a.txt, c.txt]\nfalse 5\nfalse",
+      "lineByLine": [
+        {
+          "lines": "12",
+          "text": "Makes a new, empty folder with a unique name."
+        },
+        {
+          "lines": "13",
+          "text": "Builds the path of a file inside that folder. Nothing is created yet."
+        },
+        {
+          "lines": "17",
+          "text": "Writes five bytes, because \"hello\" has five characters and each is one byte in UTF-8."
+        },
+        {
+          "lines": "18",
+          "text": "Copies a.txt to b.txt. It would fail if b.txt already existed."
+        },
+        {
+          "lines": "19",
+          "text": "Moves (renames) b.txt to c.txt, so b.txt no longer exists."
+        },
+        {
+          "lines": "22",
+          "text": "A directory stream holds the folder open, so it is closed with try-with-resources."
+        },
+        {
+          "lines": "27",
+          "text": "The listing order is not guaranteed, so the names are sorted before printing."
+        },
+        {
+          "lines": "29",
+          "text": "b.txt was moved away (false), and c.txt holds the 5 bytes."
+        },
+        {
+          "lines": "33",
+          "text": "A folder can be deleted only when it is empty, which is why the two files were deleted first."
+        }
+      ]
+    },
+    {
+      "id": "scanner-file",
+      "title": "Reading numbers with Scanner",
+      "description": "PrintWriter writes numbers into a file and Scanner adds them up.",
+      "code": "import java.io.File;\nimport java.io.IOException;\nimport java.io.PrintWriter;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path path = Files.createTempFile(\"numbers\", \".txt\");\n        File file = path.toFile();\n\n        try (PrintWriter out = new PrintWriter(file)) {\n            out.println(10);\n            out.println(20);\n            out.println(12);\n        }\n\n        int sum = 0;\n        try (Scanner in = new Scanner(file)) {\n            while (in.hasNextInt()) {\n                sum += in.nextInt();\n            }\n        }\n        System.out.println(\"sum = \" + sum);\n\n        Files.delete(path);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "sum = 42",
+      "lineByLine": [
+        {
+          "lines": "11",
+          "text": "Converts the NIO Path to an old-style File, which the classic classes accept."
+        },
+        {
+          "lines": "13",
+          "text": "PrintWriter gives you println for files. It is closed automatically at the end of the block."
+        },
+        {
+          "lines": "14",
+          "text": "Writes the number as text followed by a line break."
+        },
+        {
+          "lines": "20",
+          "text": "A Scanner can read from a file just as it reads from the keyboard."
+        },
+        {
+          "lines": "21",
+          "text": "Repeats while the next piece of text can be read as an int."
+        },
+        {
+          "lines": "22",
+          "text": "Reads the next number and adds it: 10 + 20 + 12 = 42."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting to close a reader or writer",
+      "wrong": "BufferedWriter out = Files.newBufferedWriter(file);\nout.write(\"important\");\n// never closed: the text may never reach the file",
+      "fix": "try (BufferedWriter out = Files.newBufferedWriter(file)) {\n    out.write(\"important\");\n}",
+      "explanation": "Output is held in a buffer and is written to disk only when it is flushed or closed. An unclosed writer can leave the file empty and keeps the file locked. Try-with-resources closes it for you, even when an exception is thrown."
+    },
+    {
+      "title": "Ignoring the checked IOException",
+      "wrong": "public static void main(String[] args) {\n    List<String> lines = Files.readAllLines(Paths.get(\"a.txt\"));\n}",
+      "fix": "public static void main(String[] args) throws IOException {\n    List<String> lines = Files.readAllLines(Paths.get(\"a.txt\"));\n}",
+      "explanation": "The first version does not compile: \"unreported exception IOException; must be caught or declared to be thrown\". Either declare `throws IOException`, as shown, or wrap the call in try-catch and handle the problem."
+    },
+    {
+      "title": "Writing Windows paths with single backslashes",
+      "wrong": "Path p = Paths.get(\"C:\\data\\new.txt\");   // \\d is invalid and \\n is a line break",
+      "fix": "Path p = Paths.get(\"C:\", \"data\", \"new.txt\");\n// or, with escaped backslashes: Paths.get(\"C:\\\\data\\\\new.txt\")",
+      "explanation": "In a Java string, a backslash starts an escape sequence. `\\d` does not compile and `\\n` silently turns into a newline. Build the path from its parts, or double every backslash."
+    },
+    {
+      "title": "Overwriting a file when you meant to add to it",
+      "wrong": "Files.write(log, Arrays.asList(\"second entry\"));\n// the earlier entries are gone",
+      "fix": "Files.write(log, Arrays.asList(\"second entry\"),\n        StandardOpenOption.CREATE, StandardOpenOption.APPEND);",
+      "explanation": "`Files.write` replaces the file by default. Add `StandardOpenOption.APPEND` to write at the end, and `CREATE` so it also works when the file does not exist yet."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Numbered lines",
+      "prompt": "Write the lines `one`, `two` and `three` to the temporary file, read them back and print each with its position, like `1: one`.",
+      "starterCode": "import java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.Arrays;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path file = Files.createTempFile(\"ex\", \".txt\");\n        // write the three lines\n        // read them back and print \"1: one\", \"2: two\", \"3: three\"\n        Files.delete(file);\n    }\n}",
+      "solution": "import java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.Arrays;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path file = Files.createTempFile(\"ex\", \".txt\");\n        Files.write(file, Arrays.asList(\"one\", \"two\", \"three\"));\n        List<String> lines = Files.readAllLines(file);\n        for (int i = 0; i < lines.size(); i++) {\n            System.out.println((i + 1) + \": \" + lines.get(i));\n        }\n        Files.delete(file);\n    }\n}",
+      "expectedOutput": "1: one\n2: two\n3: three",
+      "hint": "Use `Files.write` with `Arrays.asList(...)`, then `Files.readAllLines`. Loop with an index `i` and print `(i + 1) + \": \" + lines.get(i)`."
+    },
+    {
+      "id": "ex2",
+      "title": "Count the words",
+      "prompt": "The file contains two lines of text. Read it with a BufferedReader and print the total number of words, which is `6`. Split each line with `split(\"\\\\s+\")`.",
+      "starterCode": "import java.io.BufferedReader;\nimport java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.Arrays;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path file = Files.createTempFile(\"words\", \".txt\");\n        Files.write(file, Arrays.asList(\"the quick brown\", \"fox jumps over\"));\n\n        int words = 0;\n        // read every line and add the number of words in it\n\n        System.out.println(words);\n        Files.delete(file);\n    }\n}",
+      "solution": "import java.io.BufferedReader;\nimport java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.Arrays;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path file = Files.createTempFile(\"words\", \".txt\");\n        Files.write(file, Arrays.asList(\"the quick brown\", \"fox jumps over\"));\n\n        int words = 0;\n        try (BufferedReader in = Files.newBufferedReader(file)) {\n            String line;\n            while ((line = in.readLine()) != null) {\n                words += line.split(\"\\\\s+\").length;\n            }\n        }\n\n        System.out.println(words);\n        Files.delete(file);\n    }\n}",
+      "expectedOutput": "6",
+      "hint": "Open the reader in try-with-resources, loop with `while ((line = in.readLine()) != null)`, and add `line.split(\"\\\\s+\").length` to `words` on every line."
+    },
+    {
+      "id": "ex3",
+      "title": "Shout it",
+      "prompt": "Read the lines `hello` and `world` from the source file, convert each one to upper case and write the results to a second file. Then read the second file and print its lines.",
+      "starterCode": "import java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path source = Files.createTempFile(\"src\", \".txt\");\n        Path target = Files.createTempFile(\"dst\", \".txt\");\n        Files.write(source, Arrays.asList(\"hello\", \"world\"));\n\n        // read the source, convert each line, write the target\n\n        for (String line : Files.readAllLines(target)) {\n            System.out.println(line);\n        }\n        Files.delete(source);\n        Files.delete(target);\n    }\n}",
+      "solution": "import java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path source = Files.createTempFile(\"src\", \".txt\");\n        Path target = Files.createTempFile(\"dst\", \".txt\");\n        Files.write(source, Arrays.asList(\"hello\", \"world\"));\n\n        List<String> shouted = new ArrayList<>();\n        for (String line : Files.readAllLines(source)) {\n            shouted.add(line.toUpperCase());\n        }\n        Files.write(target, shouted);\n\n        for (String line : Files.readAllLines(target)) {\n            System.out.println(line);\n        }\n        Files.delete(source);\n        Files.delete(target);\n    }\n}",
+      "expectedOutput": "HELLO\nWORLD",
+      "hint": "Create a new `ArrayList<String>`, add `line.toUpperCase()` for every line of the source, then save it with `Files.write(target, shouted)`."
+    }
+  ],
+  "summaryPoints": [
+    "A `Path` is the name of a file or folder. Build it from parts with `Paths.get(\"a\", \"b.txt\")` so the separators are always right.",
+    "`Files.write` and `Files.readAllLines` handle small text files in a line each; `Files.write` replaces the file unless you pass `APPEND`.",
+    "`BufferedReader.readLine()` and `BufferedWriter` stream text a line at a time, which is the right choice for large files; `readLine` returns `null` at the end.",
+    "Always close readers, writers and directory streams with try-with-resources, so data is flushed and files are released.",
+    "`Files` can also check, create, copy, move, list and delete files and folders; most methods throw the checked `IOException`.",
+    "The old `java.io` classes (`File`, `FileReader`, `PrintWriter`, `Scanner`) still work and are common; readers and writers handle text, streams handle raw bytes."
+  ],
+  "nextStep": "Next you will learn the Date and Time API, so your programs can store, compare and format dates, times and durations correctly.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a `Path` in Java?",
+      "options": [
+        "The name or location of a file or folder; creating one does not touch the disk.",
+        "An open connection to a file that must be closed.",
+        "A list holding all the lines of a text file.",
+        "A thread that watches a folder for changes."
+      ],
+      "answer": 0,
+      "explanation": "A Path only describes a location. The file does not have to exist, and nothing is opened until you use `Files` or a reader."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which class holds the static methods `readAllLines`, `copy`, `move` and `delete`?",
+      "options": [
+        "`Path`",
+        "`Files` (from java.nio.file)",
+        "`File` (from java.io)",
+        "`Scanner`"
+      ],
+      "answer": 1,
+      "explanation": "`Files` (with an s) is the toolbox of static file methods. `Path` only describes locations, and `File` is the older class."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which exception type do most `Files` methods throw?",
+      "options": [
+        "`ArithmeticException`, an unchecked exception that needs no handling.",
+        "`ClassCastException`, thrown only when a cast fails.",
+        "`IOException`, a checked exception that must be caught or declared.",
+        "`FileException`, an unchecked class defined by Java."
+      ],
+      "answer": 2,
+      "explanation": "Reading and writing can fail for reasons outside the program, so Java uses the checked `IOException`. `FileException` does not exist in the standard library."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "2",
+        "1",
+        "0",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "Three strings are written, one per line, so reading them back gives a list with three elements.",
+      "code": "import java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.Arrays;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path file = Files.createTempFile(\"q\", \".txt\");\n        Files.write(file, Arrays.asList(\"a\", \"b\", \"c\"));\n        System.out.println(Files.readAllLines(file).size());\n        Files.delete(file);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the best way to be sure that a file is closed?",
+      "options": [
+        "Declare it in a try-with-resources statement.",
+        "Set the variable to null after using it.",
+        "Call `System.gc()` at the end of `main`.",
+        "Write the file name in capital letters."
+      ],
+      "answer": 0,
+      "explanation": "Try-with-resources closes every declared resource automatically, even when an exception occurs."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code not compile?",
+      "options": [
+        "`readAllLines` is a method of `Path`, not of `Files`.",
+        "The method does not catch or declare the checked `IOException` thrown by `readAllLines`.",
+        "A `List<String>` cannot hold lines of text from a file.",
+        "The path string must start with a drive letter."
+      ],
+      "answer": 1,
+      "explanation": "Add `throws IOException` to the method header or surround the call with try-catch.",
+      "code": "public static void main(String[] args) {\n    List<String> lines = Files.readAllLines(Paths.get(\"a.txt\"));\n    System.out.println(lines);\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "1",
+        "3",
+        "2",
+        "4"
+      ],
+      "answer": 1,
+      "explanation": "`Paths.get` joins three parts, so the path contains three names: x, y and z.txt. `getNameCount()` counts them.",
+      "code": "import java.nio.file.Path;\nimport java.nio.file.Paths;\n\npublic class Main {\n    public static void main(String[] args) {\n        Path p = Paths.get(\"x\", \"y\", \"z.txt\");\n        System.out.println(p.getNameCount());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why is `BufferedReader` better than `readAllLines` for a very large log file?",
+      "options": [
+        "It reads the file faster than any other class, always.",
+        "It can open files that are not text, such as images.",
+        "It deletes each line from the file after reading it.",
+        "It reads one line at a time, so the whole file never has to fit in memory."
+      ],
+      "answer": 3,
+      "explanation": "`readAllLines` returns every line in one list. `BufferedReader.readLine()` hands you one line at a time, so memory use stays small. It does not modify the file."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "first second null",
+        "first second second",
+        "first first second",
+        "second first null"
+      ],
+      "answer": 0,
+      "explanation": "The file has two lines. The third call to `readLine()` has nothing left to read and returns null.",
+      "code": "import java.io.BufferedReader;\nimport java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.util.Arrays;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path file = Files.createTempFile(\"q\", \".txt\");\n        Files.write(file, Arrays.asList(\"first\", \"second\"));\n        try (BufferedReader in = Files.newBufferedReader(file)) {\n            System.out.println(in.readLine() + \" \" + in.readLine() + \" \" + in.readLine());\n        }\n        Files.delete(file);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Your program must add one line to a log file every time it runs, keeping all the older lines. What should you use?",
+      "options": [
+        "`Files.write` with no options, because it adds by default.",
+        "`Files.copy` from the old log to a new empty file.",
+        "`Files.write` with `StandardOpenOption.CREATE` and `StandardOpenOption.APPEND`.",
+        "`Files.delete` before every write, so that the log stays tidy."
+      ],
+      "answer": 2,
+      "explanation": "Without options, `Files.write` replaces the file. APPEND writes at the end, and CREATE makes the file if it does not exist yet."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "[b]",
+        "[a, b]",
+        "[a]",
+        "[b, a]"
+      ],
+      "answer": 1,
+      "explanation": "The second `Files.write` uses APPEND, so \"b\" is added after \"a\" instead of replacing it.",
+      "code": "import java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.nio.file.StandardOpenOption;\nimport java.util.Arrays;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path file = Files.createTempFile(\"q\", \".txt\");\n        Files.write(file, Arrays.asList(\"a\"));\n        Files.write(file, Arrays.asList(\"b\"), StandardOpenOption.APPEND);\n        System.out.println(Files.readAllLines(file));\n        Files.delete(file);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What happens if you call `Files.delete` on a folder that still contains files?",
+      "options": [
+        "It deletes the folder and everything inside it.",
+        "It silently does nothing and returns false.",
+        "It deletes only the files and leaves the empty folder.",
+        "It throws `DirectoryNotEmptyException`, so the contents must be deleted first."
+      ],
+      "answer": 3,
+      "explanation": "`Files.delete` removes a single file or an empty folder. To remove a whole tree, delete the contents first."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "true false",
+        "false false",
+        "true true",
+        "false true"
+      ],
+      "answer": 0,
+      "explanation": "The file exists after `createTempFile`, so the first value is true. After `delete` it is gone, so `exists` returns false.",
+      "code": "import java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path file = Files.createTempFile(\"q\", \".txt\");\n        boolean before = Files.exists(file);\n        Files.delete(file);\n        System.out.println(before + \" \" + Files.exists(file));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why can the last lines of a file be missing if a `BufferedWriter` is never closed?",
+      "options": [
+        "Java deletes the final lines to save disk space.",
+        "Written text sits in an in-memory buffer until it is flushed or the writer is closed.",
+        "The operating system always refuses the last write.",
+        "A `BufferedWriter` can store only a limited number of lines."
+      ],
+      "answer": 1,
+      "explanation": "Buffering makes writing fast, but unflushed data stays in memory. Closing the writer (for example by try-with-resources) flushes it."
+    },
+    {
+      "id": "q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This program is meant to print `C:\\data\\new.txt`, but it fails. What is the problem?",
+      "options": [
+        "The path must be written in capital letters on Windows.",
+        "`Paths.get` accepts only relative paths.",
+        "A colon cannot be used inside a string.",
+        "A backslash starts an escape sequence in a Java string; `\\d` is not valid and `\\n` would be a line break."
+      ],
+      "answer": 3,
+      "explanation": "Each backslash must be doubled, as in `\"C:\\\\data\\\\new.txt\"`, or the path should be built from parts with `Paths.get(\"C:\", \"data\", \"new.txt\")`.",
+      "code": "Path p = Paths.get(\"C:\\data\\new.txt\");\nSystem.out.println(p);"
+    },
+    {
+      "id": "q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which statement about `Files.copy(source, target)` is true?",
+      "options": [
+        "It throws `FileAlreadyExistsException` if the target exists, unless `REPLACE_EXISTING` is given.",
+        "It always overwrites the target without any warning.",
+        "It moves the source and removes the original file.",
+        "It can copy only text files and not binary ones."
+      ],
+      "answer": 0,
+      "explanation": "Pass `StandardCopyOption.REPLACE_EXISTING` to allow an existing target to be replaced. Copying works for any file, text or binary, and the source stays in place."
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A program cannot find `settings.txt`, although the file is in the project folder. What is the best first step?",
+      "options": [
+        "Rename the file to use only capital letters.",
+        "Catch `NullPointerException` and ignore it.",
+        "Print `Paths.get(\"settings.txt\").toAbsolutePath()` to see where Java is really looking.",
+        "Re-install Java on the computer."
+      ],
+      "answer": 2,
+      "explanation": "A relative path starts at the working directory, which depends on how the program was launched. Printing the absolute path shows what Java is actually opening."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "30",
+        "60",
+        "6",
+        "0"
+      ],
+      "answer": 1,
+      "explanation": "The Scanner reads three integers from the string and `hasNextInt` stops at the end. 10 + 20 + 30 = 60.",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        int sum = 0;\n        try (Scanner in = new Scanner(\"10 20 30\")) {\n            while (in.hasNextInt()) {\n                sum += in.nextInt();\n            }\n        }\n        System.out.println(sum);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "exists replaced",
+        "replaced exists",
+        "exists exists",
+        "replaced replaced"
+      ],
+      "answer": 0,
+      "explanation": "The first copy fails because the target already exists, so the catch block prints \"exists\". The second copy uses REPLACE_EXISTING, so it succeeds and \"replaced\" is printed.",
+      "code": "import java.io.IOException;\nimport java.nio.file.FileAlreadyExistsException;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.nio.file.StandardCopyOption;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Path a = Files.createTempFile(\"a\", \".txt\");\n        Path b = Files.createTempFile(\"b\", \".txt\");\n        try {\n            Files.copy(a, b);\n        } catch (FileAlreadyExistsException e) {\n            System.out.print(\"exists \");\n        }\n        Files.copy(a, b, StandardCopyOption.REPLACE_EXISTING);\n        System.out.println(\"replaced\");\n        Files.delete(a);\n        Files.delete(b);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "When should you use `FileInputStream` and `FileOutputStream` rather than readers and writers?",
+      "options": [
+        "Whenever a text file is larger than one megabyte.",
+        "For raw bytes, such as images or PDFs; readers and writers are for text.",
+        "Only on Windows, since other systems have no readers.",
+        "Never; they were removed in Java 8."
+      ],
+      "answer": 1,
+      "explanation": "Streams move raw bytes and know nothing about characters or encodings. Readers and writers convert between bytes and characters, which is what text needs."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "I/O",
+      "definition": "Input and output: reading data into a program and writing data out of it, for example to files.",
+      "category": "I/O",
+      "example": "reading settings.txt",
+      "related": [
+        "stream"
+      ]
+    },
+    {
+      "term": "Path",
+      "definition": "An object that names the location of a file or folder. It does not open or create anything.",
+      "category": "I/O",
+      "example": "Paths.get(\"data\", \"a.txt\")",
+      "related": [
+        "Paths",
+        "Files"
+      ]
+    },
+    {
+      "term": "Paths",
+      "definition": "A helper class whose get method builds a Path from its parts (Java 7).",
+      "category": "I/O",
+      "example": "Paths.get(\"a\", \"b.txt\")",
+      "related": [
+        "Path"
+      ]
+    },
+    {
+      "term": "Files",
+      "definition": "A class of static methods to read, write, copy, move, list and delete files and folders.",
+      "category": "I/O",
+      "example": "Files.readAllLines(path)",
+      "related": [
+        "Path"
+      ]
+    },
+    {
+      "term": "NIO.2",
+      "definition": "The newer file API in java.nio.file introduced in Java 7, built around Path and Files.",
+      "category": "I/O",
+      "example": "import java.nio.file.*;",
+      "related": [
+        "Path",
+        "java.io"
+      ]
+    },
+    {
+      "term": "java.io.File",
+      "definition": "The older class representing a file or folder path, still common in existing code.",
+      "category": "I/O",
+      "example": "new File(\"a.txt\").exists()",
+      "related": [
+        "Path"
+      ]
+    },
+    {
+      "term": "relative path",
+      "definition": "A path interpreted from the working directory of the running program.",
+      "category": "I/O",
+      "example": "data/notes.txt",
+      "related": [
+        "absolute path"
+      ]
+    },
+    {
+      "term": "absolute path",
+      "definition": "A path that starts from the root of the disk and names one file exactly.",
+      "category": "I/O",
+      "example": "/home/ann/notes.txt",
+      "related": [
+        "relative path"
+      ]
+    },
+    {
+      "term": "working directory",
+      "definition": "The folder from which the program was started; relative paths start here.",
+      "category": "I/O",
+      "example": "System.getProperty(\"user.dir\")",
+      "related": [
+        "relative path"
+      ]
+    },
+    {
+      "term": "IOException",
+      "definition": "The checked exception thrown when a reading or writing operation fails.",
+      "category": "Exceptions",
+      "example": "throws IOException",
+      "related": [
+        "checked exception"
+      ]
+    },
+    {
+      "term": "NoSuchFileException",
+      "definition": "A subclass of IOException thrown when a file or folder does not exist.",
+      "category": "Exceptions",
+      "example": "Files.readAllLines on a missing file",
+      "related": [
+        "IOException"
+      ]
+    },
+    {
+      "term": "BufferedReader",
+      "definition": "A reader that collects characters in a buffer and offers readLine to read whole lines.",
+      "category": "I/O",
+      "example": "in.readLine()",
+      "related": [
+        "BufferedWriter",
+        "buffer"
+      ]
+    },
+    {
+      "term": "BufferedWriter",
+      "definition": "A writer that collects text in a buffer before writing it, with write and newLine.",
+      "category": "I/O",
+      "example": "out.write(\"text\"); out.newLine();",
+      "related": [
+        "BufferedReader",
+        "flush"
+      ]
+    },
+    {
+      "term": "buffer",
+      "definition": "A block of memory used to collect data so it can be moved to or from a device in large chunks.",
+      "category": "I/O",
+      "example": "the memory inside a BufferedWriter",
+      "related": [
+        "flush"
+      ]
+    },
+    {
+      "term": "flush",
+      "definition": "To force buffered data out to its destination without closing the stream.",
+      "category": "I/O",
+      "example": "out.flush()",
+      "related": [
+        "buffer"
+      ]
+    },
+    {
+      "term": "stream (I/O)",
+      "definition": "A flow of data between a program and a source or destination such as a file.",
+      "category": "I/O",
+      "example": "FileInputStream",
+      "related": [
+        "byte stream",
+        "character stream"
+      ]
+    },
+    {
+      "term": "byte stream",
+      "definition": "A stream that moves raw bytes. Used for binary data such as images.",
+      "category": "I/O",
+      "example": "FileInputStream, FileOutputStream",
+      "related": [
+        "character stream"
+      ]
+    },
+    {
+      "term": "character stream",
+      "definition": "A stream that moves text by converting bytes to characters with an encoding. Readers and writers are character streams.",
+      "category": "I/O",
+      "example": "FileReader, FileWriter",
+      "related": [
+        "byte stream"
+      ]
+    },
+    {
+      "term": "character encoding",
+      "definition": "The rule that maps characters to bytes and back. UTF-8 is the common safe choice.",
+      "category": "I/O",
+      "example": "StandardCharsets.UTF_8",
+      "related": [
+        "character stream"
+      ]
+    },
+    {
+      "term": "StandardOpenOption",
+      "definition": "An enum of choices for opening files, such as CREATE, APPEND and TRUNCATE_EXISTING.",
+      "category": "I/O",
+      "example": "StandardOpenOption.APPEND",
+      "related": [
+        "Files"
+      ]
+    },
+    {
+      "term": "PrintWriter",
+      "definition": "A writer with println and printf methods, working like System.out but for a file.",
+      "category": "I/O",
+      "example": "new PrintWriter(file)",
+      "related": [
+        "BufferedWriter"
+      ]
+    },
+    {
+      "term": "temporary file",
+      "definition": "A file created in the system temp folder with a unique name, ideal for tests and short-lived data.",
+      "category": "I/O",
+      "example": "Files.createTempFile(\"demo\", \".txt\")",
+      "related": [
+        "Files"
+      ]
+    }
+  ]
+}

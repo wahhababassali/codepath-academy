@@ -1,0 +1,116 @@
+[
+ {
+  "id": "receipt",
+  "title": "Receipt printer",
+  "difficulty": "Beginner",
+  "topics": [
+   "l1-t1",
+   "l1-t2"
+  ],
+  "goal": "Print a small shop receipt. The program stores prices and quantities in variables, calculates line totals, a subtotal, tax and a final total, and prints them.",
+  "requirements": [
+   "Store the unit price and quantity of two items in int variables.",
+   "Calculate each line total with *.",
+   "Calculate the subtotal, then tax at 10% using integer arithmetic (the result is cut to a whole number).",
+   "Print every line exactly as shown in the expected output."
+  ],
+  "steps": [
+   "Declare variables for the two items: notebook (price 12, quantity 3) and pen (price 3, quantity 5).",
+   "Compute notebookTotal and penTotal.",
+   "Compute subtotal = notebookTotal + penTotal.",
+   "Compute tax = subtotal * 10 / 100. Notice that the division drops the decimals.",
+   "Compute total = subtotal + tax, then print the receipt with println and string concatenation (+)."
+  ],
+  "starterCode": "public class Main {\n    public static void main(String[] args) {\n        int notebookPrice = 12;\n        int notebookQty = 3;\n        int penPrice = 3;\n        int penQty = 5;\n\n        // TODO: calculate the totals, tax and final total,\n        // then print the receipt exactly as in the expected output.\n    }\n}",
+  "solution": "public class Main {\n    public static void main(String[] args) {\n        int notebookPrice = 12;\n        int notebookQty = 3;\n        int penPrice = 3;\n        int penQty = 5;\n\n        int notebookTotal = notebookPrice * notebookQty;\n        int penTotal = penPrice * penQty;\n        int subtotal = notebookTotal + penTotal;\n        int tax = subtotal * 10 / 100;\n        int total = subtotal + tax;\n\n        System.out.println(\"RECEIPT\");\n        System.out.println(\"Notebook \" + notebookPrice + \" x \" + notebookQty + \" = \" + notebookTotal);\n        System.out.println(\"Pen \" + penPrice + \" x \" + penQty + \" = \" + penTotal);\n        System.out.println(\"Subtotal: \" + subtotal);\n        System.out.println(\"Tax (10%): \" + tax);\n        System.out.println(\"Total: \" + total);\n    }\n}",
+  "expectedOutput": "RECEIPT\nNotebook 12 x 3 = 36\nPen 3 x 5 = 15\nSubtotal: 51\nTax (10%): 5\nTotal: 56",
+  "hints": [
+   "String concatenation: \"Total: \" + total joins text and a number.",
+   "subtotal * 10 / 100 is evaluated left to right with int arithmetic, so 510 / 100 is 5."
+  ]
+ },
+ {
+  "id": "time-converter",
+  "title": "Time converter",
+  "difficulty": "Beginner",
+  "topics": [
+   "l1-t1",
+   "l1-t2"
+  ],
+  "goal": "Turn a number of seconds into days, hours, minutes and seconds using the division (/) and remainder (%) operators.",
+  "requirements": [
+   "Start from totalSeconds = 98765.",
+   "Use / and % to split it into days, hours, minutes and seconds.",
+   "Print the result as: 1 days, 3 hours, 26 minutes, 5 seconds."
+  ],
+  "steps": [
+   "Days: totalSeconds / 86400. Keep the remainder with totalSeconds % 86400.",
+   "Hours: remainder / 3600, then remainder % 3600.",
+   "Minutes: remainder / 60, then remainder % 60.",
+   "What is left is the seconds. Print everything on one line."
+  ],
+  "starterCode": "public class Main {\n    public static void main(String[] args) {\n        int totalSeconds = 98765;\n\n        // TODO: split totalSeconds into days, hours, minutes and seconds\n        // and print: 1 days, 3 hours, 26 minutes, 5 seconds\n    }\n}",
+  "solution": "public class Main {\n    public static void main(String[] args) {\n        int totalSeconds = 98765;\n\n        int days = totalSeconds / 86400;\n        int rest = totalSeconds % 86400;\n        int hours = rest / 3600;\n        rest = rest % 3600;\n        int minutes = rest / 60;\n        int seconds = rest % 60;\n\n        System.out.println(days + \" days, \" + hours + \" hours, \" + minutes + \" minutes, \" + seconds + \" seconds\");\n    }\n}",
+  "expectedOutput": "1 days, 3 hours, 26 minutes, 5 seconds",
+  "hints": [
+   "A day has 24 * 60 * 60 = 86400 seconds and an hour has 3600.",
+   "Reuse one variable called rest and update it after each step."
+  ]
+ },
+ {
+  "id": "grade-average",
+  "title": "Average and pass mark",
+  "difficulty": "Beginner",
+  "topics": [
+   "l1-t1",
+   "l1-t2"
+  ],
+  "goal": "Calculate the average of three test scores as a decimal number and decide whether the student passed (average of 60 or more).",
+  "requirements": [
+   "Store the scores 78, 91 and 85 in int variables.",
+   "Calculate the average as a double. Dividing by 3.0 instead of 3 keeps the decimals.",
+   "Store the result of the comparison average >= 60 in a boolean.",
+   "Print the three lines shown in the expected output."
+  ],
+  "steps": [
+   "Declare the three scores.",
+   "double average = (a + b + c) / 3.0;",
+   "boolean passed = average >= 60;",
+   "Print the scores, the average and the boolean."
+  ],
+  "starterCode": "public class Main {\n    public static void main(String[] args) {\n        int first = 78;\n        int second = 91;\n        int third = 85;\n\n        // TODO: calculate the average (as a double) and whether it is at least 60\n        // then print the three lines from the expected output\n    }\n}",
+  "solution": "public class Main {\n    public static void main(String[] args) {\n        int first = 78;\n        int second = 91;\n        int third = 85;\n\n        int sum = first + second + third;\n        double average = sum / 3.0;\n        boolean passed = average >= 60;\n\n        System.out.println(\"Sum: \" + sum);\n        System.out.println(\"Average: \" + average);\n        System.out.println(\"Passed: \" + passed);\n    }\n}",
+  "expectedOutput": "Sum: 254\nAverage: 84.66666666666667\nPassed: true",
+  "hints": [
+   "If you divide an int by an int, Java drops the decimals. Use 3.0 to get a double.",
+   "Comparison operators such as >= produce a boolean value."
+  ]
+ },
+ {
+  "id": "banner",
+  "title": "Welcome banner",
+  "difficulty": "Beginner",
+  "topics": [
+   "l1-t1"
+  ],
+  "goal": "Print a framed welcome banner using print, println and escape sequences.",
+  "requirements": [
+   "Print a line of 20 stars.",
+   "Print a line that starts and ends with a star and has the text Welcome to Java between them, using a tab.",
+   "Print a closing line of 20 stars.",
+   "Use print to build the star lines in more than one statement if you like."
+  ],
+  "steps": [
+   "Print 20 asterisks with one println.",
+   "Print \"*\" then a tab (\\t), the text, and a closing \"*\".",
+   "Print the 20 asterisks again."
+  ],
+  "starterCode": "public class Main {\n    public static void main(String[] args) {\n        // TODO: print the banner exactly as in the expected output\n    }\n}",
+  "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"********************\");\n        System.out.println(\"*\\tWelcome to Java\\t*\");\n        System.out.println(\"********************\");\n    }\n}",
+  "expectedOutput": "********************\n*\tWelcome to Java\t*\n********************",
+  "hints": [
+   "A tab character is written \\t inside the quotes.",
+   "You can count the stars: there are 20 on the first and last line."
+  ]
+ }
+]

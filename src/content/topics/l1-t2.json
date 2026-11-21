@@ -1,0 +1,1038 @@
+{
+  "id": "l1-t2",
+  "level": 1,
+  "order": 2,
+  "title": "Variables, data types and operators",
+  "summary": "Store data in variables, choose the right primitive type, and combine values with arithmetic, comparison and logical operators.",
+  "minutes": 40,
+  "javaVersion": "Java 10 (only for var)",
+  "objectives": [
+    "Declare and initialise variables and choose a legal camelCase name.",
+    "Pick the right primitive type and state the range of byte, short, int and long.",
+    "Use final to create constants and String to hold text.",
+    "Apply arithmetic, assignment, increment, relational and logical operators.",
+    "Predict integer division, remainder, operator precedence and integer overflow.",
+    "Use var for local variable type inference on Java 10 or newer."
+  ],
+  "intro": [
+    "A program is only useful if it can remember things: a score, a name, a price, whether a door is open. In Java you remember a value by putting it in a **variable**, which is a named box in memory that holds one value of one agreed type. In the first lesson you printed fixed text. In this lesson your programs start to work with data and calculate.",
+    "Java is **statically typed**: every variable has a type that is fixed when you write the code, and the compiler refuses programs that mix types carelessly. That strictness feels annoying for a day and then saves you from many bugs. You will learn the eight primitive types, the first look at `String`, how to name things well, and the operators that turn values into new values. We also look at three traps that catch nearly every beginner: integer division, operator precedence and integer overflow."
+  ],
+  "sections": [
+    {
+      "heading": "Declaring and initialising variables",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **declaration** states the type and the name of a variable. An **initialisation** gives it its first value. You can do both in one statement, which is the usual style."
+        },
+        {
+          "type": "code",
+          "code": "int age;            // declaration only\nage = 20;           // assignment: now it has a value\nint year = 2025;    // declaration and initialisation together\nint a = 1, b = 2;   // several variables of the same type",
+          "caption": "The single equals sign means \"store the value on the right in the variable on the left\"."
+        },
+        {
+          "type": "p",
+          "text": "The `=` sign here is **assignment**, not the \"equals\" you know from mathematics. `age = age + 1;` is perfectly sensible Java: read the current value of `age`, add one, and store the result back."
+        },
+        {
+          "type": "list",
+          "items": [
+            "A **local variable** (one declared inside a method such as `main`) has no default value. The compiler will not let you read it until it is definitely assigned.",
+            "A variable can be assigned again later, as long as the new value has the same type: `year = 2026;` is fine, `year = \"soon\";` is not.",
+            "A variable lives only inside the pair of curly braces where it was declared. This is called its **scope**. You will use it heavily from the next lessons on."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Reading a local variable that may not have a value is a compile error, not a runtime surprise: \"variable age might not have been initialized\"."
+        }
+      ]
+    },
+    {
+      "heading": "The eight primitive types",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **primitive type** stores a simple value directly. Java has exactly eight of them. Four are for whole numbers, two for decimal numbers, one for a single character and one for true or false."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Type",
+            "Size",
+            "Range or meaning",
+            "Typical use"
+          ],
+          "rows": [
+            [
+              "`byte`",
+              "8 bits",
+              "-128 to 127",
+              "Raw data, large arrays of small numbers"
+            ],
+            [
+              "`short`",
+              "16 bits",
+              "-32,768 to 32,767",
+              "Rare; saving memory"
+            ],
+            [
+              "`int`",
+              "32 bits",
+              "-2,147,483,648 to 2,147,483,647",
+              "The default choice for whole numbers"
+            ],
+            [
+              "`long`",
+              "64 bits",
+              "about -9.2 x 10^18 to 9.2 x 10^18",
+              "Big counts, timestamps, file sizes"
+            ],
+            [
+              "`float`",
+              "32 bits",
+              "about 7 significant digits",
+              "Rare; graphics, saving memory"
+            ],
+            [
+              "`double`",
+              "64 bits",
+              "about 15 significant digits",
+              "The default choice for decimals"
+            ],
+            [
+              "`char`",
+              "16 bits",
+              "One UTF-16 character, 0 to 65,535",
+              "A single letter or symbol"
+            ],
+            [
+              "`boolean`",
+              "not specified",
+              "`true` or `false`",
+              "Conditions and flags"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "When in doubt use `int` for whole numbers and `double` for numbers with a fraction. Choose `long` when a value can exceed about two billion, for example a population count or milliseconds since 1970."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You never need to memorise the huge ranges. The constants `Integer.MAX_VALUE`, `Long.MIN_VALUE`, `Byte.MAX_VALUE` and friends hold them, and you can print them as the first example below does."
+        }
+      ]
+    },
+    {
+      "heading": "Literals and their suffixes",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **literal** is a value written directly in the code. The form of the literal decides its type, so a few suffixes matter."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`42` is an `int` literal. `3000000000` is too big for an `int`, so you must write `3000000000L` to make it a `long`. Prefer the capital `L`, because a lowercase `l` looks like the digit 1.",
+            "`3.14` is a `double` literal. For a `float` you must add `f`, as in `3.14f`; without it the compiler complains that it cannot squeeze a double into a float.",
+            "`'A'` with single quotes is one `char`. `\"A\"` with double quotes is a `String` of length one. They are different types.",
+            "Underscores can group digits in long numbers: `1_000_000`. The program ignores them.",
+            "`0b1010` is binary, `012` (leading zero) is octal and `0xFF` is hexadecimal. Beware the leading zero: `012` is 10, not 12."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Strings, a first look",
+      "body": [
+        {
+          "type": "p",
+          "text": "Text such as a name is stored in a `String`. Strange as it seems, `String` is not a primitive type: it is a **class** (you will study classes in Level 2), which is why it starts with a capital letter. Because text is so common, Java lets you write string literals in double quotes without extra ceremony."
+        },
+        {
+          "type": "p",
+          "text": "The `+` operator joins strings. This is called **concatenation**. When one side of `+` is a `String`, the other side is converted to text and glued on."
+        },
+        {
+          "type": "code",
+          "code": "String first = \"Ada\";\nString last = \"Lovelace\";\nString full = first + \" \" + last;   // Ada Lovelace\nint n = 3;\nSystem.out.println(\"Items: \" + n);  // Items: 3\nSystem.out.println(1 + 2 + \"x\");    // 3x\nSystem.out.println(\"x\" + 1 + 2);    // x12"
+        },
+        {
+          "type": "p",
+          "text": "The last two lines show why order matters. `+` is evaluated left to right. In `1 + 2 + \"x\"` the first `+` still has two numbers, so it adds them to get 3, and then 3 is joined with \"x\". In `\"x\" + 1 + 2` the very first `+` involves a string, so every later `+` is concatenation as well."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Strings are **immutable**: once created, their characters never change. Methods such as `toUpperCase()` give you a new string. We explore strings fully in l1-t6."
+        }
+      ]
+    },
+    {
+      "heading": "Naming variables and constants",
+      "body": [
+        {
+          "type": "p",
+          "text": "A name for a variable, method or class is an **identifier**. The compiler enforces the rules, and the community enforces the conventions."
+        },
+        {
+          "type": "list",
+          "items": [
+            "A name may contain letters, digits, `_` and `$`, but it cannot start with a digit: `score2` is fine, `2score` is not.",
+            "It cannot be a reserved word such as `class`, `int`, `static` or `true`.",
+            "It is case-sensitive: `total`, `Total` and `TOTAL` are three different variables.",
+            "By convention, variables use **camelCase**: start with a lowercase letter and capitalise each new word, as in `totalPrice` or `numberOfStudents`. Classes use `PascalCase`. Choose names that say what the value means: `age` beats `a`."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Adding the keyword `final` turns a variable into a **constant**: after the first assignment its value can never change. By convention constants are written in `UPPER_SNAKE_CASE`."
+        },
+        {
+          "type": "code",
+          "code": "final double VAT_RATE = 0.2;\nfinal int DAYS_IN_WEEK = 7;\n// VAT_RATE = 0.25;   // compile error: cannot assign a value to final variable"
+        },
+        {
+          "type": "p",
+          "text": "Constants remove \"magic numbers\" from your code. `price * VAT_RATE` explains itself; `price * 0.2` makes a reader guess."
+        }
+      ]
+    },
+    {
+      "heading": "Arithmetic, assignment and increment operators",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **operator** combines values (the **operands**) into a new value. The arithmetic operators are `+`, `-`, `*`, `/` and `%`."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Operator",
+            "Meaning",
+            "Example",
+            "Result"
+          ],
+          "rows": [
+            [
+              "`+`",
+              "Addition",
+              "`7 + 2`",
+              "`9`"
+            ],
+            [
+              "`-`",
+              "Subtraction",
+              "`7 - 2`",
+              "`5`"
+            ],
+            [
+              "`*`",
+              "Multiplication",
+              "`7 * 2`",
+              "`14`"
+            ],
+            [
+              "`/`",
+              "Division",
+              "`7 / 2` and `7 / 2.0`",
+              "`3` and `3.5`"
+            ],
+            [
+              "`%`",
+              "Remainder (modulo)",
+              "`7 % 2`",
+              "`1`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "**Integer division** is the first big trap. When both operands are whole numbers, `/` throws away the fraction: `7 / 2` is `3`, not 3.5. It does not round; it truncates toward zero, so `-7 / 2` is `-3`. If either operand is a `double`, the whole calculation happens in `double`, so `7 / 2.0` is `3.5`. Dividing an integer by zero throws an `ArithmeticException`, while dividing a `double` by zero gives `Infinity`."
+        },
+        {
+          "type": "p",
+          "text": "The **remainder** operator `%` gives what is left after division: `17 % 5` is `2`. It is the standard way to test for even numbers (`n % 2 == 0`), to wrap around (`hour % 24`) and to split seconds into minutes and seconds."
+        },
+        {
+          "type": "p",
+          "text": "Assignment has shortcuts called **compound assignment** operators: `x += 3` means `x = x + 3`, and likewise `-=`, `*=`, `/=` and `%=`. Adding or subtracting exactly one is so common that it has its own operators, `++` and `--`."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Postfix** `i++` uses the current value of `i` in the expression, then increases `i`.",
+            "**Prefix** `++i` increases `i` first, then uses the new value.",
+            "On a line by themselves, `i++;` and `++i;` do exactly the same thing. The difference only matters inside a larger expression, and good code avoids relying on it."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Relational and logical operators, and precedence",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Relational operators** compare two values and produce a `boolean`: `==` (equal), `!=` (not equal), `<`, `>`, `<=` and `>=`. **Logical operators** combine booleans: `&&` (and), `||` (or) and `!` (not)."
+        },
+        {
+          "type": "code",
+          "code": "int age = 25;\nboolean adult = age >= 18;                  // true\nboolean student = true;\nboolean discount = adult && student;        // true\nboolean weekendOrHoliday = false || true;   // true\nboolean notAdult = !adult;                  // false"
+        },
+        {
+          "type": "p",
+          "text": "`&&` and `||` use **short-circuit evaluation**: Java stops as soon as the answer is known. In `a != 0 && 10 / a > 1`, if `a` is 0 the left side is false, so the division is never attempted and no exception occurs. This pattern is how experienced programmers guard against errors."
+        },
+        {
+          "type": "p",
+          "text": "**Operator precedence** decides what happens first when an expression has several operators. From highest to lowest, the ones you need now are:"
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "Postfix and prefix `++`, `--`, and `!`",
+            "`*`, `/`, `%`",
+            "`+`, `-`",
+            "`<`, `<=`, `>`, `>=`, then `==`, `!=`",
+            "`&&`, then `||`",
+            "Assignment operators such as `=` and `+=`"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Operators of the same level are evaluated left to right. So `10 - 4 / 3 * 2` does `4 / 3` (1), then `1 * 2` (2), then `10 - 2`, giving 8. When in doubt, add parentheses: they cost nothing and make the intent clear."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not write `5 < x < 10`. It does not compile, because `5 < x` is a boolean and a boolean cannot be compared with `10`. Write `5 < x && x < 10`."
+        }
+      ]
+    },
+    {
+      "heading": "Overflow, floating-point surprises and var",
+      "body": [
+        {
+          "type": "p",
+          "text": "Whole-number types are circles, not lines. When a result is larger than the type can hold, Java does not raise an error. It silently **wraps around** to the other end. This is **integer overflow**: `Integer.MAX_VALUE + 1` is `-2147483648`, and a `byte` holding 127 becomes -128 after `++`. If a calculation might exceed two billion, use `long`."
+        },
+        {
+          "type": "p",
+          "text": "Decimal types have a different problem. `float` and `double` store numbers in binary, and many everyday decimals such as 0.1 have no exact binary form. So `0.1 + 0.2` is `0.30000000000000004`, and you should never compare doubles with `==`. For money, professional code uses whole cents in a `long` or the `BigDecimal` class."
+        },
+        {
+          "type": "p",
+          "text": "Finally, since Java 10 you may let the compiler work out the type of a local variable from its initial value with the keyword `var`:"
+        },
+        {
+          "type": "code",
+          "code": "var count = 10;          // int\nvar price = 4.99;        // double\nvar name = \"Ada\";        // String\n// var x;                // error: cannot infer type without a value\n// var nothing = null;   // error: null has no type"
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "`var` needs Java 10 or newer, and it works only for local variables, never for fields or method parameters. The variable is still statically typed: `var count = 10;` is an `int` for ever, so `count = \"ten\";` fails. Use `var` when the type is obvious from the right-hand side, and write the type out when it helps the reader."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "first-variables",
+      "title": "Variables of different types",
+      "description": "Declare one variable of five common types and print them with concatenation.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String name = \"Ada\";\n        int age = 36;\n        double height = 1.65;\n        char grade = 'A';\n        boolean student = true;\n\n        System.out.println(\"Name: \" + name);\n        System.out.println(\"Age: \" + age);\n        System.out.println(\"Height: \" + height + \" m\");\n        System.out.println(\"Grade: \" + grade);\n        System.out.println(\"Student: \" + student);\n\n        age = age + 1;\n        System.out.println(\"Next year: \" + age);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Name: Ada\nAge: 36\nHeight: 1.65 m\nGrade: A\nStudent: true\nNext year: 37",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "A `String` literal uses double quotes. The type name starts with a capital letter because `String` is a class."
+        },
+        {
+          "lines": "4-5",
+          "text": "`int` for a whole number and `double` for a number with a fraction."
+        },
+        {
+          "lines": "6",
+          "text": "A `char` literal uses single quotes and holds exactly one character."
+        },
+        {
+          "lines": "7",
+          "text": "A `boolean` holds only `true` or `false`."
+        },
+        {
+          "lines": "9",
+          "text": "`\"Name: \" + name` joins the text and the variable. Java converts non-text values to text for you when one side of `+` is a String."
+        },
+        {
+          "lines": "15",
+          "text": "The variable `age` is read, increased by one, and stored back. Variables can change; their type cannot."
+        }
+      ]
+    },
+    {
+      "id": "type-ranges",
+      "title": "What each type can hold",
+      "description": "Print the limits of the numeric types using the constants Java provides.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"byte:  \" + Byte.MIN_VALUE + \" to \" + Byte.MAX_VALUE);\n        System.out.println(\"short: \" + Short.MIN_VALUE + \" to \" + Short.MAX_VALUE);\n        System.out.println(\"int:   \" + Integer.MIN_VALUE + \" to \" + Integer.MAX_VALUE);\n        System.out.println(\"long:  \" + Long.MIN_VALUE + \" to \" + Long.MAX_VALUE);\n        System.out.println(\"float max:  \" + Float.MAX_VALUE);\n        System.out.println(\"double max: \" + Double.MAX_VALUE);\n        System.out.println(\"char: \" + (int) Character.MIN_VALUE + \" to \" + (int) Character.MAX_VALUE);\n        long population = 8_100_000_000L;\n        System.out.println(\"Population: \" + population);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "byte:  -128 to 127\nshort: -32768 to 32767\nint:   -2147483648 to 2147483647\nlong:  -9223372036854775808 to 9223372036854775807\nfloat max:  3.4028235E38\ndouble max: 1.7976931348623157E308\nchar: 0 to 65535\nPopulation: 8100000000"
+    },
+    {
+      "id": "operators-demo",
+      "title": "Arithmetic, remainder and increment",
+      "description": "Integer division, remainder, compound assignment, and the difference between i++ and ++i.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int a = 17;\n        int b = 5;\n        System.out.println(a + \" + \" + b + \" = \" + (a + b));\n        System.out.println(a + \" / \" + b + \" = \" + (a / b));\n        System.out.println(a + \" % \" + b + \" = \" + (a % b));\n        System.out.println(a + \" / 5.0 = \" + (a / 5.0));\n        System.out.println(\"-17 / 5 = \" + (-17 / 5));\n\n        int score = 10;\n        score += 5;\n        score *= 2;\n        score -= 4;\n        score /= 5;\n        score %= 3;\n        System.out.println(\"score = \" + score);\n\n        int x = 5;\n        int y = x++;\n        int z = ++x;\n        System.out.println(\"x=\" + x + \" y=\" + y + \" z=\" + z);\n\n        int total = 2 + 3 * 4;\n        int grouped = (2 + 3) * 4;\n        System.out.println(total + \" and \" + grouped);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "17 + 5 = 22\n17 / 5 = 3\n17 % 5 = 2\n17 / 5.0 = 3.4\n-17 / 5 = -3\nscore = 2\nx=7 y=5 z=7\n14 and 20",
+      "lineByLine": [
+        {
+          "lines": "6",
+          "text": "Both operands are `int`, so `/` is integer division. 17 divided by 5 is 3 with a remainder, and the fraction is dropped."
+        },
+        {
+          "lines": "7",
+          "text": "`%` returns that remainder: 17 = 3 * 5 + 2."
+        },
+        {
+          "lines": "8",
+          "text": "One operand is a `double`, so Java calculates in `double` and keeps the fraction."
+        },
+        {
+          "lines": "9",
+          "text": "Integer division truncates toward zero, so -3.4 becomes -3, not -4."
+        },
+        {
+          "lines": "12-17",
+          "text": "Compound assignment in sequence: 10, then 15, then 30, then 26, then 5, then 5 % 3 = 2."
+        },
+        {
+          "lines": "20",
+          "text": "`x++` hands back the old value (5) and then makes x 6, so `y` is 5."
+        },
+        {
+          "lines": "21",
+          "text": "`++x` makes x 7 first and then hands back 7, so `z` is 7."
+        },
+        {
+          "lines": "25-26",
+          "text": "Multiplication binds tighter than addition, so the first result is 14. Parentheses override that and give 20."
+        }
+      ]
+    },
+    {
+      "id": "traps",
+      "title": "Overflow, floating point and constants",
+      "description": "Three classic surprises, plus a constant and a var.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int big = Integer.MAX_VALUE;\n        System.out.println(big + 1);\n        System.out.println(big + 1L);\n\n        byte small = 127;\n        small++;\n        System.out.println(small);\n\n        System.out.println(0.1 + 0.2);\n        System.out.println(0.1 + 0.2 == 0.3);\n        System.out.println(7 / 2 + \" \" + 7 / 2.0);\n\n        final double VAT_RATE = 0.2;\n        var net = 50.0;\n        var gross = net * (1 + VAT_RATE);\n        System.out.println(\"Gross: \" + gross);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "-2147483648\n2147483648\n-128\n0.30000000000000004\nfalse\n3 3.5\nGross: 60.0"
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using a variable that was never given a value",
+      "wrong": "int total;\nSystem.out.println(total);",
+      "fix": "int total = 0;\nSystem.out.println(total);",
+      "explanation": "A local variable has no default value. The compiler stops with \"variable total might not have been initialized\". Give the variable a value at the point where you declare it, even if it is just 0, `false` or an empty string."
+    },
+    {
+      "title": "Putting a decimal into an int",
+      "wrong": "int price = 9.99;",
+      "fix": "double price = 9.99;",
+      "explanation": "A `double` can hold more than an `int`, so Java refuses to shrink it without being told: \"incompatible types: possible lossy conversion from double to int\". Either choose a `double` variable, or, if you really want to drop the fraction, write an explicit cast: `int whole = (int) 9.99;` gives 9 (casting is covered in the next lesson)."
+    },
+    {
+      "title": "Expecting a fraction from integer division",
+      "wrong": "int sum = 7;\nint count = 2;\ndouble average = sum / count;\nSystem.out.println(average);   // prints 3.0",
+      "fix": "int sum = 7;\nint count = 2;\ndouble average = (double) sum / count;\nSystem.out.println(average);   // prints 3.5",
+      "explanation": "The division `sum / count` is done with two `int` values, so the result is already 3 before it is stored in the `double`. Nothing fails; the answer is simply wrong. Make at least one operand a `double` before dividing, for example with a cast or by writing `sum / 2.0`."
+    },
+    {
+      "title": "Writing a number too big for int",
+      "wrong": "long distance = 3000000000;",
+      "fix": "long distance = 3000000000L;",
+      "explanation": "A plain integer literal is an `int`, and 3,000,000,000 does not fit in one. The compiler reports \"integer number too large\" even though the variable on the left is a `long`. The suffix `L` makes the literal itself a `long`."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "e1",
+      "title": "Rectangle area and perimeter",
+      "prompt": "The variables width and height are given. Calculate the area and the perimeter of the rectangle and print them on two lines in exactly this format: `Area: 40` then `Perimeter: 26`.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        int width = 8;\n        int height = 5;\n        // Declare area and perimeter, then print both lines\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        int width = 8;\n        int height = 5;\n        int area = width * height;\n        int perimeter = 2 * (width + height);\n        System.out.println(\"Area: \" + area);\n        System.out.println(\"Perimeter: \" + perimeter);\n    }\n}",
+      "expectedOutput": "Area: 40\nPerimeter: 26",
+      "hint": "The perimeter is two times the sum of both sides. Use parentheses so the addition happens before the multiplication."
+    },
+    {
+      "id": "e2",
+      "title": "Seconds to hours, minutes and seconds",
+      "prompt": "A video lasts totalSeconds = 3725 seconds. Use integer division and the remainder operator to print its length as `1h 2m 5s`. Do not type the answer numbers yourself; calculate them from totalSeconds.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        int totalSeconds = 3725;\n        // Work out hours, minutes and seconds, then print them\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        int totalSeconds = 3725;\n        int hours = totalSeconds / 3600;\n        int minutes = (totalSeconds % 3600) / 60;\n        int seconds = totalSeconds % 60;\n        System.out.println(hours + \"h \" + minutes + \"m \" + seconds + \"s\");\n    }\n}",
+      "expectedOutput": "1h 2m 5s",
+      "hint": "Hours come from dividing by 3600. After taking away whole hours with `% 3600`, what is left can be divided by 60 for minutes. Seconds are what remains after `% 60`."
+    },
+    {
+      "id": "e3",
+      "title": "Celsius to Fahrenheit with a constant",
+      "prompt": "Convert 37.5 degrees Celsius to Fahrenheit with the formula `f = c * 9 / 5 + 32`. Store the 32 in a `final` constant called OFFSET. Print exactly `37.5 C = 99.5 F`.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        double celsius = 37.5;\n        // Declare the constant OFFSET, calculate fahrenheit, print the result\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        double celsius = 37.5;\n        final int OFFSET = 32;\n        double fahrenheit = celsius * 9 / 5 + OFFSET;\n        System.out.println(celsius + \" C = \" + fahrenheit + \" F\");\n    }\n}",
+      "expectedOutput": "37.5 C = 99.5 F",
+      "hint": "Write `final` before the type of OFFSET. Because celsius is a double, the whole formula is calculated with decimals."
+    }
+  ],
+  "summaryPoints": [
+    "A variable has a type, a name and a value. Declare it with `type name = value;`; a local variable must have a value before you read it.",
+    "Java has eight primitive types: `byte`, `short`, `int`, `long`, `float`, `double`, `char` and `boolean`. Use `int` and `double` by default, and `long` for values above about two billion.",
+    "`String` is a class, not a primitive, and `+` joins text. Evaluation is left to right, so `1 + 2 + \"x\"` is `3x`.",
+    "Use camelCase for variables, UPPER_SNAKE_CASE for `final` constants, and never start a name with a digit or use a reserved word.",
+    "Integer division drops the fraction, `%` gives the remainder, and `*`, `/`, `%` bind tighter than `+` and `-`. Parentheses make the order explicit.",
+    "`&&` and `||` short-circuit. Integer overflow wraps silently, and `double` arithmetic is approximate, so never compare doubles with `==`.",
+    "`var` (Java 10) infers the type of a local variable from its initial value; the variable is still statically typed."
+  ],
+  "nextStep": "Next, learn how to read values typed by the user with Scanner, format output with printf, and convert between types with casting and parsing.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a variable in Java?",
+      "options": [
+        "A named place in memory that holds a value of a specific type.",
+        "A fixed value that can never change once the program starts.",
+        "A line of code that prints text on the screen.",
+        "A keyword that tells the compiler to skip a statement."
+      ],
+      "answer": 0,
+      "explanation": "A variable has a name, a type and a value that can change while the program runs. A value that can never change is a constant, created with `final`."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which of these is NOT a primitive type in Java?",
+      "options": [
+        "char",
+        "String",
+        "boolean",
+        "long"
+      ],
+      "answer": 1,
+      "explanation": "`String` is a class, which is why it starts with a capital letter. `char`, `boolean` and `long` are three of the eight primitive types."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which of these is a legal variable name?",
+      "options": [
+        "2ndPlace",
+        "class",
+        "totalScore",
+        "my-score"
+      ],
+      "answer": 2,
+      "explanation": "Names cannot start with a digit (`2ndPlace`), cannot be reserved words (`class`) and cannot contain a hyphen, which would be read as minus (`my-score`). `totalScore` is legal and in camelCase."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "3.5\n1",
+        "3\n0",
+        "4\n1",
+        "3\n1"
+      ],
+      "answer": 3,
+      "explanation": "Both operands are `int`, so `7 / 2` is integer division and gives 3. `7 % 2` is the remainder, 1. The 3.5 only appears if one operand is a `double`.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int a = 7;\n        int b = 2;\n        System.out.println(a / b);\n        System.out.println(a % b);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which type is the best default choice for a person's age in whole years?",
+      "options": [
+        "byte, because ages are small",
+        "int",
+        "double, because time is continuous",
+        "String, because it can hold digits"
+      ],
+      "answer": 1,
+      "explanation": "`int` is the default whole-number type. `byte` would work for 0 to 127 but saves almost nothing and is awkward to calculate with, and `double` is for fractions."
+    },
+    {
+      "id": "q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What range of values can a `byte` hold?",
+      "options": [
+        "0 to 255",
+        "-32768 to 32767",
+        "-128 to 127",
+        "-127 to 127"
+      ],
+      "answer": 2,
+      "explanation": "A byte has 8 bits, which gives 256 values. They are split between negative and positive numbers, giving -128 to 127. The range 0 to 255 would be an unsigned byte, which Java does not have."
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "123\n33",
+        "6\n33",
+        "123\n6",
+        "33\n123"
+      ],
+      "answer": 0,
+      "explanation": "`\"1\" + 2 + 3` has a string on the left, so each `+` joins text: 123. In `1 + 2 + \"3\"` the first `+` adds two numbers to get 3, and only then is \"3\" appended, giving 33.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"1\" + 2 + 3);\n        System.out.println(1 + 2 + \"3\");\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this line not compile?",
+      "options": [
+        "The number 3.5 is too large for a variable.",
+        "A variable name cannot be count.",
+        "The semicolon must come before the number.",
+        "A double value cannot be stored in an int without an explicit cast."
+      ],
+      "answer": 3,
+      "explanation": "3.5 is a `double`, and storing it in an `int` would lose the fraction. Java reports \"possible lossy conversion from double to int\" instead of silently truncating.",
+      "code": "int count = 3.5;"
+    },
+    {
+      "id": "q9",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which declaration correctly creates a constant for the number of days in a week?",
+      "options": [
+        "const int DAYS_IN_WEEK = 7;",
+        "constant int daysInWeek = 7;",
+        "final int DAYS_IN_WEEK = 7;",
+        "int final = DAYS_IN_WEEK 7;"
+      ],
+      "answer": 2,
+      "explanation": "Java uses the keyword `final`; `const` is reserved but unused, and `constant` does not exist. By convention the name is in UPPER_SNAKE_CASE."
+    },
+    {
+      "id": "q10",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is the value of `17 % 5`?",
+      "options": [
+        "3",
+        "3.4",
+        "12",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "17 divided by 5 is 3 with 2 left over (5 x 3 = 15, and 17 - 15 = 2). The `%` operator returns that leftover. The 3 is the result of `17 / 5`."
+    },
+    {
+      "id": "q11",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What happens when this code is compiled?",
+      "options": [
+        "Compile error: cannot assign a value to final variable MAX.",
+        "It prints 6 because the last assignment wins.",
+        "It prints 5 and ignores the second assignment.",
+        "It throws an ArithmeticException at run time."
+      ],
+      "answer": 0,
+      "explanation": "A `final` variable can be assigned only once. The compiler rejects the second assignment, so the program never runs.",
+      "code": "final int MAX = 5;\nMAX = 6;\nSystem.out.println(MAX);"
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "In the expression `a != 0 && 10 / a > 1`, what happens when `a` is 0?",
+      "options": [
+        "An ArithmeticException is thrown by the division.",
+        "The left side is false, so the division is skipped and no exception occurs.",
+        "Both sides are always evaluated, so the result is Infinity.",
+        "The compiler rejects the expression."
+      ],
+      "answer": 1,
+      "explanation": "`&&` short-circuits: when the left operand is false, the whole expression must be false, so Java never evaluates the right side. That is why putting the guard first is safe."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "B\nB",
+        "A\n66",
+        "C\n67",
+        "B\n67"
+      ],
+      "answer": 3,
+      "explanation": "`c++` moves the `char` from 'A' to 'B'. In `c + 1`, the char is promoted to its numeric code 66 and one is added, giving the `int` 67, so the number is printed rather than a letter.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        char c = 'A';\n        c++;\n        System.out.println(c);\n        System.out.println(c + 1);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What is the value of `10 - 4 / 3 * 2`?",
+      "options": [
+        "8",
+        "4",
+        "7.33",
+        "6"
+      ],
+      "answer": 0,
+      "explanation": "`/` and `*` come before `-` and share a level, so they go left to right: 4 / 3 is 1 (integer division), 1 * 2 is 2, and 10 - 2 is 8. The 4 would come from wrongly subtracting first, and 7.33 from forgetting that the division is integer division."
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "6 11",
+        "7 12",
+        "7 11",
+        "6 12"
+      ],
+      "answer": 1,
+      "explanation": "`i++` uses 5 and then makes i 6. `++i` makes i 7 and uses 7. So j = 5 + 7 = 12, and i ends at 7. Operands are evaluated left to right.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int i = 5;\n        int j = i++ + ++i;\n        System.out.println(i + \" \" + j);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why does `0.1 + 0.2 == 0.3` evaluate to false in Java?",
+      "options": [
+        "The == operator compares object references, not numbers.",
+        "Java rounds every addition down to one decimal place.",
+        "doubles are stored in binary, and 0.1 and 0.2 cannot be represented exactly",
+        "A double can only store whole numbers accurately."
+      ],
+      "answer": 2,
+      "explanation": "Many decimal fractions have no exact binary form, so the sum is 0.30000000000000004, which is not the double closest to 0.3. Compare with a tolerance or use `BigDecimal` for exact decimals."
+    },
+    {
+      "id": "q17",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "2147483648\n2147483648",
+        "-2147483648\n2147483648",
+        "-2147483648\n-2147483648",
+        "Exception\n2147483648"
+      ],
+      "answer": 1,
+      "explanation": "`int` arithmetic overflows silently and wraps from the maximum to the minimum value. In the second line, `1L` is a `long`, so the addition happens in 64 bits and gives the correct result. No exception is thrown.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int max = Integer.MAX_VALUE;\n        System.out.println(max + 1);\n        System.out.println(max + 1L);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q18",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does the compiler reject this line even though the variable is a long?",
+      "options": [
+        "A long cannot hold values above two billion.",
+        "Long variables must be declared with the word final.",
+        "The literal 3000000000 is an int, and it is too large for int.",
+        "The variable name distance is reserved."
+      ],
+      "answer": 2,
+      "explanation": "The type of a literal is decided by its form, not by the variable it is stored in. Without the `L` suffix the literal is an `int`, giving \"integer number too large\".",
+      "code": "long distance = 3000000000;"
+    },
+    {
+      "id": "q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which of these lines is legal on Java 10 or newer?",
+      "options": [
+        "var total = 12.5;",
+        "var total;",
+        "var total = null;",
+        "var total = 12.5, count = 3;"
+      ],
+      "answer": 0,
+      "explanation": "`var` needs an initialiser from which it can infer the type. `var total;` has no value, `null` has no type to infer, and a single `var` may not declare several variables."
+    },
+    {
+      "id": "q20",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "4",
+        "14",
+        "12",
+        "8"
+      ],
+      "answer": 2,
+      "explanation": "`x -= 3 * 2` evaluates the right side first (6), so x becomes 4. `x *= 2 + 1` evaluates 2 + 1 first, so x becomes 4 * 3 = 12. A compound assignment applies the operator to the whole right-hand side.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int x = 10;\n        x -= 3 * 2;\n        x *= 2 + 1;\n        System.out.println(x);\n    }\n}",
+      "verified": true
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Variable",
+      "definition": "A named storage location in memory that holds a value of one declared type, and whose value can change.",
+      "category": "Types",
+      "example": "int age = 20;",
+      "related": [
+        "Declaration",
+        "Initialisation"
+      ]
+    },
+    {
+      "term": "Declaration",
+      "definition": "A statement that introduces a variable by giving its type and name.",
+      "category": "Syntax",
+      "example": "double price;",
+      "related": [
+        "Variable",
+        "Initialisation"
+      ]
+    },
+    {
+      "term": "Initialisation",
+      "definition": "Giving a variable its first value, usually in the same statement as the declaration.",
+      "category": "Syntax",
+      "example": "int count = 0;",
+      "related": [
+        "Declaration"
+      ]
+    },
+    {
+      "term": "Primitive type",
+      "definition": "One of the eight built-in types that store simple values directly: byte, short, int, long, float, double, char and boolean.",
+      "category": "Types",
+      "example": "boolean done = false;",
+      "related": [
+        "int",
+        "double",
+        "String"
+      ]
+    },
+    {
+      "term": "int",
+      "definition": "The 32-bit whole-number type with a range of about plus or minus 2.1 billion. The default choice for integers.",
+      "category": "Types",
+      "example": "int items = 42;",
+      "related": [
+        "long",
+        "Overflow"
+      ]
+    },
+    {
+      "term": "long",
+      "definition": "The 64-bit whole-number type. Literals need an L suffix when they do not fit in an int.",
+      "category": "Types",
+      "example": "long big = 8_100_000_000L;",
+      "related": [
+        "int"
+      ]
+    },
+    {
+      "term": "double",
+      "definition": "The 64-bit floating-point type with about 15 significant digits. The default choice for decimal numbers.",
+      "category": "Types",
+      "example": "double pi = 3.14159;",
+      "related": [
+        "float"
+      ]
+    },
+    {
+      "term": "float",
+      "definition": "The 32-bit floating-point type with about 7 significant digits. Its literals need an f suffix.",
+      "category": "Types",
+      "example": "float ratio = 0.5f;",
+      "related": [
+        "double"
+      ]
+    },
+    {
+      "term": "char",
+      "definition": "A 16-bit type that holds one UTF-16 character. A char literal uses single quotes and behaves like a number in arithmetic.",
+      "category": "Types",
+      "example": "char grade = 'A';",
+      "related": [
+        "String"
+      ]
+    },
+    {
+      "term": "boolean",
+      "definition": "A type with exactly two values, true and false. It is the result of every relational and logical expression.",
+      "category": "Types",
+      "example": "boolean ready = x > 3;",
+      "related": [
+        "Relational operator",
+        "Logical operator"
+      ]
+    },
+    {
+      "term": "Concatenation",
+      "definition": "Joining text with the + operator. If either operand of + is a String, the other is converted to text.",
+      "category": "Syntax",
+      "example": "\"Age: \" + 30",
+      "related": [
+        "String"
+      ]
+    },
+    {
+      "term": "Identifier",
+      "definition": "The name of a variable, method or class. It may use letters, digits, _ and $, must not start with a digit and must not be a reserved word.",
+      "category": "Syntax",
+      "example": "totalPrice",
+      "related": [
+        "camelCase"
+      ]
+    },
+    {
+      "term": "camelCase",
+      "definition": "The naming style for variables and methods: first word lowercase, each following word capitalised.",
+      "category": "Syntax",
+      "example": "numberOfStudents",
+      "related": [
+        "Identifier",
+        "final"
+      ]
+    },
+    {
+      "term": "final",
+      "definition": "A modifier that allows a variable to be assigned only once, creating a constant. Constants are conventionally written in UPPER_SNAKE_CASE.",
+      "category": "Syntax",
+      "example": "final int MAX_USERS = 100;",
+      "related": [
+        "camelCase",
+        "Literal"
+      ]
+    },
+    {
+      "term": "Literal",
+      "definition": "A value written directly in source code, such as 42, 3.14, 'x', \"text\" or true. Its form decides its type.",
+      "category": "Syntax",
+      "example": "100L",
+      "related": [
+        "int",
+        "long"
+      ]
+    },
+    {
+      "term": "Operator",
+      "definition": "A symbol that combines operands into a new value, for example + - * / % == && and ++.",
+      "category": "Syntax",
+      "example": "a * b",
+      "related": [
+        "Operator precedence"
+      ]
+    },
+    {
+      "term": "Integer division",
+      "definition": "Division where both operands are whole numbers. The result is also a whole number: the fraction is truncated toward zero.",
+      "category": "Syntax",
+      "example": "7 / 2  // 3",
+      "related": [
+        "Remainder operator"
+      ]
+    },
+    {
+      "term": "Remainder operator",
+      "definition": "The % operator, which returns what is left after integer division. Also called modulo.",
+      "category": "Syntax",
+      "example": "17 % 5  // 2",
+      "related": [
+        "Integer division"
+      ]
+    },
+    {
+      "term": "Compound assignment",
+      "definition": "An operator such as += or *= that applies an arithmetic operation to a variable and stores the result back in it.",
+      "category": "Syntax",
+      "example": "total += 5;",
+      "related": [
+        "Increment operator"
+      ]
+    },
+    {
+      "term": "Increment operator",
+      "definition": "The ++ operator, which adds one to a variable. Prefix ++i uses the new value, postfix i++ uses the old value.",
+      "category": "Syntax",
+      "example": "i++;",
+      "related": [
+        "Compound assignment"
+      ]
+    },
+    {
+      "term": "Relational operator",
+      "definition": "An operator such as ==, !=, <, >, <= or >= that compares two values and produces a boolean.",
+      "category": "Syntax",
+      "example": "age >= 18",
+      "related": [
+        "Logical operator"
+      ]
+    },
+    {
+      "term": "Logical operator",
+      "definition": "&&, || and !, which combine or negate boolean values. && and || stop evaluating as soon as the result is known.",
+      "category": "Syntax",
+      "example": "a > 0 && b > 0",
+      "related": [
+        "boolean",
+        "Operator precedence"
+      ]
+    },
+    {
+      "term": "Operator precedence",
+      "definition": "The rules that decide which operator is evaluated first. * / % come before + -, and && comes before ||.",
+      "category": "Syntax",
+      "example": "2 + 3 * 4  // 14",
+      "related": [
+        "Operator"
+      ]
+    },
+    {
+      "term": "Integer overflow",
+      "definition": "What happens when a whole-number result is too large for its type: the value silently wraps around to the opposite end of the range.",
+      "category": "Types",
+      "example": "Integer.MAX_VALUE + 1  // -2147483648",
+      "related": [
+        "int",
+        "long"
+      ]
+    },
+    {
+      "term": "var",
+      "definition": "A Java 10 keyword that lets the compiler infer the type of a local variable from its initial value.",
+      "category": "Language features",
+      "example": "var count = 10;",
+      "related": [
+        "Variable"
+      ]
+    }
+  ]
+}

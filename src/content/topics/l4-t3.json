@@ -1,0 +1,1180 @@
+{
+  "id": "l4-t3",
+  "level": 4,
+  "order": 3,
+  "title": "JVM Internals, Memory and Garbage Collection",
+  "summary": "See how the JVM organises memory (stack, heap, metaspace), loads classes, compiles hot code, removes unused objects with garbage collection, and how to find leaks.",
+  "minutes": 55,
+  "javaVersion": "8 (Metaspace replaces PermGen); G1 is the default collector from Java 9; ZGC is production-ready from Java 15; finalize() is deprecated since Java 9",
+  "objectives": [
+    "Describe the main memory areas of the JVM: stack, heap, metaspace.",
+    "Explain how objects and references are stored, and what pass by value means for objects.",
+    "Explain class loading and the order of static, instance and constructor initialisation.",
+    "Describe how garbage collection works: reachability, generations and the main collectors.",
+    "Recognise memory leaks, OutOfMemoryError and StackOverflowError, and know the tools for finding them."
+  ],
+  "intro": [
+    "You have been writing Java for a while without ever deciding where a variable lives or when an object disappears. The **Java Virtual Machine** did all of that for you. That is a great gift, but it also means that when a program runs out of memory, runs slowly or pauses at the wrong moment, the cause is hidden unless you know what the JVM is doing.",
+    "This lesson opens the box. You will learn where data is stored, how classes get loaded, how the JVM turns hot code into fast machine code, and how the garbage collector decides what to remove. It will not make you a JVM tuner, but it will make you a developer who can read an error message such as `OutOfMemoryError: Java heap space` and know where to look."
+  ],
+  "sections": [
+    {
+      "heading": "The big picture of the JVM",
+      "body": [
+        {
+          "type": "p",
+          "text": "Your `.java` files are compiled by `javac` into **bytecode** stored in `.class` files. The JVM then runs that bytecode. Inside, three jobs are going on at once."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Part",
+            "Job"
+          ],
+          "rows": [
+            [
+              "**Class loader**",
+              "Finds `.class` files and loads them into memory the first time they are needed"
+            ],
+            [
+              "**Runtime data areas**",
+              "The memory the JVM uses: stack, heap, metaspace and a few more"
+            ],
+            [
+              "**Execution engine**",
+              "Runs the bytecode: first an interpreter, then the JIT compiler for hot code, with the garbage collector working alongside"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "You can look at bytecode yourself with `javap -c ClassName`. Seeing that `count++` becomes several small instructions makes it clear why it is not atomic, as you learned in the threads lesson."
+        }
+      ]
+    },
+    {
+      "heading": "Memory areas: stack, heap and metaspace",
+      "body": [
+        {
+          "type": "table",
+          "head": [
+            "Area",
+            "What lives there",
+            "Shared between threads?",
+            "Typical error when full"
+          ],
+          "rows": [
+            [
+              "**Stack**",
+              "One per thread. Holds a **frame** for each method call: its local variables, parameters and return address",
+              "No: each thread has its own",
+              "`StackOverflowError`"
+            ],
+            [
+              "**Heap**",
+              "All objects and arrays, including the contents of fields",
+              "Yes: all threads",
+              "`OutOfMemoryError: Java heap space`"
+            ],
+            [
+              "**Metaspace**",
+              "Class information: names, methods, fields, constants (Java 8 and later)",
+              "Yes",
+              "`OutOfMemoryError: Metaspace`"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "When a method is called, a new **stack frame** is pushed. When it returns, the frame is popped. Local variables vanish with the frame, and no garbage collection is needed for them.",
+            "**Primitive** local variables (`int`, `double`, ...) live directly in the stack frame.",
+            "**Objects** are always created on the **heap** with `new`. A local variable of an object type holds only a **reference** (an address) to it, and that reference lives in the frame.",
+            "Fields of an object, including its primitive fields, live inside the object on the heap.",
+            "Before Java 8, class information lived in a fixed-size area called **PermGen**. It was replaced by **Metaspace**, which grows as needed."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A very deep or endless recursion fills the stack with frames and ends in `StackOverflowError`. Every thread has its own stack, which has a small fixed size (usually one megabyte or so). Fix the missing stopping condition. Making the stack larger only delays the error."
+        }
+      ]
+    },
+    {
+      "heading": "References and \"pass by value\"",
+      "body": [
+        {
+          "type": "p",
+          "text": "Java always passes arguments **by value**. For a primitive that means a copy of the number. For an object it means a copy of the **reference**: the method receives its own arrow pointing to the **same** object."
+        },
+        {
+          "type": "code",
+          "code": "static void change(Box b) {\n    b.v = 99;          // follows the reference: the caller's object changes\n    b = new Box(1);    // only the local copy of the arrow moves\n}",
+          "caption": "The first line is visible to the caller, the second is not."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`==` on objects compares **references** (are they the same object?). `equals` compares content when a class overrides it.",
+            "Two variables can refer to the **same** object. A change made through one is visible through the other.",
+            "A reference can also be `null`, which means \"no object\".",
+            "An object that **no reference can reach** any more is garbage and may be removed."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Class loading and initialisation",
+      "body": [
+        {
+          "type": "p",
+          "text": "Classes are not all loaded when the program starts. The JVM loads each class **lazily**, the first time it is needed. Three class loaders work together."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The **bootstrap class loader** loads the core classes such as `String` and `Object`. In Java, it is represented as `null`: `String.class.getClassLoader()` returns `null`.",
+            "The **platform class loader** loads the other standard modules.",
+            "The **application class loader** loads your own classes from the class path."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Loading a class involves **loading** the bytes, **linking** (verifying the bytecode is safe, preparing static fields with default values) and **initialisation**, which runs static initialisers and `static { }` blocks. Initialisation happens **once**, on the first real use of the class: creating an object, calling a static method or reading a non-constant static field."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Order",
+            "What runs",
+            "How often"
+          ],
+          "rows": [
+            [
+              "1",
+              "Static field initialisers and `static { }` blocks, in the order they appear in the file",
+              "Once, when the class is first used"
+            ],
+            [
+              "2",
+              "For `new`: the **superclass** constructor first (and its own initialisers)",
+              "Every object"
+            ],
+            [
+              "3",
+              "Instance field initialisers and `{ }` instance blocks, in order",
+              "Every object"
+            ],
+            [
+              "4",
+              "The rest of the constructor body",
+              "Every object"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "The JIT compiler",
+      "body": [
+        {
+          "type": "p",
+          "text": "Interpreting bytecode is slow. The JVM watches which methods run often, the **hot spots**, and its **JIT compiler** (just-in-time) turns them into optimised machine code while the program runs. HotSpot, the standard JVM, uses several levels: the C1 compiler quickly produces decent code and the C2 compiler produces highly optimised code for the hottest methods (this is called **tiered compilation**)."
+        },
+        {
+          "type": "list",
+          "items": [
+            "This is why Java programs are **slow at first and fast later**: the JVM needs a **warm-up** period. A benchmark that runs for only 50 milliseconds measures the interpreter, not the real speed.",
+            "The JIT can **inline** small methods and remove work that is never used. This is one reason why you should write clear code and not try to out-guess the compiler.",
+            "Use a proper benchmarking tool such as JMH (Java Microbenchmark Harness) for performance experiments. A loop with `System.nanoTime()` around it is misleading."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Garbage collection",
+      "body": [
+        {
+          "type": "p",
+          "text": "In Java you create objects with `new` but you never delete them. The **garbage collector** (GC) finds objects that can no longer be reached and gives their memory back. It starts from the **GC roots**, which are things that are certainly alive: local variables on thread stacks, static fields and active threads. Everything reachable from a root by following references is **live**. Everything else is garbage."
+        },
+        {
+          "type": "list",
+          "items": [
+            "An object that is not reachable is eligible for collection, even if it was never set to `null`. When a method returns, its local references disappear and their objects may become garbage.",
+            "Setting a variable to `null` helps only when a **long-lived** variable (such as a field or a static) holds a big object you no longer need.",
+            "`System.gc()` is only a **request**. The JVM may ignore it. Do not use it to manage memory."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Most objects die young: a loop creates thousands of short-lived temporary objects. So the heap is split into **generations**, and the GC works hardest where garbage is most likely."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Region",
+            "Contents",
+            "Collected by"
+          ],
+          "rows": [
+            [
+              "**Young generation**: Eden and two survivor spaces",
+              "Newly created objects. Survivors of a few collections move between the survivor spaces",
+              "Frequent, fast **minor GC**"
+            ],
+            [
+              "**Old generation**",
+              "Objects that survived for a long time",
+              "Rarer, slower **major** or **full GC**"
+            ],
+            [
+              "**Metaspace**",
+              "Class data (outside the heap)",
+              "When classes are unloaded"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Most collections **pause** the application threads for a moment, which is called a **stop-the-world** pause. The collectors differ in how long and how often they pause, and in how much memory they use."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Collector",
+            "Character",
+            "Notes"
+          ],
+          "rows": [
+            [
+              "Serial",
+              "Single thread, simple",
+              "Small programs and tiny machines"
+            ],
+            [
+              "Parallel",
+              "Several threads, high total speed",
+              "The default in Java 8; good for batch jobs"
+            ],
+            [
+              "**G1**",
+              "Balanced, aims for short, predictable pauses",
+              "The default since Java 9"
+            ],
+            [
+              "ZGC",
+              "Very short pauses even on huge heaps",
+              "Production-ready since Java 15; generational mode added in Java 21"
+            ],
+            [
+              "Shenandoah",
+              "Short pauses, like ZGC",
+              "In OpenJDK builds (availability depends on the vendor)"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You choose a collector with a flag such as `-XX:+UseG1GC` or `-XX:+UseZGC`. For most programs, the default is right. Tune only when you have measured a problem."
+        }
+      ]
+    },
+    {
+      "heading": "Memory problems and how to find them",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **memory leak** in Java does not mean forgotten `free` calls. It means objects that are **still reachable but no longer needed**, so the GC is not allowed to remove them. The heap fills slowly until `OutOfMemoryError: Java heap space` appears."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Static collections that only grow**: a `static Map` used as a cache without any limit.",
+            "**Listeners and callbacks** that are registered and never removed.",
+            "**`ThreadLocal`** values in pooled threads that never end.",
+            "**Unclosed resources**: streams, connections and statements not closed with try-with-resources.",
+            "Inner classes and lambdas that quietly hold a reference to a big outer object."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Java also has special reference types in `java.lang.ref`. A **strong** reference (the normal kind) keeps an object alive. A **`WeakReference`** does not: the GC may remove the object, and `get()` then returns `null`. A **`SoftReference`** is cleared only when memory is short, which suits caches. `WeakHashMap` uses weak keys."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Tool",
+            "What it does"
+          ],
+          "rows": [
+            [
+              "`jps`",
+              "Lists running Java processes"
+            ],
+            [
+              "`jstack <pid>` or `jcmd <pid> Thread.print`",
+              "Prints a thread dump: shows what every thread is doing and reveals deadlocks"
+            ],
+            [
+              "`jmap -histo <pid>` or `jcmd <pid> GC.class_histogram`",
+              "Counts objects by class"
+            ],
+            [
+              "`-XX:+HeapDumpOnOutOfMemoryError`",
+              "Writes a heap dump file when the memory runs out, for analysis with tools such as Eclipse MAT or VisualVM"
+            ],
+            [
+              "Java Flight Recorder (JFR) and `jcmd`",
+              "Low-overhead recording of allocations, GC pauses and more"
+            ],
+            [
+              "`-Xlog:gc`",
+              "Prints a log line for every garbage collection"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "`-Xmx512m` sets the **maximum** heap size and `-Xms256m` the **initial** size. `-Xss1m` sets the thread stack size.",
+            "Increasing `-Xmx` is the **last** step, not the first: if memory keeps growing, a bigger heap only postpones the crash. Find the leak with a heap dump."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not use `finalize()` to release files or connections. It is deprecated, it runs at an unpredictable time (or never), and it slows down the GC. Use `try-with-resources` with `AutoCloseable`, or the `Cleaner` class for a safety net."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "references",
+      "title": "Values, references and objects",
+      "description": "A primitive is copied, a reference is copied too, but both references point to the same object.",
+      "code": "class Box {\n    int v;\n\n    Box(int v) {\n        this.v = v;\n    }\n}\n\npublic class Main {\n    static void increment(int x) {\n        x++;\n    }\n\n    static void change(Box b) {\n        b.v = 99;\n        b = new Box(1);\n    }\n\n    public static void main(String[] args) {\n        int n = 1;\n        increment(n);\n        System.out.println(n);\n\n        Box a = new Box(5);\n        Box c = a;\n        change(a);\n        System.out.println(a.v);\n        System.out.println(a == c);\n\n        Box d = new Box(99);\n        System.out.println(a == d);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "1\n99\ntrue\nfalse",
+      "lineByLine": [
+        {
+          "lines": "10",
+          "text": "The method receives a **copy** of the number. Changing x does not affect the caller."
+        },
+        {
+          "lines": "15",
+          "text": "The method follows its copy of the reference to the same object on the heap, so the caller's object really changes."
+        },
+        {
+          "lines": "16",
+          "text": "This moves only the method's local arrow to a new object. The caller's variable is untouched."
+        },
+        {
+          "lines": "22",
+          "text": "Still 1: primitives are passed by value."
+        },
+        {
+          "lines": "25",
+          "text": "Copies the reference, not the object. Now `a` and `c` point to the same Box."
+        },
+        {
+          "lines": "27",
+          "text": "The change made inside `change` is visible: 99."
+        },
+        {
+          "lines": "28",
+          "text": "Same object, so `==` is true."
+        },
+        {
+          "lines": "31",
+          "text": "Different objects, even though both hold 99, so `==` is false."
+        }
+      ]
+    },
+    {
+      "id": "string-pool",
+      "title": "The string pool and ==",
+      "description": "Literals share one object in a special pool, but new String creates a separate object.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String a = \"hi\";\n        String b = \"hi\";\n        String c = new String(\"hi\");\n        String d = \"h\" + \"i\";\n\n        System.out.println((a == b) + \" \" + (a == c) + \" \" + (a == d));\n        System.out.println((a == c.intern()) + \" \" + a.equals(c));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "true false true\ntrue true",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "A literal goes into the string pool, a shared collection of unique strings."
+        },
+        {
+          "lines": "4",
+          "text": "The same literal text refers to the same pooled object as `a`."
+        },
+        {
+          "lines": "5",
+          "text": "`new` always makes a fresh object on the heap, outside the pool."
+        },
+        {
+          "lines": "6",
+          "text": "The compiler joins two literals into \"hi\" while compiling, so it is the pooled string too."
+        },
+        {
+          "lines": "8",
+          "text": "a and b are the same object, a and c are not, and a and d are."
+        },
+        {
+          "lines": "9",
+          "text": "`intern()` returns the pooled version, which is `a`. `equals` compares the text, so it is true."
+        }
+      ]
+    },
+    {
+      "id": "class-loading",
+      "title": "Lazy class loading",
+      "description": "A class is initialised only when it is first used, and bootstrap classes have no visible loader.",
+      "code": "class Holder {\n    static {\n        System.out.println(\"Holder initialised\");\n    }\n\n    static int count = 5;\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"start\");\n        System.out.println(Holder.count);\n        System.out.println(Holder.count);\n        System.out.println((String.class.getClassLoader() == null) + \" \" + (Main.class.getClassLoader() != null));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "start\nHolder initialised\n5\n5\ntrue true",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "A static block runs once, when the class is initialised. It is not run when the program starts."
+        },
+        {
+          "lines": "11",
+          "text": "Printed first. `Holder` has not been touched yet, so it is not loaded."
+        },
+        {
+          "lines": "12",
+          "text": "The first use of `Holder` triggers its initialisation, so the static block prints before the value."
+        },
+        {
+          "lines": "14",
+          "text": "`String` is loaded by the bootstrap loader, which Java shows as null."
+        },
+        {
+          "lines": "14",
+          "text": "Your own class has a real loader: the application class loader."
+        }
+      ]
+    },
+    {
+      "id": "errors",
+      "title": "StackOverflowError and OutOfMemoryError",
+      "description": "Both are Errors, thrown by the JVM when a memory area is exhausted. Here they are caught only to show them.",
+      "code": "public class Main {\n    static int depth = 0;\n\n    static void recurse() {\n        depth++;\n        recurse();\n    }\n\n    public static void main(String[] args) {\n        try {\n            recurse();\n        } catch (StackOverflowError e) {\n            System.out.println(\"StackOverflowError, depth over 1000: \" + (depth > 1000));\n        }\n\n        try {\n            long[] huge = new long[Integer.MAX_VALUE];\n            System.out.println(huge.length);\n        } catch (OutOfMemoryError e) {\n            System.out.println(\"OutOfMemoryError caught\");\n        }\n\n        Runtime rt = Runtime.getRuntime();\n        System.out.println((rt.maxMemory() >= rt.totalMemory()) + \" \" + (rt.totalMemory() >= rt.freeMemory()));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "StackOverflowError, depth over 1000: true\nOutOfMemoryError caught\ntrue true",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "There is no stopping condition, so every call adds a new frame to the stack."
+        },
+        {
+          "lines": "12",
+          "text": "Catching an Error is for demonstration only. In real programs, fix the recursion."
+        },
+        {
+          "lines": "13",
+          "text": "The stack held thousands of frames before it ran out, so the depth is large."
+        },
+        {
+          "lines": "17",
+          "text": "Asks for an array of about 17 gigabytes, more than the JVM allows, so the allocation fails."
+        },
+        {
+          "lines": "19",
+          "text": "The JVM throws OutOfMemoryError when it cannot provide the memory."
+        },
+        {
+          "lines": "23",
+          "text": "The Runtime object reports on the memory of the running JVM."
+        },
+        {
+          "lines": "24",
+          "text": "The heap currently in use can never be bigger than the maximum. The actual numbers differ between computers, which is why the program prints booleans."
+        }
+      ]
+    },
+    {
+      "id": "init-order",
+      "title": "Order of initialisation",
+      "description": "Static blocks, parent constructors, instance blocks and constructors run in a fixed order.",
+      "code": "class Parent {\n    static {\n        System.out.println(\"Parent static\");\n    }\n\n    Parent() {\n        System.out.println(\"Parent constructor\");\n    }\n}\n\nclass Child extends Parent {\n    static {\n        System.out.println(\"Child static\");\n    }\n\n    {\n        System.out.println(\"Child instance block\");\n    }\n\n    Child() {\n        System.out.println(\"Child constructor\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Child();\n        System.out.println(\"--\");\n        new Child();\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Parent static\nChild static\nParent constructor\nChild instance block\nChild constructor\n--\nParent constructor\nChild instance block\nChild constructor",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "Static initialisation runs once per class, parent first, when the first object is created."
+        },
+        {
+          "lines": "13",
+          "text": "The child class is initialised after its parent."
+        },
+        {
+          "lines": "6",
+          "text": "For every object, the parent constructor runs before anything of the child."
+        },
+        {
+          "lines": "17",
+          "text": "Instance blocks run after the parent constructor and before the rest of the child constructor."
+        },
+        {
+          "lines": "21",
+          "text": "The body of the constructor runs last."
+        },
+        {
+          "lines": "28",
+          "text": "The second `new Child()` shows that static blocks do not run again."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Comparing strings with ==",
+      "wrong": "String input = new Scanner(System.in).nextLine();\nif (input == \"yes\") {      // compares references: usually false\n    System.out.println(\"confirmed\");\n}",
+      "fix": "String input = new Scanner(System.in).nextLine();\nif (\"yes\".equals(input)) {\n    System.out.println(\"confirmed\");\n}",
+      "explanation": "`==` asks whether two variables point to the **same object**, and text typed by a user is a different object from the pooled literal. Use `equals`. Writing the literal first also avoids a `NullPointerException`."
+    },
+    {
+      "title": "A static collection that only grows",
+      "wrong": "class Cache {\n    private static final Map<String, byte[]> DATA = new HashMap<>();\n\n    static void store(String key, byte[] value) {\n        DATA.put(key, value);   // nothing ever removes entries\n    }\n}",
+      "fix": "class Cache {\n    private static final Map<String, byte[]> DATA = new LinkedHashMap<>(16, 0.75f, true) {\n        protected boolean removeEldestEntry(Map.Entry<String, byte[]> e) {\n            return size() > 100;   // keep only the 100 most recently used\n        }\n    };\n}",
+      "explanation": "A static field is a GC root, so everything in the map stays reachable forever and the heap fills up slowly. Give every cache a size limit or an expiry, or use a caching library."
+    },
+    {
+      "title": "Calling System.gc() to manage memory",
+      "wrong": "byte[] big = loadBigData();\nprocess(big);\nSystem.gc();    // only a hint, may be ignored, may cause a long pause",
+      "fix": "process(loadBigData());   // nothing refers to the data once the call returns",
+      "explanation": "The JVM collects garbage by itself when it needs the space. Stop referring to what you no longer need and let the collector do its job. `System.gc()` can trigger a slow full collection at the wrong time."
+    },
+    {
+      "title": "Using finalize() to close resources",
+      "wrong": "class Report {\n    protected void finalize() {      // deprecated, unpredictable\n        closeFile();\n    }\n}",
+      "fix": "class Report implements AutoCloseable {\n    public void close() {\n        closeFile();\n    }\n}\n// try (Report r = new Report()) { ... }",
+      "explanation": "There is no guarantee that `finalize()` is ever called, or when. Resources must be released at a definite moment, which is exactly what try-with-resources does."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Changing an array through a reference",
+      "prompt": "Complete `doubleAll` so that it doubles every element of the array **in place**. Because an array is an object, the caller sees the change. The program must print `[2, 4, 6]`.",
+      "starterCode": "import java.util.Arrays;\n\npublic class Main {\n    static void doubleAll(int[] data) {\n        // double every element of data\n    }\n\n    public static void main(String[] args) {\n        int[] numbers = {1, 2, 3};\n        doubleAll(numbers);\n        System.out.println(Arrays.toString(numbers));\n    }\n}",
+      "solution": "import java.util.Arrays;\n\npublic class Main {\n    static void doubleAll(int[] data) {\n        for (int i = 0; i < data.length; i++) {\n            data[i] = data[i] * 2;\n        }\n    }\n\n    public static void main(String[] args) {\n        int[] numbers = {1, 2, 3};\n        doubleAll(numbers);\n        System.out.println(Arrays.toString(numbers));\n    }\n}",
+      "expectedOutput": "[2, 4, 6]",
+      "hint": "Loop over the indexes and assign `data[i] = data[i] * 2;`. The method has a copy of the reference, but it points to the caller's array."
+    },
+    {
+      "id": "ex2",
+      "title": "Same text, different object",
+      "prompt": "Complete `sameText` so that it returns whether two strings contain the same text. The program must print `true` (same text) and then `false` (different objects).",
+      "starterCode": "public class Main {\n    static boolean sameText(String a, String b) {\n        // compare the text, not the references\n        return false;\n    }\n\n    public static void main(String[] args) {\n        String x = \"java\";\n        String y = new String(\"java\");\n        System.out.println(sameText(x, y));\n        System.out.println(x == y);\n    }\n}",
+      "solution": "public class Main {\n    static boolean sameText(String a, String b) {\n        return a.equals(b);\n    }\n\n    public static void main(String[] args) {\n        String x = \"java\";\n        String y = new String(\"java\");\n        System.out.println(sameText(x, y));\n        System.out.println(x == y);\n    }\n}",
+      "expectedOutput": "true\nfalse",
+      "hint": "Use `return a.equals(b);`. The `==` operator in `main` compares two different objects, so it prints false."
+    },
+    {
+      "id": "ex3",
+      "title": "Initialisation order",
+      "prompt": "Add a `static` block that prints `static` and an instance block that prints `instance` to `Order`, so that creating one object prints `static`, `instance` and `constructor`, in that order.",
+      "starterCode": "class Order {\n    // add a static block that prints \"static\"\n    // add an instance block that prints \"instance\"\n\n    Order() {\n        System.out.println(\"constructor\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Order();\n    }\n}",
+      "solution": "class Order {\n    static {\n        System.out.println(\"static\");\n    }\n\n    {\n        System.out.println(\"instance\");\n    }\n\n    Order() {\n        System.out.println(\"constructor\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Order();\n    }\n}",
+      "expectedOutput": "static\ninstance\nconstructor",
+      "hint": "A static block is written `static { ... }` and an instance block is just `{ ... }`. Static runs once when the class is first used, then the instance block, then the constructor body."
+    }
+  ],
+  "summaryPoints": [
+    "Each thread has its own stack of frames holding local variables and references; all objects live on the shared heap; class data lives in metaspace.",
+    "Java passes everything by value: a copy of the primitive, or a copy of the reference. Both references reach the same object, and `==` compares references.",
+    "Classes are loaded lazily by the bootstrap, platform and application class loaders; static blocks run once, then parent constructor, instance blocks and constructor body run for each object.",
+    "The JIT compiler optimises hot methods while the program runs, so Java needs a warm-up and should be benchmarked with a proper tool.",
+    "The garbage collector removes objects that cannot be reached from the GC roots; the heap is split into young and old generations, and G1 is the default collector.",
+    "A leak means objects that are still reachable but unneeded; find it with a heap dump and tools such as jstack, jmap and JFR, and raise `-Xmx` only as a last step."
+  ],
+  "nextStep": "Next you will learn reflection and annotations: how a program can inspect its own classes at run time, and how annotations such as @Override and @Test add information to your code.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Where does the JVM store the objects you create with `new`?",
+      "options": [
+        "On the heap, which is shared by all threads.",
+        "On the stack of the thread that created them.",
+        "In the metaspace together with class information.",
+        "In the `.class` file on disk."
+      ],
+      "answer": 0,
+      "explanation": "Objects and arrays live on the heap. A local variable on the stack holds only the reference to the object."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the garbage collector do?",
+      "options": [
+        "It frees the memory of objects that can no longer be reached.",
+        "It deletes source files that are not used.",
+        "It makes the program compile faster.",
+        "It closes every file that your program has opened."
+      ],
+      "answer": 0,
+      "explanation": "The GC finds objects that no GC root can reach and reuses their memory. It does not close files or touch source code."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is stored on a thread's stack?",
+      "options": [
+        "All the objects the thread has created.",
+        "Frames for method calls, with local variables and references.",
+        "The names and methods of loaded classes.",
+        "The source code of the running program."
+      ],
+      "answer": 1,
+      "explanation": "Each method call pushes a frame holding its parameters and local variables. Objects themselves are on the heap."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "5",
+        "1",
+        "0",
+        "99"
+      ],
+      "answer": 3,
+      "explanation": "The method receives a copy of the reference to the same Box object, and `b.v = 99` changes that object, so the caller sees 99.",
+      "code": "class Box {\n    int v = 5;\n}\n\npublic class Main {\n    static void change(Box b) {\n        b.v = 99;\n    }\n\n    public static void main(String[] args) {\n        Box box = new Box();\n        change(box);\n        System.out.println(box.v);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why is the heap divided into young and old generations?",
+      "options": [
+        "Because Java has two kinds of objects, one for each area.",
+        "Because the old generation holds the code and the young generation the data.",
+        "Most objects die young, so collecting the young area often is fast and efficient.",
+        "Because each generation is used by a separate thread."
+      ],
+      "answer": 2,
+      "explanation": "Collecting the small young area frequently reclaims most garbage cheaply. Only objects that survive for a while move to the old generation."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "A server's memory grows slowly until it fails with `OutOfMemoryError: Java heap space`. This code is the cause. Why?",
+      "options": [
+        "The static map is a GC root and nothing ever removes entries, so every value stays reachable.",
+        "`HashMap` cannot hold byte arrays.",
+        "The key is a `String`, which is too large for a map.",
+        "The `put` method creates a new thread every time."
+      ],
+      "answer": 0,
+      "explanation": "Everything reachable from a static field is alive. Limit the cache size or let entries expire.",
+      "code": "class Cache {\n    private static final Map<String, byte[]> DATA = new HashMap<>();\n\n    static void store(String key, byte[] value) {\n        DATA.put(key, value);\n    }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "true true",
+        "false true",
+        "true false",
+        "false false"
+      ],
+      "answer": 1,
+      "explanation": "`new String(\"java\")` creates a separate object, so `==` is false. The text is the same, so `equals` is true.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String s1 = \"java\";\n        String s2 = new String(\"java\");\n        System.out.println((s1 == s2) + \" \" + s1.equals(s2));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What usually causes a `StackOverflowError`?",
+      "options": [
+        "A recursive method without a working stopping condition, or extremely deep recursion.",
+        "Creating too many objects on the heap.",
+        "Loading too many classes at once.",
+        "Opening too many files."
+      ],
+      "answer": 0,
+      "explanation": "Each call adds a frame to the thread's fixed-size stack. Endless recursion fills it. Too many objects cause an OutOfMemoryError instead."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "C\nC",
+        "S\nS\nC\nC",
+        "C\nS\nC",
+        "S\nC\nC"
+      ],
+      "answer": 3,
+      "explanation": "The static block runs once, when the class is first used. The constructor runs for each of the two objects.",
+      "code": "class A {\n    static {\n        System.out.println(\"S\");\n    }\n\n    A() {\n        System.out.println(\"C\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new A();\n        new A();\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A production service throws `OutOfMemoryError: Java heap space` every few days. What is the best first step?",
+      "options": [
+        "Double the `-Xmx` value and wait to see what happens.",
+        "Capture a heap dump (for example with `-XX:+HeapDumpOnOutOfMemoryError`) and look for objects that keep growing.",
+        "Add a call to `System.gc()` after every request.",
+        "Restart the service every hour and ignore the cause."
+      ],
+      "answer": 1,
+      "explanation": "A bigger heap only delays a leak. A heap dump shows which objects fill the memory and which references keep them alive."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "caught",
+        "0",
+        "StackOverflowError",
+        "nothing; the JVM crashes without any message"
+      ],
+      "answer": 0,
+      "explanation": "The recursion has no end, so the JVM throws StackOverflowError. It is an Error, but it can be caught, and the catch block prints \"caught\".",
+      "code": "public class Main {\n    static void loop() {\n        loop();\n    }\n\n    public static void main(String[] args) {\n        try {\n            loop();\n        } catch (StackOverflowError e) {\n            System.out.println(\"caught\");\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What replaced PermGen in Java 8?",
+      "options": [
+        "The young generation, which now holds the class files.",
+        "The stack, which now holds all the static fields.",
+        "The garbage collector, which now stores classes.",
+        "Metaspace, which grows as needed and holds class information."
+      ],
+      "answer": 3,
+      "explanation": "PermGen had a fixed size. Metaspace lives in native memory and can grow, so `OutOfMemoryError: PermGen space` no longer appears from Java 8."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "true",
+        "false",
+        "1",
+        "null"
+      ],
+      "answer": 0,
+      "explanation": "`intern()` returns the pooled instance of the text, which is the same object as the literal \"a\".",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String s = new String(\"a\");\n        System.out.println(s.intern() == \"a\");\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This check should print \"confirmed\" when the user types yes, but it usually does not. Why?",
+      "options": [
+        "`Scanner` cannot read text from the keyboard.",
+        "The literal \"yes\" must be written in capital letters.",
+        "`==` compares references, and the typed text is a different object from the literal.",
+        "An `if` statement cannot contain a String."
+      ],
+      "answer": 2,
+      "explanation": "Use `\"yes\".equals(input)` to compare the text.",
+      "code": "String input = new Scanner(System.in).nextLine();\nif (input == \"yes\") {\n    System.out.println(\"confirmed\");\n}"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "block\na\nb",
+        "a\nblock\nb",
+        "a\nb\nblock",
+        "b\nblock\na"
+      ],
+      "answer": 1,
+      "explanation": "Static field initialisers and static blocks run in the order they appear in the source file, once, when the class is initialised.",
+      "code": "class Init {\n    static int log(String s) {\n        System.out.println(s);\n        return 1;\n    }\n\n    static int a = log(\"a\");\n\n    static {\n        log(\"block\");\n    }\n\n    static int b = log(\"b\");\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Init();\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This class uses `finalize()` to close a file. What is wrong with that?",
+      "options": [
+        "`finalize()` can only be used on static methods.",
+        "A file can only be closed from the `main` method.",
+        "The method must return a value to the garbage collector.",
+        "The JVM does not promise when, or whether, `finalize()` runs, so the file may stay open; use try-with-resources instead."
+      ],
+      "answer": 3,
+      "explanation": "Cleanup that must happen needs a definite moment. Implement `AutoCloseable` and use try-with-resources.",
+      "code": "class Report {\n    protected void finalize() {\n        closeFile();\n    }\n}"
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A Java application seems frozen and you suspect a deadlock. Which tool shows what each thread is doing?",
+      "options": [
+        "`javac`, which recompiles the source.",
+        "`jstack <pid>` (a thread dump), which also reports detected deadlocks.",
+        "`javap`, which shows the module list.",
+        "`jar`, which packs the classes again."
+      ],
+      "answer": 1,
+      "explanation": "A thread dump lists every thread with its stack trace and state, and the JVM marks threads that are deadlocked."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "P\nblock\nC",
+        "block\nP\nC",
+        "P\nC\nblock",
+        "C\nblock\nP"
+      ],
+      "answer": 0,
+      "explanation": "The parent constructor runs first. Then the child's instance block runs, and finally the rest of the child constructor.",
+      "code": "class P {\n    P() {\n        System.out.println(\"P\");\n    }\n}\n\nclass C extends P {\n    {\n        System.out.println(\"block\");\n    }\n\n    C() {\n        System.out.println(\"C\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new C();\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "false",
+        "0",
+        "true",
+        "The program does not compile."
+      ],
+      "answer": 2,
+      "explanation": "The memory currently reserved by the JVM (`totalMemory`) can never exceed the configured maximum (`maxMemory`), whatever the computer.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        Runtime rt = Runtime.getRuntime();\n        System.out.println(rt.maxMemory() >= rt.totalMemory());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "How does a `WeakReference` differ from a normal reference?",
+      "options": [
+        "It keeps the object alive until the program ends.",
+        "It does not keep its object alive; once nothing else refers to the object, the GC may remove it and `get()` returns null.",
+        "It stores the object on the stack instead of the heap.",
+        "It can only point to String objects."
+      ],
+      "answer": 1,
+      "explanation": "Weak references suit caches and listeners that should not prevent garbage collection. A normal (strong) reference always keeps the object alive."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "class loader",
+      "definition": "The part of the JVM that finds .class files and loads them into memory when first needed.",
+      "category": "JVM",
+      "example": "Main.class.getClassLoader()",
+      "related": [
+        "bootstrap class loader"
+      ]
+    },
+    {
+      "term": "bootstrap class loader",
+      "definition": "The loader of the core Java classes such as String; it appears as null in code.",
+      "category": "JVM",
+      "example": "String.class.getClassLoader() == null",
+      "related": [
+        "class loader"
+      ]
+    },
+    {
+      "term": "class initialisation",
+      "definition": "The one-time running of static initialisers and static blocks when a class is first used.",
+      "category": "JVM",
+      "example": "static { ... }",
+      "related": [
+        "static block"
+      ]
+    },
+    {
+      "term": "static block",
+      "definition": "A block written static { } that runs once when its class is initialised.",
+      "category": "JVM",
+      "example": "static { System.out.println(\"loaded\"); }",
+      "related": [
+        "class initialisation"
+      ]
+    },
+    {
+      "term": "instance initialiser block",
+      "definition": "A block { } in a class body that runs for every new object, after the parent constructor and before the rest of the constructor.",
+      "category": "JVM",
+      "example": "{ count++; }",
+      "related": [
+        "static block"
+      ]
+    },
+    {
+      "term": "execution engine",
+      "definition": "The part of the JVM that runs bytecode, using an interpreter, the JIT compiler and the garbage collector.",
+      "category": "JVM",
+      "example": "the interpreter and the JIT",
+      "related": [
+        "JIT compiler"
+      ]
+    },
+    {
+      "term": "HotSpot",
+      "definition": "The standard JVM implementation; it finds hot code and compiles it to optimised machine code.",
+      "category": "JVM",
+      "example": "java -version shows \"OpenJDK 64-Bit Server VM\"",
+      "related": [
+        "JIT compiler"
+      ]
+    },
+    {
+      "term": "tiered compilation",
+      "definition": "A strategy in which the JVM starts with quick compilation (C1) and recompiles the hottest methods with a strong optimiser (C2).",
+      "category": "JVM",
+      "example": "C1 then C2",
+      "related": [
+        "warm-up"
+      ]
+    },
+    {
+      "term": "warm-up",
+      "definition": "The period at the start of a program in which the JVM is still interpreting and compiling, so code runs slower.",
+      "category": "JVM",
+      "example": "the first seconds of a benchmark",
+      "related": [
+        "tiered compilation"
+      ]
+    },
+    {
+      "term": "stack frame",
+      "definition": "The block of the stack created for one method call, holding its parameters and local variables.",
+      "category": "JVM",
+      "example": "a frame per method call",
+      "related": [
+        "call stack"
+      ]
+    },
+    {
+      "term": "metaspace",
+      "definition": "The memory area for class information, in native memory, growing as needed (Java 8 and later).",
+      "category": "JVM",
+      "example": "OutOfMemoryError: Metaspace",
+      "related": [
+        "PermGen"
+      ]
+    },
+    {
+      "term": "PermGen",
+      "definition": "The fixed-size area for class information used before Java 8, replaced by metaspace.",
+      "category": "JVM",
+      "example": "OutOfMemoryError: PermGen space",
+      "related": [
+        "metaspace"
+      ]
+    },
+    {
+      "term": "garbage collector",
+      "definition": "The part of the JVM that finds unreachable objects and reclaims their memory.",
+      "category": "JVM",
+      "example": "G1, ZGC, Parallel",
+      "related": [
+        "GC root"
+      ]
+    },
+    {
+      "term": "GC root",
+      "definition": "A reference that is certainly alive, such as a local variable, a static field or a running thread; reachability starts here.",
+      "category": "JVM",
+      "example": "static fields",
+      "related": [
+        "reachability"
+      ]
+    },
+    {
+      "term": "reachability",
+      "definition": "Whether an object can be reached by following references from a GC root; unreachable objects are garbage.",
+      "category": "JVM",
+      "example": "a method's locals disappear when it returns",
+      "related": [
+        "GC root"
+      ]
+    },
+    {
+      "term": "young generation",
+      "definition": "The part of the heap for new objects, made of Eden and survivor spaces, collected often and quickly.",
+      "category": "JVM",
+      "example": "minor GC",
+      "related": [
+        "old generation"
+      ]
+    },
+    {
+      "term": "old generation",
+      "definition": "The part of the heap for long-lived objects, collected less often.",
+      "category": "JVM",
+      "example": "major GC",
+      "related": [
+        "young generation"
+      ]
+    },
+    {
+      "term": "minor GC",
+      "definition": "A fast collection of the young generation only.",
+      "category": "JVM",
+      "example": "-Xlog:gc shows \"Pause Young\"",
+      "related": [
+        "young generation"
+      ]
+    },
+    {
+      "term": "full GC",
+      "definition": "A collection of the whole heap, usually the slowest kind.",
+      "category": "JVM",
+      "example": "a long pause",
+      "related": [
+        "stop-the-world"
+      ]
+    },
+    {
+      "term": "stop-the-world",
+      "definition": "A pause in which all application threads are halted while the garbage collector works.",
+      "category": "JVM",
+      "example": "a GC pause",
+      "related": [
+        "garbage collector"
+      ]
+    },
+    {
+      "term": "G1 collector",
+      "definition": "The default garbage collector since Java 9, aiming for short and predictable pauses.",
+      "category": "JVM",
+      "example": "-XX:+UseG1GC",
+      "related": [
+        "ZGC"
+      ]
+    },
+    {
+      "term": "ZGC",
+      "definition": "A garbage collector with very short pauses even on huge heaps, production-ready since Java 15.",
+      "category": "JVM",
+      "example": "-XX:+UseZGC",
+      "related": [
+        "G1 collector"
+      ]
+    },
+    {
+      "term": "memory leak",
+      "definition": "Objects that are still reachable but no longer needed, so the garbage collector cannot remove them.",
+      "category": "JVM",
+      "example": "a static map that only grows",
+      "related": [
+        "OutOfMemoryError"
+      ]
+    },
+    {
+      "term": "OutOfMemoryError",
+      "definition": "The error thrown when the JVM cannot provide memory, for example \"Java heap space\".",
+      "category": "Exceptions",
+      "example": "java.lang.OutOfMemoryError: Java heap space",
+      "related": [
+        "memory leak"
+      ]
+    },
+    {
+      "term": "WeakReference",
+      "definition": "A reference that does not keep its object alive; get() returns null after the object is collected.",
+      "category": "JVM",
+      "example": "new WeakReference<>(obj)",
+      "related": [
+        "SoftReference"
+      ]
+    },
+    {
+      "term": "SoftReference",
+      "definition": "A reference that is cleared only when memory is short, suitable for caches.",
+      "category": "JVM",
+      "example": "new SoftReference<>(obj)",
+      "related": [
+        "WeakReference"
+      ]
+    },
+    {
+      "term": "heap dump",
+      "definition": "A snapshot file of all objects in the heap, used to find memory leaks.",
+      "category": "Tooling",
+      "example": "-XX:+HeapDumpOnOutOfMemoryError",
+      "related": [
+        "memory leak"
+      ]
+    },
+    {
+      "term": "thread dump",
+      "definition": "A list of all threads with their states and stack traces, used to find hangs and deadlocks.",
+      "category": "Tooling",
+      "example": "jstack <pid>",
+      "related": [
+        "heap dump"
+      ]
+    },
+    {
+      "term": "-Xmx",
+      "definition": "The JVM flag that sets the maximum heap size.",
+      "category": "Tooling",
+      "example": "java -Xmx512m Main",
+      "related": [
+        "heap dump"
+      ]
+    },
+    {
+      "term": "Java Flight Recorder",
+      "definition": "A low-overhead tool built into the JVM that records events such as allocations and GC pauses for later analysis.",
+      "category": "Tooling",
+      "example": "jcmd <pid> JFR.start",
+      "related": [
+        "heap dump"
+      ]
+    },
+    {
+      "term": "javap",
+      "definition": "The tool that disassembles .class files to show their bytecode.",
+      "category": "Tooling",
+      "example": "javap -c Main",
+      "related": [
+        "class loader"
+      ]
+    }
+  ]
+}

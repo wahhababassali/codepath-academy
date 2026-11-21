@@ -1,0 +1,920 @@
+{
+  "id": "l1-t5",
+  "level": 1,
+  "order": 5,
+  "title": "Loops, break and continue",
+  "summary": "Repeat work with for, while and do-while loops, control them with break and continue, and learn the classic loop patterns and traps.",
+  "minutes": 40,
+  "objectives": [
+    "Write for, while and do-while loops and explain when each one fits.",
+    "Use nested loops to print rows, columns and patterns.",
+    "Control a loop with break, continue and a labeled break.",
+    "Apply common loop patterns: sum, count, find the largest value, search.",
+    "Recognise infinite loops and off-by-one errors and fix them.",
+    "Take a first look at the enhanced for loop over an array."
+  ],
+  "intro": [
+    "So far every statement in your programs ran once, from top to bottom. Real programs repeat things: they process every item in a list, keep asking until the answer is valid, or draw a grid row by row. A **loop** is a statement that runs a block of code again and again while a condition stays true. One trip through the block is called an **iteration**.",
+    "Java has three main loops: `for`, `while` and `do-while`. They can all do the same work, but each one reads best in a different situation. In this lesson you will learn all three, combine them into nested loops, take control with `break` and `continue`, and practise the patterns that appear in almost every program: adding up numbers, counting, finding a maximum and searching. We finish with the two classic traps, infinite loops and off-by-one errors."
+  ],
+  "sections": [
+    {
+      "heading": "Why loops exist",
+      "body": [
+        {
+          "type": "p",
+          "text": "Imagine printing the numbers 1 to 100. Without a loop you would write one hundred `println` statements. With a loop you write the idea once and let Java repeat it. Every loop has the same three ingredients:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**A starting state**, such as a counter that begins at 1.",
+            "**A condition** that is checked before (or after) each iteration. The loop continues while it is `true`.",
+            "**A change** that moves the state toward the condition becoming `false`, such as adding 1 to the counter."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "If any of the three is missing or wrong, the loop either never runs or never stops. Keep these three ingredients in mind through the whole lesson."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "When a loop misbehaves, ask three questions: where does it start, what makes it stop, and does each iteration really move toward stopping?"
+        }
+      ]
+    },
+    {
+      "heading": "The for loop",
+      "body": [
+        {
+          "type": "p",
+          "text": "Use `for` when you know how many times to repeat, or when you are counting. Its header packs the three ingredients into one line, separated by semicolons."
+        },
+        {
+          "type": "code",
+          "code": "for (int i = 1; i <= 5; i++) {\n    System.out.println(i);\n}",
+          "caption": "initialisation; condition; update"
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "**Initialisation** (`int i = 1`) runs once, before the first iteration.",
+            "**Condition** (`i <= 5`) is checked before every iteration. If it is false, the loop ends.",
+            "The **body** runs.",
+            "**Update** (`i++`) runs after the body, then Java goes back to step 2."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The variable declared in the header, here `i`, exists only inside the loop. After the closing brace it is gone, so you can reuse the name `i` in the next loop. Counting down and counting by steps both work:"
+        },
+        {
+          "type": "code",
+          "code": "for (int i = 10; i > 0; i -= 3) {   // 10, 7, 4, 1\n    System.out.println(i);\n}",
+          "caption": "The update can be any statement, not only i++"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Loops that count from 0 up to a size use `i < size`, not `i <= size`. Positions in Java start at 0, so a collection of 5 items has positions 0 to 4. This habit prevents most off-by-one errors."
+        }
+      ]
+    },
+    {
+      "heading": "The while and do-while loops",
+      "body": [
+        {
+          "type": "p",
+          "text": "Use `while` when you do not know in advance how many iterations you need: keep going until something happens. It checks the condition first, so the body may run zero times."
+        },
+        {
+          "type": "code",
+          "code": "int n = 3;\nwhile (n > 0) {\n    System.out.println(n);\n    n--;                 // the change that eventually stops the loop\n}",
+          "caption": "The counter must change inside the body"
+        },
+        {
+          "type": "p",
+          "text": "The `do-while` loop checks its condition **after** the body, so the body always runs at least once. Note the semicolon after the closing parenthesis, which is required."
+        },
+        {
+          "type": "code",
+          "code": "int tries = 0;\ndo {\n    tries++;\n    System.out.println(\"Attempt \" + tries);\n} while (tries < 3);",
+          "caption": "Body first, condition afterwards"
+        },
+        {
+          "type": "table",
+          "head": [
+            "Loop",
+            "Condition checked",
+            "Minimum runs",
+            "Typical use"
+          ],
+          "rows": [
+            [
+              "`for`",
+              "Before each iteration",
+              "0",
+              "Counting, walking through an array."
+            ],
+            [
+              "`while`",
+              "Before each iteration",
+              "0",
+              "Repeat until something happens."
+            ],
+            [
+              "`do-while`",
+              "After each iteration",
+              "1",
+              "Show a menu or ask for input at least once."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "break, continue and labeled break",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sometimes you need to leave a loop early or skip one iteration. Two keywords do this."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`break` ends the nearest enclosing loop immediately. Execution continues with the first statement after the loop.",
+            "`continue` skips the rest of the current iteration and jumps to the next one. In a `for` loop the update still runs; in a `while` loop you go straight back to the condition."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "for (int i = 1; i <= 10; i++) {\n    if (i == 4) continue;    // skip 4\n    if (i == 7) break;       // stop completely at 7\n    System.out.println(i);   // prints 1 2 3 5 6\n}",
+          "caption": "continue skips one round, break ends the loop"
+        },
+        {
+          "type": "p",
+          "text": "In nested loops, `break` only leaves the innermost loop. To leave an outer loop from inside, put a **label** (a name followed by a colon) in front of the outer loop and write `break label;`. `continue label;` works the same way and jumps to the next iteration of the labeled loop."
+        },
+        {
+          "type": "code",
+          "code": "search:\nfor (int row = 0; row < 3; row++) {\n    for (int col = 0; col < 3; col++) {\n        if (row * col == 2) {\n            break search;    // leaves BOTH loops\n        }\n    }\n}",
+          "caption": "A labeled break"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "When you use `continue` inside a `while` loop, make sure the counter is changed BEFORE the `continue`. Otherwise the loop jumps back to the same condition with the same value and never ends."
+        }
+      ]
+    },
+    {
+      "heading": "Nested loops and printing patterns",
+      "body": [
+        {
+          "type": "p",
+          "text": "A loop inside another loop is a **nested loop**. For every single iteration of the outer loop, the inner loop runs completely from start to finish. The classic use is a grid: the outer loop handles rows and the inner loop handles the columns of each row."
+        },
+        {
+          "type": "code",
+          "code": "for (int row = 1; row <= 3; row++) {\n    for (int col = 1; col <= 4; col++) {\n        System.out.print(\"# \");\n    }\n    System.out.println();   // end the row\n}",
+          "caption": "Prints 3 rows of 4 symbols"
+        },
+        {
+          "type": "p",
+          "text": "The total number of inner iterations is the outer count times the inner count, so 3 times 4 equals 12 here. When the inner limit depends on the outer variable (`col <= row`), you get a triangle. To design a pattern, write it on paper, then ask for each row: how many spaces, how many symbols, and how do those numbers change with the row number?"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use `print` inside the inner loop and a bare `println()` after it. That pairing is the standard way to build one line from many pieces."
+        }
+      ]
+    },
+    {
+      "heading": "The enhanced for loop: a first look",
+      "body": [
+        {
+          "type": "p",
+          "text": "When you want every element of an array in order and do not need its position, the **enhanced for loop** (also called for-each) is shorter and cannot go out of range. An array is an ordered group of values of the same type; the next lesson covers arrays fully. Read the colon as \"in\"."
+        },
+        {
+          "type": "code",
+          "code": "int[] prices = {5, 12, 8};\nfor (int price : prices) {\n    System.out.println(price);\n}",
+          "caption": "For each price in prices"
+        },
+        {
+          "type": "p",
+          "text": "Use a normal `for` loop with an index when you need the position, want to go backwards, or want to change the elements. Use the enhanced `for` when you only read each element."
+        }
+      ]
+    },
+    {
+      "heading": "Common loop patterns",
+      "body": [
+        {
+          "type": "p",
+          "text": "Most loop problems are variations of four patterns. Learn them as templates."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Pattern",
+            "Idea",
+            "Skeleton"
+          ],
+          "rows": [
+            [
+              "Sum (accumulator)",
+              "Start at 0 and add each value.",
+              "`int sum = 0; for (...) { sum += value; }`"
+            ],
+            [
+              "Count",
+              "Start at 0 and add 1 when an item matches.",
+              "`int count = 0; for (...) { if (test) count++; }`"
+            ],
+            [
+              "Find the maximum",
+              "Start with the first value; replace it when a larger one appears.",
+              "`int max = a[0]; for (...) { if (a[i] > max) max = a[i]; }`"
+            ],
+            [
+              "Search",
+              "Remember where it was found (or -1) and `break`.",
+              "`int found = -1; for (...) { if (a[i] == t) { found = i; break; } }`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The variable that collects the result (`sum`, `count`, `max`, `found`) is declared **before** the loop. If you declare it inside the body, it is recreated on every iteration and its value is lost. For the maximum, start from the first element and not from 0, because an array of negative numbers would otherwise wrongly report 0."
+        }
+      ]
+    },
+    {
+      "heading": "Infinite loops, off-by-one errors and choosing a loop",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **infinite loop** never ends because the condition stays true. The usual cause is a missing or wrong change, such as forgetting `n--`. A few are deliberate: `while (true)` with a `break` inside is a common way to repeat until the user asks to stop. If your program seems frozen, press Ctrl+C in the terminal and look for a loop whose variable never changes."
+        },
+        {
+          "type": "p",
+          "text": "An **off-by-one error** means the loop runs one time too many or too few. The usual culprits are `<=` where `<` was needed, starting at 1 when positions start at 0, and miscounting how many numbers lie between two limits (from 1 to 10 inclusive is 10 numbers, but `10 - 1` is 9). When in doubt, test the smallest case by hand: run the loop for 0, 1 and 2 items."
+        },
+        {
+          "type": "p",
+          "text": "To choose a loop, ask what you know before it starts:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "You know the count or are stepping through a range: use `for`.",
+            "You are visiting every element and only need its value: use enhanced `for`.",
+            "You repeat until a condition changes and the body might not run at all: use `while`.",
+            "The body must run once before the first check (menus, validating input): use `do-while`."
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "sum-for",
+      "title": "Sum with a for loop",
+      "description": "A for loop adds the numbers 1 to 5 and prints the running total, the accumulator pattern in its simplest form.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int sum = 0;\n        for (int i = 1; i <= 5; i++) {\n            sum += i;\n            System.out.println(\"i = \" + i + \", sum = \" + sum);\n        }\n        System.out.println(\"Total: \" + sum);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "i = 1, sum = 1\ni = 2, sum = 3\ni = 3, sum = 6\ni = 4, sum = 10\ni = 5, sum = 15\nTotal: 15",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "The accumulator `sum` starts at 0 and is declared before the loop so it survives all iterations."
+        },
+        {
+          "lines": "4",
+          "text": "Start at 1, continue while `i` is at most 5, add 1 after every iteration. The body runs 5 times."
+        },
+        {
+          "lines": "5",
+          "text": "`sum += i` is shorthand for `sum = sum + i`."
+        },
+        {
+          "lines": "6",
+          "text": "The text and numbers are joined with `+`, so you can watch the total grow."
+        },
+        {
+          "lines": "8",
+          "text": "After the loop ends, `sum` still holds the final total. The variable `i` no longer exists here."
+        }
+      ]
+    },
+    {
+      "id": "while-do-while",
+      "title": "while versus do-while",
+      "description": "The same kind of condition behaves differently: a while loop may skip its body, a do-while loop never does.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int n = 3;\n        while (n > 0) {\n            System.out.println(\"while: \" + n);\n            n--;\n        }\n\n        int tries = 10;\n        do {\n            System.out.println(\"do-while ran once with tries = \" + tries);\n            tries++;\n        } while (tries < 5);\n\n        int x = 10;\n        while (x < 5) {\n            System.out.println(\"never printed\");\n            x++;\n        }\n        System.out.println(\"done\");\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "while: 3\nwhile: 2\nwhile: 1\ndo-while ran once with tries = 10\ndone",
+      "lineByLine": [
+        {
+          "lines": "4-7",
+          "text": "A countdown. `n--` is the change that makes the condition false after three rounds."
+        },
+        {
+          "lines": "10-13",
+          "text": "The condition `tries < 5` is already false at the start, but the body runs once anyway because the check comes afterwards."
+        },
+        {
+          "lines": "15-18",
+          "text": "The same false condition in a while loop means the body is skipped completely."
+        }
+      ]
+    },
+    {
+      "id": "patterns",
+      "title": "Nested loops: a triangle and a table",
+      "description": "The outer loop picks the row, the inner loop prints the pieces of that row.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        for (int row = 1; row <= 4; row++) {\n            for (int col = 1; col <= row; col++) {\n                System.out.print(\"*\");\n            }\n            System.out.println();\n        }\n        System.out.println();\n\n        for (int a = 1; a <= 3; a++) {\n            for (int b = 1; b <= 4; b++) {\n                System.out.print(a * b + \" \");\n            }\n            System.out.println();\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "*\n**\n***\n****\n\n1 2 3 4\n2 4 6 8\n3 6 9 12",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "The outer loop runs once per row: 4 rows."
+        },
+        {
+          "lines": "4",
+          "text": "The inner limit depends on `row`, so row 1 gets one star, row 2 gets two, and so on. That makes a triangle."
+        },
+        {
+          "lines": "7",
+          "text": "A bare `println()` ends the current row after the inner loop finished."
+        },
+        {
+          "lines": "11-16",
+          "text": "A small multiplication table. The inner loop prints one product followed by a space for every column."
+        }
+      ]
+    },
+    {
+      "id": "max-search-control",
+      "title": "Maximum, search, continue and labeled break",
+      "description": "Four patterns in one program: find the largest value, search with break, skip with continue, and escape two loops with a label.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int[] scores = {72, 95, 58, 88, 95, 40};\n        int max = scores[0];\n        int passed = 0;\n        for (int s : scores) {\n            if (s > max) max = s;\n            if (s >= 60) passed++;\n        }\n        System.out.println(\"max = \" + max);\n        System.out.println(\"passed = \" + passed);\n\n        int target = 88;\n        int foundAt = -1;\n        for (int i = 0; i < scores.length; i++) {\n            if (scores[i] == target) {\n                foundAt = i;\n                break;\n            }\n        }\n        System.out.println(\"88 found at index \" + foundAt);\n\n        for (int i = 1; i <= 8; i++) {\n            if (i % 2 == 0) continue;\n            System.out.print(i + \" \");\n        }\n        System.out.println();\n\n        outer:\n        for (int r = 1; r <= 3; r++) {\n            for (int c = 1; c <= 3; c++) {\n                if (r * c == 4) {\n                    System.out.println(\"stop at r=\" + r + \", c=\" + c);\n                    break outer;\n                }\n                System.out.println(r + \",\" + c);\n            }\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "max = 95\npassed = 4\n88 found at index 3\n1 3 5 7\n1,1\n1,2\n1,3\n2,1\nstop at r=2, c=2",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "Start the maximum from the first element, not from 0."
+        },
+        {
+          "lines": "6",
+          "text": "The enhanced for loop reads each score in turn; `s` is a copy of the current element."
+        },
+        {
+          "lines": "7-8",
+          "text": "Two patterns share one loop: replace `max` when a larger value appears, and count scores of 60 or more."
+        },
+        {
+          "lines": "14-19",
+          "text": "The search pattern: `foundAt` stays -1 if nothing matches, and `break` stops as soon as the target is found."
+        },
+        {
+          "lines": "24",
+          "text": "`continue` skips even numbers, so only odd numbers are printed."
+        },
+        {
+          "lines": "30-37",
+          "text": "When `r * c` first equals 4 (at r=2, c=2), `break outer` leaves both loops, so r=2, c=3 and r=3 are never reached."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Off-by-one: using <= with length",
+      "wrong": "int[] nums = {4, 8, 15};\nfor (int i = 0; i <= nums.length; i++) {\n    System.out.println(nums[i]);\n}",
+      "fix": "int[] nums = {4, 8, 15};\nfor (int i = 0; i < nums.length; i++) {\n    System.out.println(nums[i]);\n}",
+      "explanation": "An array of length 3 has positions 0, 1 and 2. With `i <= nums.length` the last iteration uses `i == 3`, and Java throws `ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3`. When counting from 0, the limit is `i < length`."
+    },
+    {
+      "title": "Forgetting to change the loop variable",
+      "wrong": "int count = 0;\nwhile (count < 5) {\n    System.out.println(\"Hello\");\n}",
+      "fix": "int count = 0;\nwhile (count < 5) {\n    System.out.println(\"Hello\");\n    count++;\n}",
+      "explanation": "Nothing inside the body changes `count`, so the condition is true forever and the program prints \"Hello\" until you stop it. There is no compiler error because the code is legal; the bug is in the logic. Every loop body must move the state toward making the condition false."
+    },
+    {
+      "title": "A stray semicolon after the for header",
+      "wrong": "for (int i = 0; i < 3; i++);\n{\n    System.out.println(\"Hi\");\n}",
+      "fix": "for (int i = 0; i < 3; i++) {\n    System.out.println(\"Hi\");\n}",
+      "explanation": "The semicolon is an empty statement, so it becomes the whole loop body. The loop spins three times doing nothing, and the block after it runs once, printing \"Hi\" a single time instead of three. If the block used `i`, you would also get \"cannot find symbol\" because `i` does not exist outside the loop. Never put `;` after `for (...)` or `while (...)`."
+    },
+    {
+      "title": "continue before the counter changes",
+      "wrong": "int i = 0;\nwhile (i < 5) {\n    if (i == 2) continue;\n    System.out.println(i);\n    i++;\n}",
+      "fix": "int i = 0;\nwhile (i < 5) {\n    if (i == 2) {\n        i++;\n        continue;\n    }\n    System.out.println(i);\n    i++;\n}",
+      "explanation": "When `i` is 2, `continue` jumps back to the condition without running `i++`, so `i` stays 2 forever and the program hangs after printing 0 and 1. In a `for` loop the update always runs, but in a `while` loop you must change the counter yourself before `continue`."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "e1",
+      "title": "Sum of even numbers",
+      "prompt": "Write a loop that adds all even numbers from 2 to 20 inclusive (2 + 4 + ... + 20) and prints the line `Sum of evens: ` followed by the total.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        int sum = 0;\n        // Add the even numbers from 2 to 20 to sum\n        System.out.println(\"Sum of evens: \" + sum);\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        int sum = 0;\n        for (int i = 2; i <= 20; i += 2) {\n            sum += i;\n        }\n        System.out.println(\"Sum of evens: \" + sum);\n    }\n}",
+      "expectedOutput": "Sum of evens: 110",
+      "hint": "You can start at 2 and step by 2 in the update part, or loop through every number and test it with the remainder operator %."
+    },
+    {
+      "id": "e2",
+      "title": "Number staircase",
+      "prompt": "Use nested loops to print this staircase of digits, where row n shows the digits 1 up to n:\n1\n12\n123\n1234",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        // Print the staircase with two loops\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        for (int row = 1; row <= 4; row++) {\n            for (int d = 1; d <= row; d++) {\n                System.out.print(d);\n            }\n            System.out.println();\n        }\n    }\n}",
+      "expectedOutput": "1\n12\n123\n1234",
+      "hint": "The outer loop counts rows. The inner loop runs from 1 up to the current row number and prints its own counter with print, not println."
+    },
+    {
+      "id": "e3",
+      "title": "Digit sum with while",
+      "prompt": "Use a while loop to add up the digits of the number 4821 (4 + 8 + 2 + 1) without turning it into a String. Print `Digit sum: ` followed by the result. Work from the right: `% 10` gives the last digit and `/ 10` removes it.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        int number = 4821;\n        int sum = 0;\n        // Loop while number is greater than 0\n        System.out.println(\"Digit sum: \" + sum);\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        int number = 4821;\n        int sum = 0;\n        while (number > 0) {\n            sum += number % 10;\n            number /= 10;\n        }\n        System.out.println(\"Digit sum: \" + sum);\n    }\n}",
+      "expectedOutput": "Digit sum: 15",
+      "hint": "Inside the loop add number % 10 to the sum, then shrink number with integer division by 10. The loop ends when number reaches 0."
+    }
+  ],
+  "summaryPoints": [
+    "A loop repeats a block while a condition is true; each pass is an iteration. Every loop needs a start, a condition and a change that moves toward stopping.",
+    "`for` suits counting and ranges, `while` suits \"repeat until\", and `do-while` runs its body at least once because it checks the condition afterwards.",
+    "`break` ends the nearest loop, `continue` skips to the next iteration, and a labeled `break` can leave an outer loop from inside a nested one.",
+    "Nested loops run the inner loop completely for each outer iteration; use `print` in the inner loop and `println()` after it to build rows.",
+    "Common patterns are sum, count, maximum and search. Declare the result variable before the loop and start the maximum from the first element.",
+    "Infinite loops come from a condition that never becomes false; off-by-one errors usually come from `<=` versus `<`. Test the smallest cases by hand."
+  ],
+  "nextStep": "Next, you will meet arrays and Strings: how to store many values under one name, walk through them with the loops you just learned, and use the most important methods of String.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which loop is the most natural choice when you know exactly how many times to repeat something?",
+      "options": [
+        "for",
+        "while",
+        "do-while",
+        "switch"
+      ],
+      "answer": 0,
+      "explanation": "A `for` loop puts the start, the condition and the update in one header, which is ideal for counting. `while` and `do-while` work too, but they spread those three parts over several lines. `switch` is not a loop."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What are the three parts inside the parentheses of a for loop header, in order?",
+      "options": [
+        "Initialisation, condition, update",
+        "Condition, update, initialisation",
+        "Update, initialisation, condition",
+        "Initialisation, update, condition"
+      ],
+      "answer": 0,
+      "explanation": "The header reads `for (initialisation; condition; update)`. Initialisation runs once, then the condition is checked before every iteration, and the update runs after every body."
+    },
+    {
+      "id": "q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "1 2 3",
+        "0 1 2 3",
+        "0 1 2",
+        "0 1"
+      ],
+      "answer": 2,
+      "explanation": "The counter starts at 0 and the condition is `i < 3`, so the body runs for 0, 1 and 2. When `i` becomes 3 the condition is false and the loop stops.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        for (int i = 0; i < 3; i++) {\n            System.out.print(i + \" \");\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the break statement do inside a loop?",
+      "options": [
+        "It skips only the current iteration.",
+        "It ends the whole program.",
+        "It restarts the loop from the beginning.",
+        "It ends the nearest enclosing loop immediately."
+      ],
+      "answer": 3,
+      "explanation": "`break` jumps out of the innermost loop and the program continues after it. Skipping one iteration is the job of `continue`, and ending the program would be `System.exit`."
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which loop always runs its body at least once?",
+      "options": [
+        "do-while",
+        "for",
+        "while",
+        "enhanced for"
+      ],
+      "answer": 0,
+      "explanation": "The `do-while` loop checks its condition after the body. The other loops check first, so their body can be skipped completely."
+    },
+    {
+      "id": "q6",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "5\n3",
+        "5\n3\n1",
+        "4\n2\n0",
+        "5\n3\n1\n-1"
+      ],
+      "answer": 1,
+      "explanation": "n starts at 5 and shrinks by 2 each time: 5, 3, 1. After printing 1, n becomes -1, the condition `n > 0` is false and the loop ends without printing -1.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int n = 5;\n        while (n > 0) {\n            System.out.println(n);\n            n -= 2;\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q7",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does continue do inside a for loop?",
+      "options": [
+        "It leaves the loop and runs the statement after it.",
+        "It pauses the loop until the user presses a key.",
+        "It skips the rest of the current iteration, runs the update, and starts the next iteration.",
+        "It jumps back to the initialisation and resets the counter."
+      ],
+      "answer": 2,
+      "explanation": "`continue` only abandons the current pass. In a `for` loop the update expression (such as `i++`) still runs before the condition is checked again, so the loop moves on."
+    },
+    {
+      "id": "q8",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This program never finishes. Why?",
+      "options": [
+        "A while loop cannot compare with <.",
+        "The loop needs a semicolon after the closing brace.",
+        "println is not allowed inside a loop.",
+        "Nothing in the loop changes count, so the condition stays true."
+      ],
+      "answer": 3,
+      "explanation": "The condition `count < 5` is true at the start and nothing makes it false, so the loop repeats forever. Adding `count++;` inside the body fixes it.",
+      "code": "int count = 0;\nwhile (count < 5) {\n    System.out.println(count);\n}"
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "12",
+        "21",
+        "15",
+        "9"
+      ],
+      "answer": 0,
+      "explanation": "The numbers 3 and 6 are skipped by `continue`, so the sum is 1 + 2 + 4 + 5 = 12. The tempting 21 is the sum of all numbers 1 to 6, which ignores `continue`.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int sum = 0;\n        for (int i = 1; i <= 6; i++) {\n            if (i % 3 == 0) continue;\n            sum += i;\n        }\n        System.out.println(sum);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This loop crashes at run time. What is the problem?",
+      "options": [
+        "The array must be declared with the new keyword before it is used in a loop.",
+        "The last iteration uses index 3, which does not exist; it throws ArrayIndexOutOfBoundsException.",
+        "The variable i cannot be used as an index.",
+        "The loop condition is missing a semicolon."
+      ],
+      "answer": 1,
+      "explanation": "The array has 3 elements at positions 0 to 2. Because the condition uses `<=`, the loop also runs with `i == 3`. The correct condition is `i < nums.length`.",
+      "code": "int[] nums = {4, 8, 15};\nfor (int i = 0; i <= nums.length; i++) {\n    System.out.println(nums[i]);\n}"
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "How many times is count++ executed, and what does this program print?",
+      "options": [
+        "5",
+        "8",
+        "6",
+        "3"
+      ],
+      "answer": 2,
+      "explanation": "The outer loop runs 3 times and the inner loop runs 2 times for each outer iteration, so `count++` runs 3 * 2 = 6 times.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        for (int i = 0; i < 3; i++) {\n            for (int j = 0; j < 2; j++) {\n                count++;\n            }\n        }\n        System.out.println(count);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You must keep asking the user for a word until they type \"quit\". You cannot know how many words they will enter. What is the best fit?",
+      "options": [
+        "A for loop that counts from 0 to 100.",
+        "An enhanced for loop over an array of ten empty Strings.",
+        "A for loop with no condition and no break.",
+        "A while loop that stops when the input equals \"quit\"."
+      ],
+      "answer": 3,
+      "explanation": "When the number of repetitions depends on something that happens during the run, a `while` loop (or `while (true)` with `break`) expresses it best. A fixed count of 100 would stop too early or too late."
+    },
+    {
+      "id": "q13",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "After this code runs, what is the value printed?",
+      "options": [
+        "32",
+        "16",
+        "31",
+        "64"
+      ],
+      "answer": 0,
+      "explanation": "x takes the values 1, 2, 4, 8, 16 and each time the condition `x < 20` is true. When x is 16 it is doubled to 32, and 32 < 20 is false, so the loop stops and 32 is printed. 16 is the last value that passed the test, not the last value assigned.",
+      "code": "int x = 1;\nwhile (x < 20) {\n    x *= 2;\n}\nSystem.out.println(x);"
+    },
+    {
+      "id": "q14",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "A variable i is declared in the header of a for loop. Where can it be used?",
+      "options": [
+        "Anywhere in the method after the loop.",
+        "Only inside the loop, including its header and body.",
+        "Anywhere in the class.",
+        "Only in the first iteration."
+      ],
+      "answer": 1,
+      "explanation": "A variable declared in the for header has loop scope: it disappears at the closing brace. To use the final value after the loop, declare the variable before the loop."
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "11 12 21 22 31 32",
+        "11",
+        "11 21 31",
+        "11 12 13 21 22 23 31 32 33"
+      ],
+      "answer": 2,
+      "explanation": "For every i, the inner loop prints `i` followed by `j` only for j = 1. When j is 2, `continue outer` jumps to the next iteration of the OUTER loop, so j = 2 and 3 are never printed.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        outer:\n        for (int i = 1; i <= 3; i++) {\n            for (int j = 1; j <= 3; j++) {\n                if (j == 2) continue outer;\n                System.out.print(i + \"\" + j + \" \");\n            }\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "What happens when you try to compile and run this code?",
+      "options": [
+        "It prints 0 1 2 3 4.",
+        "It prints 5 once.",
+        "It runs forever.",
+        "It does not compile: the semicolon ends the loop, so i is not visible in the block."
+      ],
+      "answer": 3,
+      "explanation": "The `;` after the header is an empty loop body. The braces that follow are just a plain block, and `i` only exists inside the for statement, so the compiler reports \"cannot find symbol\".",
+      "code": "for (int i = 0; i < 5; i++);\n{\n    System.out.println(i);\n}"
+    },
+    {
+      "id": "q17",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What is the value of i after this loop ends?",
+      "options": [
+        "12",
+        "9",
+        "10",
+        "15"
+      ],
+      "answer": 0,
+      "explanation": "The body runs first: i becomes 3, 6, 9 (9 < 10, so repeat) and then 12 (12 < 10 is false, so stop). A while loop would have been the same, but a do-while never checks before the first addition.",
+      "code": "int i = 0;\ndo {\n    i += 3;\n} while (i < 10);"
+    },
+    {
+      "id": "q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You need the INDEX of the first negative number in an int array. Which approach is best?",
+      "options": [
+        "An enhanced for loop, because it gives you the index automatically.",
+        "A for loop with an index variable, storing the index and using break when a negative value is found.",
+        "A do-while loop that always visits every element to the end.",
+        "A nested loop where the inner loop prints the array."
+      ],
+      "answer": 1,
+      "explanation": "The enhanced for loop only hands you each value, never its position. An indexed `for` loop knows `i`, and `break` stops the search at the first match instead of continuing to the end."
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "22",
+        "21",
+        "18",
+        "10"
+      ],
+      "answer": 0,
+      "explanation": "The loop counts down by 3 from 10 and the values that pass `i > 0` are 10, 7, 4 and 1. Their sum is 22. The next value, -2, fails the condition.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int total = 0;\n        for (int i = 10; i > 0; i -= 3) {\n            total += i;\n        }\n        System.out.println(total);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "In nested loops, what is the difference between break and a labeled break?",
+      "options": [
+        "break leaves every loop and a labeled break only skips one iteration.",
+        "They are identical; a label is just a comment.",
+        "A labeled break ends the method, while break ends the program.",
+        "break leaves only the innermost loop; a labeled break can leave an outer loop that carries the label."
+      ],
+      "answer": 3,
+      "explanation": "An unlabeled `break` always applies to the closest enclosing loop. If you write `break name;` and `name:` labels an outer loop, execution continues after that outer loop."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Loop",
+      "definition": "A statement that repeats a block of code while a condition is true.",
+      "category": "Control flow",
+      "example": "for (int i = 0; i < 3; i++) { }",
+      "related": [
+        "Iteration",
+        "for loop"
+      ]
+    },
+    {
+      "term": "Iteration",
+      "definition": "One single pass through the body of a loop.",
+      "category": "Control flow",
+      "related": [
+        "Loop"
+      ]
+    },
+    {
+      "term": "for loop",
+      "definition": "A loop whose header holds the initialisation, the condition and the update. Best for counting and ranges.",
+      "category": "Control flow",
+      "example": "for (int i = 0; i < 5; i++) { }",
+      "related": [
+        "while loop",
+        "Loop counter"
+      ]
+    },
+    {
+      "term": "while loop",
+      "definition": "A loop that checks its condition before each iteration, so its body may run zero times.",
+      "category": "Control flow",
+      "example": "while (n > 0) { n--; }",
+      "related": [
+        "do-while loop",
+        "for loop"
+      ]
+    },
+    {
+      "term": "do-while loop",
+      "definition": "A loop that checks its condition after the body, so the body always runs at least once.",
+      "category": "Control flow",
+      "example": "do { x++; } while (x < 3);",
+      "related": [
+        "while loop"
+      ]
+    },
+    {
+      "term": "Enhanced for loop",
+      "definition": "A loop that visits every element of an array in order, written with a colon: for (type item : array).",
+      "category": "Control flow",
+      "example": "for (int v : values) { }",
+      "related": [
+        "for loop",
+        "Iteration"
+      ]
+    },
+    {
+      "term": "Loop counter",
+      "definition": "A variable, often named i, that a loop changes on each iteration so that the condition eventually becomes false.",
+      "category": "Control flow",
+      "example": "int i = 0;",
+      "related": [
+        "for loop",
+        "Off-by-one error"
+      ]
+    },
+    {
+      "term": "Loop condition",
+      "definition": "The boolean expression that is checked to decide whether the loop continues.",
+      "category": "Control flow",
+      "example": "i < 10",
+      "related": [
+        "Loop"
+      ]
+    },
+    {
+      "term": "Loop body",
+      "definition": "The block of statements that runs on every iteration.",
+      "category": "Syntax",
+      "example": "{ sum += i; }",
+      "related": [
+        "Iteration"
+      ]
+    },
+    {
+      "term": "Nested loop",
+      "definition": "A loop inside another loop. The inner loop runs completely for every iteration of the outer loop.",
+      "category": "Control flow",
+      "example": "for (...) { for (...) { } }",
+      "related": [
+        "Loop"
+      ]
+    },
+    {
+      "term": "continue",
+      "definition": "A statement that skips the rest of the current iteration and moves on to the next one.",
+      "category": "Control flow",
+      "example": "if (i % 2 == 0) continue;",
+      "related": [
+        "break"
+      ]
+    },
+    {
+      "term": "Label",
+      "definition": "A name followed by a colon placed before a loop so that break or continue can target that loop.",
+      "category": "Syntax",
+      "example": "outer: for (...) { break outer; }",
+      "related": [
+        "break",
+        "Nested loop"
+      ]
+    },
+    {
+      "term": "Infinite loop",
+      "definition": "A loop whose condition never becomes false, so it never stops by itself.",
+      "category": "Control flow",
+      "example": "while (true) { }",
+      "related": [
+        "Loop condition"
+      ]
+    },
+    {
+      "term": "Off-by-one error",
+      "definition": "A bug where a loop runs one iteration too many or too few, often by mixing up < and <=.",
+      "category": "Control flow",
+      "example": "i <= nums.length",
+      "related": [
+        "Loop counter"
+      ]
+    },
+    {
+      "term": "Accumulator",
+      "definition": "A variable declared before a loop that collects a running result such as a sum or a count.",
+      "category": "Control flow",
+      "example": "int sum = 0;",
+      "related": [
+        "Loop"
+      ]
+    },
+    {
+      "term": "Sentinel value",
+      "definition": "A special value, such as -1 or \"quit\", that signals that a loop should stop or that nothing was found.",
+      "category": "Control flow",
+      "example": "int foundAt = -1;",
+      "related": [
+        "Accumulator"
+      ]
+    },
+    {
+      "term": "Loop scope",
+      "definition": "A variable declared in a for header exists only inside that loop and disappears after it.",
+      "category": "Syntax",
+      "example": "for (int i = 0; ...) { } // i is gone here",
+      "related": [
+        "Loop counter"
+      ]
+    }
+  ]
+}

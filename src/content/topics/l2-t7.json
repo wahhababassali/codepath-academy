@@ -1,0 +1,852 @@
+{
+  "id": "l2-t7",
+  "level": 2,
+  "order": 7,
+  "title": "Packages and inner classes",
+  "summary": "Organise code into packages and imports, and place classes inside other classes: static nested, inner, local and anonymous classes.",
+  "minutes": 40,
+  "objectives": [
+    "Explain what a package is and how package names map to folders.",
+    "Use `package`, `import`, static imports and fully qualified names.",
+    "Compile and run a class that lives in a package from the command line.",
+    "Distinguish static nested, inner (member), local and anonymous classes.",
+    "Use `Outer.this`, and know the rule for local variables captured by inner classes."
+  ],
+  "intro": [
+    "A real program quickly grows to hundreds of classes. Putting them all in one folder is like keeping every document you own on the desktop: names collide and nothing can be found. Java solves this with **packages**, which group related classes under a shared name, the same way folders group files.",
+    "The second half of this lesson goes in the opposite direction. Sometimes a class is so closely tied to another that it belongs **inside** it. Java allows classes to be nested in several ways, each with its own purpose. Knowing them will help you read library code and, in Level 3, write lambdas."
+  ],
+  "sections": [
+    {
+      "heading": "What a package is",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **package** is a named group of related classes, interfaces, enums and records. It does three jobs:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Organisation:** all the classes about payments go in one place, all those about users in another.",
+            "**Avoiding name clashes:** two libraries can both have a class called `Date`, as long as they live in different packages.",
+            "**Access control:** members with no modifier (package-private) are visible only inside the same package."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Package names are written in lowercase, separated by dots. The convention is to start with your organisation's internet domain written backwards, so `shop.example.com` becomes `com.example.shop`. Standard library packages include `java.lang`, `java.util` and `java.io`."
+        }
+      ]
+    },
+    {
+      "heading": "Declaring a package and the folder layout",
+      "body": [
+        {
+          "type": "p",
+          "text": "The first statement of a source file (apart from comments) is the `package` declaration. The package name must match the folder path of the file."
+        },
+        {
+          "type": "code",
+          "code": "// file: com/example/shop/Cart.java\npackage com.example.shop;\n\npublic class Cart {\n    public int items() {\n        return 3;\n    }\n}",
+          "caption": "The folder path com/example/shop matches the package com.example.shop."
+        },
+        {
+          "type": "list",
+          "items": [
+            "A file with no `package` line belongs to the **default package**. That is fine for small experiments such as the examples in this course, but real projects always use named packages.",
+            "To use a class from another package, the class and the member must be `public` (or `protected` for subclasses). Package-private is not enough.",
+            "The name of a class including its package is its **fully qualified name**: `com.example.shop.Cart`."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Build tools and IDEs create the folders for you. When you start a new class in IntelliJ IDEA, Eclipse or VS Code, you simply choose the package."
+        }
+      ]
+    },
+    {
+      "heading": "import: using classes from other packages",
+      "body": [
+        {
+          "type": "p",
+          "text": "To use a class from another package you can write its fully qualified name every time, or `import` it once at the top, after the `package` line and before the first class."
+        },
+        {
+          "type": "code",
+          "code": "import java.util.Scanner;       // one class\nimport java.util.*;             // every class directly inside java.util\nimport static java.lang.Math.max;   // a static member, usable without \"Math.\"",
+          "caption": "Three kinds of import."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The package `java.lang` (with `String`, `Math`, `System`, `Integer` and others) is imported automatically.",
+            "A wildcard import `java.util.*` does **not** include sub-packages such as `java.util.concurrent`.",
+            "A wildcard import costs nothing at run time. It only helps the compiler find names. Many teams still prefer single imports because they show exactly what you use.",
+            "If two imported classes have the same simple name, such as `java.util.Date` and `java.sql.Date`, you cannot import both. Import one and write the other by its fully qualified name.",
+            "A **static import** brings a static method or constant in by its bare name. Use it sparingly, because it can hide where a name comes from."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Compiling and running packages",
+      "body": [
+        {
+          "type": "p",
+          "text": "From the folder that contains the top-level package folder (here the one containing `com`), compile with `javac`, using `-d` to say where to put the `.class` files. The compiler creates matching folders under it."
+        },
+        {
+          "type": "code",
+          "code": "javac -d out com/example/shop/Cart.java com/example/shop/Main.java\njava -cp out com.example.shop.Main",
+          "caption": "Compile into the folder \"out\", then run by fully qualified class name with the classpath."
+        },
+        {
+          "type": "p",
+          "text": "The **classpath** (`-cp`) tells Java where to look for compiled classes. You run a class by its **fully qualified name** and without a `.class` extension. Running `java Main` from inside the folder, or writing a slash instead of dots, are the most common errors."
+        }
+      ]
+    },
+    {
+      "heading": "Nested classes: the four kinds",
+      "body": [
+        {
+          "type": "p",
+          "text": "Java lets you declare a class inside another class (the **outer** or **enclosing** class). There are four kinds."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Kind",
+            "Declared",
+            "Has a hidden link to an outer object?",
+            "Typical use"
+          ],
+          "rows": [
+            [
+              "Static nested",
+              "`static class` as a member",
+              "No",
+              "A helper that belongs to the outer class's topic, such as a Node or a Config."
+            ],
+            [
+              "Inner (member)",
+              "`class` as a member, no static",
+              "Yes",
+              "An object that only makes sense inside an outer object, such as a Shelf in a Library."
+            ],
+            [
+              "Local",
+              "Inside a method body",
+              "Yes, if the method is an instance method",
+              "A short-lived helper used by one method."
+            ],
+            [
+              "Anonymous",
+              "An unnamed class created with `new Type() { ... }`",
+              "Like local",
+              "A one-off implementation of an interface or class."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A **static nested class** behaves like a normal top-level class that happens to be stored inside another for tidiness. You create it with `new Outer.Nested()`. It can see the outer class's static members, including private ones."
+        },
+        {
+          "type": "p",
+          "text": "An **inner class** (non-static) is attached to an instance of the outer class. Every inner object carries a hidden reference to the outer object that created it, and can read and write the outer's fields directly, even private ones. To create one you need an outer object: `outer.new Inner()`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "If the nested class does not need access to an outer **instance**, make it `static`. It avoids the hidden reference and is easier to create."
+        }
+      ]
+    },
+    {
+      "heading": "Outer.this, local and anonymous classes",
+      "body": [
+        {
+          "type": "p",
+          "text": "If an inner class has a field or variable with the same name as one in the outer class, the inner one **shadows** the outer. Inside the inner class, `Outer.this` explicitly means the enclosing outer object, so `Outer.this.value` reaches the outer field."
+        },
+        {
+          "type": "p",
+          "text": "A **local class** is declared inside a method, like a local variable. An **anonymous class** has no name at all: you write the superclass or interface and the body in one expression, which is useful when you need an implementation exactly once."
+        },
+        {
+          "type": "code",
+          "code": "Greeter polite = new Greeter() {\n    @Override\n    public String greet(String name) {\n        return \"Good day, \" + name;\n    }\n};",
+          "caption": "An anonymous class implementing the interface Greeter."
+        },
+        {
+          "type": "p",
+          "text": "Local and anonymous classes may use the local variables and parameters of the surrounding method, but only if those variables are **final or effectively final**: they are never reassigned after their first assignment. This is because the class may outlive the method call, so it works with a **copy** of the value."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "In Level 3 you will meet **lambda expressions** (Java 8), which replace most anonymous classes that implement an interface with a single method. Anonymous classes are still common in older code and are worth recognising."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "imports",
+      "title": "Imports and a static import",
+      "description": "A single-type import of java.util.Arrays and a static import of Math.max.",
+      "code": "import java.util.Arrays;\nimport static java.lang.Math.max;\n\npublic class Main {\n    public static void main(String[] args) {\n        int[] a = {3, 1, 2};\n        Arrays.sort(a);\n        System.out.println(Arrays.toString(a));\n        System.out.println(max(4, 9));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "[1, 2, 3]\n9",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Makes the simple name `Arrays` available. Without it you would have to write `java.util.Arrays`."
+        },
+        {
+          "lines": "2",
+          "text": "Brings the static method `max` in by name."
+        },
+        {
+          "lines": "7",
+          "text": "A method of the imported class sorts the array in place."
+        },
+        {
+          "lines": "9",
+          "text": "Written without `Math.` because of the static import."
+        }
+      ]
+    },
+    {
+      "id": "nested-and-inner",
+      "title": "Static nested and inner classes",
+      "description": "Config is a static nested class; Shelf is an inner class that works with its Library.",
+      "code": "class Library {\n    private String name;\n    private int books = 0;\n\n    Library(String name) {\n        this.name = name;\n    }\n\n    static class Config {\n        static final int MAX_BOOKS = 3;\n    }\n\n    class Shelf {\n        private final int number;\n\n        Shelf(int number) {\n            this.number = number;\n        }\n\n        void addBook() {\n            if (books < Config.MAX_BOOKS) {\n                books++;\n            }\n        }\n\n        String label() {\n            return name + \" shelf \" + number + \" (\" + books + \" books)\";\n        }\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Library lib = new Library(\"City\");\n        Library.Shelf shelf = lib.new Shelf(1);\n        shelf.addBook();\n        shelf.addBook();\n        shelf.addBook();\n        shelf.addBook();\n        System.out.println(shelf.label());\n        System.out.println(Library.Config.MAX_BOOKS);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "City shelf 1 (3 books)\n3",
+      "lineByLine": [
+        {
+          "lines": "9",
+          "text": "A static nested class. It needs no Library object."
+        },
+        {
+          "lines": "13",
+          "text": "An inner class. Every Shelf belongs to one Library object."
+        },
+        {
+          "lines": "22",
+          "text": "The inner class reads and changes the outer object's private field `books` directly."
+        },
+        {
+          "lines": "27",
+          "text": "`name` is the outer Library's field."
+        },
+        {
+          "lines": "35",
+          "text": "Creating an inner object requires an outer object, written as `outer.new Inner(...)`."
+        },
+        {
+          "lines": "41",
+          "text": "Static nested members are reached through both class names."
+        },
+        {
+          "lines": "36-39",
+          "text": "The fourth call does nothing because the limit of 3 was already reached."
+        }
+      ]
+    },
+    {
+      "id": "local-anonymous",
+      "title": "Local and anonymous classes",
+      "description": "Two ways to implement the same interface without a top-level class, and a captured variable.",
+      "code": "interface Greeter {\n    String greet(String name);\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        String title = \"Dr. \";\n\n        Greeter polite = new Greeter() {\n            @Override\n            public String greet(String name) {\n                return \"Good day, \" + title + name;\n            }\n        };\n\n        class Shouter implements Greeter {\n            @Override\n            public String greet(String name) {\n                return name.toUpperCase() + \"!\";\n            }\n        }\n        Greeter loud = new Shouter();\n\n        System.out.println(polite.greet(\"Ana\"));\n        System.out.println(loud.greet(\"Ana\"));\n        System.out.println(polite.getClass().getSimpleName().isEmpty());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Good day, Dr. Ana\nANA!\ntrue",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "Never reassigned, so it is effectively final and may be used inside the classes below."
+        },
+        {
+          "lines": "9-14",
+          "text": "An anonymous class: it has no name and exists only here."
+        },
+        {
+          "lines": "12",
+          "text": "Uses the captured local variable `title`."
+        },
+        {
+          "lines": "16-20",
+          "text": "A local class. It has a name, but is visible only inside `main`."
+        },
+        {
+          "lines": "26",
+          "text": "An anonymous class has an empty simple name."
+        }
+      ]
+    },
+    {
+      "id": "packages-layout",
+      "title": "A class in a named package",
+      "description": "Two files in the folder com/example/shop. This needs a project folder and the command line, so it cannot run in the online editor.",
+      "code": "// ---- file: com/example/shop/Cart.java ----\npackage com.example.shop;\n\npublic class Cart {\n    public int items() {\n        return 3;\n    }\n}\n\n// ---- file: com/example/shop/Main.java ----\npackage com.example.shop;\n\npublic class Main {\n    public static void main(String[] args) {\n        Cart cart = new Cart();          // same package: no import needed\n        System.out.println(\"Items: \" + cart.items());\n    }\n}",
+      "runnable": false,
+      "requires": "A folder on your computer with the path com/example/shop containing the two files above. From the folder that contains \"com\", run: javac -d out com/example/shop/Cart.java com/example/shop/Main.java and then: java -cp out com.example.shop.Main. The program prints \"Items: 3\".",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Must be the first statement and must match the folder path."
+        },
+        {
+          "lines": "4",
+          "text": "Public, so classes in other packages could use it too."
+        },
+        {
+          "lines": "15",
+          "text": "Both classes are in the same package, so no import is needed."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting an import",
+      "wrong": "public class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n    }\n}",
+      "fix": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n    }\n}",
+      "explanation": "The compiler reports `cannot find symbol` for the class `Scanner`. It lives in `java.util`, which is not imported automatically. Add the import above the class."
+    },
+    {
+      "title": "Running a packaged class by its simple name",
+      "wrong": "javac -d out com/example/shop/Main.java\njava Main",
+      "fix": "javac -d out com/example/shop/Main.java\njava -cp out com.example.shop.Main",
+      "explanation": "The first version fails with `Could not find or load main class Main`. The class's real name includes its package, and Java must be told where the compiled folders are with `-cp`."
+    },
+    {
+      "title": "Creating an inner class without an outer object",
+      "wrong": "class Outer {\n    class Inner { }\n    public static void main(String[] args) {\n        Inner i = new Inner();\n    }\n}",
+      "fix": "class Outer {\n    static class Inner { }\n    public static void main(String[] args) {\n        Inner i = new Inner();\n    }\n}",
+      "explanation": "The compiler says `non-static variable this cannot be referenced from a static context`. An inner class needs an enclosing Outer object, and `main` has none. Make the class `static` if it does not need one, or create it with `outerObject.new Inner()`."
+    },
+    {
+      "title": "Importing two classes with the same name",
+      "wrong": "import java.util.Date;\nimport java.sql.Date;",
+      "fix": "import java.util.Date;\n// use the other one by its full name:\n// java.sql.Date d = new java.sql.Date(0L);",
+      "explanation": "The compiler reports that a type with the same simple name `Date` is already defined by a single-type import. Import only one and write the other with its fully qualified name."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "A static nested helper",
+      "prompt": "Complete the static nested class `Helper` so its static method `twice` returns double its argument. The program prints `42`.",
+      "starterCode": "class Outer {\n    static class Helper {\n        static int twice(int n) {\n            return 0; // fix me\n        }\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(Outer.Helper.twice(21));\n    }\n}",
+      "solution": "class Outer {\n    static class Helper {\n        static int twice(int n) {\n            return n * 2;\n        }\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(Outer.Helper.twice(21));\n    }\n}",
+      "expectedOutput": "42",
+      "hint": "Return `n * 2`. You reach the nested class through both class names, which is already written in `main`."
+    },
+    {
+      "id": "ex2",
+      "title": "An inner class that updates its outer object",
+      "prompt": "The inner class `Step` should add 1 to the outer object's `count` each time `go()` is called. The program calls it three times and prints `3`.",
+      "starterCode": "class Counter {\n    private int count = 0;\n\n    class Step {\n        void go() {\n            // add 1 to the outer count\n        }\n    }\n\n    int getCount() {\n        return count;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Counter c = new Counter();\n        Counter.Step step = c.new Step();\n        step.go();\n        step.go();\n        step.go();\n        System.out.println(c.getCount());\n    }\n}",
+      "solution": "class Counter {\n    private int count = 0;\n\n    class Step {\n        void go() {\n            count++;\n        }\n    }\n\n    int getCount() {\n        return count;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Counter c = new Counter();\n        Counter.Step step = c.new Step();\n        step.go();\n        step.go();\n        step.go();\n        System.out.println(c.getCount());\n    }\n}",
+      "expectedOutput": "3",
+      "hint": "An inner class can use the outer object's fields by name, even private ones. Write `count++;` inside `go`."
+    },
+    {
+      "id": "ex3",
+      "title": "An anonymous subtraction",
+      "prompt": "The interface `Operation` has `int apply(int a, int b)`. Replace the placeholder with an anonymous class that returns `a - b`. The program prints `7` for `apply(10, 3)`.",
+      "starterCode": "interface Operation {\n    int apply(int a, int b);\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Operation sub = new Operation() {\n            @Override\n            public int apply(int a, int b) {\n                return 0; // fix me\n            }\n        };\n        System.out.println(sub.apply(10, 3));\n    }\n}",
+      "solution": "interface Operation {\n    int apply(int a, int b);\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Operation sub = new Operation() {\n            @Override\n            public int apply(int a, int b) {\n                return a - b;\n            }\n        };\n        System.out.println(sub.apply(10, 3));\n    }\n}",
+      "expectedOutput": "7",
+      "hint": "Only the body of `apply` needs to change: return `a - b`. The method must stay `public` because it implements an interface method."
+    }
+  ],
+  "summaryPoints": [
+    "A package groups related classes; its name is lowercase, usually a reversed domain, and must match the folder path.",
+    "`import` lets you use a class by its simple name; `java.lang` is automatic and a wildcard import does not include sub-packages.",
+    "Compile with `javac -d out ...` and run with `java -cp out package.ClassName`.",
+    "A static nested class needs no outer object; an inner class belongs to one outer object and can use its private fields.",
+    "Use `outer.new Inner()` to create an inner object and `Outer.this` to name the enclosing object.",
+    "Local and anonymous classes can use surrounding variables only if they are final or effectively final."
+  ],
+  "nextStep": "Level 2 is complete. In Level 3 you will learn core Java: exception handling, the Collections Framework, generics, file I/O, dates and times, and lambdas with streams.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the main purpose of a package?",
+      "options": [
+        "To make a program run faster.",
+        "To hide a class from the compiler.",
+        "To group related classes and avoid name clashes.",
+        "To store the values of variables between runs."
+      ],
+      "answer": 2,
+      "explanation": "Packages organise classes into named groups, in the same way that folders organise files, and let different groups reuse the same simple class names."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Where must the `package` declaration appear in a source file?",
+      "options": [
+        "As the first statement, before any imports and classes.",
+        "After the class declaration.",
+        "Inside the `main` method.",
+        "At the very end of the file."
+      ],
+      "answer": 0,
+      "explanation": "The `package` line comes first (comments aside), then the imports, then the type declarations."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which of these classes can you use without writing an import statement?",
+      "options": [
+        "`Scanner`",
+        "`ArrayList`",
+        "`Arrays`",
+        "`String`"
+      ],
+      "answer": 3,
+      "explanation": "Everything in `java.lang` is imported automatically. `String` lives there. The other three live in `java.util` and need an import."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "[3, 1, 2]",
+        "[1, 2, 3]",
+        "[1, 2]",
+        "It does not compile, because Arrays is not imported."
+      ],
+      "answer": 1,
+      "explanation": "The import makes `Arrays` available. `Arrays.sort` sorts the array in place, and `Arrays.toString` formats it.",
+      "code": "import java.util.Arrays;\n\npublic class Main {\n    public static void main(String[] args) {\n        int[] a = {3, 1, 2};\n        Arrays.sort(a);\n        System.out.println(Arrays.toString(a));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a class declared inside another class called?",
+      "options": [
+        "A nested class",
+        "An abstract class",
+        "A sealed class",
+        "A parent class"
+      ],
+      "answer": 0,
+      "explanation": "Nested classes may be static nested, inner (member), local or anonymous. The enclosing class is the outer class."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this program fail to compile?",
+      "options": [
+        "`System.in` is private.",
+        "A Scanner needs a package declaration.",
+        "The variable `in` is a reserved word.",
+        "`Scanner` is in `java.util` and has not been imported."
+      ],
+      "answer": 3,
+      "explanation": "The compiler reports `cannot find symbol: class Scanner`. Add `import java.util.Scanner;` above the class.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n    }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "5",
+        "0",
+        "It does not compile.",
+        "null"
+      ],
+      "answer": 0,
+      "explanation": "A static nested class can be used without any Outer object. `Outer.Nested.value()` is a static method call through both class names.",
+      "code": "class Outer {\n    static class Nested {\n        static int value() {\n            return 5;\n        }\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(Outer.Nested.value());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the key difference between a static nested class and an inner class?",
+      "options": [
+        "A static nested class cannot have methods.",
+        "An inner class cannot access any field of the outer class.",
+        "An inner object carries a hidden reference to an object of the outer class; a static nested class does not.",
+        "A static nested class must be declared in its own file."
+      ],
+      "answer": 2,
+      "explanation": "The inner class belongs to an outer instance and can use its fields. The static nested class is independent of any outer instance, like a top-level class that is simply stored inside another."
+    },
+    {
+      "id": "q9",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code does not compile. What is the most likely fix?",
+      "options": [
+        "Rename `Inner` to `inner`.",
+        "Declare `Inner` as `static`, or create it from an outer object.",
+        "Remove the class `Outer`.",
+        "Change `main` to return an int."
+      ],
+      "answer": 1,
+      "explanation": "The inner (non-static) class needs an enclosing Outer object, but `main` is static and has none. Either make `Inner` static, or write `outerObject.new Inner()`.",
+      "code": "class Outer {\n    class Inner { }\n\n    public static void main(String[] args) {\n        Inner i = new Inner();\n    }\n}"
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You write a linked list class. Its private `Node` helper class only holds a value and a link, and never needs the list object itself. Which kind of class is best?",
+      "options": [
+        "A static nested class",
+        "An inner (non-static) class",
+        "An anonymous class",
+        "A public top-level class in its own package"
+      ],
+      "answer": 0,
+      "explanation": "Nothing in Node depends on a particular list, so a static nested class avoids the hidden reference to the outer object and keeps the helper private to the list."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "0",
+        "It does not compile, because `x` is private.",
+        "null",
+        "42"
+      ],
+      "answer": 3,
+      "explanation": "An inner class can use the private fields of its outer object. The outer object here was created with x = 42, and `get()` returns that value.",
+      "code": "class Outer {\n    private int x = 42;\n\n    class Inner {\n        int get() {\n            return x;\n        }\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Outer o = new Outer();\n        Outer.Inner i = o.new Inner();\n        System.out.println(i.get());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Where must the file for class `com.example.shop.Cart` be stored?",
+      "options": [
+        "In any folder, as long as it is called `Cart.java`.",
+        "In a folder named `Cart` as `com.java`.",
+        "In a folder path `com/example/shop` as `Cart.java`.",
+        "In the folder `java.lang`."
+      ],
+      "answer": 2,
+      "explanation": "The package name must match the folder path, so the compiler and the JVM can find the class."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "15",
+        "5",
+        "10",
+        "It does not compile."
+      ],
+      "answer": 0,
+      "explanation": "The anonymous class captures the local variable `base`, which is never reassigned, so it is effectively final and allowed. It returns x + base = 5 + 10 = 15.",
+      "code": "interface Op {\n    int apply(int x);\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        int base = 10;\n        Op op = new Op() {\n            public int apply(int x) {\n                return x + base;\n            }\n        };\n        System.out.println(op.apply(5));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does this code fail to compile?",
+      "options": [
+        "Anonymous classes cannot have methods.",
+        "A variable used by an anonymous class must be final or effectively final, and `n` is reassigned.",
+        "`Runnable` cannot be implemented anonymously.",
+        "The variable `n` must be declared `static`."
+      ],
+      "answer": 1,
+      "explanation": "The compiler says that local variables referenced from an inner class must be final or effectively final. The class would hold a copy of `n`, which would be out of date after `n++`.",
+      "code": "int n = 0;\nRunnable r = new Runnable() {\n    public void run() {\n        System.out.println(n);\n    }\n};\nn++;"
+    },
+    {
+      "id": "q15",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Inside an inner class method, how do you name the enclosing outer object explicitly?",
+      "options": [
+        "`this.Outer`",
+        "`super.Outer`",
+        "`Outer.this`",
+        "`Outer.new`"
+      ],
+      "answer": 2,
+      "explanation": "`Outer.this` is useful when a variable in the inner class shadows one in the outer class and you want the outer one."
+    },
+    {
+      "id": "q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "inner:2 outer:1",
+        "inner:1 outer:1",
+        "inner:2 outer:2",
+        "inner:1 outer:2"
+      ],
+      "answer": 0,
+      "explanation": "The inner field `value` shadows the outer one. A plain `value` inside the inner class means 2, while `Outer.this.value` reaches the outer object's field, which is 1.",
+      "code": "class Outer {\n    int value = 1;\n\n    class Inner {\n        int value = 2;\n\n        String show() {\n            return \"inner:\" + value + \" outer:\" + Outer.this.value;\n        }\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Outer.Inner in = new Outer().new Inner();\n        System.out.println(in.show());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You compiled `com/example/shop/Main.java` with `javac -d out ...`. Which command runs it?",
+      "options": [
+        "`java Main`",
+        "`java out/com/example/shop/Main.class`",
+        "`java -cp out Main.java`",
+        "`java -cp out com.example.shop.Main`"
+      ],
+      "answer": 3,
+      "explanation": "Run the class by its fully qualified name, without `.class`, and tell Java where the compiled folders are with `-cp`."
+    },
+    {
+      "id": "q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Two libraries both provide a class named `Date`. How can you use both in one file?",
+      "options": [
+        "Import both with two single-type imports.",
+        "Import one of them and refer to the other with its fully qualified name.",
+        "Rename the classes inside the library.",
+        "It is not possible; use only one library."
+      ],
+      "answer": 1,
+      "explanation": "Importing both causes a name clash. A fully qualified name such as `java.sql.Date` needs no import and removes the ambiguity."
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "3",
+        "-8",
+        "8",
+        "11"
+      ],
+      "answer": 2,
+      "explanation": "`import static java.lang.Math.*` brings every static member of Math in by simple name. `abs(-8)` is 8, and `max(3, 8)` is 8.",
+      "code": "import static java.lang.Math.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(max(3, abs(-8)));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "Class `a.P` declares `int x;` (package-private), `protected int y;` and `public int z;`. Class `b.Q` is in a different package and does not extend P. Which fields can Q use?",
+      "options": [
+        "`x`, `y` and `z`",
+        "`y` and `z`",
+        "`x` and `z`",
+        "Only `z`"
+      ],
+      "answer": 3,
+      "explanation": "Package-private fields are visible only in the same package, and protected fields only in the same package or in subclasses. Because Q is in another package and not a subclass, only the public field is accessible."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "package",
+      "definition": "A named group of related classes, interfaces, enums and records, matching a folder path.",
+      "category": "Tooling",
+      "example": "package com.example.shop;",
+      "related": [
+        "import",
+        "fully qualified name"
+      ]
+    },
+    {
+      "term": "package declaration",
+      "definition": "The first statement of a source file, stating which package the file's types belong to.",
+      "category": "Syntax",
+      "example": "package com.example.shop;",
+      "related": [
+        "package"
+      ]
+    },
+    {
+      "term": "import",
+      "definition": "A statement that lets you use a class from another package by its simple name.",
+      "category": "Syntax",
+      "example": "import java.util.Scanner;",
+      "related": [
+        "wildcard import",
+        "fully qualified name"
+      ]
+    },
+    {
+      "term": "wildcard import",
+      "definition": "An import ending in .* that makes every class directly inside a package available by simple name.",
+      "category": "Syntax",
+      "example": "import java.util.*;",
+      "related": [
+        "import"
+      ]
+    },
+    {
+      "term": "static import",
+      "definition": "An import that brings a static method or constant in by its bare name.",
+      "category": "Syntax",
+      "example": "import static java.lang.Math.max;",
+      "related": [
+        "import"
+      ]
+    },
+    {
+      "term": "fully qualified name",
+      "definition": "A class name together with its package, which identifies it without any import.",
+      "category": "Syntax",
+      "example": "java.util.Scanner",
+      "related": [
+        "import",
+        "package"
+      ]
+    },
+    {
+      "term": "default package",
+      "definition": "The unnamed package used when a source file has no package declaration. Suitable only for small experiments.",
+      "category": "Tooling",
+      "example": "A file with no package line",
+      "related": [
+        "package"
+      ]
+    },
+    {
+      "term": "reverse domain naming",
+      "definition": "The convention of naming packages after your organisation's domain written backwards.",
+      "category": "Tooling",
+      "example": "shop.example.com becomes com.example.shop",
+      "related": [
+        "package"
+      ]
+    },
+    {
+      "term": "classpath",
+      "definition": "The list of folders and archives where Java looks for compiled classes, set with -cp.",
+      "category": "Tooling",
+      "example": "java -cp out com.example.shop.Main",
+      "related": [
+        "javac -d"
+      ]
+    },
+    {
+      "term": "javac -d",
+      "definition": "The compiler option that sets the output folder for .class files and creates the matching package folders.",
+      "category": "Tooling",
+      "example": "javac -d out com/example/Main.java",
+      "related": [
+        "classpath"
+      ]
+    },
+    {
+      "term": "nested class",
+      "definition": "A class declared inside another class.",
+      "category": "OOP",
+      "example": "class Outer { class Inner { } }",
+      "related": [
+        "inner class",
+        "static nested class"
+      ]
+    },
+    {
+      "term": "static nested class",
+      "definition": "A nested class declared static. It does not need an outer object.",
+      "category": "OOP",
+      "example": "static class Config { }",
+      "related": [
+        "inner class"
+      ]
+    },
+    {
+      "term": "inner class",
+      "definition": "A non-static nested class. Each object belongs to an outer object and can use its fields.",
+      "category": "OOP",
+      "example": "outer.new Inner()",
+      "related": [
+        "static nested class",
+        "Outer.this"
+      ]
+    },
+    {
+      "term": "local class",
+      "definition": "A class declared inside a method body, visible only within that method.",
+      "category": "OOP",
+      "example": "class Shouter implements Greeter { ... }",
+      "related": [
+        "anonymous class"
+      ]
+    },
+    {
+      "term": "anonymous class",
+      "definition": "A class with no name, declared and instantiated in a single expression.",
+      "category": "OOP",
+      "example": "new Greeter() { public String greet(String n) { ... } }",
+      "related": [
+        "local class"
+      ]
+    },
+    {
+      "term": "Outer.this",
+      "definition": "The expression that refers to the enclosing outer object from inside an inner class.",
+      "category": "OOP",
+      "example": "Outer.this.value",
+      "related": [
+        "inner class"
+      ]
+    },
+    {
+      "term": "effectively final",
+      "definition": "A local variable that is never reassigned after its first assignment, even without the final keyword.",
+      "category": "Language features",
+      "example": "int base = 10; // never changed",
+      "related": [
+        "anonymous class"
+      ]
+    },
+    {
+      "term": "enclosing class",
+      "definition": "The class that contains a nested class. Also called the outer class.",
+      "category": "OOP",
+      "example": "Library for Library.Shelf",
+      "related": [
+        "nested class"
+      ]
+    },
+    {
+      "term": "name clash",
+      "definition": "A conflict that occurs when two imported classes have the same simple name. It is solved with a fully qualified name.",
+      "category": "Syntax",
+      "example": "java.util.Date and java.sql.Date",
+      "related": [
+        "fully qualified name"
+      ]
+    }
+  ]
+}

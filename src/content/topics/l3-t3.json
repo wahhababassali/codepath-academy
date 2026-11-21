@@ -1,0 +1,888 @@
+{
+  "id": "l3-t3",
+  "level": 3,
+  "order": 3,
+  "title": "Generics",
+  "summary": "Write type-safe, reusable classes and methods with type parameters, bounds and wildcards, and understand type erasure.",
+  "minutes": 45,
+  "javaVersion": "5 (generics); the diamond operator needs Java 7; everything here works on Java 8 and later",
+  "objectives": [
+    "Explain what a type parameter is and why generics catch errors at compile time.",
+    "Write a generic class and a generic method.",
+    "Restrict a type parameter with `extends` (a bound).",
+    "Use wildcards such as `? extends Number` and `? super Integer` in method parameters.",
+    "Describe type erasure and the limits it creates."
+  ],
+  "intro": [
+    "Imagine a box class that holds \"something\". Before generics, the only way to write it was to store an `Object`, and every time you took the value out you had to cast it back and hope you remembered the right type. A mistake did not show up until the program ran, and then it crashed with a `ClassCastException`.",
+    "**Generics** let a class or method say \"I work with some type T, and you tell me which one when you use me\". The compiler then checks every use. You have already used generics in every collection: `List<String>` is a list that can only hold Strings. In this lesson you learn to write your own."
+  ],
+  "sections": [
+    {
+      "heading": "The problem generics solve",
+      "body": [
+        {
+          "type": "p",
+          "text": "A collection without generics holds plain `Object` values. Look at what this old style costs you."
+        },
+        {
+          "type": "code",
+          "code": "List raw = new ArrayList();      // raw type: no element type given\nraw.add(\"hello\");\nraw.add(42);                     // the compiler allows anything\nString s = (String) raw.get(1);  // compiles, then fails at run time",
+          "caption": "A raw list. Avoid this in new code."
+        },
+        {
+          "type": "p",
+          "text": "The last line compiles, because the cast tells the compiler \"trust me\". At run time the element is an Integer, so Java throws `ClassCastException`. With `List<String>` the compiler rejects `add(42)` immediately, and no cast is needed when you read. **Generics move errors from run time to compile time**, which is where they are cheapest to fix."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A **raw type** is a generic class used without type arguments, such as `List` instead of `List<String>`. It turns the safety checks off and produces compiler warnings. Do not use raw types in new code."
+        }
+      ]
+    },
+    {
+      "heading": "Writing a generic class",
+      "body": [
+        {
+          "type": "p",
+          "text": "Put a **type parameter** in angle brackets after the class name. By convention it is a single capital letter: `T` for a type, `E` for an element, `K` and `V` for a key and a value. Inside the class you use it like any other type."
+        },
+        {
+          "type": "code",
+          "code": "class Box<T> {\n    private T value;\n\n    Box(T value) { this.value = value; }\n    T get() { return value; }\n    void set(T value) { this.value = value; }\n}",
+          "caption": "A generic class with one type parameter."
+        },
+        {
+          "type": "p",
+          "text": "When you create a box you supply a **type argument**: `Box<String>` is a box of Strings and `Box<Integer>` is a box of Integers. The compiler replaces T by that type everywhere, so `get()` on a `Box<String>` returns a `String` with no cast."
+        },
+        {
+          "type": "list",
+          "items": [
+            "A class may have several type parameters: `class Pair<K, V>`.",
+            "Type arguments must be **reference types**: write `Box<Integer>`, never `Box<int>`. Autoboxing converts between `int` and `Integer` for you.",
+            "With the diamond operator you can write `Box<String> b = new Box<>(\"hi\");` and let the compiler infer the type."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Generic methods",
+      "body": [
+        {
+          "type": "p",
+          "text": "A method can have its own type parameter, written before the return type. It does not matter whether the class is generic. The compiler usually works out the type from the arguments."
+        },
+        {
+          "type": "code",
+          "code": "static <T> void printAll(List<T> items) {\n    for (T item : items) {\n        System.out.println(item);\n    }\n}",
+          "caption": "The <T> before void declares the type parameter."
+        },
+        {
+          "type": "p",
+          "text": "Call it as `printAll(names)`. You almost never need to write the type argument yourself. A generic method is the right tool when the logic is the same for any type, such as swapping two values, finding an element or copying a list."
+        }
+      ]
+    },
+    {
+      "heading": "Bounded type parameters",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sometimes \"any type\" is too loose. A method that finds the largest item has to **compare** items, and not every type can be compared. Add a **bound** with `extends` to say that T must be a particular type or a subtype of it."
+        },
+        {
+          "type": "code",
+          "code": "static <T extends Comparable<T>> T largest(List<T> items) {\n    T best = items.get(0);\n    for (T item : items) {\n        if (item.compareTo(best) > 0) {\n            best = item;\n        }\n    }\n    return best;\n}",
+          "caption": "T must implement Comparable<T>, so compareTo is available."
+        },
+        {
+          "type": "list",
+          "items": [
+            "In a bound, `extends` is used for both classes and interfaces. `<T extends Number>` accepts Integer, Double and every other Number.",
+            "Within the method you can call anything the bound offers, such as `compareTo` above.",
+            "Several bounds are joined with `&`: `<T extends Number & Comparable<T>>`. A class bound must come first."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Calling `largest(List.of(3, 9, 4))` works because `Integer` implements `Comparable<Integer>`. Calling it with a list of your own class that is not comparable is a **compile-time error**, which is exactly what you want."
+        }
+      ]
+    },
+    {
+      "heading": "Wildcards",
+      "body": [
+        {
+          "type": "p",
+          "text": "Here is a surprise. A `List<Integer>` is **not** a `List<Number>`, even though `Integer` is a `Number`. If it were, you could add a Double to what is really a list of Integers. The relation does not carry over to the type argument. The **wildcard** `?` solves this for parameters."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Wildcard",
+            "Meaning",
+            "You can",
+            "Example use"
+          ],
+          "rows": [
+            [
+              "`List<?>`",
+              "A list of some unknown type",
+              "Read items as Object; cannot add (except null)",
+              "Print or count the size of any list"
+            ],
+            [
+              "`List<? extends Number>`",
+              "A list of Number or any subtype",
+              "Read items as Number; cannot add",
+              "Sum a list of Integers or Doubles"
+            ],
+            [
+              "`List<? super Integer>`",
+              "A list of Integer or any supertype",
+              "Add Integers; reads give Object",
+              "Fill a list of Integer, Number or Object"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A handy memory aid is **PECS**: *Producer Extends, Consumer Super*. If a parameter **produces** values for you to read, use `? extends`. If it **consumes** values you put in, use `? super`."
+        }
+      ]
+    },
+    {
+      "heading": "Type erasure and its limits",
+      "body": [
+        {
+          "type": "p",
+          "text": "Generics exist for the compiler. After it has checked your types, it **erases** them: `List<String>` and `List<Integer>` both become the plain `List` in the compiled code. This kept old and new code compatible, and it has consequences."
+        },
+        {
+          "type": "list",
+          "items": [
+            "You cannot create an object of the type parameter: `new T()` does not compile.",
+            "You cannot create a generic array: `new T[10]` does not compile.",
+            "You cannot use `instanceof List<String>`; at run time Java only sees `List`.",
+            "You cannot use primitive type arguments: `List<int>` is an error, use `List<Integer>`.",
+            "Static members cannot use the class's type parameter, because it belongs to an instance."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Everyday rule: use generics whenever a class or method works the same way for many types. If it only ever works with one type, a normal class is simpler."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "box",
+      "title": "A generic Box",
+      "description": "One class, used for a String and for an Integer without any casts.",
+      "code": "class Box<T> {\n    private T value;\n\n    Box(T value) {\n        this.value = value;\n    }\n\n    T get() {\n        return value;\n    }\n\n    void set(T value) {\n        this.value = value;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Box<String> a = new Box<>(\"hi\");\n        Box<Integer> b = new Box<>(42);\n        String s = a.get();\n        int n = b.get() + 1;\n        System.out.println(s.length() + \" \" + n);\n        b.set(7);\n        System.out.println(b.get());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "2 43\n7",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "T is a placeholder for a type that the user of the class chooses."
+        },
+        {
+          "lines": "2",
+          "text": "The field has type T, whatever that turns out to be."
+        },
+        {
+          "lines": "19",
+          "text": "T becomes String here. The diamond `<>` lets the compiler infer it."
+        },
+        {
+          "lines": "21",
+          "text": "No cast is needed, since `get()` is known to return a String."
+        },
+        {
+          "lines": "22",
+          "text": "The Integer is unboxed to an int automatically: 42 + 1 = 43."
+        },
+        {
+          "lines": "24",
+          "text": "`set` accepts only an Integer. `b.set(\"x\")` would be a compile error."
+        }
+      ]
+    },
+    {
+      "id": "largest",
+      "title": "A bounded generic method",
+      "description": "One method finds the largest element of any list of comparable items.",
+      "code": "import java.util.List;\n\npublic class Main {\n    static <T extends Comparable<T>> T largest(List<T> items) {\n        T best = items.get(0);\n        for (T item : items) {\n            if (item.compareTo(best) > 0) {\n                best = item;\n            }\n        }\n        return best;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(largest(List.of(3, 9, 4)));\n        System.out.println(largest(List.of(\"pear\", \"apple\", \"zebra\")));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "9\nzebra",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "T must be comparable to itself. The method returns the same T as the list holds."
+        },
+        {
+          "lines": "5",
+          "text": "Start with the first element as the best so far."
+        },
+        {
+          "lines": "7",
+          "text": "A positive result means item is greater than best. This call is allowed because of the bound."
+        },
+        {
+          "lines": "15",
+          "text": "T is inferred as Integer, so the method returns an Integer."
+        },
+        {
+          "lines": "16",
+          "text": "T is String here. Strings compare alphabetically, so \"zebra\" is the largest."
+        }
+      ]
+    },
+    {
+      "id": "pair",
+      "title": "A Pair with two type parameters",
+      "description": "K and V can be different types. A generic method swaps them.",
+      "code": "class Pair<K, V> {\n    private final K key;\n    private final V value;\n\n    Pair(K key, V value) {\n        this.key = key;\n        this.value = value;\n    }\n\n    K getKey() {\n        return key;\n    }\n\n    V getValue() {\n        return value;\n    }\n\n    @Override\n    public String toString() {\n        return \"(\" + key + \", \" + value + \")\";\n    }\n}\n\npublic class Main {\n    static <A, B> Pair<B, A> swap(Pair<A, B> p) {\n        return new Pair<>(p.getValue(), p.getKey());\n    }\n\n    public static void main(String[] args) {\n        Pair<String, Integer> p = new Pair<>(\"age\", 30);\n        Pair<Integer, String> q = swap(p);\n        System.out.println(p + \" \" + q);\n        System.out.println(q.getKey() + 1);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "(age, 30) (30, age)\n31",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Two type parameters: one for the key and one for the value."
+        },
+        {
+          "lines": "2",
+          "text": "Fields use the type parameters directly."
+        },
+        {
+          "lines": "25",
+          "text": "A generic method with two type parameters. The result has the types in the opposite order."
+        },
+        {
+          "lines": "26",
+          "text": "The value becomes the key and the key becomes the value."
+        },
+        {
+          "lines": "31",
+          "text": "The compiler checks that the result type is `Pair<Integer, String>`."
+        },
+        {
+          "lines": "33",
+          "text": "The key is an Integer (30), so adding 1 is a numeric addition and gives 31."
+        }
+      ]
+    },
+    {
+      "id": "wildcard-sum",
+      "title": "A wildcard parameter",
+      "description": "One method sums a list of Integers or a list of Doubles.",
+      "code": "import java.util.List;\n\npublic class Main {\n    static double sum(List<? extends Number> numbers) {\n        double total = 0;\n        for (Number n : numbers) {\n            total += n.doubleValue();\n        }\n        return total;\n    }\n\n    public static void main(String[] args) {\n        List<Integer> ints = List.of(1, 2, 3);\n        List<Double> doubles = List.of(1.5, 2.5);\n        System.out.println(sum(ints));\n        System.out.println(sum(doubles));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "6.0\n4.0",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "Accepts a list of Number or any subtype. A plain `List<Number>` parameter would refuse a `List<Integer>`."
+        },
+        {
+          "lines": "6",
+          "text": "Reading is safe: every element is at least a Number."
+        },
+        {
+          "lines": "7",
+          "text": "`doubleValue()` is defined on Number, so it works for Integer and Double alike."
+        },
+        {
+          "lines": "15",
+          "text": "The sum 1 + 2 + 3 is returned as a double, so it prints 6.0."
+        }
+      ]
+    },
+    {
+      "id": "generic-stack",
+      "title": "Your own generic Stack",
+      "description": "A small stack class built on an ArrayList, working with any element type.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\nclass SimpleStack<E> {\n    private final List<E> items = new ArrayList<>();\n\n    void push(E item) {\n        items.add(item);\n    }\n\n    E pop() {\n        if (items.isEmpty()) {\n            throw new IllegalStateException(\"stack is empty\");\n        }\n        return items.remove(items.size() - 1);\n    }\n\n    boolean isEmpty() {\n        return items.isEmpty();\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        SimpleStack<String> stack = new SimpleStack<>();\n        stack.push(\"a\");\n        stack.push(\"b\");\n        stack.push(\"c\");\n        System.out.println(stack.pop() + stack.pop());\n        System.out.println(stack.isEmpty());\n        stack.pop();\n        System.out.println(stack.isEmpty());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "cb\nfalse\ntrue",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "E stands for the element type. Using E for elements is a convention."
+        },
+        {
+          "lines": "5",
+          "text": "The stack stores its elements in a list of E."
+        },
+        {
+          "lines": "11",
+          "text": "Returns an E, so callers get the right type back with no cast."
+        },
+        {
+          "lines": "13",
+          "text": "Popping an empty stack is a programming error, so an exception is appropriate."
+        },
+        {
+          "lines": "15",
+          "text": "Removes and returns the last element. With an int argument, `remove` works by index."
+        },
+        {
+          "lines": "29",
+          "text": "The first pop gives \"c\", the second \"b\", so the output is \"cb\"."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using a raw type",
+      "wrong": "List names = new ArrayList();\nnames.add(\"Ann\");\nnames.add(5);\nString s = (String) names.get(1);   // ClassCastException at run time",
+      "fix": "List<String> names = new ArrayList<>();\nnames.add(\"Ann\");\n// names.add(5);   would not compile: the mistake is caught early\nString s = names.get(0);",
+      "explanation": "The raw `List` accepts anything, so the error appears only when the program runs. Always give the type argument, so the compiler can stop the mistake before the program starts."
+    },
+    {
+      "title": "Thinking List<Integer> is a List<Number>",
+      "wrong": "List<Integer> ints = new ArrayList<>();\nList<Number> nums = ints;   // compile error",
+      "fix": "List<Integer> ints = new ArrayList<>();\nList<? extends Number> nums = ints;   // fine: read-only view as Number",
+      "explanation": "Even though Integer is a subtype of Number, `List<Integer>` is not a subtype of `List<Number>`. If it were, you could add a Double through `nums`. Use a wildcard when a method must accept many kinds of lists."
+    },
+    {
+      "title": "Creating an object or array of the type parameter",
+      "wrong": "class Holder<T> {\n    T make() { return new T(); }          // compile error\n    T[] many() { return new T[10]; }      // compile error\n}",
+      "fix": "class Holder<T> {\n    private final java.util.function.Supplier<T> factory;\n    Holder(java.util.function.Supplier<T> factory) { this.factory = factory; }\n    T make() { return factory.get(); }\n}",
+      "explanation": "Because of type erasure, T does not exist at run time, so Java cannot build one. A common solution is to hand the class something that knows how to create the object (shown here with the `Supplier` interface, which you will meet again in the lesson on lambdas), or to use a `List<T>` instead of an array."
+    },
+    {
+      "title": "Using a primitive as a type argument",
+      "wrong": "List<int> numbers = new ArrayList<>();   // compile error",
+      "fix": "List<Integer> numbers = new ArrayList<>();\nnumbers.add(5);   // autoboxing turns 5 into an Integer",
+      "explanation": "Type arguments must be classes. Use the wrapper types `Integer`, `Double`, `Boolean`, `Character` and so on in place of `int`, `double`, `boolean` and `char`."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "A generic Box method",
+      "prompt": "Complete the generic method `describe` so that it returns the text `Box holds: ` followed by the value of the box. It must work for any type of box.",
+      "starterCode": "class Box<T> {\n    private final T value;\n    Box(T value) { this.value = value; }\n    T get() { return value; }\n}\n\npublic class Main {\n    // make this method generic\n    static String describe(Box<T> box) {\n        return \"\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(describe(new Box<>(\"tea\")));\n        System.out.println(describe(new Box<>(12)));\n    }\n}",
+      "solution": "class Box<T> {\n    private final T value;\n    Box(T value) { this.value = value; }\n    T get() { return value; }\n}\n\npublic class Main {\n    static <T> String describe(Box<T> box) {\n        return \"Box holds: \" + box.get();\n    }\n\n    public static void main(String[] args) {\n        System.out.println(describe(new Box<>(\"tea\")));\n        System.out.println(describe(new Box<>(12)));\n    }\n}",
+      "expectedOutput": "Box holds: tea\nBox holds: 12",
+      "hint": "Declare the type parameter before the return type: `static <T> String describe(Box<T> box)`. Then build the text with `\"Box holds: \" + box.get()`."
+    },
+    {
+      "id": "ex2",
+      "title": "Smallest element",
+      "prompt": "Write a generic method `smallest` that returns the smallest item of a list, using a bound so that the items can be compared. The program must print `1` and then `ant`.",
+      "starterCode": "import java.util.List;\n\npublic class Main {\n    // write the generic method smallest here\n\n    public static void main(String[] args) {\n        System.out.println(smallest(List.of(5, 1, 8)));\n        System.out.println(smallest(List.of(\"dog\", \"ant\", \"cat\")));\n    }\n}",
+      "solution": "import java.util.List;\n\npublic class Main {\n    static <T extends Comparable<T>> T smallest(List<T> items) {\n        T best = items.get(0);\n        for (T item : items) {\n            if (item.compareTo(best) < 0) {\n                best = item;\n            }\n        }\n        return best;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(smallest(List.of(5, 1, 8)));\n        System.out.println(smallest(List.of(\"dog\", \"ant\", \"cat\")));\n    }\n}",
+      "expectedOutput": "1\nant",
+      "hint": "Copy the shape of `largest` but replace `> 0` by `< 0`. The header is `static <T extends Comparable<T>> T smallest(List<T> items)`."
+    },
+    {
+      "id": "ex3",
+      "title": "Count the matches",
+      "prompt": "Write a generic method `count` that takes a `List<T>` and a value of type T and returns how many elements equal that value. Use `equals`. Expected output: `2` then `0`.",
+      "starterCode": "import java.util.List;\n\npublic class Main {\n    // write the generic method count here\n\n    public static void main(String[] args) {\n        System.out.println(count(List.of(\"a\", \"b\", \"a\"), \"a\"));\n        System.out.println(count(List.of(1, 2, 3), 9));\n    }\n}",
+      "solution": "import java.util.List;\n\npublic class Main {\n    static <T> int count(List<T> items, T target) {\n        int total = 0;\n        for (T item : items) {\n            if (item.equals(target)) {\n                total++;\n            }\n        }\n        return total;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(count(List.of(\"a\", \"b\", \"a\"), \"a\"));\n        System.out.println(count(List.of(1, 2, 3), 9));\n    }\n}",
+      "expectedOutput": "2\n0",
+      "hint": "The header is `static <T> int count(List<T> items, T target)`. Loop over the list and increase a counter whenever `item.equals(target)` is true."
+    }
+  ],
+  "summaryPoints": [
+    "Generics let classes and methods work with many types while the compiler checks every use, so errors appear before the program runs.",
+    "A type parameter such as T, E, K or V is written in angle brackets: `class Box<T>` and `static <T> void print(List<T> x)`.",
+    "Type arguments must be reference types: `List<Integer>`, never `List<int>`.",
+    "A bound (`<T extends Comparable<T>>`) limits the types allowed and gives you access to their methods.",
+    "A `List<Integer>` is not a `List<Number>`. Use `? extends` for parameters you read from and `? super` for parameters you write to (PECS).",
+    "Type erasure removes generic types after compiling, so you cannot write `new T()`, `new T[n]` or `instanceof List<String>`."
+  ],
+  "nextStep": "Next you will learn how to read and write files with File I/O and the NIO package, using the exception handling you already know.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the `T` in `class Box<T>` stand for?",
+      "options": [
+        "A thread object that runs the methods of the class in the background.",
+        "A reserved Java keyword that makes the class immutable once it is created.",
+        "A type parameter: a placeholder for a type chosen when the class is used.",
+        "The name of the package that contains the class."
+      ],
+      "answer": 2,
+      "explanation": "T is a type parameter. When you write `Box<String>`, the compiler replaces T with String everywhere in the class."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the main benefit of generics?",
+      "options": [
+        "The compiler checks the types, so mistakes are found at compile time and casts are not needed.",
+        "The program runs faster than any program without generics.",
+        "The program uses less memory because every object is shared.",
+        "Classes no longer need constructors."
+      ],
+      "answer": 0,
+      "explanation": "Generics move type errors from run time to compile time and remove the need for casts. They do not change speed, memory use or constructors."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which declaration is valid Java?",
+      "options": [
+        "`List<int> numbers = new ArrayList<>();`",
+        "`List<Integer> numbers = new ArrayList<>();`",
+        "`List<Integer> numbers = new List<>();`",
+        "`List<> numbers = new ArrayList<int>();`"
+      ],
+      "answer": 1,
+      "explanation": "Type arguments must be reference types such as Integer, not primitives like int. `List` is an interface, so `new List<>()` is also invalid."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "0",
+        "hello",
+        "3",
+        "5"
+      ],
+      "answer": 3,
+      "explanation": "The box holds the String \"hello\", and `length()` of that string is 5.",
+      "code": "class Box<T> {\n    private T value;\n    Box(T value) { this.value = value; }\n    T get() { return value; }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Box<String> b = new Box<>(\"hello\");\n        System.out.println(b.get().length());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a \"raw type\"?",
+      "options": [
+        "A type that stores only primitive values such as int and double.",
+        "A generic class used without type arguments, such as `List` instead of `List<String>`.",
+        "A class that has been written without any constructor at all.",
+        "An old name for the `Object` class."
+      ],
+      "answer": 1,
+      "explanation": "Raw types switch off the compiler's generic checks and cause warnings. Always supply the type argument."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code fail to compile?",
+      "options": [
+        "A `List<Integer>` is not a `List<Number>`, even though Integer is a subtype of Number.",
+        "`Number` is a final class and cannot appear inside angle brackets.",
+        "The list `ints` was never given any elements.",
+        "The diamond operator may not be used on the right side."
+      ],
+      "answer": 0,
+      "explanation": "Generic types do not inherit through their type arguments. A `List<? extends Number>` would accept the assignment.",
+      "code": "List<Integer> ints = new ArrayList<>();\nList<Number> nums = ints;"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "3",
+        "9",
+        "4",
+        "12"
+      ],
+      "answer": 1,
+      "explanation": "The method compares each item with the best so far, and `compareTo` returns a positive number when the item is greater, so the maximum 9 wins.",
+      "code": "import java.util.List;\n\npublic class Main {\n    static <T extends Comparable<T>> T largest(List<T> items) {\n        T best = items.get(0);\n        for (T item : items) {\n            if (item.compareTo(best) > 0) {\n                best = item;\n            }\n        }\n        return best;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(largest(List.of(3, 9, 4)));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does `<T extends Comparable<T>>` mean on a method?",
+      "options": [
+        "T must be a class that extends the class named Comparable.",
+        "T can only ever be replaced by the type Integer.",
+        "The method can return only values that are equal to each other.",
+        "T can be any type that implements `Comparable<T>`, so `compareTo` can be called on T values."
+      ],
+      "answer": 3,
+      "explanation": "It is a bound. It restricts the allowed types and in return lets the method use what the bound offers. In bounds, `extends` is also used for interfaces."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "(1, one)",
+        "(one, 1)",
+        "(1, 1)",
+        "(one, one)"
+      ],
+      "answer": 0,
+      "explanation": "The `swap` method builds a new Pair with the value first and the key second, so the pair (\"one\", 1) becomes (1, \"one\"), which prints as (1, one).",
+      "code": "class Pair<K, V> {\n    final K key;\n    final V value;\n    Pair(K key, V value) { this.key = key; this.value = value; }\n    public String toString() { return \"(\" + key + \", \" + value + \")\"; }\n}\n\npublic class Main {\n    static <A, B> Pair<B, A> swap(Pair<A, B> p) {\n        return new Pair<>(p.value, p.key);\n    }\n\n    public static void main(String[] args) {\n        System.out.println(swap(new Pair<>(\"one\", 1)));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You are writing a method that prints every element of any list, whatever its element type. Which header is the best fit?",
+      "options": [
+        "`static void printAll(List<Object> items)`",
+        "`static void printAll(List<String> items)`",
+        "`static void printAll(List<?> items)`",
+        "`static void printAll(List items)`"
+      ],
+      "answer": 2,
+      "explanation": "`List<?>` accepts a list of any element type and stays type-safe. `List<Object>` would refuse a `List<String>`, and the raw `List` switches the checks off."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "6",
+        "6.5",
+        "7",
+        "65"
+      ],
+      "answer": 1,
+      "explanation": "The wildcard method adds `doubleValue()` of each element: 1 + 2 + 3.5 = 6.5, and the result is a double.",
+      "code": "import java.util.List;\n\npublic class Main {\n    static double sum(List<? extends Number> numbers) {\n        double total = 0;\n        for (Number n : numbers) {\n            total += n.doubleValue();\n        }\n        return total;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(sum(List.of(1, 2, 3.5)));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does type erasure mean?",
+      "options": [
+        "Java deletes unused type parameters from your source file for you.",
+        "Generic classes are erased from memory when the program ends.",
+        "The compiler forbids generic classes from having methods.",
+        "The compiler removes the generic type information after checking, so it does not exist at run time."
+      ],
+      "answer": 3,
+      "explanation": "Generics are a compile-time feature. In the compiled code, `List<String>` and `List<Integer>` are both just `List`, which is why `new T()` and `instanceof List<String>` are not allowed."
+    },
+    {
+      "id": "q13",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does this code fail to compile?",
+      "options": [
+        "T does not exist at run time because of type erasure, so Java cannot create an array or object of type T.",
+        "An array can only be created from the type `Object`.",
+        "The constructor of the class `Holder` is missing.",
+        "The variable name `many` is already reserved by Java."
+      ],
+      "answer": 0,
+      "explanation": "Type erasure means `new T[10]` and `new T()` are impossible. Use a `List<T>` or pass in a factory.",
+      "code": "class Holder<T> {\n    T[] many() {\n        return new T[10];\n    }\n}"
+    },
+    {
+      "id": "q14",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does the memory aid PECS stand for?",
+      "options": [
+        "Public, Encapsulated, Class, Static: the four modifiers of a generic class.",
+        "Producer Extends, Consumer Super: use `? extends` to read values out and `? super` to put values in.",
+        "Parameter, Element, Collection, Set: the four main generic interfaces.",
+        "Primitive Extends, Class Super: the rule for which types may be boxed."
+      ],
+      "answer": 1,
+      "explanation": "A parameter that produces items for you to read uses `? extends T`. One that consumes items you add uses `? super T`."
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "3",
+        "1",
+        "2",
+        "0"
+      ],
+      "answer": 2,
+      "explanation": "The `count` method increments only when the element equals the target. Two of the three Strings equal \"a\", so it returns 2.",
+      "code": "import java.util.List;\n\npublic class Main {\n    static <T> int count(List<T> items, T target) {\n        int total = 0;\n        for (T item : items) {\n            if (item.equals(target)) {\n                total++;\n            }\n        }\n        return total;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(count(List.of(\"a\", \"b\", \"a\"), \"a\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which statement about a `List<? extends Number>` parameter is true?",
+      "options": [
+        "You can add any Number to it, but you cannot read elements from it.",
+        "It accepts only a list whose element type is exactly Number.",
+        "It can be used only inside a class that is itself generic.",
+        "You can read its elements as Number, but you cannot add elements to it (except null)."
+      ],
+      "answer": 3,
+      "explanation": "The compiler cannot know which subtype the list really holds (maybe Integer, maybe Double), so adding is unsafe. Reading as Number is always safe."
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You are writing a `Cache<K, V>` class for storing results by key. Which field is the most suitable?",
+      "options": [
+        "`private final Map store = new HashMap();`",
+        "`private final Map<K, V> store = new HashMap<>();`",
+        "`private final Map<String, String> store = new HashMap<>();`",
+        "`private final K[] store = new K[100];`"
+      ],
+      "answer": 1,
+      "explanation": "Using the class's own type parameters keeps the cache generic. The raw map loses type safety, the String map is not generic at all, and `new K[100]` does not compile."
+    },
+    {
+      "id": "q18",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This line compiles with a warning but fails when it runs. What is the cause?",
+      "options": [
+        "The raw `List` accepted an Integer, so the cast to String fails with `ClassCastException`.",
+        "The call to `get` is not allowed on a list.",
+        "Strings cannot be placed in a list at all.",
+        "The list has no elements so the index is out of range."
+      ],
+      "answer": 0,
+      "explanation": "Raw types disable the compiler's checks, so the wrong element type is found only at run time. A `List<String>` would have rejected `add(5)` at compile time.",
+      "code": "List names = new ArrayList();\nnames.add(\"Ann\");\nnames.add(5);\nString s = (String) names.get(1);"
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "bc",
+        "cb",
+        "ab",
+        "abc"
+      ],
+      "answer": 1,
+      "explanation": "A stack removes the most recently added element first. After pushing a, b and c, the two pops return c and then b.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\nclass SimpleStack<E> {\n    private final List<E> items = new ArrayList<>();\n    void push(E item) { items.add(item); }\n    E pop() { return items.remove(items.size() - 1); }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        SimpleStack<String> s = new SimpleStack<>();\n        s.push(\"a\");\n        s.push(\"b\");\n        s.push(\"c\");\n        System.out.println(s.pop() + s.pop());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "Which of these lines does NOT compile, given `Box<T>` has a method `void set(T value)` and `Box<Integer> b = new Box<>(1);`?",
+      "options": [
+        "`b.set(5);`",
+        "`int x = b.get();`",
+        "`b.set(\"text\");`",
+        "`Box<String> c = new Box<>(\"x\");`"
+      ],
+      "answer": 2,
+      "explanation": "The box was declared as `Box<Integer>`, so `set` accepts only an Integer. Passing a String is rejected at compile time, which is the whole point of generics."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "generics",
+      "definition": "A feature that lets classes and methods work with types supplied by the caller, with the compiler checking each use.",
+      "category": "Language features",
+      "example": "List<String>",
+      "related": [
+        "type parameter",
+        "type argument"
+      ]
+    },
+    {
+      "term": "type parameter",
+      "definition": "A placeholder for a type, declared in angle brackets on a class or method.",
+      "category": "Language features",
+      "example": "class Box<T>",
+      "related": [
+        "type argument"
+      ]
+    },
+    {
+      "term": "type argument",
+      "definition": "The actual type given in place of a type parameter when a generic class or method is used.",
+      "category": "Language features",
+      "example": "Box<String>",
+      "related": [
+        "type parameter"
+      ]
+    },
+    {
+      "term": "generic class",
+      "definition": "A class that declares one or more type parameters.",
+      "category": "Language features",
+      "example": "class Pair<K, V>",
+      "related": [
+        "generic method"
+      ]
+    },
+    {
+      "term": "generic method",
+      "definition": "A method with its own type parameter, declared before the return type.",
+      "category": "Language features",
+      "example": "static <T> void print(List<T> x)",
+      "related": [
+        "generic class"
+      ]
+    },
+    {
+      "term": "diamond operator (generics)",
+      "definition": "The empty <> on the right side of a creation expression; the compiler infers the type arguments.",
+      "category": "Language features",
+      "example": "new HashMap<>()",
+      "related": [
+        "type inference"
+      ]
+    },
+    {
+      "term": "type inference",
+      "definition": "The compiler working out the type argument from the context, so you do not have to write it.",
+      "category": "Language features",
+      "example": "largest(List.of(3, 9))",
+      "related": [
+        "diamond operator (generics)"
+      ]
+    },
+    {
+      "term": "bounded type parameter",
+      "definition": "A type parameter restricted with extends to a certain type or its subtypes.",
+      "category": "Language features",
+      "example": "<T extends Number>",
+      "related": [
+        "upper bound"
+      ]
+    },
+    {
+      "term": "upper bound",
+      "definition": "The type named after extends in a bound: the most general type the parameter may be.",
+      "category": "Language features",
+      "example": "Number in <T extends Number>",
+      "related": [
+        "bounded type parameter"
+      ]
+    },
+    {
+      "term": "wildcard",
+      "definition": "The ? symbol used as a type argument to mean \"some unknown type\".",
+      "category": "Language features",
+      "example": "List<?>",
+      "related": [
+        "upper-bounded wildcard",
+        "lower-bounded wildcard"
+      ]
+    },
+    {
+      "term": "upper-bounded wildcard",
+      "definition": "A wildcard written ? extends T: some unknown subtype of T. Used when reading from a structure.",
+      "category": "Language features",
+      "example": "List<? extends Number>",
+      "related": [
+        "wildcard",
+        "PECS"
+      ]
+    },
+    {
+      "term": "lower-bounded wildcard",
+      "definition": "A wildcard written ? super T: some unknown supertype of T. Used when writing into a structure.",
+      "category": "Language features",
+      "example": "List<? super Integer>",
+      "related": [
+        "wildcard",
+        "PECS"
+      ]
+    },
+    {
+      "term": "PECS",
+      "definition": "Producer Extends, Consumer Super: the rule for choosing between ? extends and ? super.",
+      "category": "Language features",
+      "example": "copy(List<? extends T> src, List<? super T> dest)",
+      "related": [
+        "wildcard"
+      ]
+    },
+    {
+      "term": "type erasure",
+      "definition": "The removal of generic type information by the compiler, so it is not available at run time.",
+      "category": "Language features",
+      "example": "List<String> and List<Integer> become List",
+      "related": [
+        "reifiable type"
+      ]
+    },
+    {
+      "term": "raw type",
+      "definition": "A generic type used without type arguments. It disables compile-time checks and should be avoided.",
+      "category": "Language features",
+      "example": "List names = new ArrayList();",
+      "related": [
+        "generics"
+      ]
+    },
+    {
+      "term": "autoboxing",
+      "definition": "The automatic conversion between a primitive and its wrapper class, as needed with generic collections.",
+      "category": "Language features",
+      "example": "List<Integer> list; list.add(5);",
+      "related": [
+        "wrapper class"
+      ]
+    },
+    {
+      "term": "wrapper class",
+      "definition": "A class that represents a primitive as an object: Integer for int, Double for double and so on.",
+      "category": "Types",
+      "example": "Integer, Double, Boolean",
+      "related": [
+        "autoboxing"
+      ]
+    },
+    {
+      "term": "Comparable bound",
+      "definition": "A bound such as <T extends Comparable<T>> that guarantees compareTo is available for T values.",
+      "category": "Language features",
+      "example": "<T extends Comparable<T>> T max(List<T> x)",
+      "related": [
+        "bounded type parameter"
+      ]
+    },
+    {
+      "term": "reifiable type",
+      "definition": "A type whose full information is available at run time, such as String or int[]. Generic types such as List<String> are not reifiable.",
+      "category": "Language features",
+      "example": "new String[3] is allowed; new List<String>[3] is not",
+      "related": [
+        "type erasure"
+      ]
+    },
+    {
+      "term": "multiple bounds",
+      "definition": "More than one bound on a type parameter, joined with &, with any class bound listed first.",
+      "category": "Language features",
+      "example": "<T extends Number & Comparable<T>>",
+      "related": [
+        "bounded type parameter"
+      ]
+    }
+  ]
+}

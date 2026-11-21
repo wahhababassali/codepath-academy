@@ -1,0 +1,1043 @@
+{
+  "id": "l1-t6",
+  "level": 1,
+  "order": 6,
+  "title": "Arrays and Strings",
+  "summary": "Store many values under one name with arrays, work with text using String and its methods, and build text efficiently with StringBuilder.",
+  "minutes": 45,
+  "javaVersion": "15 (text blocks only; everything else works on Java 8)",
+  "objectives": [
+    "Declare, create, index and loop over one-dimensional and two-dimensional arrays.",
+    "Explain default values and why ArrayIndexOutOfBoundsException happens.",
+    "Use java.util.Arrays to print, sort, fill, copy and compare arrays.",
+    "Explain that Strings are immutable and use the common String methods.",
+    "Compare Strings correctly with equals and explain the string pool.",
+    "Build text with StringBuilder and recognise text blocks."
+  ],
+  "intro": [
+    "A variable holds one value. But programs constantly deal with many values of the same kind: the scores of a class, the letters of a word, the rows of a table. Writing `score1`, `score2`, `score3` does not scale. An **array** solves this by giving a whole group of values a single name, with each value reachable by its position.",
+    "Text is an array-like thing too, so this lesson puts arrays and **Strings** side by side. You will learn how arrays are created and used, how Java protects you when you step outside them, and how the helper class `java.util.Arrays` saves you work. Then you will learn what makes Strings special (they never change), the methods you will use every day, the classic trap of comparing Strings with `==`, and how `StringBuilder` builds text efficiently."
+  ],
+  "sections": [
+    {
+      "heading": "Arrays: many values, one name",
+      "body": [
+        {
+          "type": "p",
+          "text": "An array is a fixed-size, ordered group of values that all have the same type. Each value is an **element**, and each element has an **index**, its position counted from **0**. An array of 5 elements has the indexes 0, 1, 2, 3 and 4, and no index 5."
+        },
+        {
+          "type": "code",
+          "code": "int[] scores = new int[4];       // four ints, all start at 0\nscores[0] = 90;                   // write to index 0\nscores[3] = 60;\nSystem.out.println(scores[0]);    // read: 90\nSystem.out.println(scores.length); // 4",
+          "caption": "Declare, create, write, read"
+        },
+        {
+          "type": "p",
+          "text": "The type `int[]` means \"array of int\". The `new int[4]` part creates the array in memory with room for four elements. You can also create and fill an array in one step with an **array initialiser** in braces, which also decides the length for you:"
+        },
+        {
+          "type": "code",
+          "code": "int[] primes = {2, 3, 5, 7, 11};\nString[] days = {\"Mon\", \"Tue\", \"Wed\"};",
+          "caption": "Array initialiser"
+        },
+        {
+          "type": "p",
+          "text": "`length` tells you how many elements an array has. It is a field, so you write it **without parentheses**: `primes.length`. (For a String you will use `length()` with parentheses, an easy thing to mix up.) The size of an array is fixed when you create it and cannot grow."
+        },
+        {
+          "type": "p",
+          "text": "When you create an array with `new`, every element gets a **default value** until you set it:"
+        },
+        {
+          "type": "table",
+          "head": [
+            "Element type",
+            "Default value"
+          ],
+          "rows": [
+            [
+              "`int`, `long`, `short`, `byte`",
+              "`0`"
+            ],
+            [
+              "`double`, `float`",
+              "`0.0`"
+            ],
+            [
+              "`boolean`",
+              "`false`"
+            ],
+            [
+              "`char`",
+              "the character with code 0 (not a visible letter)"
+            ],
+            [
+              "`String` and any other object",
+              "`null` (no object at all)"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`new String[3]` creates three empty slots, each holding `null`. Calling a method on one, such as `names[0].length()`, throws a `NullPointerException`. Fill the slots first."
+        }
+      ]
+    },
+    {
+      "heading": "Walking through an array",
+      "body": [
+        {
+          "type": "p",
+          "text": "Arrays and loops belong together. A `for` loop with an index visits every position, and the enhanced `for` loop from the last lesson visits every value."
+        },
+        {
+          "type": "code",
+          "code": "int[] data = {4, 8, 15, 16};\nint sum = 0;\nfor (int i = 0; i < data.length; i++) {\n    sum += data[i];\n}",
+          "caption": "Index loop: use when you need the position"
+        },
+        {
+          "type": "p",
+          "text": "If you use an index that does not exist, Java stops the program with an **ArrayIndexOutOfBoundsException**. Java checks every access at run time, so you never silently read or overwrite unrelated memory. The message names both the bad index and the length, for example `Index 4 out of bounds for length 4`. The last valid index is always `length - 1`."
+        },
+        {
+          "type": "p",
+          "text": "One more thing to know now: an array variable does not contain the elements themselves. It holds a **reference** to the array, which lives elsewhere in memory. Assigning one array variable to another copies the reference, not the elements, so both names point at the same array."
+        },
+        {
+          "type": "code",
+          "code": "int[] a = {1, 2, 3};\nint[] b = a;       // b refers to the SAME array\nb[0] = 99;\nSystem.out.println(a[0]);   // 99",
+          "caption": "Two names, one array"
+        }
+      ]
+    },
+    {
+      "heading": "Two-dimensional arrays",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **two-dimensional array** is an array whose elements are themselves arrays. Think of a table: the first index picks the row, the second picks the column."
+        },
+        {
+          "type": "code",
+          "code": "int[][] grid = {\n    {1, 2, 3},\n    {4, 5, 6}\n};\nSystem.out.println(grid[1][2]);      // row 1, column 2: 6\nSystem.out.println(grid.length);     // 2 rows\nSystem.out.println(grid[0].length);  // 3 columns in row 0",
+          "caption": "A 2 x 3 grid"
+        },
+        {
+          "type": "p",
+          "text": "To create an empty grid use `new int[rows][cols]`. To visit every cell, nest two loops: the outer loop walks the rows, the inner loop walks the columns of the current row, using `grid[row].length` for the limit."
+        },
+        {
+          "type": "code",
+          "code": "int[][] table = new int[3][3];\nfor (int r = 0; r < table.length; r++) {\n    for (int c = 0; c < table[r].length; c++) {\n        table[r][c] = (r + 1) * (c + 1);\n    }\n}",
+          "caption": "Filling a multiplication table"
+        }
+      ]
+    },
+    {
+      "heading": "The Arrays helper class",
+      "body": [
+        {
+          "type": "p",
+          "text": "Printing an array with `System.out.println(arr)` does not show its contents; it shows something like `[I@1b6d3586`, which is the type and an identity code. The class `java.util.Arrays` provides ready-made tools for arrays. Add `import java.util.Arrays;` at the top of the file to use it."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "What it does"
+          ],
+          "rows": [
+            [
+              "`Arrays.toString(arr)`",
+              "Returns text such as `[5, 2, 9]` for printing."
+            ],
+            [
+              "`Arrays.sort(arr)`",
+              "Sorts the array in place, smallest first."
+            ],
+            [
+              "`Arrays.fill(arr, value)`",
+              "Sets every element to the same value."
+            ],
+            [
+              "`Arrays.copyOf(arr, newLength)`",
+              "Returns a NEW array; longer copies are padded with default values, shorter ones are cut."
+            ],
+            [
+              "`Arrays.equals(a, b)`",
+              "True when both arrays have the same length and equal elements."
+            ],
+            [
+              "`Arrays.deepToString(grid)`",
+              "Like toString, but for two-dimensional arrays."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Notice that `a == b` on arrays asks whether both names point at the same array object, and `a.equals(b)` does the same. To compare **contents** you must use `Arrays.equals`. The example below shows all of these working together."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "`Arrays.copyOf` is also the standard way to make an independent copy, or to \"grow\" an array by creating a bigger one and copying the old elements into it."
+        }
+      ]
+    },
+    {
+      "heading": "Strings and immutability",
+      "body": [
+        {
+          "type": "p",
+          "text": "A `String` is a sequence of characters, such as `\"Hello\"`. Strings are not primitives: `String` is a class, which is why it starts with a capital letter. You already know how to create one with a literal and join them with `+`."
+        },
+        {
+          "type": "p",
+          "text": "The most important fact about a String is that it is **immutable**: once created, its characters can never change. Every method that seems to modify a String actually returns a **new** String and leaves the original untouched. If you do not store the result, it is lost."
+        },
+        {
+          "type": "code",
+          "code": "String name = \"ada\";\nname.toUpperCase();              // result thrown away\nSystem.out.println(name);        // ada\nname = name.toUpperCase();       // store the new String\nSystem.out.println(name);        // ADA",
+          "caption": "The original never changes"
+        },
+        {
+          "type": "p",
+          "text": "A String behaves like a read-only array of `char` values. The characters have indexes starting at 0, and `charAt(i)` reads one of them. Reading beyond the end throws a `StringIndexOutOfBoundsException`, the String twin of the array exception."
+        }
+      ]
+    },
+    {
+      "heading": "Everyday String methods",
+      "body": [
+        {
+          "type": "p",
+          "text": "These methods cover most of what you will do with text. Assume `String t = \"Hello, Java\";`."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "Result for t",
+            "Notes"
+          ],
+          "rows": [
+            [
+              "`t.length()`",
+              "`11`",
+              "Number of characters. Parentheses required."
+            ],
+            [
+              "`t.charAt(1)`",
+              "`'e'`",
+              "One `char`, index from 0."
+            ],
+            [
+              "`t.substring(7)`",
+              "`\"Java\"`",
+              "From index 7 to the end."
+            ],
+            [
+              "`t.substring(0, 5)`",
+              "`\"Hello\"`",
+              "Start included, end excluded."
+            ],
+            [
+              "`t.indexOf(\"Java\")`",
+              "`7`",
+              "First position, or -1 if not found."
+            ],
+            [
+              "`t.contains(\"lo\")`",
+              "`true`",
+              "Is the text anywhere inside?"
+            ],
+            [
+              "`t.replace(\"Java\", \"Go\")`",
+              "`\"Hello, Go\"`",
+              "Replaces every match; returns a new String."
+            ],
+            [
+              "`t.toUpperCase()`",
+              "`\"HELLO, JAVA\"`",
+              "`toLowerCase()` is the opposite."
+            ],
+            [
+              "`\"  hi \".trim()`",
+              "`\"hi\"`",
+              "Removes spaces from both ends."
+            ],
+            [
+              "`\"a,b,c\".split(\",\")`",
+              "`{\"a\", \"b\", \"c\"}`",
+              "Returns a String array."
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "In `substring(start, end)` the end index is exclusive, so the length of the result is `end - start`. `t.substring(0, 5)` gives exactly 5 characters."
+        }
+      ]
+    },
+    {
+      "heading": "Comparing Strings: equals, compareTo and the string pool",
+      "body": [
+        {
+          "type": "p",
+          "text": "Never compare the content of two Strings with `==`. For objects, `==` asks whether both variables refer to the very same object in memory. `equals` asks whether the characters match."
+        },
+        {
+          "type": "p",
+          "text": "The confusion exists because of the **string pool**. When the compiler sees the same literal twice, it stores only one String object in a special area of memory (the pool) and lets both variables refer to it. So `==` happens to work for two identical literals. But a String created with `new String(\"java\")`, or read from the keyboard, or built at run time, is a separate object, and `==` is `false` even though the text is identical."
+        },
+        {
+          "type": "code",
+          "code": "String a = \"java\";\nString b = \"java\";               // same pooled object\nString c = new String(\"java\");   // a separate object\nSystem.out.println(a == b);       // true  (by luck of the pool)\nSystem.out.println(a == c);       // false (different objects)\nSystem.out.println(a.equals(c));  // true  (same characters)",
+          "caption": "Always use equals for content"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`a.equals(b)` is true when the text is exactly the same, including capitals.",
+            "`a.equalsIgnoreCase(b)` ignores the difference between upper and lower case.",
+            "`a.compareTo(b)` returns 0 when equal, a negative number when `a` comes before `b` in dictionary order, and a positive number when it comes after. Use it for sorting, never `<`."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Writing `\"yes\".equals(answer)` instead of `answer.equals(\"yes\")` is a safe habit. If `answer` is `null`, the first form simply gives false, while the second throws a `NullPointerException`."
+        }
+      ]
+    },
+    {
+      "heading": "StringBuilder and text blocks",
+      "body": [
+        {
+          "type": "p",
+          "text": "Because Strings are immutable, a loop such as `s = s + piece` creates a brand new String on every pass and throws the old one away. For a handful of joins that is fine, but for thousands it is wasteful. `StringBuilder` is a mutable sequence of characters made for building text: you change it in place and convert it to a String once at the end."
+        },
+        {
+          "type": "code",
+          "code": "StringBuilder sb = new StringBuilder();\nfor (int i = 1; i <= 3; i++) {\n    sb.append(i).append(' ');\n}\nsb.reverse();\nString result = sb.toString();   // \"  3 2 1\" without the leading spaces trimmed",
+          "caption": "append returns the builder, so calls can be chained"
+        },
+        {
+          "type": "p",
+          "text": "Useful methods are `append`, `insert(index, value)`, `reverse()`, `length()` and `toString()`. Use plain `+` for short, simple joins and `StringBuilder` when you build text inside a loop."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "Since Java 15 you can write multi-line text with a **text block**: three double quotes, a line break, the text, and three closing quotes. The compiler removes the common indentation and keeps the line breaks. On Java 8 to 14 you must join lines with `\\n` instead."
+        },
+        {
+          "type": "code",
+          "code": "String poem = \"\"\"\n    Roses are red,\n    Java is fun.\n    \"\"\";",
+          "caption": "A text block (needs Java 15 or newer; not used in the runnable examples)"
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "array-basics",
+      "title": "Array basics and default values",
+      "description": "Create arrays, set some elements, and see what the untouched elements contain.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int[] scores = new int[4];\n        scores[0] = 90;\n        scores[1] = 75;\n        scores[3] = 60;\n        for (int i = 0; i < scores.length; i++) {\n            System.out.println(\"scores[\" + i + \"] = \" + scores[i]);\n        }\n\n        String[] names = new String[2];\n        boolean[] flags = new boolean[2];\n        double[] ratios = new double[2];\n        System.out.println(names[0]);\n        System.out.println(flags[1]);\n        System.out.println(ratios[0]);\n\n        int[] primes = {2, 3, 5, 7, 11};\n        int total = 0;\n        for (int p : primes) {\n            total += p;\n        }\n        System.out.println(\"length = \" + primes.length + \", total = \" + total);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "scores[0] = 90\nscores[1] = 75\nscores[2] = 0\nscores[3] = 60\nnull\nfalse\n0.0\nlength = 5, total = 28",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "`new int[4]` creates four elements, all set to 0 automatically."
+        },
+        {
+          "lines": "4-6",
+          "text": "Three elements get a value; `scores[2]` is never assigned and stays 0."
+        },
+        {
+          "lines": "7",
+          "text": "The loop condition `i < scores.length` visits the valid indexes 0 to 3 and stops before index 4."
+        },
+        {
+          "lines": "12-17",
+          "text": "Default values by type: an empty String slot is `null`, a boolean is `false`, a double is `0.0`."
+        },
+        {
+          "lines": "19",
+          "text": "An array initialiser creates the array and fills it in one step; its length is 5."
+        },
+        {
+          "lines": "21",
+          "text": "The enhanced for loop reads each prime in order without an index."
+        }
+      ]
+    },
+    {
+      "id": "arrays-utility",
+      "title": "Arrays helper methods and a 2D grid",
+      "description": "Print, sort, copy, fill and compare arrays with java.util.Arrays, and index a two-dimensional array.",
+      "code": "import java.util.Arrays;\n\npublic class Main {\n    public static void main(String[] args) {\n        int[] data = {5, 2, 9, 1};\n        System.out.println(Arrays.toString(data));\n        Arrays.sort(data);\n        System.out.println(Arrays.toString(data));\n\n        int[] copy = Arrays.copyOf(data, 6);\n        System.out.println(Arrays.toString(copy));\n\n        int[] same = {1, 2, 5, 9};\n        System.out.println(data == same);\n        System.out.println(data.equals(same));\n        System.out.println(Arrays.equals(data, same));\n\n        int[] filled = new int[3];\n        Arrays.fill(filled, 7);\n        System.out.println(Arrays.toString(filled));\n\n        int[][] grid = {{1, 2, 3}, {4, 5, 6}};\n        System.out.println(grid.length + \" rows, \" + grid[0].length + \" columns\");\n        System.out.println(grid[1][2]);\n        System.out.println(Arrays.deepToString(grid));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "[5, 2, 9, 1]\n[1, 2, 5, 9]\n[1, 2, 5, 9, 0, 0]\nfalse\nfalse\ntrue\n[7, 7, 7]\n2 rows, 3 columns\n6\n[[1, 2, 3], [4, 5, 6]]",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The import makes the `Arrays` class available. It comes before the class."
+        },
+        {
+          "lines": "6",
+          "text": "`Arrays.toString` turns the array into readable text."
+        },
+        {
+          "lines": "7",
+          "text": "`Arrays.sort` rearranges the elements of `data` itself; it returns nothing."
+        },
+        {
+          "lines": "10",
+          "text": "`copyOf` with a larger length returns a new array padded with default zeros."
+        },
+        {
+          "lines": "14-16",
+          "text": "`==` and `equals` both ask \"same array object?\" and say false. Only `Arrays.equals` compares the contents and says true."
+        },
+        {
+          "lines": "23",
+          "text": "`grid[0].length` is the length of row 0, which is the number of columns."
+        }
+      ]
+    },
+    {
+      "id": "string-methods",
+      "title": "Everyday String methods",
+      "description": "trim, length, charAt, substring, indexOf, replace, contains, split and the immutability of Strings.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String s = \"  Hello, Java World  \";\n        String t = s.trim();\n        System.out.println(\"[\" + t + \"]\");\n        System.out.println(t.length());\n        System.out.println(t.charAt(0));\n        System.out.println(t.substring(7));\n        System.out.println(t.substring(7, 11));\n        System.out.println(t.indexOf(\"Java\"));\n        System.out.println(t.indexOf(\"xyz\"));\n        System.out.println(t.toUpperCase());\n        System.out.println(t.replace(\"Java\", \"Kotlin\"));\n        System.out.println(t.contains(\"World\"));\n\n        String csv = \"red,green,blue\";\n        String[] parts = csv.split(\",\");\n        System.out.println(parts.length + \" parts, second = \" + parts[1]);\n\n        s.toUpperCase();\n        System.out.println(\"[\" + s + \"]\");\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "[Hello, Java World]\n17\nH\nJava World\nJava\n7\n-1\nHELLO, JAVA WORLD\nHello, Kotlin World\ntrue\n3 parts, second = green\n[  Hello, Java World  ]",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "`trim()` removes the spaces at both ends and returns a new String; `s` itself is unchanged."
+        },
+        {
+          "lines": "6",
+          "text": "The trimmed text has 17 characters, counting the comma and spaces."
+        },
+        {
+          "lines": "9",
+          "text": "`substring(7, 11)` starts at index 7 and stops before index 11, giving `Java`."
+        },
+        {
+          "lines": "11",
+          "text": "`indexOf` returns -1 when the text is not found."
+        },
+        {
+          "lines": "17",
+          "text": "`split(\",\")` cuts the String at every comma and returns a String array of 3 parts."
+        },
+        {
+          "lines": "20-21",
+          "text": "The result of `toUpperCase()` is discarded, so `s` still has its original text. Strings are immutable."
+        }
+      ]
+    },
+    {
+      "id": "equals-and-builder",
+      "title": "equals, the string pool and StringBuilder",
+      "description": "Why == is the wrong way to compare Strings, how compareTo orders them, and how StringBuilder builds text.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String a = \"java\";\n        String b = \"java\";\n        String c = new String(\"java\");\n        System.out.println(a == b);\n        System.out.println(a == c);\n        System.out.println(a.equals(c));\n        System.out.println(\"Java\".equalsIgnoreCase(a));\n        System.out.println(\"apple\".compareTo(\"banana\") < 0);\n        System.out.println(\"b\".compareTo(\"a\"));\n\n        StringBuilder sb = new StringBuilder();\n        for (int i = 1; i <= 5; i++) {\n            sb.append(i);\n            if (i < 5) {\n                sb.append(\"-\");\n            }\n        }\n        System.out.println(sb.toString());\n        sb.reverse();\n        System.out.println(sb);\n        sb.insert(0, \">>\");\n        System.out.println(sb.length());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "true\nfalse\ntrue\ntrue\ntrue\n1\n1-2-3-4-5\n5-4-3-2-1\n11",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "The same literal appears twice, so both variables share one pooled object."
+        },
+        {
+          "lines": "5",
+          "text": "`new String` always creates a separate object, even for identical text."
+        },
+        {
+          "lines": "6-8",
+          "text": "`==` compares references (true, then false), while `equals` compares the characters (true)."
+        },
+        {
+          "lines": "10",
+          "text": "\"apple\" comes before \"banana\" in dictionary order, so `compareTo` is negative and the comparison prints true."
+        },
+        {
+          "lines": "11",
+          "text": "`compareTo` returns a positive number when the first text comes later. For single characters that is the difference of their codes, 1 here."
+        },
+        {
+          "lines": "14-19",
+          "text": "The builder is changed in place. `append` accepts numbers and text, and the loop avoids a trailing dash with the `if`."
+        },
+        {
+          "lines": "23",
+          "text": "9 characters from `5-4-3-2-1` plus the 2 inserted `>` characters give 11."
+        }
+      ]
+    },
+    {
+      "id": "palindrome-table",
+      "title": "Checking a palindrome and building a table",
+      "description": "A String is walked with charAt, toCharArray feeds a vowel counter, and a 2D array is filled and summed row by row.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String word = \"Racecar\";\n        String lower = word.toLowerCase();\n        boolean palindrome = true;\n        for (int i = 0; i < lower.length() / 2; i++) {\n            if (lower.charAt(i) != lower.charAt(lower.length() - 1 - i)) {\n                palindrome = false;\n                break;\n            }\n        }\n        System.out.println(word + \" palindrome? \" + palindrome);\n\n        int vowels = 0;\n        for (char ch : lower.toCharArray()) {\n            if (\"aeiou\".indexOf(ch) >= 0) {\n                vowels++;\n            }\n        }\n        System.out.println(\"vowels: \" + vowels);\n\n        int[][] table = new int[3][3];\n        for (int r = 0; r < table.length; r++) {\n            int rowSum = 0;\n            for (int c = 0; c < table[r].length; c++) {\n                table[r][c] = (r + 1) * (c + 1);\n                rowSum += table[r][c];\n            }\n            System.out.println(\"row \" + r + \" sum = \" + rowSum);\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Racecar palindrome? true\nvowels: 3\nrow 0 sum = 6\nrow 1 sum = 12\nrow 2 sum = 18"
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using the array length as an index",
+      "wrong": "int[] nums = {10, 20, 30};\nSystem.out.println(nums[nums.length]);",
+      "fix": "int[] nums = {10, 20, 30};\nSystem.out.println(nums[nums.length - 1]);",
+      "explanation": "The valid indexes are 0 to `length - 1`. Index 3 does not exist, so the program compiles but crashes with `ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3`. To reach the last element use `nums[nums.length - 1]`."
+    },
+    {
+      "title": "Comparing Strings with ==",
+      "wrong": "String answer = new String(\"yes\");\nif (answer == \"yes\") {\n    System.out.println(\"Agreed\");\n}",
+      "fix": "String answer = new String(\"yes\");\nif (answer.equals(\"yes\")) {\n    System.out.println(\"Agreed\");\n}",
+      "explanation": "There is no compiler error, which is what makes this bug nasty. `==` compares object identity, and `new String(\"yes\")` is a different object than the pooled literal `\"yes\"`, so the condition is false and \"Agreed\" is never printed. `equals` compares the characters."
+    },
+    {
+      "title": "Ignoring the result of a String method",
+      "wrong": "String city = \"paris\";\ncity.toUpperCase();\nSystem.out.println(city);",
+      "fix": "String city = \"paris\";\ncity = city.toUpperCase();\nSystem.out.println(city);",
+      "explanation": "Strings are immutable, so `toUpperCase()` returns a new String and leaves `city` unchanged. The first program prints `paris`. Assign the result back to a variable to keep it."
+    },
+    {
+      "title": "Printing an array directly",
+      "wrong": "int[] values = {3, 1, 2};\nSystem.out.println(values);",
+      "fix": "import java.util.Arrays;\n\nint[] values = {3, 1, 2};\nSystem.out.println(Arrays.toString(values));",
+      "explanation": "Printing the array variable shows the type and an identity code such as `[I@6d06d69c`, not the elements. `Arrays.toString(values)` produces `[3, 1, 2]`. (The import goes at the top of the file, above the class.)"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "e1",
+      "title": "Array statistics",
+      "prompt": "The array `{12, 7, 25, 3, 18}` is given. Using one loop, print its largest value, its smallest value and its average. The average must be a decimal number. Print three lines: `Max: ...`, `Min: ...` and `Average: ...`.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        int[] values = {12, 7, 25, 3, 18};\n        // Find max, min and sum in one loop, then print the three lines\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        int[] values = {12, 7, 25, 3, 18};\n        int max = values[0];\n        int min = values[0];\n        int sum = 0;\n        for (int v : values) {\n            if (v > max) max = v;\n            if (v < min) min = v;\n            sum += v;\n        }\n        double average = (double) sum / values.length;\n        System.out.println(\"Max: \" + max);\n        System.out.println(\"Min: \" + min);\n        System.out.println(\"Average: \" + average);\n    }\n}",
+      "expectedOutput": "Max: 25\nMin: 3\nAverage: 13.0",
+      "hint": "Start max and min at the first element. For the average, one operand of the division must be a double or integer division will cut off the decimals."
+    },
+    {
+      "id": "e2",
+      "title": "Reverse a word",
+      "prompt": "Build the reverse of the String `\"stressed\"` by walking through it from the last character to the first and appending each character to a StringBuilder. Do not use the reverse() method. Print the result.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        String word = \"stressed\";\n        StringBuilder result = new StringBuilder();\n        // Loop backwards over word and append each character\n        System.out.println(result);\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        String word = \"stressed\";\n        StringBuilder result = new StringBuilder();\n        for (int i = word.length() - 1; i >= 0; i--) {\n            result.append(word.charAt(i));\n        }\n        System.out.println(result);\n    }\n}",
+      "expectedOutput": "desserts",
+      "hint": "The last valid index is word.length() - 1. Count down with i-- while i is still 0 or more."
+    },
+    {
+      "id": "e3",
+      "title": "Column sums of a grid",
+      "prompt": "The grid below has 3 rows and 4 columns. Print the sum of each column on its own line in the form `Column 0: 15`. Use nested loops. The outer loop should go over the columns.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        int[][] grid = {\n            {1, 2, 3, 4},\n            {5, 6, 7, 8},\n            {9, 10, 11, 12}\n        };\n        // For each column, add up grid[row][col] over all rows\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        int[][] grid = {\n            {1, 2, 3, 4},\n            {5, 6, 7, 8},\n            {9, 10, 11, 12}\n        };\n        for (int col = 0; col < grid[0].length; col++) {\n            int sum = 0;\n            for (int row = 0; row < grid.length; row++) {\n                sum += grid[row][col];\n            }\n            System.out.println(\"Column \" + col + \": \" + sum);\n        }\n    }\n}",
+      "expectedOutput": "Column 0: 15\nColumn 1: 18\nColumn 2: 21\nColumn 3: 24",
+      "hint": "Reset the sum to 0 at the start of each column. The row index changes in the inner loop, the column index stays fixed."
+    }
+  ],
+  "summaryPoints": [
+    "An array is a fixed-size group of values of one type. Indexes start at 0 and the last valid index is `length - 1`; `length` has no parentheses.",
+    "New arrays get default values: 0 for numbers, false for boolean, null for objects. Going outside the array throws `ArrayIndexOutOfBoundsException`.",
+    "Array variables hold references, so `b = a` makes two names for one array. Use `Arrays.copyOf` for an independent copy and `Arrays.equals` to compare contents.",
+    "`java.util.Arrays` gives you `toString`, `sort`, `fill`, `copyOf`, `equals` and `deepToString`. A 2D array is an array of arrays accessed as `grid[row][col]`.",
+    "Strings are immutable: methods like `toUpperCase`, `replace` and `trim` return new Strings, so store the result.",
+    "Compare String content with `equals` (or `equalsIgnoreCase`), never `==`. Use `StringBuilder` to build text in loops. Text blocks need Java 15."
+  ],
+  "nextStep": "Next you will learn methods: how to give a block of code a name, pass values in, get a value back, and break a program into small reusable pieces, including methods that call themselves.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "An array is created with `new int[5]`. Which indexes are valid?",
+      "options": [
+        "0 to 4",
+        "1 to 5",
+        "0 to 5",
+        "1 to 4"
+      ],
+      "answer": 0,
+      "explanation": "Indexes start at 0, so five elements occupy the indexes 0, 1, 2, 3 and 4. Index 5 would throw an `ArrayIndexOutOfBoundsException`."
+    },
+    {
+      "id": "q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "null\n3",
+        "0\n3",
+        "0\n2",
+        "3\n0"
+      ],
+      "answer": 1,
+      "explanation": "An `int` array created with `new` is filled with 0, so `a[0]` is 0. The array has three elements, so `a.length` is 3. `null` is the default only for object types such as String.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int[] a = new int[3];\n        System.out.println(a[0]);\n        System.out.println(a.length);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which expression gives the number of characters in a String variable s?",
+      "options": [
+        "s.length",
+        "s.size()",
+        "s.length()",
+        "s.count()"
+      ],
+      "answer": 2,
+      "explanation": "For a String, `length()` is a method and needs parentheses. For an array, `length` is a field without parentheses. `size()` belongs to collections, which come later."
+    },
+    {
+      "id": "q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does it mean that a String is immutable?",
+      "options": [
+        "It can only contain letters, never digits.",
+        "It cannot be printed more than once.",
+        "It must be declared with the final keyword.",
+        "Once created, its characters never change; methods return new Strings instead."
+      ],
+      "answer": 3,
+      "explanation": "Immutable means unchangeable. `toUpperCase`, `replace` and similar methods build and return a new String, and the original keeps its text."
+    },
+    {
+      "id": "q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "av",
+        "Jav",
+        "ava",
+        "va"
+      ],
+      "answer": 0,
+      "explanation": "`substring(1, 3)` starts at index 1 (`a`) and stops before index 3, so it returns the characters at indexes 1 and 2: `av`.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Java\".substring(1, 3));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q6",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which expression correctly checks whether two Strings a and b contain the same text?",
+      "options": [
+        "a == b",
+        "a.equals(b)",
+        "a = b",
+        "a.compare(b)"
+      ],
+      "answer": 1,
+      "explanation": "`equals` compares the characters. `==` compares whether both variables point at the same object, which can be false for identical text. `a = b` is an assignment, and `compare` is not a String method."
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "1",
+        "0",
+        "99",
+        "Compile error"
+      ],
+      "answer": 2,
+      "explanation": "`int[] b = a;` copies the reference, not the array, so `a` and `b` are two names for one array. Changing `b[0]` also changes `a[0]`.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int[] a = {1, 2, 3};\n        int[] b = a;\n        b[0] = 99;\n        System.out.println(a[0]);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This program prints bob. Why does name not become BOB?",
+      "options": [
+        "toUpperCase only works on arrays.",
+        "Strings can only be changed inside a loop.",
+        "println converts the text back to lowercase.",
+        "toUpperCase returns a new String, and that result was thrown away."
+      ],
+      "answer": 3,
+      "explanation": "Strings are immutable. `name.toUpperCase()` creates a new String `\"BOB\"` that is discarded. The fix is `name = name.toUpperCase();`.",
+      "code": "String name = \"bob\";\nname.toUpperCase();\nSystem.out.println(name);"
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "b1a",
+        "a1b",
+        "ba1",
+        "1ab"
+      ],
+      "answer": 0,
+      "explanation": "The builder holds `a1b` after the three appends (the number 1 is appended as the text 1). `reverse()` flips it to `b1a`.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        StringBuilder sb = new StringBuilder();\n        sb.append(\"a\").append(1).append('b');\n        sb.reverse();\n        System.out.println(sb);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What happens when this code runs?",
+      "options": [
+        "It does not compile because the array has only 5 elements.",
+        "It compiles, but throws ArrayIndexOutOfBoundsException because the valid indexes are 0 to 4.",
+        "The array grows automatically to make room for index 5.",
+        "It stores the value silently and prints nothing."
+      ],
+      "answer": 1,
+      "explanation": "The compiler does not check index values; Java checks them at run time and stops the program with an exception. Arrays have a fixed size and never grow.",
+      "code": "int[] arr = new int[5];\narr[5] = 1;"
+    },
+    {
+      "id": "q11",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is the value of t after this code runs?",
+      "options": [
+        "na",
+        "ana",
+        "nana",
+        "anan"
+      ],
+      "answer": 2,
+      "explanation": "`indexOf(\"an\")` finds the first match at index 1 (b=0, a=1, n=2). So `idx + 2` is 3 and `substring(3)` returns everything from index 3 to the end: `ana`. The text is b-a-n-a-n-a, so index 3 is the second `a`.",
+      "code": "String s = \"banana\";\nint idx = s.indexOf(\"an\");\nString t = s.substring(idx + 2);"
+    },
+    {
+      "id": "q12",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You must build one long String from 10,000 small pieces inside a loop. What is the best tool?",
+      "options": [
+        "Repeated + on a String, because + changes the original String in place.",
+        "An int array filled with Arrays.fill.",
+        "A String declared final so it can be reused.",
+        "A StringBuilder with append, converted with toString at the end."
+      ],
+      "answer": 3,
+      "explanation": "Each `+` on a String creates a new object, so 10,000 joins copy a lot of text. `StringBuilder` changes one buffer in place. Strings can never be changed in place, so the first wrong option is false."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "2 3 5",
+        "3 2 5",
+        "2 3 0",
+        "1 2 5"
+      ],
+      "answer": 0,
+      "explanation": "`new int[2][3]` creates 2 rows of 3 columns, so `g.length` is 2 and `g[0].length` is 3. The cell `g[1][2]` was set to 5.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int[][] g = new int[2][3];\n        g[1][2] = 5;\n        System.out.println(g.length + \" \" + g[0].length + \" \" + g[1][2]);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why can `==` return true for two String variables that were both set from the literal \"java\"?",
+      "options": [
+        "The compiler converts == into equals for Strings.",
+        "Identical literals share one object in the string pool.",
+        "Literals are stored as numbers, which == can compare.",
+        "Strings are always compared by content."
+      ],
+      "answer": 1,
+      "explanation": "The compiler stores each distinct literal once in the pool, so both variables refer to the same object and `==` is true. This is an implementation detail and breaks for Strings created with `new` or at run time; use `equals`."
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "1\n-2\n0",
+        "1\n-1\n0",
+        "-1\n1\n0",
+        "-1\n2\n0"
+      ],
+      "answer": 0,
+      "explanation": "`compareTo` compares the first character that differs: `b` minus `a` is 1, and `a` minus `c` is -2. Equal Strings give 0. The tempting -1 is only a coincidence for neighbouring letters; the real value is the difference.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"b\".compareTo(\"a\"));\n        System.out.println(\"a\".compareTo(\"c\"));\n        System.out.println(\"same\".compareTo(\"same\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The compiler rejects this code with \"cannot find symbol\". What is wrong?",
+      "options": [
+        "split returns a String, not an array.",
+        "The variable parts must be declared as int.",
+        "A space cannot be used as a separator.",
+        "Arrays have a length field, not a length() method."
+      ],
+      "answer": 3,
+      "explanation": "`split` does return a String array, and the length of an array is the field `parts.length`. The parentheses version belongs to `String.length()`.",
+      "code": "String[] parts = \"a b c\".split(\" \");\nSystem.out.println(parts.length());"
+    },
+    {
+      "id": "q17",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What is the value of sum after this code runs?",
+      "options": [
+        "16",
+        "21",
+        "5",
+        "10"
+      ],
+      "answer": 0,
+      "explanation": "Every cell is added except those where `r == c`, which are the cells holding 1 and 4. The whole array sums to 21, and 21 - 1 - 4 = 16. (Row 2 has no diagonal cell because the rows only have 2 columns.)",
+      "code": "int[][] m = {{1, 2}, {3, 4}, {5, 6}};\nint sum = 0;\nfor (int r = 0; r < m.length; r++) {\n    for (int c = 0; c < m[r].length; c++) {\n        if (r != c) {\n            sum += m[r][c];\n        }\n    }\n}"
+    },
+    {
+      "id": "q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A line of text is \"Ann,25,London\". How do you get the three parts into a String array?",
+      "options": [
+        "line.substring(\",\")",
+        "line.split(\",\")",
+        "line.replace(\",\", \"\")",
+        "line.trim(\",\")"
+      ],
+      "answer": 1,
+      "explanation": "`split` cuts a String at every separator and returns an array of the pieces. `substring` takes positions, `replace` returns one String, and `trim` takes no arguments."
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "99 99 true",
+        "1 99 true",
+        "1 99 false",
+        "1 1 false"
+      ],
+      "answer": 2,
+      "explanation": "`Arrays.copyOf` creates an independent array, so changing `b[0]` does not affect `a[0]`. After the change the contents differ, so `Arrays.equals` is false. With `int[] b = a;` the first two values would both be 99.",
+      "code": "import java.util.Arrays;\n\npublic class Main {\n    public static void main(String[] args) {\n        int[] a = {1, 2, 3};\n        int[] b = Arrays.copyOf(a, 3);\n        b[0] = 99;\n        System.out.println(a[0] + \" \" + b[0] + \" \" + Arrays.equals(a, b));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What happens when this code runs?",
+      "options": [
+        "It prints 0 because the first String has length 0.",
+        "It does not compile because the array is empty.",
+        "It throws ArrayIndexOutOfBoundsException for index 0.",
+        "It throws NullPointerException because the elements of a new String array are null."
+      ],
+      "answer": 3,
+      "explanation": "`new String[3]` creates three slots that hold `null`, not empty Strings. Calling `length()` on `null` fails with a `NullPointerException`. Index 0 is valid, so there is no index error.",
+      "code": "String[] names = new String[3];\nSystem.out.println(names[0].length());"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Array",
+      "definition": "A fixed-size, ordered group of values of the same type, accessed by index.",
+      "category": "Types",
+      "example": "int[] a = new int[3];",
+      "related": [
+        "Index",
+        "Array length"
+      ]
+    },
+    {
+      "term": "Element",
+      "definition": "One value stored in an array.",
+      "category": "Types",
+      "example": "a[2]",
+      "related": [
+        "Array",
+        "Index"
+      ]
+    },
+    {
+      "term": "Index",
+      "definition": "The position of an element in an array or String, counted from 0.",
+      "category": "Types",
+      "example": "a[0] is the first element",
+      "related": [
+        "Array",
+        "ArrayIndexOutOfBoundsException"
+      ]
+    },
+    {
+      "term": "Array length",
+      "definition": "The number of elements in an array, read from the field length (no parentheses).",
+      "category": "Types",
+      "example": "a.length",
+      "related": [
+        "Array",
+        "String length"
+      ]
+    },
+    {
+      "term": "Default value",
+      "definition": "The value an element has before you assign one: 0 for numbers, false for boolean, null for objects.",
+      "category": "Types",
+      "example": "new boolean[2] holds false, false",
+      "related": [
+        "Array",
+        "null"
+      ]
+    },
+    {
+      "term": "Array initialiser",
+      "definition": "Braces that create an array and fill it with values in one statement.",
+      "category": "Syntax",
+      "example": "int[] p = {2, 3, 5};",
+      "related": [
+        "Array"
+      ]
+    },
+    {
+      "term": "Two-dimensional array",
+      "definition": "An array whose elements are arrays, used for tables. Written grid[row][col].",
+      "category": "Types",
+      "example": "int[][] grid = new int[3][4];",
+      "related": [
+        "Array"
+      ]
+    },
+    {
+      "term": "ArrayIndexOutOfBoundsException",
+      "definition": "The run-time error thrown when you use an array index below 0 or at or above the length.",
+      "category": "Exceptions",
+      "example": "int[] a = new int[2]; a[2] = 1;",
+      "related": [
+        "Index"
+      ]
+    },
+    {
+      "term": "null",
+      "definition": "The value of a reference that points to no object. Calling a method on it throws NullPointerException.",
+      "category": "Types",
+      "example": "String s = null;",
+      "related": [
+        "NullPointerException",
+        "Default value"
+      ]
+    },
+    {
+      "term": "NullPointerException",
+      "definition": "The run-time error thrown when you use a null reference as if it were an object.",
+      "category": "Exceptions",
+      "example": "String s = null; s.length();",
+      "related": [
+        "null"
+      ]
+    },
+    {
+      "term": "java.util.Arrays",
+      "definition": "A utility class with static methods such as toString, sort, fill, copyOf and equals for working with arrays.",
+      "category": "Collections",
+      "example": "Arrays.sort(data);",
+      "related": [
+        "Array"
+      ]
+    },
+    {
+      "term": "Immutable",
+      "definition": "Describes an object that cannot be changed after it is created. String is immutable.",
+      "category": "Types",
+      "example": "name.toUpperCase() returns a new String",
+      "related": [
+        "String"
+      ]
+    },
+    {
+      "term": "String pool",
+      "definition": "A memory area where the JVM keeps one shared String object for each distinct literal.",
+      "category": "JVM",
+      "example": "String a = \"x\"; String b = \"x\"; // a == b",
+      "related": [
+        "equals",
+        "String"
+      ]
+    },
+    {
+      "term": "equals",
+      "definition": "The method that compares the content of two objects. For Strings it compares the characters.",
+      "category": "Methods",
+      "example": "a.equals(b)",
+      "related": [
+        "String pool",
+        "compareTo"
+      ]
+    },
+    {
+      "term": "compareTo",
+      "definition": "A String method that returns 0 for equal text, a negative number if the String comes first alphabetically, and a positive number if it comes later.",
+      "category": "Methods",
+      "example": "\"a\".compareTo(\"b\") // negative",
+      "related": [
+        "equals"
+      ]
+    },
+    {
+      "term": "substring",
+      "definition": "A String method that returns part of a String from a start index up to, but not including, an end index.",
+      "category": "Methods",
+      "example": "\"Hello\".substring(1, 3) // \"el\"",
+      "related": [
+        "String",
+        "indexOf"
+      ]
+    },
+    {
+      "term": "split",
+      "definition": "A String method that cuts a String at every separator and returns a String array of the pieces.",
+      "category": "Methods",
+      "example": "\"a,b\".split(\",\")",
+      "related": [
+        "String"
+      ]
+    },
+    {
+      "term": "StringBuilder",
+      "definition": "A mutable sequence of characters used to build text efficiently with append, insert and reverse.",
+      "category": "Types",
+      "example": "new StringBuilder().append(\"x\")",
+      "related": [
+        "String",
+        "Immutable"
+      ]
+    },
+    {
+      "term": "Text block",
+      "definition": "A multi-line String literal written between triple double quotes. Added in Java 15.",
+      "category": "Language features",
+      "example": "String s = \"\"\"\n    Hi\n    \"\"\";",
+      "related": [
+        "String"
+      ]
+    }
+  ]
+}

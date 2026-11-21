@@ -1,0 +1,212 @@
+rules_version = '2';
+
+// CodePath Academy security rules.
+// User data is private to its owner. Live matches are found by their 8-character code.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // users/{uid}: profile and summary fields
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'createdAt', 'updatedAt', 'lastTopicId', 'lastVisitedAt', 'streak', 'lastActiveDay', 'activeDays', 'achievements'])
+        && (!('displayName' in request.resource.data) || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60));
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'createdAt', 'updatedAt', 'lastTopicId', 'lastVisitedAt', 'streak', 'lastActiveDay', 'activeDays', 'achievements'])
+        && (!('displayName' in request.resource.data) || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60));
+      allow delete: if isOwner(uid);
+
+      // users/{uid}/completed/{topicId}: one document per completed lesson
+      // Reading must NOT depend on the document id: the app loads the whole collection with one query,
+      // and a rule that checks {topicId} makes that query fail with "permission-denied".
+      match /completed/{topicId} {
+        allow read: if isOwner(uid);
+        allow write: if isOwner(uid) && topicId.matches('^l[1-6]-t[1-9]$');
+      }
+
+      // users/{uid}/attempts/{attemptId}: one document per finished quiz
+      match /attempts/{attemptId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.score is int
+          && request.resource.data.total is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= request.resource.data.total
+          && request.resource.data.total <= 100;
+        allow update, delete: if false;
+      }
+
+      // users/{uid}/projects/{projectId}: finished practical projects
+      match /projects/{projectId} {
+        allow read, write: if isOwner(uid);
+      }
+      // users/{uid}/rooms/{roomId}: the live matches this user created or joined (a private list)
+      match /rooms/{roomId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['title', 'role', 'startAt', 'kind', 'at'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 120
+          && request.resource.data.role in ['host', 'player']
+          && request.resource.data.startAt is int
+          && request.resource.data.at is int;
+      }
+
+      // users/{uid}/invites/{roomId}: match invitations other players sent to this user.
+      // Anyone signed in can leave an invite, but only the host of that room, and only this user can read or clear them.
+      match /invites/{roomId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if signedIn()
+          && request.auth.uid != uid
+          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'title', 'startAt', 'kind', 'at'])
+          && request.resource.data.fromUid == request.auth.uid
+          && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 40
+          && request.resource.data.title is string && request.resource.data.title.size() <= 120
+          && request.resource.data.startAt is int
+          && request.resource.data.kind in ['quiz', 'code']
+          && request.resource.data.at is int
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid;
+      }
+    }
+
+    // Live matches: any number of signed-in players (2 to 10) share one room, found by its 8-character code.
+    //   rooms/{code}            the match: questions (spec), schedule (startAt), host, state
+    //   rooms/{code}/players/*  one document per player: name and live progress
+    // Players can read a room when they know its code. Rooms cannot be listed or deleted.
+    match /rooms/{roomId} {
+      function roomData() {
+        return get(/databases/$(database)/documents/rooms/$(roomId)).data;
+      }
+
+      function validRoomSpec(spec) {
+        return spec is map
+          && spec.keys().hasOnly(['v', 'id', 'kind', 'host', 'seed', 'n', 'scope', 'ex', 'pool', 'at'])
+          && spec.v == 1
+          && spec.id == roomId
+          && (spec.kind == 'quiz' || spec.kind == 'code')
+          && spec.host is string && spec.host.size() > 0 && spec.host.size() <= 40
+          && spec.seed is int
+          && spec.n is int && spec.n >= 1 && spec.n <= 30
+          && spec.scope is string
+          && spec.ex is string
+          && spec.pool is int
+          && spec.at is int;
+      }
+
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && roomId.size() >= 6 && roomId.size() <= 12
+        && request.resource.data.keys().hasOnly(['spec', 'hostUid', 'hostName', 'title', 'startAt', 'maxPlayers', 'state', 'createdAt'])
+        && validRoomSpec(request.resource.data.spec)
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.hostName == request.resource.data.spec.host
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.startAt is int
+        && request.resource.data.maxPlayers is int
+        && request.resource.data.maxPlayers >= 2 && request.resource.data.maxPlayers <= 10
+        && request.resource.data.state == 'lobby'
+        && request.resource.data.createdAt == request.time;
+      // Only the host can reschedule or end the match.
+      allow update: if signedIn()
+        && resource.data.hostUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['startAt', 'state'])
+        && request.resource.data.startAt is int
+        && request.resource.data.state in ['lobby', 'finished'];
+      allow delete: if false;
+
+      match /players/{uid} {
+        allow read: if signedIn();
+
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && roomData().state == 'lobby'
+          && request.resource.data.keys().hasOnly(['name', 'joinedAt', 'answered', 'correct', 'finished', 'score', 'total', 'ms'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+          && request.resource.data.joinedAt == request.time
+          && request.resource.data.answered == 0
+          && request.resource.data.correct == 0
+          && request.resource.data.finished == false
+          && request.resource.data.score == 0
+          && request.resource.data.total == 0
+          && request.resource.data.ms == 0;
+
+        // A player updates only their own progress, and cannot change anything after finishing.
+        allow update: if signedIn()
+          && request.auth.uid == uid
+          && roomData().state == 'lobby'
+          && resource.data.finished == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answered', 'correct', 'finished', 'score', 'total', 'ms'])
+          && request.resource.data.answered is int
+          && request.resource.data.answered >= resource.data.answered
+          && request.resource.data.answered <= 30
+          && request.resource.data.correct is int
+          && request.resource.data.correct >= 0
+          && request.resource.data.correct <= request.resource.data.answered
+          && request.resource.data.finished is bool
+          && request.resource.data.score is int
+          && request.resource.data.total is int
+          && request.resource.data.ms is int
+          && request.resource.data.ms >= 0
+          && ((request.resource.data.finished == false
+                && request.resource.data.score == 0
+                && request.resource.data.total == 0
+                && request.resource.data.ms == 0)
+              || (request.resource.data.finished == true
+                && request.resource.data.score == request.resource.data.correct
+                && request.resource.data.answered == request.resource.data.total
+                && ((roomData().spec.kind == 'quiz' && request.resource.data.total == roomData().spec.n)
+                    || (roomData().spec.kind == 'code' && request.resource.data.total == 1))));
+
+        // Leaving the lobby before finishing.
+        allow delete: if signedIn()
+          && request.auth.uid == uid
+          && resource.data.finished == false
+          && roomData().state == 'lobby';
+      }
+    }
+
+    // Site feedback: any signed-in user can send one message (rating 1-5). Nobody can read, change or delete
+    // it from the app; the owner reads it in the Firebase console.
+    match /feedback/{id} {
+      allow read, update, delete: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['rating', 'category', 'message', 'uid', 'name', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.category in ['General', 'Lessons', 'Quizzes', 'Java editor', 'Design and look', 'Class resources', 'Bug report', 'New idea']
+        && request.resource.data.message is string && request.resource.data.message.size() <= 1000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // Friend codes: lets a player find a friend to invite. A code is looked up one at a time and cannot be listed.
+    match /friendCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40;
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

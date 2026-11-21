@@ -1,0 +1,858 @@
+{
+  "id": "l1-t1",
+  "level": 1,
+  "order": 1,
+  "title": "Introduction to Java, the JDK, JVM, JRE and your first program",
+  "summary": "Learn what Java is, how source code becomes a running program, and write, compile and run your first Java program.",
+  "minutes": 25,
+  "objectives": [
+    "Explain what Java is and where it is used.",
+    "Describe the roles of the JDK, the JRE and the JVM.",
+    "Follow the path from source code to bytecode to a running program.",
+    "Write, compile and run a Hello World program.",
+    "Print text with print and println, using escape sequences and comments."
+  ],
+  "intro": [
+    "Java is a general-purpose programming language first released in 1995. It runs banking systems, Android apps, web servers, games such as Minecraft, and large data platforms. It is popular with beginners because it is strict and clear: the compiler tells you about many mistakes before your program ever runs.",
+    "In this lesson you will set up the tools, learn how Java turns the text you type into a running program, and write your first program. Nothing here is hard, but every later lesson builds on it, so take your time with the vocabulary."
+  ],
+  "sections": [
+    {
+      "heading": "What makes Java different",
+      "body": [
+        {
+          "type": "p",
+          "text": "Most programming languages are either **compiled** into machine code for one kind of computer, or **interpreted** line by line. Java does something in between. Your code is compiled once into a neutral format called **bytecode**. A program called the **Java Virtual Machine (JVM)** then runs that bytecode on whatever computer you have."
+        },
+        {
+          "type": "p",
+          "text": "Because every common operating system has a JVM, the same compiled Java program runs on Windows, macOS and Linux without changes. People call this \"write once, run anywhere\"."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Strongly typed:** every variable has a type, and the compiler checks that you use it correctly.",
+            "**Object-oriented:** programs are organised into classes and objects (you will learn this in Level 2).",
+            "**Large ecosystem:** thousands of free libraries and tools, and a huge community.",
+            "**Backward compatible:** code written many years ago still runs on modern Java."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "JDK, JRE and JVM",
+      "body": [
+        {
+          "type": "p",
+          "text": "Three names appear in every Java tutorial. They are layers, and each one contains the next."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Name",
+            "Stands for",
+            "What it contains",
+            "Who needs it"
+          ],
+          "rows": [
+            [
+              "`JVM`",
+              "Java Virtual Machine",
+              "The engine that loads and runs bytecode.",
+              "Everyone, but you rarely touch it directly."
+            ],
+            [
+              "`JRE`",
+              "Java Runtime Environment",
+              "The JVM plus the standard class libraries.",
+              "Anyone who only runs Java programs."
+            ],
+            [
+              "`JDK`",
+              "Java Development Kit",
+              "The JRE plus the compiler (`javac`) and developer tools.",
+              "Anyone who writes Java programs. This is what you install."
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Install the JDK. It already contains everything the JRE and JVM provide. Modern JDKs no longer ship a separate JRE download, but the idea is still used in documentation and job descriptions."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "Java releases come every six months. Versions 8, 11, 17, 21 and 25 are long-term support (LTS) releases that companies keep for years. Everything in Level 1 works on Java 8 or newer unless a lesson says otherwise."
+        }
+      ]
+    },
+    {
+      "heading": "From source code to a running program",
+      "body": [
+        {
+          "type": "p",
+          "text": "A Java file ends in `.java` and is called **source code**. Running it takes two steps."
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "**Compile.** The compiler `javac` reads `Main.java`, checks it for mistakes, and writes `Main.class`. This file contains bytecode.",
+            "**Run.** The command `java Main` starts the JVM, which loads `Main.class` and executes it."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "javac Main.java\njava Main",
+          "caption": "Compile, then run. Do not write \".class\" in the second command."
+        },
+        {
+          "type": "p",
+          "text": "While the program runs, the JVM includes a **JIT (just-in-time) compiler**. It notices which parts of your bytecode run often and translates them into fast machine code on the fly. This is why Java programs are quick even though they run through a virtual machine."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "Since Java 11 you can also run a single source file in one step with `java Main.java`. The compile step happens in memory. This is handy for small experiments, but real projects still use `javac`."
+        }
+      ]
+    },
+    {
+      "heading": "The anatomy of your first program",
+      "body": [
+        {
+          "type": "p",
+          "text": "Here is the smallest useful Java program. Read it slowly, because every Java program has the same outline."
+        },
+        {
+          "type": "code",
+          "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello, Java!\");\n    }\n}"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`public class Main` declares a **class** named `Main`. All Java code lives inside classes. A public class must be saved in a file with the same name, so this one goes in `Main.java`.",
+            "`public static void main(String[] args)` is the **entry point**. When you run the program, the JVM looks for exactly this line and starts there. Copy it exactly for now; each word will be explained in later lessons.",
+            "`System.out.println(\"Hello, Java!\");` prints text on the screen and moves to a new line.",
+            "Curly braces `{ }` group code into **blocks**. Every opening brace needs a matching closing brace.",
+            "A **statement** is one instruction. Most statements end with a semicolon `;`."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Java is case-sensitive. `System` is not the same as `system`, and `main` is not the same as `Main`. Most beginner errors in the first week are a wrong capital letter or a missing semicolon."
+        }
+      ]
+    },
+    {
+      "heading": "Printing text",
+      "body": [
+        {
+          "type": "p",
+          "text": "`System.out.println` prints its argument and then starts a new line. `System.out.print` prints and stays on the same line. Text must be inside **double quotes**; Java calls text a **String**."
+        },
+        {
+          "type": "p",
+          "text": "Some characters need help. A backslash starts an **escape sequence**, which lets you write characters that are hard to type directly."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Escape",
+            "Meaning",
+            "Example",
+            "Prints"
+          ],
+          "rows": [
+            [
+              "`\\n`",
+              "New line",
+              "`\"A\\nB\"`",
+              "A, then B on the next line"
+            ],
+            [
+              "`\\t`",
+              "Tab",
+              "`\"A\\tB\"`",
+              "A, a gap, then B"
+            ],
+            [
+              "`\\\"`",
+              "A double quote",
+              "`\"Say \\\"hi\\\"\"`",
+              "Say \"hi\""
+            ],
+            [
+              "`\\\\`",
+              "A backslash",
+              "`\"C:\\\\java\"`",
+              "C:\\java"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You can print an empty line with `System.out.println();`. With no argument it only moves to the next line."
+        }
+      ]
+    },
+    {
+      "heading": "Comments",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **comment** is a note for humans. The compiler ignores it completely. Use comments to explain why code does something, and to temporarily switch off a line while you experiment."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`// text` is a single-line comment. It runs to the end of the line.",
+            "`/* text */` is a block comment. It can span many lines.",
+            "`/** text */` is a documentation comment used by the Javadoc tool. You will meet it in later levels."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Setting up your tools",
+      "body": [
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "Download a JDK (for example from Adoptium, Oracle or your system package manager) and install it.",
+            "Open a terminal and run `java -version` and `javac -version`. Both should print a version number. If `javac` is not found, you installed a JRE or the JDK is not on your PATH.",
+            "Install an editor such as VS Code (with the \"Extension Pack for Java\") or IntelliJ IDEA Community Edition.",
+            "Create a file named `Main.java`, paste the program above, then compile and run it. Or use the editor on this site: it runs your code on a real Java compiler."
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "hello",
+      "title": "Hello, Java!",
+      "description": "The classic first program. It prints two lines.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello, Java!\");\n        System.out.println(\"I am learning to code.\");\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Hello, Java!\nI am learning to code.",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Declares the class `Main`. The file must be called `Main.java`."
+        },
+        {
+          "lines": "2",
+          "text": "The `main` method. The JVM starts running your program here."
+        },
+        {
+          "lines": "3-4",
+          "text": "Two statements. Each `println` prints its text and then moves to a new line, so the two sentences appear on separate lines."
+        },
+        {
+          "lines": "5-6",
+          "text": "The closing braces end the method and then the class."
+        }
+      ]
+    },
+    {
+      "id": "print-vs-println",
+      "title": "print and println",
+      "description": "print keeps the cursor on the same line, println moves to the next one.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.print(\"Hello \");\n        System.out.print(\"World\");\n        System.out.println(\"!\");\n        System.out.println(\"Next line\");\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Hello World!\nNext line",
+      "lineByLine": [
+        {
+          "lines": "3-4",
+          "text": "`print` writes \"Hello \" and then \"World\" without starting a new line, so they join as `Hello World`."
+        },
+        {
+          "lines": "5",
+          "text": "`println(\"!\")` adds the exclamation mark and then ends the line."
+        },
+        {
+          "lines": "6",
+          "text": "Because the previous line ended, this text starts on a new line."
+        }
+      ]
+    },
+    {
+      "id": "escapes-and-comments",
+      "title": "Escapes and comments",
+      "description": "Special characters inside text, and two kinds of comment.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        // A single-line comment: Java ignores it\n        /* A block comment\n           can span several lines */\n        System.out.println(\"She said \\\"hi\\\"\");\n        System.out.println(\"Name:\\tSam\");\n        System.out.println(\"Line one\\nLine two\");\n        System.out.println(\"C:\\\\java\");\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "She said \"hi\"\nName:\tSam\nLine one\nLine two\nC:\\java",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "A comment. Nothing on this line affects the program."
+        },
+        {
+          "lines": "4-5",
+          "text": "A block comment that spans two lines."
+        },
+        {
+          "lines": "6",
+          "text": "`\\\"` puts a double quote inside the text without ending it."
+        },
+        {
+          "lines": "7",
+          "text": "`\\t` inserts a tab between \"Name:\" and \"Sam\"."
+        },
+        {
+          "lines": "8",
+          "text": "`\\n` ends the line in the middle of the text, so the output has two lines."
+        },
+        {
+          "lines": "9",
+          "text": "To print one backslash you must write two, because a single backslash starts an escape sequence."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Wrong capital letters",
+      "wrong": "system.out.println(\"Hi\");",
+      "fix": "System.out.println(\"Hi\");",
+      "explanation": "Java is case-sensitive. The class is called `System` with a capital S. With a lowercase s the compiler reports \"package system does not exist\". Always copy the capitalisation exactly."
+    },
+    {
+      "title": "Forgetting the semicolon",
+      "wrong": "System.out.println(\"Hi\")",
+      "fix": "System.out.println(\"Hi\");",
+      "explanation": "Most statements must end with `;`. The compiler reports \"';' expected\" and points at the end of the line before the real problem. Check the line above the one the error names."
+    },
+    {
+      "title": "File name does not match the public class",
+      "wrong": "// saved as Hello.java\npublic class Main {\n    public static void main(String[] args) { }\n}",
+      "fix": "// saved as Main.java\npublic class Main {\n    public static void main(String[] args) { }\n}",
+      "explanation": "A public class must live in a file with exactly the same name. Otherwise javac says \"class Main is public, should be declared in a file named Main.java\". Rename the file or the class so they match."
+    },
+    {
+      "title": "Using single quotes for text",
+      "wrong": "System.out.println('Hello');",
+      "fix": "System.out.println(\"Hello\");",
+      "explanation": "Single quotes are for one character only (the `char` type). Text of several characters needs double quotes. With single quotes the compiler complains about an \"unclosed character literal\"."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "e1",
+      "title": "Business card",
+      "prompt": "Write a program that prints exactly three lines: your name (use \"Ada Lovelace\" for this exercise), the text \"Java Student\", and the text \"Hello from CodePath Academy!\".",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        // Print the three lines here\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Ada Lovelace\");\n        System.out.println(\"Java Student\");\n        System.out.println(\"Hello from CodePath Academy!\");\n    }\n}",
+      "expectedOutput": "Ada Lovelace\nJava Student\nHello from CodePath Academy!",
+      "hint": "Use one System.out.println for each line, and put the text in double quotes."
+    },
+    {
+      "id": "e2",
+      "title": "One line, three prints",
+      "prompt": "Print the words Java, is and fun on a single line separated by single spaces, so the output is \"Java is fun\". Use print for the first two words and println for the last one.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        // Use print twice and println once\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.print(\"Java \");\n        System.out.print(\"is \");\n        System.out.println(\"fun\");\n    }\n}",
+      "expectedOutput": "Java is fun",
+      "hint": "Put the space inside the quotes: \"Java \" has a space after the word."
+    },
+    {
+      "id": "e3",
+      "title": "Quotes and a new line",
+      "prompt": "Using a single println statement, print the sentence: He said \"Java\" is great. Then, on the next line, print: Done. The two lines must come from one println call, so you will need an escape sequence.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        // One println with escape sequences\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"He said \\\"Java\\\" is great.\\nDone.\");\n    }\n}",
+      "expectedOutput": "He said \"Java\" is great.\nDone.",
+      "hint": "Use \\\" for each quote mark inside the text and \\n where the line should break."
+    }
+  ],
+  "summaryPoints": [
+    "Java source code (`.java`) is compiled by `javac` into bytecode (`.class`), and the JVM runs the bytecode on any operating system.",
+    "The JDK contains the compiler and tools, the JRE contains the JVM and libraries, and the JVM runs the program. Install the JDK to write Java.",
+    "Every program needs a class, and execution starts in `public static void main(String[] args)`.",
+    "`println` prints and moves to a new line, `print` stays on the line, and escape sequences such as `\\n`, `\\t` and `\\\"` insert special characters.",
+    "Java is case-sensitive, statements end with `;`, and text goes in double quotes."
+  ],
+  "nextStep": "Next, learn how to store information in variables, choose between data types such as int, double and boolean, and do calculations with operators.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the main job of the Java Virtual Machine (JVM)?",
+      "options": [
+        "It loads and runs compiled Java bytecode on the computer.",
+        "It translates Java source code into bytecode.",
+        "It downloads Java libraries from the internet.",
+        "It checks the program for spelling mistakes while you type."
+      ],
+      "answer": 0,
+      "explanation": "The compiler (`javac`) creates bytecode. The JVM is the engine that executes that bytecode, which is why the same program can run on different operating systems."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which package must you install to be able to compile your own Java programs?",
+      "options": [
+        "The JRE",
+        "The JDK",
+        "The JVM only",
+        "A web browser plugin"
+      ],
+      "answer": 1,
+      "explanation": "The JDK includes the compiler `javac` and developer tools. The JRE can run programs but cannot compile them."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the Java compiler `javac` produce from Main.java?",
+      "options": [
+        "A Main.exe file for Windows",
+        "A Main.txt file with the output",
+        "A Main.class file containing bytecode",
+        "A Main.jvm file with machine code"
+      ],
+      "answer": 2,
+      "explanation": "javac turns source code into bytecode stored in `.class` files. The JVM then runs that bytecode."
+    },
+    {
+      "id": "q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Why can the same compiled Java program run on Windows, macOS and Linux?",
+      "options": [
+        "Java source code is rewritten automatically for each system.",
+        "Every operating system includes the Java compiler.",
+        "Java programs do not need any runtime support.",
+        "Each of them has a JVM that understands the same bytecode."
+      ],
+      "answer": 3,
+      "explanation": "Bytecode is neutral. Each platform provides its own JVM, which understands that bytecode, so the program does not need to be recompiled."
+    },
+    {
+      "id": "q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "ABCD",
+        "ABC\nD",
+        "A\nB\nC\nD",
+        "AB\nCD"
+      ],
+      "answer": 1,
+      "explanation": "`print` does not end the line, so A, B and C join together. `println(\"C\")` prints C and then ends the line, so D appears on the next line.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.print(\"A\");\n        System.out.print(\"B\");\n        System.out.println(\"C\");\n        System.out.println(\"D\");\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q6",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "A program declares `public class Main`. What must its file be called?",
+      "options": [
+        "main.java",
+        "Program.java",
+        "Main.java",
+        "Main.class"
+      ],
+      "answer": 2,
+      "explanation": "A public class must be stored in a file whose name matches the class exactly, including the capital M, plus the `.java` extension."
+    },
+    {
+      "id": "q7",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the difference between the JDK and the JRE?",
+      "options": [
+        "The JRE adds a compiler to what the JDK provides.",
+        "The JDK is for Windows and the JRE is for Linux.",
+        "The JDK runs programs and the JRE writes them.",
+        "The JDK adds the compiler and developer tools to what the JRE provides."
+      ],
+      "answer": 3,
+      "explanation": "The JRE is the JVM plus the standard libraries, which is enough to run programs. The JDK contains all of that plus `javac` and other tools needed to build programs."
+    },
+    {
+      "id": "q8",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This program does not compile. What is the problem?",
+      "options": [
+        "The class is written as `system` instead of `System`.",
+        "`println` must be written in capital letters.",
+        "The string needs single quotes.",
+        "The main method is missing a return value."
+      ],
+      "answer": 0,
+      "explanation": "Java is case-sensitive. The class that provides `out` is called `System` with a capital S. With a lowercase s the compiler cannot find it.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        system.out.println(\"Hello\");\n    }\n}"
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "One\\nTwo",
+        "One Two",
+        "One\nTwo",
+        "OneTwo"
+      ],
+      "answer": 2,
+      "explanation": "Inside a string, `\\n` is an escape sequence meaning \"new line\". It is not printed literally, so the text is split over two lines.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"One\\nTwo\");\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "The compiler reports \"';' expected\" for this line. What should you do?",
+      "options": [
+        "Remove the quotation marks.",
+        "Add a semicolon at the end of the statement.",
+        "Rename the class to Main.",
+        "Add the word void before System."
+      ],
+      "answer": 1,
+      "explanation": "Statements in Java end with a semicolon. The error means the compiler reached the end of the line without finding one.",
+      "code": "System.out.println(\"Hi\")"
+    },
+    {
+      "id": "q11",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Where does the JVM begin running your program?",
+      "options": [
+        "In the first line of the file",
+        "In the constructor of the first class",
+        "In the method with the longest body",
+        "In the main method"
+      ],
+      "answer": 3,
+      "explanation": "The JVM looks for `public static void main(String[] args)` in the class you start and begins executing there."
+    },
+    {
+      "id": "q12",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which command compiles a file named Main.java?",
+      "options": [
+        "javac Main.java",
+        "java Main.java.class",
+        "compile Main",
+        "jvm Main.java"
+      ],
+      "answer": 0,
+      "explanation": "`javac` is the compiler. It takes the source file name, including `.java`, and produces `Main.class`."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "A BC",
+        "A\nBC",
+        "AB\nC",
+        "ABC"
+      ],
+      "answer": 1,
+      "explanation": "`print(\"A\")` prints A. `println()` with no argument ends the line. `print(\"B\")` then starts the next line, and `println(\"C\")` adds C and ends that line.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.print(\"A\");\n        System.out.println();\n        System.out.print(\"B\");\n        System.out.println(\"C\");\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is bytecode?",
+      "options": [
+        "The text you type in a .java file.",
+        "Machine code that only works on the computer that compiled it.",
+        "A compact, platform-neutral instruction set that the JVM executes.",
+        "A password that protects Java files."
+      ],
+      "answer": 2,
+      "explanation": "Bytecode sits between source code and machine code. It is the same on every system, and the JVM turns it into real machine instructions as the program runs."
+    },
+    {
+      "id": "q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A file named Hello.java contains `public class Main`. What happens when you run `javac Hello.java`?",
+      "options": [
+        "It compiles and creates Hello.class.",
+        "It compiles but prints a warning only.",
+        "It compiles and renames the class to Hello.",
+        "It fails: a public class must be declared in a file with the same name."
+      ],
+      "answer": 3,
+      "explanation": "Java requires the file name of a public class to match the class name. The compiler reports that class Main should be declared in a file named Main.java."
+    },
+    {
+      "id": "q16",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You compiled Main.java successfully. Which command runs the program?",
+      "options": [
+        "java Main",
+        "java Main.class",
+        "javac Main",
+        "run Main.java"
+      ],
+      "answer": 0,
+      "explanation": "You give the `java` launcher the class name, without an extension. Writing `Main.class` makes the JVM look for a class called `class` inside a package `Main`."
+    },
+    {
+      "id": "q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does the JIT compiler inside the JVM do?",
+      "options": [
+        "It converts .java files into .class files before the program starts.",
+        "It removes comments from the source code.",
+        "It translates frequently used bytecode into machine code while the program runs.",
+        "It checks that every statement ends with a semicolon."
+      ],
+      "answer": 2,
+      "explanation": "JIT stands for just-in-time. It watches which bytecode runs often and compiles those parts to fast native code at run time. `javac` is the separate compiler that creates bytecode."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "Start\nHidden\nEnd",
+        "Start\nEnd",
+        "Start\nHidden",
+        "Hidden\nEnd"
+      ],
+      "answer": 1,
+      "explanation": "The line starting with `//` is a comment, and everything between `/*` and `*/` is a comment too. The compiler ignores both, so only the two active statements run.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Start\");\n        // System.out.println(\"Hidden\");\n        /* System.out.println(\"Hidden\"); */\n        System.out.println(\"End\");\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "From which Java version can you run a single source file directly with `java Main.java`?",
+      "options": [
+        "Java 11",
+        "Java 5",
+        "Java 8",
+        "Java 1.0"
+      ],
+      "answer": 0,
+      "explanation": "Java 11 added launching a single source file without a separate compile step. On Java 8 you must run `javac` first, then `java Main`."
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "In `public static void main(String[] args)`, what does the parameter `args` hold?",
+      "options": [
+        "The name of the class being run.",
+        "The text printed by the program.",
+        "The compiler error messages.",
+        "The command-line arguments given when the program starts."
+      ],
+      "answer": 3,
+      "explanation": "If you start the program with `java Main one two`, then `args` is an array containing \"one\" and \"two\". It is empty when you give no arguments."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Java",
+      "definition": "A general-purpose, object-oriented programming language that compiles to bytecode and runs on the JVM.",
+      "category": "Language features",
+      "example": "public class Main { }",
+      "related": [
+        "JVM",
+        "Bytecode"
+      ]
+    },
+    {
+      "term": "JDK",
+      "definition": "The Java Development Kit: the JRE plus the compiler (javac) and tools for building Java programs.",
+      "category": "Tooling",
+      "example": "javac -version",
+      "related": [
+        "JRE",
+        "javac"
+      ]
+    },
+    {
+      "term": "JRE",
+      "definition": "The Java Runtime Environment: the JVM plus the standard class libraries, enough to run but not compile Java programs.",
+      "category": "JVM",
+      "related": [
+        "JDK",
+        "JVM"
+      ]
+    },
+    {
+      "term": "JVM",
+      "definition": "The Java Virtual Machine: the program that loads bytecode and executes it on your computer.",
+      "category": "JVM",
+      "example": "java Main",
+      "related": [
+        "Bytecode",
+        "JIT compiler"
+      ]
+    },
+    {
+      "term": "Bytecode",
+      "definition": "The platform-neutral instructions stored in .class files, produced by javac and executed by the JVM.",
+      "category": "JVM",
+      "related": [
+        "JVM",
+        "javac"
+      ]
+    },
+    {
+      "term": "javac",
+      "definition": "The Java compiler. It reads .java source files, reports errors and writes .class bytecode files.",
+      "category": "Tooling",
+      "example": "javac Main.java",
+      "related": [
+        "Compiler",
+        "Bytecode"
+      ]
+    },
+    {
+      "term": "Compiler",
+      "definition": "A tool that translates source code into another form and reports mistakes in the code.",
+      "category": "Tooling",
+      "related": [
+        "javac"
+      ]
+    },
+    {
+      "term": "Source code",
+      "definition": "The human-readable text of a program, stored in .java files.",
+      "category": "Syntax",
+      "related": [
+        "Bytecode"
+      ]
+    },
+    {
+      "term": "Class",
+      "definition": "The basic building block of Java code. All Java statements live inside a class.",
+      "category": "Syntax",
+      "example": "public class Main { }",
+      "related": [
+        "main method"
+      ]
+    },
+    {
+      "term": "main method",
+      "definition": "The entry point of a program, written as public static void main(String[] args). The JVM starts running here.",
+      "category": "Methods",
+      "example": "public static void main(String[] args) { }",
+      "related": [
+        "Class",
+        "Command-line arguments"
+      ]
+    },
+    {
+      "term": "Statement",
+      "definition": "One complete instruction, usually ending with a semicolon.",
+      "category": "Syntax",
+      "example": "System.out.println(\"Hi\");",
+      "related": [
+        "Block"
+      ]
+    },
+    {
+      "term": "Block",
+      "definition": "A group of statements wrapped in curly braces, such as the body of a class or method.",
+      "category": "Syntax",
+      "example": "{ System.out.println(\"Hi\"); }",
+      "related": [
+        "Statement"
+      ]
+    },
+    {
+      "term": "Comment",
+      "definition": "Text that the compiler ignores, written with // for one line or /* */ for several lines.",
+      "category": "Syntax",
+      "example": "// explain the code",
+      "related": [
+        "Javadoc"
+      ]
+    },
+    {
+      "term": "System.out.println",
+      "definition": "A method that prints its argument to the console and then moves to a new line.",
+      "category": "I/O",
+      "example": "System.out.println(\"Hello\");",
+      "related": [
+        "System.out.print"
+      ]
+    },
+    {
+      "term": "System.out.print",
+      "definition": "A method that prints its argument to the console without moving to a new line.",
+      "category": "I/O",
+      "example": "System.out.print(\"Hello \");",
+      "related": [
+        "System.out.println"
+      ]
+    },
+    {
+      "term": "Escape sequence",
+      "definition": "A backslash followed by a character that stands for a special character inside text, such as \\n for a new line.",
+      "category": "Syntax",
+      "example": "\"Line1\\nLine2\"",
+      "related": [
+        "String"
+      ]
+    },
+    {
+      "term": "String",
+      "definition": "Text in double quotes. In Java, String is a class, so it starts with a capital letter.",
+      "category": "Types",
+      "example": "\"Hello\"",
+      "related": [
+        "Escape sequence"
+      ]
+    },
+    {
+      "term": "JIT compiler",
+      "definition": "The just-in-time compiler inside the JVM that turns frequently used bytecode into machine code while the program runs.",
+      "category": "JVM",
+      "related": [
+        "JVM",
+        "Bytecode"
+      ]
+    },
+    {
+      "term": "LTS release",
+      "definition": "A long-term support Java version, such as 8, 11, 17, 21 or 25, that receives updates for many years.",
+      "category": "Tooling",
+      "related": [
+        "JDK"
+      ]
+    },
+    {
+      "term": "Command-line arguments",
+      "definition": "Extra values typed after the class name when starting a program. They arrive in the args array of main.",
+      "category": "Methods",
+      "example": "java Main one two",
+      "related": [
+        "main method"
+      ]
+    }
+  ]
+}

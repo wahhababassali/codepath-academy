@@ -1,0 +1,850 @@
+{
+  "id": "l2-t1",
+  "level": 2,
+  "order": 1,
+  "title": "Classes, objects and constructors",
+  "summary": "Model real things in code: define a class, create objects from it, give them state and behaviour, and set them up with constructors.",
+  "minutes": 40,
+  "objectives": [
+    "Explain the difference between a class and an object.",
+    "Declare a class with fields and methods, and create objects with `new`.",
+    "Write constructors, including several constructors in one class, and use `this`.",
+    "Describe default field values, references, `null` and what a NullPointerException means.",
+    "Explain why two references can point to the same object, and why `==` does not compare contents."
+  ],
+  "intro": [
+    "In Level 1 you kept data in variables and wrote logic in methods, but the two were separate. Object-oriented programming (OOP) joins them. You describe a kind of thing, such as a Dog, a Book or a BankAccount, once, with the data it holds and the actions it can perform. Then you create as many individual examples of it as you need.",
+    "That description is a **class**. Each example built from it is an **object**. Almost everything you will write in Java from now on, and every library you will use, is built on this idea, so this lesson is the foundation for the rest of Level 2."
+  ],
+  "sections": [
+    {
+      "heading": "Classes and objects",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **class** is a blueprint. It says what data a kind of thing has and what it can do, but it is not a thing itself. An **object** is one actual thing built from the blueprint. Another word for object is **instance**, and creating one is called **instantiation**."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Class (blueprint)",
+            "Objects (instances)"
+          ],
+          "rows": [
+            [
+              "`Dog`: has a name and an age, can bark",
+              "A dog called Rex who is 3, another called Luna who is 5"
+            ],
+            [
+              "`Book`: has a title and page count",
+              "\"Java Basics\", 320 pages; \"Notes\", 100 pages"
+            ],
+            [
+              "`Point`: has x and y",
+              "The point (2, 3); the point (0, 0)"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Every object has two things. Its **state** is the data it holds right now (name, age). Its **behaviour** is what it can do (bark). In Java, state is stored in **fields** (also called instance variables) and behaviour is written as **methods**."
+        },
+        {
+          "type": "p",
+          "text": "Each object has its **own copy** of the fields. Changing Rex's age does not change Luna's."
+        }
+      ]
+    },
+    {
+      "heading": "Declaring a class",
+      "body": [
+        {
+          "type": "p",
+          "text": "You have been writing classes since lesson 1, but until now they only held `main`. Here is a class that describes something."
+        },
+        {
+          "type": "code",
+          "code": "class Dog {\n    String name;   // fields: the state of each dog\n    int age;\n\n    void bark() {  // a method: the behaviour\n        System.out.println(name + \" says Woof!\");\n    }\n}",
+          "caption": "A Dog has a name, an age and a bark."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Fields are declared inside the class but outside any method.",
+            "Methods that work on an object are **instance methods**. Notice there is no `static`; they belong to an individual object and can read that object's fields directly.",
+            "Class names start with a capital letter and use CamelCase: `Dog`, `BankAccount`.",
+            "You may put several classes in one `.java` file if only one is `public`, and that public class must match the file name. The examples in this lesson put helper classes above `public class Main`."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Creating and using objects",
+      "body": [
+        {
+          "type": "p",
+          "text": "To create an object, use the keyword `new` followed by the class name and parentheses. The result is stored in a variable whose type is the class."
+        },
+        {
+          "type": "code",
+          "code": "Dog rex = new Dog();\nrex.name = \"Rex\";\nrex.age = 3;\nrex.bark();",
+          "caption": "The dot operator reaches into an object."
+        },
+        {
+          "type": "p",
+          "text": "The **dot operator** `.` means \"of this object\". `rex.name` is the name field of rex, and `rex.bark()` runs the bark method on rex. Inside `bark`, the plain word `name` refers to the name of whichever object the method was called on."
+        },
+        {
+          "type": "p",
+          "text": "Fields you never assign get a **default value**: `0` for numbers, `false` for booleans, and `null` for every object type, including String. Local variables have no defaults; you must assign them before use."
+        }
+      ]
+    },
+    {
+      "heading": "Constructors",
+      "body": [
+        {
+          "type": "p",
+          "text": "Setting fields one at a time after `new` is awkward, and you can forget one. A **constructor** is a special block of code that runs automatically when an object is created, so it can set the object up properly in one step."
+        },
+        {
+          "type": "code",
+          "code": "class Book {\n    String title;\n    int pages;\n\n    Book(String title, int pages) {\n        this.title = title;\n        this.pages = pages;\n    }\n}\n// Book b = new Book(\"Java Basics\", 320);",
+          "caption": "A constructor has the class name and no return type."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The name is exactly the class name, and there is **no return type**, not even `void`. If you add one, Java treats it as an ordinary method.",
+            "You call it by writing `new` and passing arguments.",
+            "When a parameter has the same name as a field, the parameter **shadows** the field. Inside the constructor, `title` means the parameter, and `this.title` means the field of the object being created."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "`this` is a reference to the current object. You will see it again in Lesson 6; for now remember: `this.field = parameter;` is the standard way to store constructor arguments."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Writing `title = title;` in a constructor compiles without any error, but it assigns the parameter to itself and leaves the field untouched (it stays `null`). Always write `this.title = title;`."
+        },
+        {
+          "type": "p",
+          "text": "If you write no constructor at all, Java supplies a hidden **default constructor** with no parameters, which is why `new Dog()` worked earlier. As soon as you write **any** constructor, the default one disappears. You can then only create objects with the constructors you declared."
+        }
+      ]
+    },
+    {
+      "heading": "Several constructors and this(...)",
+      "body": [
+        {
+          "type": "p",
+          "text": "A class may have several constructors, as long as their parameter lists differ (this is overloading, the same rule as for methods). A constructor can call another one in the same class with `this(...)`, which must be its **first statement**. This avoids repeating setup code."
+        },
+        {
+          "type": "code",
+          "code": "Book(String title) {\n    this(title, 100);   // reuse the two-argument constructor\n}",
+          "caption": "A convenience constructor with a default page count."
+        }
+      ]
+    },
+    {
+      "heading": "References, null and memory",
+      "body": [
+        {
+          "type": "p",
+          "text": "A variable like `Dog rex` does not contain the dog. It holds a **reference**, a kind of address pointing to the object, which lives in an area of memory called the **heap**. Copying a reference does not copy the object."
+        },
+        {
+          "type": "code",
+          "code": "Counter c1 = new Counter();\nCounter c2 = c1;      // both variables now point to ONE object\nc2.value = 5;\nSystem.out.println(c1.value);  // 5",
+          "caption": "Two names for the same object (aliasing)."
+        },
+        {
+          "type": "p",
+          "text": "This is why `==` on objects checks whether two variables point to the **same object**, not whether the objects look alike. Two separately created objects with identical data are not `==`. (Comparing contents is done with a method such as `equals`, which you will write in Lesson 4.)"
+        },
+        {
+          "type": "p",
+          "text": "A reference can also point to nothing. That value is `null`. Calling a method or reading a field through a null reference crashes the program at run time with a `NullPointerException`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "When you see a NullPointerException, ask: \"which variable on this line holds null, and why was it never given an object?\" The message names the line number."
+        }
+      ]
+    },
+    {
+      "heading": "Printing objects with toString",
+      "body": [
+        {
+          "type": "p",
+          "text": "If you print an object, Java calls its `toString()` method. Without your own version, you get unhelpful text such as `Point@1b6d3586`. You can write a method named exactly `public String toString()` that returns readable text, and `println` will use it automatically. (The reason it works is overriding, explained in Lesson 4.)"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "To model a real-world idea, list its nouns (these become fields) and its verbs (these become methods). A \"student\" has a name and an id, and can print a report card."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "dog-class",
+      "title": "A first class and two objects",
+      "description": "Define Dog, create two dogs and see that each has its own data.",
+      "code": "class Dog {\n    String name;\n    int age;\n\n    void bark() {\n        System.out.println(name + \" says Woof!\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Dog a = new Dog();\n        a.name = \"Rex\";\n        a.age = 3;\n        Dog b = new Dog();\n        b.name = \"Luna\";\n        a.bark();\n        b.bark();\n        System.out.println(a.age + \" \" + b.age);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Rex says Woof!\nLuna says Woof!\n3 0",
+      "lineByLine": [
+        {
+          "lines": "1-8",
+          "text": "The class. It has two fields and one instance method."
+        },
+        {
+          "lines": "6",
+          "text": "Inside the method, `name` means the name of the dog that `bark` was called on."
+        },
+        {
+          "lines": "12",
+          "text": "`new Dog()` creates an object; `a` holds a reference to it."
+        },
+        {
+          "lines": "13",
+          "text": "Set the fields of object `a` with the dot operator."
+        },
+        {
+          "lines": "17-18",
+          "text": "`a.bark()` prints Rex; `b.bark()` prints Luna. The same method, different objects."
+        },
+        {
+          "lines": "19",
+          "text": "Luna's age was never set, so it has the default value 0."
+        }
+      ]
+    },
+    {
+      "id": "book-constructors",
+      "title": "Two constructors",
+      "description": "A full constructor and a shorter one that calls it with this(...).",
+      "code": "class Book {\n    String title;\n    int pages;\n\n    Book(String title, int pages) {\n        this.title = title;\n        this.pages = pages;\n    }\n\n    Book(String title) {\n        this(title, 100);\n    }\n\n    String describe() {\n        return title + \" (\" + pages + \" pages)\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Book a = new Book(\"Java Basics\", 320);\n        Book b = new Book(\"Notes\");\n        System.out.println(a.describe());\n        System.out.println(b.describe());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Java Basics (320 pages)\nNotes (100 pages)",
+      "lineByLine": [
+        {
+          "lines": "5-8",
+          "text": "The main constructor. `this.title` is the field; `title` is the parameter."
+        },
+        {
+          "lines": "10-12",
+          "text": "A second constructor. `this(title, 100)` runs the first constructor with 100 pages."
+        },
+        {
+          "lines": "14",
+          "text": "An instance method that returns a String instead of printing it."
+        },
+        {
+          "lines": "21",
+          "text": "Calls the two-argument constructor directly."
+        },
+        {
+          "lines": "22",
+          "text": "Calls the one-argument constructor, which fills in 100."
+        }
+      ]
+    },
+    {
+      "id": "references",
+      "title": "References, aliasing and null",
+      "description": "Two variables for one object, and what == really compares.",
+      "code": "class Counter {\n    int value;\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Counter c1 = new Counter();\n        Counter c2 = c1;\n        c2.value = 5;\n        System.out.println(c1.value);\n\n        Counter c3 = new Counter();\n        c3.value = 5;\n        System.out.println(c1 == c3);\n        System.out.println(c1 == c2);\n\n        Counter c4 = null;\n        System.out.println(c4 == null);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "5\nfalse\ntrue\ntrue",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "Only one object exists so far. `c1` and `c2` are two references to it."
+        },
+        {
+          "lines": "9-10",
+          "text": "Changing the object through `c2` is visible through `c1`."
+        },
+        {
+          "lines": "12",
+          "text": "`c3` is a separate object with the same value."
+        },
+        {
+          "lines": "14",
+          "text": "False: `==` compares references, and c1 and c3 point to different objects."
+        },
+        {
+          "lines": "15",
+          "text": "True: c1 and c2 refer to the very same object."
+        },
+        {
+          "lines": "17",
+          "text": "`null` can be tested with `==`. Reading a field of `c4` here would throw a NullPointerException."
+        }
+      ]
+    },
+    {
+      "id": "point-tostring",
+      "title": "toString and an array of objects",
+      "description": "Readable printing, and arrays that hold references.",
+      "code": "class Point {\n    int x;\n    int y;\n\n    Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    public String toString() {\n        return \"(\" + x + \", \" + y + \")\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Point p = new Point(2, 3);\n        System.out.println(p);\n        Point[] pts = { new Point(0, 0), new Point(4, -1) };\n        for (int i = 0; i < pts.length; i++) {\n            System.out.println(\"pts[\" + i + \"] = \" + pts[i]);\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "(2, 3)\npts[0] = (0, 0)\npts[1] = (4, -1)",
+      "lineByLine": [
+        {
+          "lines": "10-12",
+          "text": "Java calls this automatically whenever a Point must be turned into text."
+        },
+        {
+          "lines": "18",
+          "text": "`println(p)` prints the text returned by `toString`, not a memory address."
+        },
+        {
+          "lines": "19",
+          "text": "An array of objects. Each slot holds a reference to a Point."
+        },
+        {
+          "lines": "21",
+          "text": "Joining a String and a Point with `+` also calls `toString`."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using an object that was never created",
+      "wrong": "Dog d;\nd.name = \"Rex\";",
+      "fix": "Dog d = new Dog();\nd.name = \"Rex\";",
+      "explanation": "The compiler says `variable d might not have been initialized`. Declaring `Dog d;` only creates a variable that can hold a reference. You still have to create the object with `new`."
+    },
+    {
+      "title": "Calling a method on null",
+      "wrong": "Dog d = null;\nd.bark();",
+      "fix": "Dog d = new Dog();\nd.name = \"Rex\";\nd.bark();",
+      "explanation": "This compiles, but at run time Java throws `NullPointerException`, because `d` points to no object so there is nothing to bark. Make sure every reference you use has been given an object."
+    },
+    {
+      "title": "Giving a constructor a return type",
+      "wrong": "class Dog {\n    String name;\n    void Dog(String n) {\n        name = n;\n    }\n}\n// Dog d = new Dog(\"Rex\");",
+      "fix": "class Dog {\n    String name;\n    Dog(String n) {\n        name = n;\n    }\n}\n// Dog d = new Dog(\"Rex\");",
+      "explanation": "With `void` in front, `Dog(String n)` is just an ordinary method that happens to share the class name. `new Dog(\"Rex\")` then fails with `constructor Dog in class Dog cannot be applied to given types`. A constructor has no return type at all."
+    },
+    {
+      "title": "A parameter that shadows the field",
+      "wrong": "Dog(String name) {\n    name = name;\n}",
+      "fix": "Dog(String name) {\n    this.name = name;\n}",
+      "explanation": "There is no error message, which makes this bug sneaky. `name = name` assigns the parameter to itself, so the field stays `null` and later output says `null says Woof!`. Use `this.name` for the field."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "A Rectangle class",
+      "prompt": "Finish the Rectangle class. Its constructor stores `width` and `height`, and the method `area()` returns width times height. For a 3 by 4 rectangle the program must print `12`.",
+      "starterCode": "class Rectangle {\n    int width;\n    int height;\n\n    Rectangle(int width, int height) {\n        // store the values\n    }\n\n    int area() {\n        return 0; // fix me\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Rectangle r = new Rectangle(3, 4);\n        System.out.println(r.area());\n    }\n}",
+      "solution": "class Rectangle {\n    int width;\n    int height;\n\n    Rectangle(int width, int height) {\n        this.width = width;\n        this.height = height;\n    }\n\n    int area() {\n        return width * height;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Rectangle r = new Rectangle(3, 4);\n        System.out.println(r.area());\n    }\n}",
+      "expectedOutput": "12",
+      "hint": "Use `this.width = width;` and `this.height = height;` in the constructor. In `area`, the fields are available directly by name."
+    },
+    {
+      "id": "ex2",
+      "title": "A player who takes damage",
+      "prompt": "Complete the Player class. A new player starts with 100 health. `takeDamage(int amount)` lowers health but never below 0. `show()` prints `NAME has H health`. The program should print `Hero has 70 health` and then `Hero has 0 health`.",
+      "starterCode": "class Player {\n    String name;\n    int health;\n\n    Player(String name) {\n        this.name = name;\n        // start with 100 health\n    }\n\n    void takeDamage(int amount) {\n        // lower health, but not below 0\n    }\n\n    void show() {\n        System.out.println(name + \" has \" + health + \" health\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Player p = new Player(\"Hero\");\n        p.takeDamage(30);\n        p.show();\n        p.takeDamage(90);\n        p.show();\n    }\n}",
+      "solution": "class Player {\n    String name;\n    int health;\n\n    Player(String name) {\n        this.name = name;\n        this.health = 100;\n    }\n\n    void takeDamage(int amount) {\n        health = health - amount;\n        if (health < 0) {\n            health = 0;\n        }\n    }\n\n    void show() {\n        System.out.println(name + \" has \" + health + \" health\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Player p = new Player(\"Hero\");\n        p.takeDamage(30);\n        p.show();\n        p.takeDamage(90);\n        p.show();\n    }\n}",
+      "expectedOutput": "Hero has 70 health\nHero has 0 health",
+      "hint": "Set `health = 100` in the constructor. After subtracting in `takeDamage`, use an `if` to clamp the value: if it dropped below 0, set it to 0."
+    },
+    {
+      "id": "ex3",
+      "title": "An independent copy",
+      "prompt": "The code below makes `b2` an alias of `b1`, so both lines print 20. Change only the creation of `b2` so it is a separate Box with the same size as `b1`. The expected output is `10` and then `20`.",
+      "starterCode": "class Box {\n    int size;\n\n    Box(int size) {\n        this.size = size;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Box b1 = new Box(10);\n        Box b2 = b1;\n        b2.size = 20;\n        System.out.println(b1.size);\n        System.out.println(b2.size);\n    }\n}",
+      "solution": "class Box {\n    int size;\n\n    Box(int size) {\n        this.size = size;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Box b1 = new Box(10);\n        Box b2 = new Box(b1.size);\n        b2.size = 20;\n        System.out.println(b1.size);\n        System.out.println(b2.size);\n    }\n}",
+      "expectedOutput": "10\n20",
+      "hint": "Assigning one reference to another never copies the object. To get a second object, you must create it with `new`, passing the size of the first."
+    }
+  ],
+  "summaryPoints": [
+    "A class is a blueprint with fields (state) and methods (behaviour); an object is one instance created with `new`.",
+    "Each object has its own copy of the fields; use the dot operator to reach them.",
+    "A constructor has the class name and no return type; use `this.field = parameter;` to store the arguments.",
+    "Writing any constructor removes the hidden default constructor; `this(...)` lets one constructor reuse another.",
+    "Object variables hold references. `==` compares references, copying a variable copies the reference, and `null` means \"no object\".",
+    "Using a null reference throws a NullPointerException at run time."
+  ],
+  "nextStep": "Next you will learn encapsulation: how to protect an object's data with `private` fields and controlled access through methods.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the relationship between a class and an object?",
+      "options": [
+        "An object is a blueprint, and a class is one thing built from it.",
+        "They are two names for exactly the same thing in memory.",
+        "A class is a blueprint, and an object is one thing built from it.",
+        "A class is a method, and an object is the value it returns."
+      ],
+      "answer": 2,
+      "explanation": "The class describes the fields and methods. Each `new` creates a separate object (instance) that follows that description and holds its own data."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which keyword creates a new object?",
+      "options": [
+        "`new`",
+        "`create`",
+        "`class`",
+        "`object`"
+      ],
+      "answer": 0,
+      "explanation": "`new Dog()` allocates the object and runs the constructor. `class` is used to declare a class, and `create` and `object` are not Java keywords for this."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What makes a method a constructor?",
+      "options": [
+        "It is the first method written in the class.",
+        "It has the return type `void` and the name `new`.",
+        "It is declared with the keyword `static`.",
+        "It has the same name as the class and no return type."
+      ],
+      "answer": 3,
+      "explanation": "A constructor's name must match the class exactly and it declares no return type. Java calls it automatically after `new` creates the object."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "null",
+        "0",
+        "1",
+        "It does not compile."
+      ],
+      "answer": 1,
+      "explanation": "Fields get default values. An `int` field that was never assigned is 0 (a `String` would be null). The default constructor made by Java creates the object.",
+      "code": "class Box {\n    int width;\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Box b = new Box();\n        System.out.println(b.width);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "A class has the field `String name;`. You create an object and never assign `name`. What does the field hold?",
+      "options": [
+        "An empty string \"\"",
+        "The text \"name\"",
+        "`null`",
+        "Nothing yet; reading it is a compile error"
+      ],
+      "answer": 2,
+      "explanation": "Object-type fields, including String, default to `null`. An empty String must be assigned explicitly. The compiler only forces assignment for local variables, not fields."
+    },
+    {
+      "id": "q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "How do you read the `age` field of an object stored in the variable `rex`?",
+      "options": [
+        "`rex.age`",
+        "`rex->age`",
+        "`age.rex`",
+        "`rex[age]`"
+      ],
+      "answer": 0,
+      "explanation": "Java uses the dot operator to reach into an object. The arrow form belongs to other languages, and square brackets are for arrays."
+    },
+    {
+      "id": "q7",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code does not compile. What is the problem?",
+      "options": [
+        "`name` is not a valid field name.",
+        "The variable `d` was declared but no object was ever created for it.",
+        "A class cannot be used as a variable type.",
+        "The constructor must be called `Dog.new()`."
+      ],
+      "answer": 1,
+      "explanation": "The compiler reports `variable d might not have been initialized`. `Dog d;` only makes room for a reference. Add `= new Dog()` to create the object.",
+      "code": "class Dog {\n    String name;\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Dog d;\n        d.name = \"Rex\";\n    }\n}"
+    },
+    {
+      "id": "q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "0",
+        "null",
+        "It does not compile.",
+        "5"
+      ],
+      "answer": 3,
+      "explanation": "`c2 = c1` copies the reference, not the object, so both variables point to the same Counter. Setting `c2.value` changes the one shared object, and `c1.value` shows 5.",
+      "code": "class Counter {\n    int value;\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Counter c1 = new Counter();\n        Counter c2 = c1;\n        c2.value = 5;\n        System.out.println(c1.value);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q9",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does `this.name = name;` do inside a constructor?",
+      "options": [
+        "It stores the field into the parameter and returns it.",
+        "It creates a second object called `name`.",
+        "It stores the parameter `name` in the field `name` of the object being created.",
+        "It compares the field to the parameter."
+      ],
+      "answer": 2,
+      "explanation": "`this` refers to the current object, so `this.name` is its field. The right-hand `name` is the parameter, which shadows the field. A single `=` always assigns, never compares."
+    },
+    {
+      "id": "q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "A learner writes `void Dog(String n) { name = n; }` inside class Dog and then calls `new Dog(\"Rex\")`. Why does the call fail?",
+      "options": [
+        "Because of `void`, it is an ordinary method, not a constructor.",
+        "Constructors must take no parameters.",
+        "The parameter should be called `name`.",
+        "Constructors must be declared `static`."
+      ],
+      "answer": 0,
+      "explanation": "A constructor has no return type. With `void` the compiler sees a normal method that merely has the same name as the class, so no matching constructor exists and `new Dog(\"Rex\")` fails to compile."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "Rex",
+        "null",
+        "An empty line",
+        "It does not compile."
+      ],
+      "answer": 1,
+      "explanation": "In the constructor, `name = name` assigns the parameter to itself, so the field is never set and keeps its default `null`. The correct code is `this.name = name;`.",
+      "code": "class Dog {\n    String name;\n\n    Dog(String name) {\n        name = name;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Dog d = new Dog(\"Rex\");\n        System.out.println(d.name);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You write a class with no constructor. What happens when you call `new MyClass()`?",
+      "options": [
+        "It fails, because every class needs a constructor written by hand.",
+        "It returns null, because there is nothing to run.",
+        "It fails, because `new` needs at least one argument.",
+        "It works, because Java supplies a default constructor with no parameters."
+      ],
+      "answer": 3,
+      "explanation": "If you declare no constructors, the compiler adds an invisible one with no parameters that sets default field values."
+    },
+    {
+      "id": "q13",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The class below compiles, but `new Book()` in `main` does not. Why?",
+      "options": [
+        "Once a constructor is declared, Java no longer provides the default one.",
+        "`Book` must be `public` to be created.",
+        "The fields must be initialized in the declaration.",
+        "You cannot call a constructor from `main`."
+      ],
+      "answer": 0,
+      "explanation": "The class declares `Book(String t, int p)`, so the hidden no-argument constructor is gone. The compiler reports `constructor Book in class Book cannot be applied to given types`. Add a no-argument constructor yourself if you need one.",
+      "code": "class Book {\n    String title;\n    int pages;\n\n    Book(String t, int p) {\n        title = t;\n        pages = p;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Book b = new Book();\n    }\n}"
+    },
+    {
+      "id": "q14",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "true\ntrue",
+        "false\ntrue",
+        "false\nfalse",
+        "true\nfalse"
+      ],
+      "answer": 1,
+      "explanation": "`p1` and `p2` are separate objects that happen to hold the same numbers, and `==` compares the references, so the first line is false. `p3` is a second reference to `p1`'s object, so `p1 == p3` is true.",
+      "code": "class Point {\n    int x, y;\n    Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Point p1 = new Point(1, 1);\n        Point p2 = new Point(1, 1);\n        Point p3 = p1;\n        System.out.println(p1 == p2);\n        System.out.println(p1 == p3);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "false\n4",
+        "true\n0",
+        "true\n4",
+        "It throws a NullPointerException."
+      ],
+      "answer": 2,
+      "explanation": "`new Counter[2]` creates an array of two slots, both `null`. Only slot 0 receives an object, so `arr[1] == null` is true. Slot 0 holds the counter with value 4. Nothing here dereferences a null.",
+      "code": "class Counter {\n    int value;\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Counter[] arr = new Counter[2];\n        arr[0] = new Counter();\n        arr[0].value = 4;\n        System.out.println(arr[1] == null);\n        System.out.println(arr[0].value);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "A()\nA(int) 5",
+        "A(int) 5",
+        "A()",
+        "A(int) 5\nA()"
+      ],
+      "answer": 3,
+      "explanation": "`new A()` starts the no-argument constructor, whose first statement `this(5)` runs the other constructor completely, printing \"A(int) 5\". Only then does the remaining line of the first constructor print \"A()\".",
+      "code": "class A {\n    A() {\n        this(5);\n        System.out.println(\"A()\");\n    }\n    A(int x) {\n        System.out.println(\"A(int) \" + x);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new A();\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What happens when a program calls a method through a variable that holds `null`?",
+      "options": [
+        "It compiles, but throws a NullPointerException when that line runs.",
+        "It fails to compile with \"variable might not have been initialized\".",
+        "The method runs with all fields set to 0.",
+        "Java creates a new object automatically and continues."
+      ],
+      "answer": 0,
+      "explanation": "The compiler cannot know the value is null at run time. Java never creates an object for you, so the JVM throws `NullPointerException` at the point of the call."
+    },
+    {
+      "id": "q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You want to model a student who has a name and an id number, and can print a short report. What is the best design?",
+      "options": [
+        "Two separate variables and a long `main` method.",
+        "A `Student` class with two fields and a method that prints the report.",
+        "A class with only static fields so everyone shares them.",
+        "An array of Strings where position 0 is always the name."
+      ],
+      "answer": 1,
+      "explanation": "Related data plus the actions on it belong in one class, so you can create many students and each carries its own name, id and behaviour. Shared static data would make every student identical."
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "Max",
+        "Rex",
+        "Zed",
+        "null"
+      ],
+      "answer": 0,
+      "explanation": "The method receives a copy of the reference. Using it to rename the object is visible to the caller, so the name becomes \"Max\". Then `d = new Dog()` points only the method's own copy to a different object, which the caller never sees. The caller's `x` still refers to the renamed original.",
+      "code": "class Dog {\n    String name;\n}\n\npublic class Main {\n    static void rename(Dog d) {\n        d.name = \"Max\";\n        d = new Dog();\n        d.name = \"Zed\";\n    }\n\n    public static void main(String[] args) {\n        Dog x = new Dog();\n        x.name = \"Rex\";\n        rename(x);\n        System.out.println(x.name);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "After these three lines run, how many Dog objects exist?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "0"
+      ],
+      "answer": 1,
+      "explanation": "`new Dog()` appears twice, so two objects are created. `Dog b = a;` only copies a reference, so it creates no object. Variables `a` and `b` both point to the first dog, and `c` points to the second.",
+      "code": "Dog a = new Dog();\nDog b = a;\nDog c = new Dog();"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "object",
+      "definition": "A single thing created from a class, holding its own copy of the fields.",
+      "category": "OOP",
+      "example": "Dog rex = new Dog();",
+      "related": [
+        "class",
+        "instance"
+      ]
+    },
+    {
+      "term": "instance",
+      "definition": "Another word for an object, emphasising that it is one instance of a particular class.",
+      "category": "OOP",
+      "example": "rex is an instance of Dog",
+      "related": [
+        "object",
+        "instantiation"
+      ]
+    },
+    {
+      "term": "instantiation",
+      "definition": "The act of creating an object from a class with the `new` keyword.",
+      "category": "OOP",
+      "example": "new Dog()",
+      "related": [
+        "new",
+        "constructor"
+      ]
+    },
+    {
+      "term": "field",
+      "definition": "A variable declared in a class (outside methods) that stores part of an object's state. Also called an instance variable.",
+      "category": "OOP",
+      "example": "int age;",
+      "related": [
+        "state",
+        "class"
+      ]
+    },
+    {
+      "term": "state",
+      "definition": "The data an object holds at a given moment, stored in its fields.",
+      "category": "OOP",
+      "example": "name = \"Rex\", age = 3",
+      "related": [
+        "field",
+        "behaviour"
+      ]
+    },
+    {
+      "term": "behaviour",
+      "definition": "What an object can do, written as methods.",
+      "category": "OOP",
+      "example": "void bark() { ... }",
+      "related": [
+        "instance method",
+        "state"
+      ]
+    },
+    {
+      "term": "instance method",
+      "definition": "A method without `static` that is called on an object and can use that object's fields.",
+      "category": "OOP",
+      "example": "rex.bark();",
+      "related": [
+        "behaviour",
+        "field"
+      ]
+    },
+    {
+      "term": "constructor",
+      "definition": "A special block with the class name and no return type that runs when an object is created and sets it up.",
+      "category": "OOP",
+      "example": "Book(String title) { this.title = title; }",
+      "related": [
+        "default constructor",
+        "new"
+      ]
+    },
+    {
+      "term": "default constructor",
+      "definition": "The no-argument constructor Java adds when a class declares none. It disappears once you write any constructor.",
+      "category": "OOP",
+      "example": "new Dog() with no Dog(...) written",
+      "related": [
+        "constructor"
+      ]
+    },
+    {
+      "term": "constructor overloading",
+      "definition": "Declaring several constructors in one class with different parameter lists.",
+      "category": "OOP",
+      "example": "Book(String t) and Book(String t, int p)",
+      "related": [
+        "constructor",
+        "this"
+      ]
+    },
+    {
+      "term": "new",
+      "definition": "The keyword that creates an object, allocates memory for it and calls a constructor.",
+      "category": "Syntax",
+      "example": "Dog d = new Dog();",
+      "related": [
+        "constructor",
+        "heap"
+      ]
+    },
+    {
+      "term": "this",
+      "definition": "A reference to the current object. It is used to tell a field from a parameter with the same name.",
+      "category": "OOP",
+      "example": "this.title = title;",
+      "related": [
+        "constructor",
+        "field"
+      ]
+    },
+    {
+      "term": "this(...)",
+      "definition": "A call to another constructor of the same class. It must be the first statement of a constructor.",
+      "category": "OOP",
+      "example": "this(title, 100);",
+      "related": [
+        "constructor overloading"
+      ]
+    },
+    {
+      "term": "dot operator",
+      "definition": "The `.` used to reach a field or method of an object.",
+      "category": "Syntax",
+      "example": "rex.name, rex.bark()",
+      "related": [
+        "field",
+        "instance method"
+      ]
+    },
+    {
+      "term": "aliasing",
+      "definition": "Two or more variables holding references to the same object, so a change through one is visible through the other.",
+      "category": "OOP",
+      "example": "Counter c2 = c1;",
+      "related": [
+        "reference"
+      ]
+    },
+    {
+      "term": "heap",
+      "definition": "The area of memory where objects live while the program runs.",
+      "category": "JVM",
+      "example": "new Dog() allocates on the heap",
+      "related": [
+        "reference"
+      ]
+    },
+    {
+      "term": "toString",
+      "definition": "The method Java calls to turn an object into text, for example by println. You can write your own version.",
+      "category": "OOP",
+      "example": "public String toString() { return \"(\" + x + \", \" + y + \")\"; }",
+      "related": [
+        "object"
+      ]
+    }
+  ]
+}

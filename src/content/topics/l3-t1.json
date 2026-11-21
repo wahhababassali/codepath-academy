@@ -1,0 +1,859 @@
+{
+  "id": "l3-t1",
+  "level": 3,
+  "order": 1,
+  "title": "Exception handling",
+  "summary": "Handle errors gracefully with try, catch and finally, understand checked and unchecked exceptions, and write your own exception types.",
+  "minutes": 40,
+  "javaVersion": "7 (multi-catch and try-with-resources; everything else works on Java 8)",
+  "objectives": [
+    "Explain what an exception is and read a stack trace.",
+    "Use try, catch and finally, including several catch blocks and multi-catch.",
+    "Distinguish checked exceptions, unchecked exceptions and errors.",
+    "Throw exceptions with `throw` and declare them with `throws`.",
+    "Create a custom exception class and chain exceptions with a cause.",
+    "Close resources safely with try-with-resources."
+  ],
+  "intro": [
+    "Things go wrong. A user types \"abc\" where a number is expected, a file is missing, an array index is too large, a network drops. If your program ignores these possibilities it crashes with a wall of red text. **Exception handling** is the Java mechanism for detecting a problem at the place where it happens and deciding calmly what to do about it somewhere else.",
+    "An **exception** is an object that represents a problem. When something goes wrong, Java **throws** the exception. Normal execution stops and Java looks for code that can **catch** it. If nobody does, the program ends and prints a **stack trace**. In this lesson you will learn how to catch exceptions, how to throw your own, and how to write programs that fail gracefully instead of crashing."
+  ],
+  "sections": [
+    {
+      "heading": "What happens when an exception is thrown",
+      "body": [
+        {
+          "type": "p",
+          "text": "Consider a line such as `int x = 10 / 0;`. Java cannot divide by zero, so it creates an `ArithmeticException` object and throws it. The current method stops at once, and Java passes the exception to the method that called it, then to that method's caller, and so on, down the **call stack**. If it reaches the bottom without being caught, the program terminates and prints the **stack trace**."
+        },
+        {
+          "type": "code",
+          "code": "Exception in thread \"main\" java.lang.ArithmeticException: / by zero\n    at Main.divide(Main.java:5)\n    at Main.main(Main.java:9)",
+          "caption": "A stack trace. Read it from the top."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The first line gives the **type** of the exception and its **message**.",
+            "Each `at` line is a method call that was active, with the file and line number. The first one is where the exception was thrown; the last is where the program started.",
+            "When you see a stack trace, look at the first line of **your own code** in it. That is usually where to start debugging."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "try, catch and finally",
+      "body": [
+        {
+          "type": "p",
+          "text": "To handle an exception, put the risky code in a **try** block and write one or more **catch** blocks to deal with the problems you expect."
+        },
+        {
+          "type": "code",
+          "code": "try {\n    int n = Integer.parseInt(text);\n    System.out.println(\"Number: \" + n);\n} catch (NumberFormatException e) {\n    System.out.println(\"That is not a number.\");\n} finally {\n    System.out.println(\"Done.\");\n}",
+          "caption": "The catch block runs only if a NumberFormatException is thrown."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Code in `try` runs normally until something throws. The rest of the `try` block is skipped, and Java jumps to the first `catch` whose type matches.",
+            "The parameter `e` holds the exception object. Useful methods are `e.getMessage()` (a short description) and `e.printStackTrace()`.",
+            "The **finally** block runs whether or not an exception happened, even if the try block ends with `return`. It is the right place for cleanup such as closing a file.",
+            "You may have several catch blocks. Java uses the **first** one that matches, so put the **most specific** exception type first and the most general last. Putting a general type first makes the later ones unreachable and the compiler rejects it.",
+            "Since Java 7, one block can handle several unrelated types with **multi-catch**: `catch (IOException | NumberFormatException e)`. The types may not be related by inheritance."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Catch only the exceptions you can actually do something about. Catching everything with `catch (Exception e)` and doing nothing hides bugs. An empty catch block is almost always a mistake."
+        }
+      ]
+    },
+    {
+      "heading": "Checked, unchecked and errors",
+      "body": [
+        {
+          "type": "p",
+          "text": "All exceptions are objects whose classes descend from `Throwable`. There are three groups."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Group",
+            "Superclass",
+            "Must you handle it?",
+            "Examples"
+          ],
+          "rows": [
+            [
+              "**Checked exceptions**",
+              "`Exception` (but not `RuntimeException`)",
+              "Yes. The compiler forces you to catch it or declare it with `throws`.",
+              "`IOException`, `FileNotFoundException`"
+            ],
+            [
+              "**Unchecked exceptions**",
+              "`RuntimeException`",
+              "No. They usually mean a bug in the program.",
+              "`NullPointerException`, `ArithmeticException`, `ArrayIndexOutOfBoundsException`, `NumberFormatException`, `IllegalArgumentException`"
+            ],
+            [
+              "**Errors**",
+              "`Error`",
+              "No. They signal serious problems in the JVM; you should not try to recover.",
+              "`OutOfMemoryError`, `StackOverflowError`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The idea behind the split: a checked exception is a problem that a correct program can still meet, such as a missing file, so Java makes you plan for it. An unchecked exception such as a null pointer means the code is wrong and should be fixed instead of caught."
+        }
+      ]
+    },
+    {
+      "heading": "throw and throws",
+      "body": [
+        {
+          "type": "p",
+          "text": "The two words look alike but do different jobs."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`throw` is a **statement** that throws an exception object: `throw new IllegalArgumentException(\"Age cannot be negative\");`",
+            "`throws` is part of a **method header**. It warns callers that the method may throw a checked exception: `void readFile() throws IOException`."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "static void setAge(int age) {\n    if (age < 0) {\n        throw new IllegalArgumentException(\"Age cannot be negative: \" + age);\n    }\n    // ... use the age\n}",
+          "caption": "Reject invalid input by throwing."
+        },
+        {
+          "type": "p",
+          "text": "If a method can throw a checked exception and does not catch it, it **must** declare it with `throws`. Its callers then have the same choice: catch it or declare it too. If you forget, the compiler reports `unreported exception ...; must be caught or declared to be thrown`."
+        }
+      ]
+    },
+    {
+      "heading": "Custom exceptions",
+      "body": [
+        {
+          "type": "p",
+          "text": "You can create your own exception class to describe a problem in your own domain. Extend `Exception` for a checked exception, or `RuntimeException` for an unchecked one. Give it a constructor that passes a message to `super`, and add fields if callers need more detail."
+        },
+        {
+          "type": "code",
+          "code": "class InsufficientFundsException extends Exception {\n    private final double shortBy;\n\n    InsufficientFundsException(String message, double shortBy) {\n        super(message);\n        this.shortBy = shortBy;\n    }\n\n    double getShortBy() {\n        return shortBy;\n    }\n}",
+          "caption": "A checked custom exception with extra data."
+        },
+        {
+          "type": "p",
+          "text": "You can also **chain** exceptions. When you catch a low-level problem and throw a higher-level one, pass the original as the **cause** so that no information is lost: `throw new IllegalStateException(\"config invalid\", e);`. Later, `getCause()` returns the original."
+        }
+      ]
+    },
+    {
+      "heading": "try-with-resources",
+      "body": [
+        {
+          "type": "p",
+          "text": "Files, network connections and database connections must be **closed** when you finish, even if something fails. Writing that with `finally` is long and easy to get wrong. Since Java 7, **try-with-resources** does it for you. Declare the resource in parentheses after `try`. Any class that implements `AutoCloseable` qualifies."
+        },
+        {
+          "type": "code",
+          "code": "try (Resource a = new Resource(\"A\");\n     Resource b = new Resource(\"B\")) {\n    b.use();\n} catch (IllegalStateException e) {\n    System.out.println(\"caught \" + e.getMessage());\n}",
+          "caption": "Resources are closed automatically, in reverse order."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Each resource's `close()` is called automatically when the block ends, whether normally or because of an exception.",
+            "Resources are closed in the **reverse** order of their creation, and they are closed **before** any catch block runs.",
+            "No `finally` is needed for closing. You will use this form constantly in the file I/O lesson."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Good habits",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**Be specific.** Catch `NumberFormatException`, not `Exception`.",
+            "**Never swallow.** If you catch it, handle it, log it, or rethrow it.",
+            "**Do not use exceptions for ordinary flow.** Checking `if (index < array.length)` is better than catching `ArrayIndexOutOfBoundsException`.",
+            "**Throw early, catch late.** Check arguments at the start of a method and throw; catch the exception at the level that knows how to respond (for example, show a message to the user).",
+            "**Keep the original.** When you wrap an exception, pass it as the cause.",
+            "**Choose the right standard exception.** `IllegalArgumentException` for a bad argument, `IllegalStateException` when the object is in the wrong state, `UnsupportedOperationException` for something not supported."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A `return` statement inside `finally` replaces any value returned from `try` or `catch`, and even hides a thrown exception. Do not return from `finally`."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "try-catch-finally",
+      "title": "try, catch and finally",
+      "description": "An out-of-range index is caught, finally still runs, and the program continues.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        int[] data = {10, 20, 30};\n        try {\n            System.out.println(data[1] / 2);\n            System.out.println(data[5]);\n            System.out.println(\"not reached\");\n        } catch (ArrayIndexOutOfBoundsException e) {\n            System.out.println(\"Bad index: \" + e.getMessage());\n        } finally {\n            System.out.println(\"cleanup\");\n        }\n        System.out.println(\"after\");\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "10\nBad index: Index 5 out of bounds for length 3\ncleanup\nafter",
+      "lineByLine": [
+        {
+          "lines": "5",
+          "text": "This line works and prints 10."
+        },
+        {
+          "lines": "6",
+          "text": "Index 5 does not exist, so an exception is thrown here. The rest of the try block is skipped."
+        },
+        {
+          "lines": "8",
+          "text": "The thrown type matches, so this block runs. `e.getMessage()` describes the problem (the exact wording shown here is from Java 11 and newer)."
+        },
+        {
+          "lines": "11",
+          "text": "The finally block always runs."
+        },
+        {
+          "lines": "13",
+          "text": "The exception was handled, so the program carries on normally."
+        }
+      ]
+    },
+    {
+      "id": "parse-and-multicatch",
+      "title": "Parsing and multi-catch",
+      "description": "Handle a bad number inside a helper method, and two exception types in one catch.",
+      "code": "public class Main {\n    static int parse(String s) {\n        try {\n            return Integer.parseInt(s);\n        } catch (NumberFormatException e) {\n            System.out.println(\"Not a number: \" + s);\n            return -1;\n        }\n    }\n\n    public static void main(String[] args) {\n        System.out.println(parse(\"42\"));\n        System.out.println(parse(\"4x\"));\n\n        int zero = 0;\n        String text = null;\n        try {\n            System.out.println(10 / zero);\n        } catch (ArithmeticException | NullPointerException e) {\n            System.out.println(\"Math problem: \" + e.getMessage());\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "42\nNot a number: 4x\n-1\nMath problem: / by zero",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "`parseInt` throws NumberFormatException when the text is not a whole number."
+        },
+        {
+          "lines": "7",
+          "text": "A fallback value, so the caller always gets an int."
+        },
+        {
+          "lines": "13",
+          "text": "Prints the warning from inside `parse`, then -1."
+        },
+        {
+          "lines": "19",
+          "text": "Multi-catch: one block for two unrelated types (Java 7+)."
+        }
+      ]
+    },
+    {
+      "id": "custom-exception",
+      "title": "A custom checked exception",
+      "description": "withdraw() declares and throws InsufficientFundsException.",
+      "code": "class InsufficientFundsException extends Exception {\n    private final double shortBy;\n\n    InsufficientFundsException(String message, double shortBy) {\n        super(message);\n        this.shortBy = shortBy;\n    }\n\n    double getShortBy() {\n        return shortBy;\n    }\n}\n\nclass Account {\n    private double balance;\n\n    Account(double balance) {\n        this.balance = balance;\n    }\n\n    void withdraw(double amount) throws InsufficientFundsException {\n        if (amount > balance) {\n            throw new InsufficientFundsException(\"Not enough money\", amount - balance);\n        }\n        balance -= amount;\n    }\n\n    double getBalance() {\n        return balance;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Account a = new Account(100);\n        try {\n            a.withdraw(30);\n            a.withdraw(100);\n        } catch (InsufficientFundsException e) {\n            System.out.println(e.getMessage() + \", short by \" + e.getShortBy());\n        }\n        System.out.println(a.getBalance());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Not enough money, short by 30.0\n70.0",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Extending `Exception` (not RuntimeException) makes it a checked exception."
+        },
+        {
+          "lines": "5",
+          "text": "Passes the message to the parent so `getMessage()` works."
+        },
+        {
+          "lines": "21",
+          "text": "`throws` warns callers that they must handle this exception."
+        },
+        {
+          "lines": "23",
+          "text": "`throw` creates and throws the exception object."
+        },
+        {
+          "lines": "37",
+          "text": "The first withdrawal succeeds, leaving 70."
+        },
+        {
+          "lines": "38",
+          "text": "The second fails with 30 missing, so the catch block runs."
+        }
+      ]
+    },
+    {
+      "id": "try-with-resources",
+      "title": "try-with-resources and closing order",
+      "description": "Two resources are closed in reverse order before the catch block runs.",
+      "code": "class Resource implements AutoCloseable {\n    private final String name;\n\n    Resource(String name) {\n        this.name = name;\n        System.out.println(\"open \" + name);\n    }\n\n    void use() {\n        System.out.println(\"use \" + name);\n        throw new IllegalStateException(\"boom\");\n    }\n\n    @Override\n    public void close() {\n        System.out.println(\"close \" + name);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        try (Resource a = new Resource(\"A\");\n             Resource b = new Resource(\"B\")) {\n            b.use();\n        } catch (IllegalStateException e) {\n            System.out.println(\"caught \" + e.getMessage());\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "open A\nopen B\nuse B\nclose B\nclose A\ncaught boom",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Any class with a `close()` method that implements AutoCloseable can be used in try-with-resources."
+        },
+        {
+          "lines": "22-23",
+          "text": "Both resources are opened in order. They are closed automatically when the block ends."
+        },
+        {
+          "lines": "24",
+          "text": "Throws an exception. Before the catch runs, the resources are closed, last opened first."
+        },
+        {
+          "lines": "26",
+          "text": "Runs after both `close()` calls."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "An empty catch block",
+      "wrong": "try {\n    int n = Integer.parseInt(text);\n} catch (Exception e) {\n}",
+      "fix": "try {\n    int n = Integer.parseInt(text);\n} catch (NumberFormatException e) {\n    System.out.println(\"Please enter a whole number.\");\n}",
+      "explanation": "This compiles and runs, which is exactly the danger. The error is silently swallowed, the program continues with wrong data, and nobody knows why. Catch a specific exception and do something useful with it."
+    },
+    {
+      "title": "Catching a general exception first",
+      "wrong": "try {\n    riskyCode();\n} catch (Exception e) {\n    System.out.println(\"error\");\n} catch (ArithmeticException e) {\n    System.out.println(\"math\");\n}",
+      "fix": "try {\n    riskyCode();\n} catch (ArithmeticException e) {\n    System.out.println(\"math\");\n} catch (Exception e) {\n    System.out.println(\"error\");\n}",
+      "explanation": "The compiler says `exception ArithmeticException has already been caught`. The first catch already handles every Exception, so the second can never run. List specific types before general ones."
+    },
+    {
+      "title": "Throwing a checked exception without declaring it",
+      "wrong": "static void check(int age) {\n    if (age < 0) {\n        throw new Exception(\"negative\");\n    }\n}",
+      "fix": "static void check(int age) throws Exception {\n    if (age < 0) {\n        throw new Exception(\"negative\");\n    }\n}",
+      "explanation": "The compiler reports `unreported exception Exception; must be caught or declared to be thrown`. Either catch it inside the method or add `throws Exception`. An even better fix is to throw an unchecked `IllegalArgumentException` for a bad argument."
+    },
+    {
+      "title": "Returning from finally",
+      "wrong": "static int test() {\n    try {\n        return 1;\n    } finally {\n        return 2;\n    }\n}",
+      "fix": "static int test() {\n    int result = 1;\n    try {\n        return result;\n    } finally {\n        System.out.println(\"cleanup\");\n    }\n}",
+      "explanation": "It compiles, but `test()` returns 2, not 1: the `return` in `finally` replaces the earlier one and would also hide any exception. Use `finally` for cleanup only."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "A safe division",
+      "prompt": "Complete `safeDivide` so that it returns `a / b`, but returns 0 when `b` is zero instead of crashing. The program prints `5` and then `0`.",
+      "starterCode": "public class Main {\n    static int safeDivide(int a, int b) {\n        return a / b; // crashes when b is 0\n    }\n\n    public static void main(String[] args) {\n        System.out.println(safeDivide(10, 2));\n        System.out.println(safeDivide(10, 0));\n    }\n}",
+      "solution": "public class Main {\n    static int safeDivide(int a, int b) {\n        try {\n            return a / b;\n        } catch (ArithmeticException e) {\n            return 0;\n        }\n    }\n\n    public static void main(String[] args) {\n        System.out.println(safeDivide(10, 2));\n        System.out.println(safeDivide(10, 0));\n    }\n}",
+      "expectedOutput": "5\n0",
+      "hint": "Put the division in a `try` block and catch `ArithmeticException`. Return 0 from the catch block."
+    },
+    {
+      "id": "ex2",
+      "title": "Add up the valid numbers",
+      "prompt": "The array holds `\"12\"`, `\"x\"`, `\"7\"` and `\"3.5\"`. Add up the entries that are valid whole numbers and count the ones that are not. The program prints `Sum: 19` and `Invalid: 2`.",
+      "starterCode": "public class Main {\n    public static void main(String[] args) {\n        String[] items = {\"12\", \"x\", \"7\", \"3.5\"};\n        int sum = 0;\n        int invalid = 0;\n        for (int i = 0; i < items.length; i++) {\n            sum += Integer.parseInt(items[i]); // crashes on \"x\"\n        }\n        System.out.println(\"Sum: \" + sum);\n        System.out.println(\"Invalid: \" + invalid);\n    }\n}",
+      "solution": "public class Main {\n    public static void main(String[] args) {\n        String[] items = {\"12\", \"x\", \"7\", \"3.5\"};\n        int sum = 0;\n        int invalid = 0;\n        for (int i = 0; i < items.length; i++) {\n            try {\n                sum += Integer.parseInt(items[i]);\n            } catch (NumberFormatException e) {\n                invalid++;\n            }\n        }\n        System.out.println(\"Sum: \" + sum);\n        System.out.println(\"Invalid: \" + invalid);\n    }\n}",
+      "expectedOutput": "Sum: 19\nInvalid: 2",
+      "hint": "Wrap the `parseInt` line in a try block inside the loop and catch NumberFormatException. In the catch block add one to `invalid`. Note that \"3.5\" is not a whole number either."
+    },
+    {
+      "id": "ex3",
+      "title": "A custom exception",
+      "prompt": "Make `checkAge` throw an `AgeException` with the message `Invalid age: ` followed by the age, when the age is below 0. The program calls it with -5 and prints the exception message: `Invalid age: -5`.",
+      "starterCode": "class AgeException extends Exception {\n    AgeException(String message) {\n        super(message);\n    }\n}\n\npublic class Main {\n    static void checkAge(int age) throws AgeException {\n        // throw when age < 0\n    }\n\n    public static void main(String[] args) {\n        try {\n            checkAge(-5);\n            System.out.println(\"Age accepted\");\n        } catch (AgeException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}",
+      "solution": "class AgeException extends Exception {\n    AgeException(String message) {\n        super(message);\n    }\n}\n\npublic class Main {\n    static void checkAge(int age) throws AgeException {\n        if (age < 0) {\n            throw new AgeException(\"Invalid age: \" + age);\n        }\n    }\n\n    public static void main(String[] args) {\n        try {\n            checkAge(-5);\n            System.out.println(\"Age accepted\");\n        } catch (AgeException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}",
+      "expectedOutput": "Invalid age: -5",
+      "hint": "Use an `if` that tests `age < 0` and, inside it, `throw new AgeException(...)` with the message built using `+`."
+    }
+  ],
+  "summaryPoints": [
+    "An exception is an object thrown when something goes wrong; if nobody catches it, the program ends with a stack trace.",
+    "`try` holds risky code, `catch` handles a matching type (specific types first), and `finally` always runs.",
+    "Checked exceptions must be caught or declared with `throws`; unchecked ones (RuntimeException) usually mean a bug; Errors should not be caught.",
+    "`throw` throws an exception object; `throws` in a method header declares what it may throw.",
+    "Custom exceptions extend `Exception` or `RuntimeException`; pass the original exception as the cause when wrapping.",
+    "Use try-with-resources to close files and connections automatically, and never leave a catch block empty."
+  ],
+  "nextStep": "Next you will study the Collections Framework: lists, sets and maps, the ready-made containers that replace plain arrays in most real programs.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is an exception in Java?",
+      "options": [
+        "A keyword that stops the compiler from reporting errors.",
+        "A variable that stores the result of the last method call.",
+        "An object representing a problem that interrupts the normal flow of a program.",
+        "A special comment that explains why code failed."
+      ],
+      "answer": 2,
+      "explanation": "When something goes wrong, Java creates an exception object and throws it. Normal execution stops until some code catches it, or the program ends."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which block of a try statement runs whether or not an exception occurred?",
+      "options": [
+        "`finally`",
+        "`catch`",
+        "`throw`",
+        "`try`"
+      ],
+      "answer": 0,
+      "explanation": "The `finally` block is for cleanup and always executes. A catch block runs only when a matching exception is thrown."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which keyword creates and throws an exception object inside a method body?",
+      "options": [
+        "`throws`",
+        "`catch`",
+        "`finally`",
+        "`throw`"
+      ],
+      "answer": 3,
+      "explanation": "`throw` is a statement that throws an exception. `throws` appears in a method header to declare the checked exceptions the method may throw."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "Done",
+        "Caught\nDone",
+        "Caught",
+        "It crashes with an ArithmeticException."
+      ],
+      "answer": 1,
+      "explanation": "`10 / 0` throws an ArithmeticException, so the line after it is skipped and the catch block prints \"Caught\". Execution then continues after the try statement and prints \"Done\".",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        try {\n            int x = 10 / 0;\n            System.out.println(\"Result \" + x);\n        } catch (ArithmeticException e) {\n            System.out.println(\"Caught\");\n        }\n        System.out.println(\"Done\");\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which of these is a checked exception?",
+      "options": [
+        "`NullPointerException`",
+        "`ArithmeticException`",
+        "`IOException`",
+        "`ArrayIndexOutOfBoundsException`"
+      ],
+      "answer": 2,
+      "explanation": "Checked exceptions extend Exception but not RuntimeException, and the compiler forces you to handle them. The other three are RuntimeExceptions, which are unchecked."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this method not compile?",
+      "options": [
+        "It throws a checked exception but neither catches it nor declares it with `throws`.",
+        "`Exception` cannot be created with `new`.",
+        "A method that throws must return `void`.",
+        "The message must be an int."
+      ],
+      "answer": 0,
+      "explanation": "The compiler reports `unreported exception Exception; must be caught or declared to be thrown`. Add `throws Exception` to the method header or surround the throw with try/catch.",
+      "code": "static void check(int age) {\n    if (age < 0) {\n        throw new Exception(\"negative\");\n    }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "ok\nend",
+        "bad\nend",
+        "bad",
+        "bad\nok\nend"
+      ],
+      "answer": 1,
+      "explanation": "`parseInt(\"12a\")` throws NumberFormatException, so \"ok\" is skipped, the catch block prints \"bad\", and `finally` prints \"end\".",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        try {\n            Integer.parseInt(\"12a\");\n            System.out.println(\"ok\");\n        } catch (NumberFormatException e) {\n            System.out.println(\"bad\");\n        } finally {\n            System.out.println(\"end\");\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "You have `catch (IOException e)` and `catch (Exception e)` on one try block. In which order must they be written?",
+      "options": [
+        "`Exception` first, then `IOException`.",
+        "The order does not matter.",
+        "Only one of them may be used.",
+        "`IOException` first, then `Exception`."
+      ],
+      "answer": 3,
+      "explanation": "Java uses the first matching catch. IOException is a subclass of Exception, so if Exception came first the second block could never run, and the compiler reports an error."
+    },
+    {
+      "id": "q9",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the difference between `throw` and `throws`?",
+      "options": [
+        "`throw` throws an exception object; `throws` declares exceptions in a method header.",
+        "`throw` is for checked exceptions and `throws` for unchecked ones.",
+        "They are two spellings of the same keyword.",
+        "`throws` throws an exception and `throw` declares one."
+      ],
+      "answer": 0,
+      "explanation": "They look alike but differ in place and purpose. `throw` is a statement in the body, `throws` is part of the signature."
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A user types their age as text, and you convert it with `Integer.parseInt`. How should you protect the program from bad input?",
+      "options": [
+        "Catch `Error` around the whole `main` method.",
+        "Declare `main` with `throws Exception` and ignore the problem.",
+        "Wrap the conversion in try/catch for NumberFormatException and ask again.",
+        "Check `text.length() > 0` and assume the rest is fine."
+      ],
+      "answer": 2,
+      "explanation": "A non-numeric entry makes `parseInt` throw NumberFormatException. Catching that specific exception lets you show a message and ask again. Checking only the length would still allow \"abc\"."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "finally\nresult 1",
+        "result 1\nfinally",
+        "result 1",
+        "finally\nresult 2"
+      ],
+      "answer": 0,
+      "explanation": "The `return 1` is evaluated, then `finally` runs and prints \"finally\" before the method actually returns. The caller then prints \"result 1\".",
+      "code": "public class Main {\n    static int test() {\n        try {\n            return 1;\n        } finally {\n            System.out.println(\"finally\");\n        }\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"result \" + test());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What does the compiler report for this code?",
+      "options": [
+        "`missing return statement` in the first catch.",
+        "`exception ArithmeticException has already been caught`, because `Exception` came first.",
+        "`incompatible types` for `e`.",
+        "Nothing; it compiles and runs the second catch."
+      ],
+      "answer": 1,
+      "explanation": "The first catch handles every Exception, including ArithmeticException, so the second one can never be reached.",
+      "code": "try {\n    riskyCode();\n} catch (Exception e) {\n    System.out.println(\"error\");\n} catch (ArithmeticException e) {\n    System.out.println(\"math\");\n}"
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "open A\nopen B\nclose B\nclose A",
+        "open A\nopen B\nclose A\nclose B",
+        "open A\nclose A\nopen B\nclose B",
+        "close B\nclose A\nopen A\nopen B"
+      ],
+      "answer": 0,
+      "explanation": "Resources in try-with-resources are opened in the order they are declared and closed automatically in the reverse order, so B is closed before A.",
+      "code": "class R implements AutoCloseable {\n    private final String n;\n\n    R(String n) {\n        this.n = n;\n        System.out.println(\"open \" + n);\n    }\n\n    @Override\n    public void close() {\n        System.out.println(\"close \" + n);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        try (R a = new R(\"A\"); R b = new R(\"B\")) {\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which kind of Throwable should normal application code NOT try to recover from?",
+      "options": [
+        "An `IOException`",
+        "An `IllegalArgumentException`",
+        "A custom checked exception",
+        "An `Error`, such as OutOfMemoryError"
+      ],
+      "answer": 3,
+      "explanation": "Errors signal serious problems in the JVM itself, such as running out of memory. Programs can seldom recover from them. Exceptions, checked or unchecked, describe problems that code can reasonably handle."
+    },
+    {
+      "id": "q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A teammate writes `catch (Exception e) { }` around a block of code. What is the main problem?",
+      "options": [
+        "The code will not compile because the block is empty.",
+        "It makes the program run twice as slowly.",
+        "Failures are silently hidden, so the program continues with bad data and nobody learns what went wrong.",
+        "It prevents finally blocks from running."
+      ],
+      "answer": 2,
+      "explanation": "An empty catch swallows the exception. At the very least, report the problem; better still, catch a specific type and handle it."
+    },
+    {
+      "id": "q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "caught x",
+        "f\ncaught x",
+        "caught x\nf",
+        "f"
+      ],
+      "answer": 1,
+      "explanation": "The exception thrown in `a()` leaves the method, but the `finally` block still runs on the way out and prints \"f\". `main` then catches the exception and prints \"caught x\".",
+      "code": "public class Main {\n    static void a() {\n        try {\n            throw new RuntimeException(\"x\");\n        } finally {\n            System.out.println(\"f\");\n        }\n    }\n\n    public static void main(String[] args) {\n        try {\n            a();\n        } catch (RuntimeException e) {\n            System.out.println(\"caught \" + e.getMessage());\n        }\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "How do you declare a custom exception that the compiler forces callers to handle?",
+      "options": [
+        "Extend `Exception` (but not `RuntimeException`).",
+        "Extend `RuntimeException`.",
+        "Extend `Error`.",
+        "Implement the `Throwable` interface."
+      ],
+      "answer": 0,
+      "explanation": "Classes that extend Exception directly are checked exceptions. Classes that extend RuntimeException are unchecked."
+    },
+    {
+      "id": "q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A method `withdraw(double amount)` receives a negative amount. Which standard exception best describes this?",
+      "options": [
+        "`ArithmeticException`",
+        "`IllegalArgumentException`",
+        "`NullPointerException`",
+        "`ClassCastException`"
+      ],
+      "answer": 1,
+      "explanation": "`IllegalArgumentException` is the standard way to say that a caller passed an unacceptable argument. The other three describe different kinds of failure."
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "2",
+        "1",
+        "3",
+        "It does not compile."
+      ],
+      "answer": 0,
+      "explanation": "The `return 1` is overridden by the `return 2` in the `finally` block. A return inside finally always wins, which is why you should avoid it.",
+      "code": "public class Main {\n    static int test() {\n        try {\n            return 1;\n        } finally {\n            return 2;\n        }\n    }\n\n    public static void main(String[] args) {\n        System.out.println(test());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "A NumberFormatException is caught, and the catch block throws `new IllegalStateException(\"config invalid\", e)`. An outer catch prints `e.getMessage() + \" <- \" + e.getCause().getClass().getSimpleName()`. What is printed?",
+      "options": [
+        "config invalid <- IllegalStateException",
+        "null <- NumberFormatException",
+        "NumberFormatException <- config invalid",
+        "config invalid <- NumberFormatException"
+      ],
+      "answer": 3,
+      "explanation": "The new exception carries the message \"config invalid\" and keeps the original NumberFormatException as its cause. `getCause()` returns that original, so its simple class name is NumberFormatException."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "exception",
+      "definition": "An object that represents a problem that happened while the program was running.",
+      "category": "Exceptions",
+      "example": "ArithmeticException: / by zero",
+      "related": [
+        "throw",
+        "catch"
+      ]
+    },
+    {
+      "term": "Throwable",
+      "definition": "The root class of everything that can be thrown. Its two main branches are Error and Exception.",
+      "category": "Exceptions",
+      "example": "Throwable > Exception > RuntimeException",
+      "related": [
+        "Error",
+        "checked exception"
+      ]
+    },
+    {
+      "term": "checked exception",
+      "definition": "An exception the compiler forces you to catch or declare with throws. It extends Exception but not RuntimeException.",
+      "category": "Exceptions",
+      "example": "IOException",
+      "related": [
+        "unchecked exception",
+        "throws"
+      ]
+    },
+    {
+      "term": "unchecked exception",
+      "definition": "An exception that extends RuntimeException. The compiler does not force you to handle it; it usually signals a bug.",
+      "category": "Exceptions",
+      "example": "ArrayIndexOutOfBoundsException",
+      "related": [
+        "checked exception"
+      ]
+    },
+    {
+      "term": "Error",
+      "definition": "A serious problem in the JVM that programs should not try to recover from.",
+      "category": "Exceptions",
+      "example": "OutOfMemoryError",
+      "related": [
+        "Throwable"
+      ]
+    },
+    {
+      "term": "try block",
+      "definition": "The block that holds code that may throw an exception.",
+      "category": "Exceptions",
+      "example": "try { riskyCode(); }",
+      "related": [
+        "catch block",
+        "finally block"
+      ]
+    },
+    {
+      "term": "catch block",
+      "definition": "A block that handles an exception of a matching type thrown in the try block.",
+      "category": "Exceptions",
+      "example": "catch (NumberFormatException e) { ... }",
+      "related": [
+        "try block",
+        "multi-catch"
+      ]
+    },
+    {
+      "term": "finally block",
+      "definition": "A block that always runs after try and catch, used for cleanup.",
+      "category": "Exceptions",
+      "example": "finally { System.out.println(\"cleanup\"); }",
+      "related": [
+        "try-with-resources"
+      ]
+    },
+    {
+      "term": "multi-catch",
+      "definition": "A single catch block that handles several unrelated exception types, separated by |.",
+      "category": "Exceptions",
+      "example": "catch (IOException | NumberFormatException e)",
+      "related": [
+        "catch block"
+      ]
+    },
+    {
+      "term": "throw statement",
+      "definition": "The statement that throws an exception object.",
+      "category": "Exceptions",
+      "example": "throw new IllegalArgumentException(\"bad\");",
+      "related": [
+        "throws clause"
+      ]
+    },
+    {
+      "term": "throws clause",
+      "definition": "Part of a method header that declares the checked exceptions the method may throw.",
+      "category": "Exceptions",
+      "example": "void read() throws IOException",
+      "related": [
+        "throw statement",
+        "checked exception"
+      ]
+    },
+    {
+      "term": "stack trace",
+      "definition": "The list of method calls that were active when an exception was thrown, printed when it is uncaught.",
+      "category": "Exceptions",
+      "example": "at Main.divide(Main.java:5)",
+      "related": [
+        "exception"
+      ]
+    },
+    {
+      "term": "custom exception",
+      "definition": "An exception class you write yourself by extending Exception or RuntimeException.",
+      "category": "Exceptions",
+      "example": "class AgeException extends Exception",
+      "related": [
+        "checked exception"
+      ]
+    },
+    {
+      "term": "exception chaining",
+      "definition": "Passing the original exception as the cause when throwing a new one, so no information is lost.",
+      "category": "Exceptions",
+      "example": "throw new IllegalStateException(\"bad\", e);",
+      "related": [
+        "getCause()"
+      ]
+    },
+    {
+      "term": "getCause()",
+      "definition": "Returns the exception that caused this one, or null if there is none.",
+      "category": "Exceptions",
+      "example": "e.getCause().getMessage()",
+      "related": [
+        "exception chaining"
+      ]
+    },
+    {
+      "term": "try-with-resources",
+      "definition": "A try statement that declares resources in parentheses and closes them automatically (Java 7+).",
+      "category": "Exceptions",
+      "example": "try (Scanner in = new Scanner(System.in)) { ... }",
+      "related": [
+        "AutoCloseable"
+      ]
+    },
+    {
+      "term": "AutoCloseable",
+      "definition": "An interface with a close() method. Classes that implement it can be used in try-with-resources.",
+      "category": "Exceptions",
+      "example": "class Resource implements AutoCloseable",
+      "related": [
+        "try-with-resources"
+      ]
+    },
+    {
+      "term": "ArithmeticException",
+      "definition": "Thrown for illegal arithmetic, such as integer division by zero.",
+      "category": "Exceptions",
+      "example": "10 / 0",
+      "related": [
+        "unchecked exception"
+      ]
+    },
+    {
+      "term": "IllegalArgumentException",
+      "definition": "The standard unchecked exception for an argument a method cannot accept.",
+      "category": "Exceptions",
+      "example": "throw new IllegalArgumentException(\"negative\")",
+      "related": [
+        "unchecked exception"
+      ]
+    }
+  ]
+}

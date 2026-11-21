@@ -1,0 +1,1004 @@
+{
+  "id": "l3-t2",
+  "level": 3,
+  "order": 2,
+  "title": "The Collections Framework",
+  "summary": "Store and organise data with lists, sets, maps and queues: ArrayList, HashSet, TreeMap, ArrayDeque and friends, plus sorting and common pitfalls.",
+  "minutes": 50,
+  "javaVersion": "9 (List.of, Set.of and Map.of); the diamond operator needs Java 7; everything else works on Java 8",
+  "objectives": [
+    "Choose between List, Set, Map and Queue for a task.",
+    "Use ArrayList, LinkedList, HashSet, LinkedHashSet, TreeSet, HashMap, TreeMap, ArrayDeque and PriorityQueue.",
+    "Loop over collections, count and group data with a Map, and sort with Comparable.",
+    "Explain why equals and hashCode matter in sets and maps.",
+    "Avoid common mistakes such as modifying a list while looping, and List.remove(int) confusion."
+  ],
+  "intro": [
+    "An array has a fixed size, no ready-made way to add or remove items in the middle, and no way to check \"is this value already here?\" without writing a loop. Real programs need much more: a shopping cart that grows, a set of unique usernames, a lookup of phone numbers by name, a queue of jobs waiting to run.",
+    "The **Java Collections Framework** is a family of ready-made, well-tested data structures in the package `java.util`. Learning which one to use, and the handful of methods each offers, will save you an enormous amount of code. It is one of the most important topics in everyday Java."
+  ],
+  "sections": [
+    {
+      "heading": "The big picture",
+      "body": [
+        {
+          "type": "p",
+          "text": "The framework has two main families, each described by an interface. The interface says what you can do; the classes behind it decide how it is done and how fast."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Interface",
+            "What it models",
+            "Duplicates?",
+            "Order",
+            "Common classes"
+          ],
+          "rows": [
+            [
+              "`List`",
+              "An ordered sequence you can index",
+              "Allowed",
+              "Insertion order, by position",
+              "`ArrayList`, `LinkedList`"
+            ],
+            [
+              "`Set`",
+              "A group of unique values",
+              "Not allowed",
+              "Depends on the class",
+              "`HashSet`, `LinkedHashSet`, `TreeSet`"
+            ],
+            [
+              "`Queue` / `Deque`",
+              "Items waiting for processing",
+              "Allowed",
+              "First in first out (or priority)",
+              "`ArrayDeque`, `PriorityQueue`, `LinkedList`"
+            ],
+            [
+              "`Map`",
+              "Key to value pairs",
+              "Keys are unique; values may repeat",
+              "Depends on the class",
+              "`HashMap`, `LinkedHashMap`, `TreeMap`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "`List`, `Set` and `Queue` all extend `Collection`. `Map` is separate, because it stores pairs, not single items."
+        },
+        {
+          "type": "p",
+          "text": "Every collection is **generic**: you write the type of the elements in angle brackets, as in `List<String>` (a list of Strings) or `Map<String, Integer>` (String keys, Integer values). The next lesson explains generics in depth. For now, read `List<String>` as \"list of String\". Collections hold **objects**, so for numbers you use the wrapper types `Integer`, `Double` and so on, and Java converts automatically (this is called autoboxing)."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Declare variables with the **interface** type and create the object with a class: `List<String> names = new ArrayList<>();`. This lets you switch to another list class later by changing one word. The empty `<>` is the **diamond operator** (Java 7+): the compiler fills in the type."
+        }
+      ]
+    },
+    {
+      "heading": "Lists: ArrayList and LinkedList",
+      "body": [
+        {
+          "type": "p",
+          "text": "A list keeps elements in the order you add them and lets you reach any element by its index, which starts at 0. `ArrayList` stores its elements in an array that grows automatically. It is the default choice: reading by index is very fast."
+        },
+        {
+          "type": "code",
+          "code": "List<String> names = new ArrayList<>();\nnames.add(\"Cara\");          // add at the end\nnames.add(0, \"Ali\");        // add at an index\nnames.set(1, \"Bea\");        // replace\nString first = names.get(0);\nnames.remove(\"Ali\");        // remove by value\nnames.remove(0);            // remove by index\nint n = names.size();\nboolean has = names.contains(\"Bea\");",
+          "caption": "Core List methods."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`add`, `get`, `set`, `remove`, `size`, `isEmpty`, `contains`, `indexOf` and `clear` are the methods you will use all the time.",
+            "Loop with an enhanced for: `for (String n : names) { ... }`.",
+            "`LinkedList` stores nodes that point to each other. Adding or removing at the start or middle does not shift elements, but reaching the 1000th element means walking through 999 nodes. In practice `ArrayList` wins for most programs.",
+            "Sort a list of Strings or numbers with `Collections.sort(list)`."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "`List.of(\"a\", \"b\")`, `Set.of(...)` and `Map.of(...)` (**Java 9**) create **immutable** collections. Calling `add` or `remove` on them throws `UnsupportedOperationException`. To get a changeable copy, write `new ArrayList<>(List.of(\"a\", \"b\"))`."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "On a `List<Integer>`, `list.remove(1)` removes the element at **index** 1, not the value 1. To remove the value, write `list.remove(Integer.valueOf(1))`."
+        }
+      ]
+    },
+    {
+      "heading": "Sets: unique values",
+      "body": [
+        {
+          "type": "p",
+          "text": "A `Set` rejects duplicates. Adding a value that is already present does nothing, and `add` returns `false`. Sets are ideal for \"have I seen this before?\" and for removing duplicates."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Class",
+            "Order of elements",
+            "Speed",
+            "Notes"
+          ],
+          "rows": [
+            [
+              "`HashSet`",
+              "No guaranteed order",
+              "Fastest",
+              "Uses `hashCode` and `equals`"
+            ],
+            [
+              "`LinkedHashSet`",
+              "Insertion order",
+              "Fast",
+              "Remembers the order you added them"
+            ],
+            [
+              "`TreeSet`",
+              "Sorted order",
+              "Slower",
+              "Elements must be comparable; offers `first()` and `last()`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Because a set decides whether two elements are the same with `equals` (and `hashCode` for the hash sets), your own classes must override both methods, as you learned in Level 2, or two \"equal\" objects will both be stored."
+        }
+      ]
+    },
+    {
+      "heading": "Maps: keys and values",
+      "body": [
+        {
+          "type": "p",
+          "text": "A `Map` associates each **key** with one **value**, like a dictionary or a phone book. Looking up a value by its key is very fast. Keys are unique: putting a key that already exists replaces its old value."
+        },
+        {
+          "type": "code",
+          "code": "Map<String, Integer> ages = new HashMap<>();\nages.put(\"Ana\", 30);\nages.put(\"Ben\", 25);\nint a = ages.get(\"Ana\");                  // 30\nInteger none = ages.get(\"Zoe\");           // null: key not present\nint d = ages.getOrDefault(\"Zoe\", 0);      // 0\nboolean has = ages.containsKey(\"Ben\");\nages.remove(\"Ben\");",
+          "caption": "Core Map methods."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`HashMap` is the fast general choice and keeps no order. `LinkedHashMap` keeps insertion order. `TreeMap` keeps the keys sorted.",
+            "To go through every pair, loop over `map.entrySet()`: each `Map.Entry` has `getKey()` and `getValue()`. You can also loop over `keySet()` or `values()`.",
+            "The classic use is counting: `counts.put(w, counts.getOrDefault(w, 0) + 1);`.",
+            "A missing key gives `null`. Unboxing that null into an `int` throws a NullPointerException, so use `getOrDefault` or check `containsKey` first."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Queues, deques and stacks",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **queue** holds items waiting to be processed, normally **first in, first out** (FIFO), like a line at a shop. A **deque** (pronounced \"deck\", double-ended queue) can add and remove at both ends, so it also works as a **stack**, which is **last in, first out** (LIFO)."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`offer(x)` adds at the tail, `poll()` removes and returns the head (or `null` if empty), and `peek()` looks at the head without removing it.",
+            "For a stack use `push(x)`, `pop()` and `peek()` on an `ArrayDeque`. This replaces the old `Stack` class.",
+            "`PriorityQueue` always gives you the **smallest** element first, not the oldest. It sorts by natural order unless told otherwise.",
+            "`ArrayDeque` is the best general-purpose queue and stack."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Sorting and the Collections utility class",
+      "body": [
+        {
+          "type": "p",
+          "text": "`Collections` (with an s) is a helper class with static methods: `sort`, `reverse`, `shuffle`, `max`, `min`, `unmodifiableList` and more. For `String` and the number types, `Collections.sort(list)` just works, because they know their natural order."
+        },
+        {
+          "type": "p",
+          "text": "For your own classes you define the order by implementing the interface `Comparable<T>` and its method `compareTo`. It returns a negative number if this object comes first, zero if they are equal, and a positive number if it comes after. `Integer.compare(a, b)` is a safe way to write it."
+        },
+        {
+          "type": "code",
+          "code": "class Student implements Comparable<Student> {\n    String name;\n    int score;\n    Student(String name, int score) { this.name = name; this.score = score; }\n\n    @Override\n    public int compareTo(Student other) {\n        return Integer.compare(other.score, score);   // highest score first\n    }\n}",
+          "caption": "Natural order for Student: descending score."
+        },
+        {
+          "type": "p",
+          "text": "An alternative is a separate `Comparator` object that defines an order without changing the class. Lambdas in the last lesson of this level make comparators very short."
+        }
+      ]
+    },
+    {
+      "heading": "Pitfalls and choosing the right collection",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**Do not add or remove while you loop** with enhanced for. The list detects the change and throws `ConcurrentModificationException`. Use an `Iterator` and its `remove()` method, or collect the items to remove first.",
+            "**Do not rely on HashSet or HashMap order.** It can change between Java versions. Use LinkedHash... or Tree... when order matters.",
+            "**Mutable keys are dangerous.** If an object used as a key changes in a way that affects its `hashCode`, the map can no longer find it.",
+            "**Null handling differs.** `TreeMap` and `ArrayDeque` reject some nulls; `HashMap` allows one null key."
+          ]
+        },
+        {
+          "type": "table",
+          "head": [
+            "If you need...",
+            "Use"
+          ],
+          "rows": [
+            [
+              "An ordered, growing list with fast access by index",
+              "`ArrayList`"
+            ],
+            [
+              "No duplicates and you do not care about order",
+              "`HashSet`"
+            ],
+            [
+              "No duplicates and sorted output",
+              "`TreeSet`"
+            ],
+            [
+              "Lookup by a key",
+              "`HashMap` (or `TreeMap` for sorted keys)"
+            ],
+            [
+              "A queue of waiting jobs, or a stack",
+              "`ArrayDeque`"
+            ],
+            [
+              "Always handle the smallest item next",
+              "`PriorityQueue`"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "arraylist-basics",
+      "title": "Working with an ArrayList",
+      "description": "Add, insert, remove, replace, query and sort.",
+      "code": "import java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> names = new ArrayList<>();\n        names.add(\"Cara\");\n        names.add(\"Ali\");\n        names.add(\"Bea\");\n        names.add(1, \"Dev\");\n        System.out.println(names);\n\n        names.remove(\"Ali\");\n        names.set(0, \"Zed\");\n        System.out.println(names.get(1) + \" \" + names.size() + \" \" + names.contains(\"Bea\"));\n\n        Collections.sort(names);\n        System.out.println(names);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "[Cara, Dev, Ali, Bea]\nDev 3 true\n[Bea, Dev, Zed]",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Collections live in java.util, so they need imports."
+        },
+        {
+          "lines": "7",
+          "text": "Interface type on the left, class on the right. `<>` lets Java infer String."
+        },
+        {
+          "lines": "11",
+          "text": "Insert at index 1. Later items move one place to the right."
+        },
+        {
+          "lines": "12",
+          "text": "A list prints as [a, b, c]."
+        },
+        {
+          "lines": "14",
+          "text": "Removes by value. The list is now [Cara, Dev, Bea]."
+        },
+        {
+          "lines": "15",
+          "text": "Replaces the element at index 0, giving [Zed, Dev, Bea]."
+        },
+        {
+          "lines": "18",
+          "text": "Sorts Strings alphabetically in place."
+        }
+      ]
+    },
+    {
+      "id": "sets",
+      "title": "Sets remove duplicates",
+      "description": "HashSet counts unique values, LinkedHashSet keeps order, TreeSet sorts.",
+      "code": "import java.util.HashSet;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> data = List.of(3, 1, 3, 2, 1);\n        Set<Integer> hash = new HashSet<>(data);\n        Set<Integer> linked = new LinkedHashSet<>(data);\n        TreeSet<Integer> tree = new TreeSet<>(data);\n        System.out.println(hash.size() + \" \" + linked + \" \" + tree + \" \" + tree.first());\n        System.out.println(tree.add(2) + \" \" + tree.add(9));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "3 [3, 1, 2] [1, 2, 3] 1\nfalse true",
+      "lineByLine": [
+        {
+          "lines": "9",
+          "text": "An immutable list with duplicates (Java 9+)."
+        },
+        {
+          "lines": "10",
+          "text": "Copying into a set removes the duplicates. Its print order is not guaranteed, so the program prints only its size."
+        },
+        {
+          "lines": "11",
+          "text": "Keeps the first-seen order: 3, 1, 2."
+        },
+        {
+          "lines": "12",
+          "text": "Keeps the elements sorted."
+        },
+        {
+          "lines": "14",
+          "text": "`add` returns false when the value is already in the set, and true when it was added."
+        }
+      ]
+    },
+    {
+      "id": "word-count",
+      "title": "Counting words with a Map",
+      "description": "A TreeMap keeps the words in alphabetical order.",
+      "code": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    public static void main(String[] args) {\n        String text = \"the cat and the dog and the bird\";\n        Map<String, Integer> counts = new TreeMap<>();\n        for (String w : text.split(\" \")) {\n            counts.put(w, counts.getOrDefault(w, 0) + 1);\n        }\n        System.out.println(counts);\n        for (Map.Entry<String, Integer> e : counts.entrySet()) {\n            if (e.getValue() > 1) {\n                System.out.println(e.getKey() + \" appears \" + e.getValue() + \" times\");\n            }\n        }\n        System.out.println(counts.containsKey(\"cat\") + \" \" + counts.get(\"fish\"));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "{and=2, bird=1, cat=1, dog=1, the=3}\nand appears 2 times\nthe appears 3 times\ntrue null",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "String keys, Integer values. A TreeMap sorts by key."
+        },
+        {
+          "lines": "8",
+          "text": "Splits the sentence into an array of words."
+        },
+        {
+          "lines": "9",
+          "text": "If the word is new, start from 0, then add one. This is the standard counting idiom."
+        },
+        {
+          "lines": "12",
+          "text": "Walks through every key/value pair."
+        },
+        {
+          "lines": "17",
+          "text": "A missing key gives null (printed as \"null\")."
+        }
+      ]
+    },
+    {
+      "id": "queue-stack",
+      "title": "Queue, stack and priority queue",
+      "description": "First in first out, last in first out, and smallest first.",
+      "code": "import java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.PriorityQueue;\nimport java.util.Queue;\n\npublic class Main {\n    public static void main(String[] args) {\n        Queue<String> line = new ArrayDeque<>();\n        line.offer(\"A\");\n        line.offer(\"B\");\n        line.offer(\"C\");\n        System.out.println(line.poll() + \" \" + line.peek() + \" \" + line.size());\n\n        Deque<Integer> stack = new ArrayDeque<>();\n        stack.push(1);\n        stack.push(2);\n        stack.push(3);\n        System.out.println(stack.pop() + \" \" + stack.peek());\n\n        PriorityQueue<Integer> pq = new PriorityQueue<>();\n        pq.add(5);\n        pq.add(1);\n        pq.add(3);\n        System.out.println(pq.poll() + \" \" + pq.poll());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "A B 2\n3 2\n1 3",
+      "lineByLine": [
+        {
+          "lines": "9",
+          "text": "Adds at the tail of the queue."
+        },
+        {
+          "lines": "12",
+          "text": "Removes and returns the head: A, the first one added. `peek()` then shows B without removing it."
+        },
+        {
+          "lines": "17",
+          "text": "Pushes onto the top of the stack."
+        },
+        {
+          "lines": "18",
+          "text": "Removes the top: the last item pushed (3). `peek()` then shows 2."
+        },
+        {
+          "lines": "24",
+          "text": "A PriorityQueue always returns its smallest element: 1, then 3."
+        }
+      ]
+    },
+    {
+      "id": "comparable-sort",
+      "title": "Sorting your own objects",
+      "description": "Student implements Comparable so Collections.sort knows the order.",
+      "code": "import java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\nclass Student implements Comparable<Student> {\n    private final String name;\n    private final int score;\n\n    Student(String name, int score) {\n        this.name = name;\n        this.score = score;\n    }\n\n    @Override\n    public int compareTo(Student other) {\n        return Integer.compare(other.score, score);\n    }\n\n    @Override\n    public String toString() {\n        return name + \" (\" + score + \")\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Student> list = new ArrayList<>();\n        list.add(new Student(\"Ann\", 80));\n        list.add(new Student(\"Bo\", 95));\n        list.add(new Student(\"Cy\", 70));\n        Collections.sort(list);\n        System.out.println(list);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "[Bo (95), Ann (80), Cy (70)]",
+      "lineByLine": [
+        {
+          "lines": "5",
+          "text": "Promises that students can be compared with each other."
+        },
+        {
+          "lines": "16",
+          "text": "Comparing the other score first reverses the order, so higher scores come first."
+        },
+        {
+          "lines": "31",
+          "text": "Uses `compareTo` to order the list. No extra code is needed."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Removing from a list inside an enhanced for loop",
+      "wrong": "List<String> names = new ArrayList<>(List.of(\"a\", \"bb\", \"c\"));\nfor (String n : names) {\n    if (n.length() == 1) {\n        names.remove(n);\n    }\n}",
+      "fix": "List<String> names = new ArrayList<>(List.of(\"a\", \"bb\", \"c\"));\nIterator<String> it = names.iterator();\nwhile (it.hasNext()) {\n    if (it.next().length() == 1) {\n        it.remove();\n    }\n}",
+      "explanation": "The first version throws `ConcurrentModificationException`, because the loop's hidden iterator notices that the list changed behind its back. Use the iterator's own `remove()` method (import `java.util.Iterator`)."
+    },
+    {
+      "title": "remove(int) versus remove(Object)",
+      "wrong": "List<Integer> nums = new ArrayList<>(List.of(10, 20, 30));\nnums.remove(1);\nSystem.out.println(nums);   // [10, 30], not what was meant",
+      "fix": "List<Integer> nums = new ArrayList<>(List.of(10, 20, 30));\nnums.remove(Integer.valueOf(10));\nSystem.out.println(nums);   // [20, 30]",
+      "explanation": "With an `int` argument, `remove` means \"remove the element at this index\", so `remove(1)` removed 20. To remove the value 10, wrap it as an object with `Integer.valueOf`."
+    },
+    {
+      "title": "Changing an immutable List.of list",
+      "wrong": "List<String> days = List.of(\"Mon\", \"Tue\");\ndays.add(\"Wed\");",
+      "fix": "List<String> days = new ArrayList<>(List.of(\"Mon\", \"Tue\"));\ndays.add(\"Wed\");",
+      "explanation": "The first version compiles but throws `UnsupportedOperationException` when it runs, because lists from `List.of` cannot be modified. Copy it into an `ArrayList` if you need to change it."
+    },
+    {
+      "title": "A custom class in a HashSet without equals and hashCode",
+      "wrong": "class Point {\n    int x, y;\n    Point(int x, int y) { this.x = x; this.y = y; }\n}\n// Set<Point> s = new HashSet<>();\n// s.add(new Point(1, 2));\n// s.add(new Point(1, 2));   // s.size() is 2",
+      "fix": "class Point {\n    int x, y;\n    Point(int x, int y) { this.x = x; this.y = y; }\n    @Override public boolean equals(Object o) {\n        return o instanceof Point p && x == p.x && y == p.y;\n    }\n    @Override public int hashCode() { return 31 * x + y; }\n}\n// s.size() is now 1",
+      "explanation": "Without `equals` and `hashCode`, two Point objects with the same values are treated as different, because the defaults compare object identity. The set stores both. (The pattern `o instanceof Point p` needs Java 16.)"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Unique and sorted",
+      "prompt": "The array holds `5, 3, 5, 1, 3, 9`. Print its unique values in ascending order as a list: `[1, 3, 5, 9]`. Use a TreeSet.",
+      "starterCode": "import java.util.Set;\nimport java.util.TreeSet;\n\npublic class Main {\n    public static void main(String[] args) {\n        int[] values = {5, 3, 5, 1, 3, 9};\n        Set<Integer> unique = new TreeSet<>();\n        // add every value from the array\n        System.out.println(unique);\n    }\n}",
+      "solution": "import java.util.Set;\nimport java.util.TreeSet;\n\npublic class Main {\n    public static void main(String[] args) {\n        int[] values = {5, 3, 5, 1, 3, 9};\n        Set<Integer> unique = new TreeSet<>();\n        for (int v : values) {\n            unique.add(v);\n        }\n        System.out.println(unique);\n    }\n}",
+      "expectedOutput": "[1, 3, 5, 9]",
+      "hint": "Loop over the array and call `unique.add(v)`. The set ignores duplicates, and a TreeSet keeps its elements sorted."
+    },
+    {
+      "id": "ex2",
+      "title": "Word lengths",
+      "prompt": "Fill a TreeMap with each word from the array as the key and its length as the value, then print the map. The expected output is `{apple=5, fig=3, kiwi=4, plum=4}`.",
+      "starterCode": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    public static void main(String[] args) {\n        String[] words = {\"apple\", \"kiwi\", \"fig\", \"plum\"};\n        Map<String, Integer> lengths = new TreeMap<>();\n        // put each word and its length\n        System.out.println(lengths);\n    }\n}",
+      "solution": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    public static void main(String[] args) {\n        String[] words = {\"apple\", \"kiwi\", \"fig\", \"plum\"};\n        Map<String, Integer> lengths = new TreeMap<>();\n        for (String w : words) {\n            lengths.put(w, w.length());\n        }\n        System.out.println(lengths);\n    }\n}",
+      "expectedOutput": "{apple=5, fig=3, kiwi=4, plum=4}",
+      "hint": "Use `lengths.put(w, w.length())` inside a loop over the array. The TreeMap sorts the keys alphabetically for you."
+    },
+    {
+      "id": "ex3",
+      "title": "A job queue",
+      "prompt": "Add the three jobs `print`, `email` and `backup` to a queue. Then keep removing the head until the queue is empty, printing `Processing ` followed by each job, in the order they were added.",
+      "starterCode": "import java.util.ArrayDeque;\nimport java.util.Queue;\n\npublic class Main {\n    public static void main(String[] args) {\n        Queue<String> jobs = new ArrayDeque<>();\n        // add the three jobs\n        // process them until the queue is empty\n    }\n}",
+      "solution": "import java.util.ArrayDeque;\nimport java.util.Queue;\n\npublic class Main {\n    public static void main(String[] args) {\n        Queue<String> jobs = new ArrayDeque<>();\n        jobs.offer(\"print\");\n        jobs.offer(\"email\");\n        jobs.offer(\"backup\");\n        while (!jobs.isEmpty()) {\n            System.out.println(\"Processing \" + jobs.poll());\n        }\n    }\n}",
+      "expectedOutput": "Processing print\nProcessing email\nProcessing backup",
+      "hint": "Add the jobs with `offer`. Use `while (!jobs.isEmpty())` and `poll()`, which removes and returns the oldest job."
+    }
+  ],
+  "summaryPoints": [
+    "List keeps order and allows duplicates, Set holds unique values, Map links keys to values, and Queue/Deque handle waiting items and stacks.",
+    "Declare with the interface type and create with a class: `List<String> x = new ArrayList<>();`.",
+    "ArrayList is the default list, HashSet or TreeSet for uniqueness, HashMap or TreeMap for lookups, ArrayDeque for queues and stacks.",
+    "Use `getOrDefault` for counting, `entrySet()` for looping over a map, and `Collections.sort` or `Comparable` for ordering.",
+    "Sets and maps need equals and hashCode on your own classes; never modify a collection while iterating over it with for-each.",
+    "`List.of` creates an immutable list (Java 9+); `remove(int)` removes by index, `remove(Object)` by value."
+  ],
+  "nextStep": "Next you will learn generics: the angle-bracket type parameters behind every collection, and how to write your own generic classes and methods.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which collection type keeps elements in the order added and allows duplicates?",
+      "options": [
+        "`Set`",
+        "`Map`",
+        "`List`",
+        "`TreeSet`"
+      ],
+      "answer": 2,
+      "explanation": "A List is an ordered sequence you can index, and it allows the same value many times. A Set rejects duplicates, and a Map stores key-value pairs."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which collection type does not allow duplicate elements?",
+      "options": [
+        "`Set`",
+        "`List`",
+        "`ArrayList`",
+        "`Queue`"
+      ],
+      "answer": 0,
+      "explanation": "A Set holds unique values. Adding a value that is already in the set has no effect."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does a `Map` store?",
+      "options": [
+        "Only values in sorted order.",
+        "Elements that must be unique and sorted.",
+        "A fixed number of elements of one type.",
+        "Pairs, each with a unique key and a value."
+      ],
+      "answer": 3,
+      "explanation": "A Map links keys to values. Keys are unique, while different keys may share the same value."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "2",
+        "3",
+        "1",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "Three elements are added, so the size is 3. After removing \"b\" the size is 2.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> list = new ArrayList<>();\n        list.add(\"a\");\n        list.add(\"b\");\n        list.add(\"c\");\n        list.remove(\"b\");\n        System.out.println(list.size());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does `list.get(0)` return?",
+      "options": [
+        "The number of elements in the list.",
+        "The first element of the list.",
+        "The last element of the list.",
+        "Nothing; indexes start at 1."
+      ],
+      "answer": 1,
+      "explanation": "List indexes start at 0, so `get(0)` is the first element. `size()` gives the number of elements."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code compiles. What happens when it runs?",
+      "options": [
+        "It throws `UnsupportedOperationException`, because `List.of` creates an immutable list.",
+        "It prints [Mon, Tue, Wed].",
+        "It fails to compile because `add` does not exist.",
+        "It silently ignores the call to `add`."
+      ],
+      "answer": 0,
+      "explanation": "Lists created with `List.of` cannot be changed. To get a changeable list, copy it: `new ArrayList<>(List.of(\"Mon\", \"Tue\"))`.",
+      "code": "List<String> days = List.of(\"Mon\", \"Tue\");\ndays.add(\"Wed\");\nSystem.out.println(days);"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "5",
+        "2",
+        "1",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "A set keeps only unique values. The five numbers contain three different ones (1, 2 and 3), so the size is 3.",
+      "code": "import java.util.HashSet;\nimport java.util.Set;\n\npublic class Main {\n    public static void main(String[] args) {\n        Set<Integer> s = new HashSet<>();\n        int[] data = {1, 2, 2, 3, 1};\n        for (int d : data) {\n            s.add(d);\n        }\n        System.out.println(s.size());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which Map implementation keeps its keys in sorted order?",
+      "options": [
+        "`HashMap`",
+        "`LinkedHashMap`",
+        "`TreeMap`",
+        "`ArrayMap`"
+      ],
+      "answer": 2,
+      "explanation": "`TreeMap` sorts by key. `HashMap` has no guaranteed order, `LinkedHashMap` remembers insertion order, and `ArrayMap` is not part of the standard library."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "2 null",
+        "2 0",
+        "1 0",
+        "2 1"
+      ],
+      "answer": 1,
+      "explanation": "`put(\"a\", ...)` runs twice, so the count for \"a\" becomes 2. `getOrDefault(\"z\", 0)` returns the default 0 for a missing key instead of null.",
+      "code": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, Integer> m = new HashMap<>();\n        m.put(\"a\", m.getOrDefault(\"a\", 0) + 1);\n        m.put(\"a\", m.getOrDefault(\"a\", 0) + 1);\n        System.out.println(m.get(\"a\") + \" \" + m.getOrDefault(\"z\", 0));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You need to find a customer's phone number quickly, given their name. Which collection fits best?",
+      "options": [
+        "A `HashMap` with the name as the key and the number as the value.",
+        "An `ArrayList` of phone numbers searched with a loop.",
+        "A `HashSet` of names.",
+        "A `Queue` of customers."
+      ],
+      "answer": 0,
+      "explanation": "A map is built for lookup by key. A list would need a loop, and a set stores only the names, not the numbers."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "[20, 30]",
+        "[10, 20]",
+        "[30]",
+        "[10, 30]"
+      ],
+      "answer": 3,
+      "explanation": "On a `List<Integer>`, `remove(1)` with an int argument removes the element at **index** 1, which is 20. The value 1 is not in the list at all.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> list = new ArrayList<>(List.of(10, 20, 30));\n        list.remove(1);\n        System.out.println(list);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why is `ArrayList` usually preferred over `LinkedList`?",
+      "options": [
+        "It can hold more elements.",
+        "It allows duplicates, which `LinkedList` does not.",
+        "Reading an element by index is very fast, and it is the better choice for most programs.",
+        "It sorts its elements automatically."
+      ],
+      "answer": 2,
+      "explanation": "ArrayList stores elements in an array, so `get(i)` is immediate. LinkedList must walk through nodes. Both allow duplicates and neither sorts automatically."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "3\n2",
+        "1\n2",
+        "3\n3",
+        "2\n1"
+      ],
+      "answer": 0,
+      "explanation": "A stack is last in, first out. `pop()` removes the last pushed value, 3. `peek()` then shows the new top without removing it, which is 2.",
+      "code": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class Main {\n    public static void main(String[] args) {\n        Deque<Integer> stack = new ArrayDeque<>();\n        stack.push(1);\n        stack.push(2);\n        stack.push(3);\n        System.out.println(stack.pop());\n        System.out.println(stack.peek());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "You add two `Point` objects with the same x and y to a `HashSet`, but the class has no `equals` or `hashCode`. How many elements does the set hold?",
+      "options": [
+        "One, because the values are the same.",
+        "Two, because without those methods the objects are compared by identity.",
+        "Zero, because the set rejects objects without `equals`.",
+        "It throws an exception on the second `add`."
+      ],
+      "answer": 1,
+      "explanation": "The default `equals` compares references, so two separate objects are different even if their fields match. Override both `equals` and `hashCode` to compare by value."
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "5 3 1",
+        "3 1 5",
+        "1 3 5",
+        "1 5 3"
+      ],
+      "answer": 2,
+      "explanation": "A PriorityQueue hands out the smallest element first, whatever the insertion order. The loop polls until it is empty, so the numbers come out 1, 3, 5.",
+      "code": "import java.util.PriorityQueue;\n\npublic class Main {\n    public static void main(String[] args) {\n        PriorityQueue<Integer> pq = new PriorityQueue<>();\n        pq.add(3);\n        pq.add(5);\n        pq.add(1);\n        StringBuilder sb = new StringBuilder();\n        while (!pq.isEmpty()) {\n            sb.append(pq.poll()).append(\" \");\n        }\n        System.out.println(sb.toString().trim());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "What happens when this code runs?",
+      "options": [
+        "It removes every element and prints [].",
+        "It fails to compile because `remove` cannot be used here.",
+        "It prints [a, bb, c] unchanged.",
+        "It throws `ConcurrentModificationException`, because the list is changed during the loop."
+      ],
+      "answer": 3,
+      "explanation": "The enhanced for loop uses an iterator that detects modification of the list by other means. Use `Iterator.remove()`, or build a new list of the elements to keep.",
+      "code": "List<String> names = new ArrayList<>(List.of(\"a\", \"bb\", \"c\"));\nfor (String n : names) {\n    if (n.length() == 1) {\n        names.remove(n);\n    }\n}"
+    },
+    {
+      "id": "q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is the difference between `Comparable` and `Comparator`?",
+      "options": [
+        "`Comparable` is implemented by the class itself to define its natural order; a `Comparator` is a separate object that defines an order.",
+        "`Comparable` works only with numbers, and `Comparator` works only with Strings.",
+        "They are two names for the same interface.",
+        "`Comparator` is a class that every collection extends."
+      ],
+      "answer": 0,
+      "explanation": "A class implements `Comparable<T>` and its `compareTo` to give itself one natural ordering. A `Comparator` is passed in from outside, so you can offer several different orders for the same class."
+    },
+    {
+      "id": "q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You must count how many times each word appears in a long text. Which structure is the best fit?",
+      "options": [
+        "A `List<String>` that you sort and scan.",
+        "A `Map<String, Integer>` with words as keys and counts as values.",
+        "A `Set<String>` that you print at the end.",
+        "A `Queue<String>` that you poll once for every word."
+      ],
+      "answer": 1,
+      "explanation": "A map directly stores a count for each distinct word. A set would lose the counts, and a list would need extra work to group duplicates."
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "apple pear",
+        "pear apple",
+        "apple fig",
+        "fig pear"
+      ],
+      "answer": 0,
+      "explanation": "A TreeMap keeps its keys sorted alphabetically no matter the insertion order: apple, fig, pear. `firstKey()` returns the smallest and `lastKey()` the largest.",
+      "code": "import java.util.TreeMap;\n\npublic class Main {\n    public static void main(String[] args) {\n        TreeMap<String, Integer> m = new TreeMap<>();\n        m.put(\"pear\", 1);\n        m.put(\"apple\", 2);\n        m.put(\"fig\", 3);\n        System.out.println(m.firstKey() + \" \" + m.lastKey());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "A list starts as [A, B, C]. The operations are `add(1, \"X\")`, then `remove(0)`, then `set(2, \"Y\")`. What is the final list?",
+      "options": [
+        "[A, X, Y]",
+        "[X, B, C]",
+        "[B, X, Y]",
+        "[X, B, Y]"
+      ],
+      "answer": 3,
+      "explanation": "After `add(1, \"X\")` the list is [A, X, B, C]. `remove(0)` deletes A, leaving [X, B, C]. `set(2, \"Y\")` replaces the element at index 2, so the result is [X, B, Y]."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Collections Framework",
+      "definition": "The set of interfaces and classes in java.util for storing and managing groups of objects.",
+      "category": "Collections",
+      "example": "List, Set, Map, Queue",
+      "related": [
+        "Collection",
+        "List"
+      ]
+    },
+    {
+      "term": "Collection",
+      "definition": "The root interface for List, Set and Queue. Map is not a Collection.",
+      "category": "Collections",
+      "example": "Collection<String> c = new ArrayList<>();",
+      "related": [
+        "List",
+        "Set"
+      ]
+    },
+    {
+      "term": "List",
+      "definition": "An ordered collection that allows duplicates and access by index.",
+      "category": "Collections",
+      "example": "List<String> names = new ArrayList<>();",
+      "related": [
+        "ArrayList",
+        "LinkedList"
+      ]
+    },
+    {
+      "term": "ArrayList",
+      "definition": "A List backed by a resizable array. Fast access by index; the default choice for lists.",
+      "category": "Collections",
+      "example": "new ArrayList<>()",
+      "related": [
+        "List",
+        "LinkedList"
+      ]
+    },
+    {
+      "term": "LinkedList",
+      "definition": "A List (and Deque) made of linked nodes. Fast to add and remove at the ends; slow to reach a middle index.",
+      "category": "Collections",
+      "example": "new LinkedList<>()",
+      "related": [
+        "ArrayList"
+      ]
+    },
+    {
+      "term": "Set",
+      "definition": "A collection that cannot contain duplicate elements.",
+      "category": "Collections",
+      "example": "Set<Integer> s = new HashSet<>();",
+      "related": [
+        "HashSet",
+        "TreeSet"
+      ]
+    },
+    {
+      "term": "HashSet",
+      "definition": "A Set with no guaranteed order and very fast lookups, based on hashCode and equals.",
+      "category": "Collections",
+      "example": "new HashSet<>()",
+      "related": [
+        "Set",
+        "LinkedHashSet"
+      ]
+    },
+    {
+      "term": "LinkedHashSet",
+      "definition": "A Set that remembers the order in which elements were added.",
+      "category": "Collections",
+      "example": "new LinkedHashSet<>(data)",
+      "related": [
+        "HashSet"
+      ]
+    },
+    {
+      "term": "TreeSet",
+      "definition": "A Set that keeps its elements sorted. It offers first() and last().",
+      "category": "Collections",
+      "example": "new TreeSet<>(data)",
+      "related": [
+        "Set",
+        "Comparable"
+      ]
+    },
+    {
+      "term": "Map",
+      "definition": "A structure that links unique keys to values.",
+      "category": "Collections",
+      "example": "Map<String, Integer> ages = new HashMap<>();",
+      "related": [
+        "HashMap",
+        "TreeMap"
+      ]
+    },
+    {
+      "term": "HashMap",
+      "definition": "A Map with no guaranteed key order and very fast lookups by key.",
+      "category": "Collections",
+      "example": "new HashMap<>()",
+      "related": [
+        "Map",
+        "TreeMap"
+      ]
+    },
+    {
+      "term": "TreeMap",
+      "definition": "A Map that keeps its keys sorted.",
+      "category": "Collections",
+      "example": "new TreeMap<>()",
+      "related": [
+        "Map",
+        "HashMap"
+      ]
+    },
+    {
+      "term": "Map.Entry",
+      "definition": "One key-value pair of a map, with getKey() and getValue(). Returned by entrySet().",
+      "category": "Collections",
+      "example": "for (Map.Entry<String, Integer> e : map.entrySet())",
+      "related": [
+        "Map"
+      ]
+    },
+    {
+      "term": "Queue",
+      "definition": "A collection for items waiting to be processed, usually first in, first out.",
+      "category": "Collections",
+      "example": "offer, poll, peek",
+      "related": [
+        "Deque",
+        "PriorityQueue"
+      ]
+    },
+    {
+      "term": "Deque",
+      "definition": "A double-ended queue that can add and remove at both ends. It can also be used as a stack.",
+      "category": "Collections",
+      "example": "push, pop, peek",
+      "related": [
+        "ArrayDeque",
+        "Queue"
+      ]
+    },
+    {
+      "term": "ArrayDeque",
+      "definition": "The best general-purpose class for queues and stacks.",
+      "category": "Collections",
+      "example": "new ArrayDeque<>()",
+      "related": [
+        "Deque"
+      ]
+    },
+    {
+      "term": "PriorityQueue",
+      "definition": "A queue that always gives the smallest element (by natural order) first.",
+      "category": "Collections",
+      "example": "new PriorityQueue<>()",
+      "related": [
+        "Queue"
+      ]
+    },
+    {
+      "term": "Iterator",
+      "definition": "An object that visits the elements of a collection one by one and can remove the current element safely.",
+      "category": "Collections",
+      "example": "Iterator<String> it = list.iterator();",
+      "related": [
+        "ConcurrentModificationException"
+      ]
+    },
+    {
+      "term": "ConcurrentModificationException",
+      "definition": "The runtime error thrown when a collection is changed while it is being iterated by other means.",
+      "category": "Exceptions",
+      "example": "list.remove(x) inside a for-each loop",
+      "related": [
+        "Iterator"
+      ]
+    },
+    {
+      "term": "Comparable",
+      "definition": "An interface with compareTo that gives a class its natural order, used by Collections.sort and TreeSet.",
+      "category": "Collections",
+      "example": "class Student implements Comparable<Student>",
+      "related": [
+        "Comparator"
+      ]
+    },
+    {
+      "term": "Comparator",
+      "definition": "A separate object that defines an ordering for objects, without changing their class.",
+      "category": "Collections",
+      "example": "a Comparator for sorting by name",
+      "related": [
+        "Comparable"
+      ]
+    },
+    {
+      "term": "immutable collection",
+      "definition": "A collection that cannot be changed after creation. List.of, Set.of and Map.of (Java 9+) create them.",
+      "category": "Collections",
+      "example": "List.of(\"a\", \"b\")",
+      "related": [
+        "List"
+      ]
+    },
+    {
+      "term": "diamond operator",
+      "definition": "The empty angle brackets <> that let the compiler infer the type arguments (Java 7+).",
+      "category": "Syntax",
+      "example": "new ArrayList<>()",
+      "related": [
+        "generics"
+      ]
+    }
+  ]
+}

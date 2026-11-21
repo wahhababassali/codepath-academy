@@ -1,0 +1,1134 @@
+{
+  "id": "l5-t1",
+  "level": 5,
+  "order": 1,
+  "title": "Build Tools: Maven and Gradle",
+  "summary": "Automate compiling, testing, packaging and dependency management with Maven and Gradle: project layout, POM and build scripts, scopes, the lifecycle and how dependencies are resolved.",
+  "minutes": 55,
+  "javaVersion": "8 or later; the Maven 3.9 and Gradle 8 examples work with any JDK from 8 upwards; the plain-JDK examples use text blocks, which need Java 15",
+  "objectives": [
+    "Explain why professional projects use a build tool instead of calling javac by hand.",
+    "Recognise the standard project layout and the files pom.xml, build.gradle and settings.gradle.",
+    "Read a Maven POM: coordinates, properties, dependencies, scopes and plugins.",
+    "Describe the Maven lifecycle phases and the Gradle task model.",
+    "Explain transitive dependencies, version conflicts, SNAPSHOT versions and how to inspect the dependency tree."
+  ],
+  "intro": [
+    "So far you have compiled programs with `javac` and run them with `java`. That works for one file. A real project has hundreds of source files, tests, configuration files and **libraries written by other people**, such as a JSON parser, a logging framework or a database driver. Downloading every JAR by hand, putting it on the class path, compiling in the right order, running the tests and packaging the result would take hours and nobody would do it the same way twice.",
+    "A **build tool** automates all of it with a single command. In the Java world two tools dominate: **Maven** (2004), which is configured with an XML file, and **Gradle** (2008), which is configured with a script. Almost every Java job asks for one of them. This lesson teaches the ideas they share and the details of each. It is a **library topic**: Maven and Gradle must be installed on your computer, so the Maven and Gradle examples are reference code that the online editor cannot run. The exercises, however, practise the same ideas in plain Java, so you can run them anywhere."
+  ],
+  "sections": [
+    {
+      "heading": "What a build tool does",
+      "body": [
+        {
+          "type": "p",
+          "text": "A build tool is a program that knows how to turn your source code into something you can run or ship. It follows the same steps every time, on every computer."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Dependency management**: you declare \"I need library X, version 2.1\". The tool downloads X, and everything X itself needs, from a **repository** such as Maven Central.",
+            "**Compiling**: it runs `javac` on all your source files with the right class path.",
+            "**Testing**: it finds and runs your unit tests, and fails the build if one breaks.",
+            "**Packaging**: it creates a `.jar` (a Java archive), a `.war` for older web servers, or a runnable \"fat JAR\" that contains the libraries too.",
+            "**Automation**: it generates documentation, checks code style, runs static analysis and uploads the result to a repository."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The big idea is **reproducibility**: a new team member, a build server and your laptop should all produce the same result from the same files. This is why the build file lives in the project, under version control (Git), next to the code."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "IDEs such as IntelliJ IDEA, Eclipse and VS Code import Maven and Gradle projects directly. The IDE reads the build file to learn the dependencies. The build tool, not the IDE, is the source of truth, so the project builds the same way from a terminal and on a server."
+        }
+      ]
+    },
+    {
+      "heading": "The standard project layout",
+      "body": [
+        {
+          "type": "p",
+          "text": "Both tools follow **convention over configuration**: if you put files in the expected folders, you need to write almost no configuration. Learn this layout once and you can navigate almost every Java project."
+        },
+        {
+          "type": "code",
+          "code": "my-app/\n├── pom.xml                      (Maven)  or  build.gradle(.kts) + settings.gradle(.kts)  (Gradle)\n├── src/\n│   ├── main/\n│   │   ├── java/                production source code (packages as folders)\n│   │   │   └── com/example/App.java\n│   │   └── resources/           files that go on the class path: application.properties, ...\n│   └── test/\n│       ├── java/                test source code\n│       │   └── com/example/AppTest.java\n│       └── resources/           files used only by tests\n└── target/   (Maven)  or  build/   (Gradle)      generated output: never edit, never commit",
+          "caption": "The layout shared by Maven and Gradle."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Code in `src/main` becomes the application. Code in `src/test` is **not** shipped: test libraries such as JUnit are visible only there.",
+            "The package `com.example` must match the folders `com/example`.",
+            "The output folder (`target` for Maven, `build` for Gradle) is created by the tool. Add it to `.gitignore`, so generated files are never committed."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Maven: the POM",
+      "body": [
+        {
+          "type": "p",
+          "text": "A Maven project is described by a **POM** (Project Object Model), the file `pom.xml` in the project root. It states **what** the project is and what it needs, not how to build it: Maven already knows how."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Coordinates** give every artifact a unique address: **`groupId`** (the organisation, usually a reversed domain such as `com.example`), **`artifactId`** (the project name) and **`version`**. Together they are often written `groupId:artifactId:version`, and called **GAV**.",
+            "**`packaging`** says what to produce: `jar` (the default), `war` or `pom`.",
+            "**`properties`** define values once, such as the Java version or a library version, and reuse them as `${name}`.",
+            "**`dependencies`** list the libraries you need. Each has coordinates and an optional **scope**.",
+            "**`build` and `plugins`** configure the tools that do the work, such as the compiler plugin and the test runner (Surefire)."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Every POM inherits from the built-in **Super POM**, and can also inherit from a **parent POM**. The merged result is the **effective POM**, which you can print with `mvn help:effective-pom`."
+        }
+      ]
+    },
+    {
+      "heading": "Maven: scopes, the lifecycle and commands",
+      "body": [
+        {
+          "type": "p",
+          "text": "The **scope** of a dependency tells Maven where it is needed."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Scope",
+            "Available when compiling?",
+            "Available when testing?",
+            "Packaged / at run time?",
+            "Typical use"
+          ],
+          "rows": [
+            [
+              "`compile` (default)",
+              "Yes",
+              "Yes",
+              "Yes",
+              "Libraries your code uses"
+            ],
+            [
+              "`provided`",
+              "Yes",
+              "Yes",
+              "No: supplied by the server",
+              "Servlet API, Lombok"
+            ],
+            [
+              "`runtime`",
+              "No",
+              "Yes",
+              "Yes",
+              "A JDBC driver you only load at run time"
+            ],
+            [
+              "`test`",
+              "No",
+              "Yes (test code only)",
+              "No",
+              "JUnit, Mockito"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Maven works in a fixed **lifecycle**: an ordered list of **phases**. When you ask for a phase, Maven runs **every phase before it** and then that one."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Phase",
+            "What happens"
+          ],
+          "rows": [
+            [
+              "`validate`",
+              "Checks the project is correct"
+            ],
+            [
+              "`compile`",
+              "Compiles `src/main`"
+            ],
+            [
+              "`test`",
+              "Compiles and runs the unit tests"
+            ],
+            [
+              "`package`",
+              "Creates the JAR in `target/`"
+            ],
+            [
+              "`verify`",
+              "Runs integration checks"
+            ],
+            [
+              "`install`",
+              "Copies the JAR into your **local repository** (`~/.m2`) so other projects on your computer can use it"
+            ],
+            [
+              "`deploy`",
+              "Uploads the JAR to a remote repository"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "`mvn test` runs validate, compile and test. `mvn package` does everything up to the JAR. `mvn clean package` first deletes `target/`, which is the **clean lifecycle**, a separate one.",
+            "A **plugin** is a collection of **goals**. A goal is one concrete job, written `plugin:goal`, for example `compiler:compile` or `dependency:tree`. Phases are bound to goals, so `compile` simply runs `compiler:compile`.",
+            "Useful commands: `mvn -v` (version), `mvn clean install`, `mvn dependency:tree`, `mvn -DskipTests package`, `mvn versions:display-dependency-updates`.",
+            "The **Maven wrapper** (`mvnw`) is a small script in the project that downloads the right Maven version, so nobody has to install it."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Gradle: scripts, plugins and tasks",
+      "body": [
+        {
+          "type": "p",
+          "text": "Gradle describes the build in code. The file is called `build.gradle` (the **Groovy DSL**) or `build.gradle.kts` (the **Kotlin DSL**, which gives better autocompletion in IDEs). A second file, `settings.gradle(.kts)`, names the project and lists its modules."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Plugins** add capabilities: `java` adds compiling and testing, `application` adds a `run` task, and `org.springframework.boot` configures a Spring Boot app.",
+            "**Repositories** say where to download from: `mavenCentral()`.",
+            "**Dependencies** are placed in **configurations**: `implementation` (needed to compile and run this module, but not exposed to modules that use this one), `api` (also exposed to them, from the `java-library` plugin), `runtimeOnly`, `compileOnly` (like Maven `provided`), `testImplementation` and `testRuntimeOnly`.",
+            "**Tasks** are the units of work: `compileJava`, `test`, `jar`, `build`, `clean`, `run`. Tasks can depend on each other, and Gradle runs them as a **task graph** in the right order."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Gradle is built for speed. Its **daemon** keeps a JVM running between builds, **incremental builds** skip tasks whose inputs and outputs did not change (`UP-TO-DATE`), and the **build cache** can reuse results across computers. The **Gradle wrapper** (`gradlew` or `gradlew.bat`, with a small `gradle/wrapper` folder) downloads the exact Gradle version the project needs. Always run `./gradlew build` instead of a globally installed `gradle`, and commit the wrapper files to Git."
+        },
+        {
+          "type": "p",
+          "text": "A **version catalog** (`gradle/libs.versions.toml`) lists all library versions in one place for the whole project, and the build script refers to them as `libs.guava`."
+        }
+      ]
+    },
+    {
+      "heading": "Dependencies: transitive, conflicts and versions",
+      "body": [
+        {
+          "type": "p",
+          "text": "If your project depends on library A, and A depends on library B, then you get B as well, without asking. B is a **transitive dependency**. This saves work, but it means a project with ten declared libraries may have a hundred on its class path. You can look at the whole **dependency tree** with `mvn dependency:tree` or `gradle dependencies`."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Conflicts**: library A may need Guava 31 while library B needs Guava 33. Only one version can be on the class path. This is called a **version conflict**, and the tool must choose. **Maven** uses **nearest wins**: the version closest to your project in the tree. **Gradle** picks the **highest** version. In both, you can force a choice by declaring the version yourself.",
+            "**Exclusions** remove an unwanted transitive dependency from the tree.",
+            "**Dependency management / BOM**: a **BOM** (bill of materials) is a POM that lists compatible versions of many libraries together (Spring Boot, for example). Importing it means you can omit individual versions.",
+            "**Versions**: most libraries follow **semantic versioning**, `MAJOR.MINOR.PATCH`. A change in MAJOR may break your code, MINOR adds features, PATCH fixes bugs. Compare versions as **numbers**, not as text: `1.10.0` is newer than `1.2.0`.",
+            "A **SNAPSHOT** version (`1.0.0-SNAPSHOT`) is work in progress and can change at any time. Use it for your own code under development and never for a release.",
+            "Avoid version **ranges** such as `[1.0,)` or Gradle's `+`. They make builds non-reproducible, because the same file can pull a different library tomorrow."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Every dependency is code that you run in production. Keep them up to date, because old versions contain known security holes. Tools such as `mvn versions:display-dependency-updates`, Dependabot and OWASP Dependency-Check report outdated or vulnerable libraries."
+        }
+      ]
+    },
+    {
+      "heading": "Maven or Gradle?",
+      "body": [
+        {
+          "type": "table",
+          "head": [
+            "",
+            "Maven",
+            "Gradle"
+          ],
+          "rows": [
+            [
+              "Configuration",
+              "Declarative XML (`pom.xml`)",
+              "Code: Groovy or Kotlin script"
+            ],
+            [
+              "Learning curve",
+              "Easy to read; fixed lifecycle; verbose",
+              "More flexible; more to learn"
+            ],
+            [
+              "Speed",
+              "Good",
+              "Faster on big projects (daemon, incremental builds, cache)"
+            ],
+            [
+              "Customisation",
+              "Through plugins",
+              "Directly in the script, or in custom tasks"
+            ],
+            [
+              "Common in",
+              "Enterprise Java, Spring and Jakarta EE projects",
+              "Android, Kotlin, and many newer Java projects"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Both are excellent, and both read the same repositories. Use the one your team uses. When you start your own project, Maven is simpler to learn, and Gradle is worth learning next."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A fast way to start is Spring Initializr (start.spring.io), which creates a ready-made Maven or Gradle project. In the Spring Boot lesson you will use it."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "pom-xml",
+      "title": "A minimal pom.xml",
+      "description": "The Maven build file for a small application with one library and a test library. Needs Maven; this is reference code and cannot run in the online editor.",
+      "code": "<project xmlns=\"http://maven.apache.org/POM/4.0.0\">\n  <modelVersion>4.0.0</modelVersion>\n\n  <groupId>com.example</groupId>\n  <artifactId>my-app</artifactId>\n  <version>1.0.0-SNAPSHOT</version>\n  <packaging>jar</packaging>\n\n  <properties>\n    <maven.compiler.release>21</maven.compiler.release>\n    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>\n  </properties>\n\n  <dependencies>\n    <dependency>\n      <groupId>com.google.guava</groupId>\n      <artifactId>guava</artifactId>\n      <version>33.2.1-jre</version>\n    </dependency>\n    <dependency>\n      <groupId>org.junit.jupiter</groupId>\n      <artifactId>junit-jupiter</artifactId>\n      <version>5.10.2</version>\n      <scope>test</scope>\n    </dependency>\n  </dependencies>\n</project>",
+      "runnable": false,
+      "requires": "Maven 3.9 or later and a JDK. Save the file as pom.xml in an empty folder, add src/main/java, and run \"mvn package\".",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "The organisation. With the next two lines it forms the coordinates com.example:my-app:1.0.0-SNAPSHOT."
+        },
+        {
+          "lines": "5",
+          "text": "The name of this project. The JAR will be called my-app-1.0.0-SNAPSHOT.jar."
+        },
+        {
+          "lines": "6",
+          "text": "A SNAPSHOT is work in progress. A release would be 1.0.0."
+        },
+        {
+          "lines": "10",
+          "text": "A property that tells the compiler plugin which Java version to compile for."
+        },
+        {
+          "lines": "17",
+          "text": "A library from Maven Central. Maven downloads it, and its own dependencies, the first time you build."
+        },
+        {
+          "lines": "24",
+          "text": "JUnit is needed only when compiling and running tests. It is not packaged and cannot be used in src/main."
+        }
+      ]
+    },
+    {
+      "id": "build-gradle-kts",
+      "title": "A minimal build.gradle.kts",
+      "description": "The same project with the Gradle Kotlin DSL. Needs Gradle; this is reference code and cannot run in the online editor.",
+      "code": "plugins {\n    java\n    application\n}\n\nrepositories {\n    mavenCentral()\n}\n\ndependencies {\n    implementation(\"com.google.guava:guava:33.2.1-jre\")\n    testImplementation(\"org.junit.jupiter:junit-jupiter:5.10.2\")\n    testRuntimeOnly(\"org.junit.platform:junit-platform-launcher\")\n}\n\njava {\n    toolchain {\n        languageVersion = JavaLanguageVersion.of(21)\n    }\n}\n\napplication {\n    mainClass = \"com.example.App\"\n}\n\ntasks.test {\n    useJUnitPlatform()\n}",
+      "runnable": false,
+      "requires": "Gradle 8 or later (or the Gradle wrapper) and a JDK. Save the file as build.gradle.kts next to a settings.gradle.kts that contains rootProject.name = \"my-app\", then run \"./gradlew build\".",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Adds the compile, test and jar tasks."
+        },
+        {
+          "lines": "3",
+          "text": "Adds a run task and lets Gradle build a start script."
+        },
+        {
+          "lines": "7",
+          "text": "Download libraries from Maven Central, the same repository Maven uses."
+        },
+        {
+          "lines": "11",
+          "text": "Needed to compile and run this module. The text is the same group:artifact:version coordinates as in Maven."
+        },
+        {
+          "lines": "12",
+          "text": "Like Maven test scope: only visible to src/test."
+        },
+        {
+          "lines": "18",
+          "text": "A toolchain: Gradle finds or downloads a JDK 21 to compile with, whatever JDK started Gradle."
+        },
+        {
+          "lines": "27",
+          "text": "Tells the test task to run JUnit 5 tests."
+        }
+      ]
+    },
+    {
+      "id": "version-compare",
+      "title": "Comparing versions as numbers",
+      "description": "Text comparison puts 1.10.0 before 1.2.0. Splitting into numbers fixes it. This is the problem every build tool has to solve.",
+      "code": "import java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.Comparator;\nimport java.util.List;\n\npublic class Main {\n    static int compareVersions(String a, String b) {\n        String[] x = a.split(\"\\\\.\");\n        String[] y = b.split(\"\\\\.\");\n        int length = Math.max(x.length, y.length);\n        for (int i = 0; i < length; i++) {\n            int p = i < x.length ? Integer.parseInt(x[i]) : 0;\n            int q = i < y.length ? Integer.parseInt(y[i]) : 0;\n            if (p != q) {\n                return Integer.compare(p, q);\n            }\n        }\n        return 0;\n    }\n\n    public static void main(String[] args) {\n        List<String> versions = new ArrayList<>(List.of(\"1.10.0\", \"1.2.0\", \"2.0.0\", \"1.9.5\"));\n\n        List<String> asText = new ArrayList<>(versions);\n        Collections.sort(asText);\n        System.out.println(asText);\n\n        List<String> asNumbers = new ArrayList<>(versions);\n        asNumbers.sort(new Comparator<String>() {\n            public int compare(String a, String b) {\n                return compareVersions(a, b);\n            }\n        });\n        System.out.println(asNumbers);\n        System.out.println(compareVersions(\"1.10\", \"1.2.0\") > 0);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "[1.10.0, 1.2.0, 1.9.5, 2.0.0]\n[1.2.0, 1.9.5, 1.10.0, 2.0.0]\ntrue",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "The dot must be escaped because `split` takes a pattern, in which a bare dot means \"any character\". Each part is one number of the version."
+        },
+        {
+          "lines": "10",
+          "text": "Versions can have different lengths, so the longer one decides how many parts to compare."
+        },
+        {
+          "lines": "12",
+          "text": "A missing part counts as 0, so 1.10 equals 1.10.0."
+        },
+        {
+          "lines": "15",
+          "text": "The first part that differs decides the order."
+        },
+        {
+          "lines": "25",
+          "text": "Sorting strings compares character by character: \"1.10.0\" comes before \"1.2.0\" because \"1\" is smaller than \"2\". That is wrong for versions."
+        },
+        {
+          "lines": "29",
+          "text": "Sorting with the numeric comparison puts 1.10.0 after 1.9.5, which is the correct order."
+        },
+        {
+          "lines": "35",
+          "text": "1.10 is newer than 1.2.0, so this is true."
+        }
+      ]
+    },
+    {
+      "id": "pom-reader",
+      "title": "Reading dependencies from a POM",
+      "description": "Pull the coordinates out of the dependency blocks of a POM text. Real tools use an XML parser, but the idea is the same. Needs Java 15 for the text block.",
+      "code": "public class Main {\n    static String tag(String block, String name) {\n        int start = block.indexOf(\"<\" + name + \">\") + name.length() + 2;\n        int end = block.indexOf(\"</\" + name + \">\");\n        return block.substring(start, end).trim();\n    }\n\n    public static void main(String[] args) {\n        String pom = \"\"\"\n                <dependencies>\n                  <dependency>\n                    <groupId>com.google.guava</groupId>\n                    <artifactId>guava</artifactId>\n                    <version>33.2.1-jre</version>\n                  </dependency>\n                  <dependency>\n                    <groupId>org.junit.jupiter</groupId>\n                    <artifactId>junit-jupiter</artifactId>\n                    <version>5.10.2</version>\n                    <scope>test</scope>\n                  </dependency>\n                </dependencies>\n                \"\"\";\n\n        String[] blocks = pom.split(\"<dependency>\");\n        int count = 0;\n        for (int i = 1; i < blocks.length; i++) {\n            String block = blocks[i];\n            String gav = tag(block, \"groupId\") + \":\" + tag(block, \"artifactId\") + \":\" + tag(block, \"version\");\n            String scope = block.contains(\"<scope>\") ? tag(block, \"scope\") : \"compile\";\n            System.out.println(gav + \" (\" + scope + \")\");\n            count++;\n        }\n        System.out.println(count + \" dependencies\");\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "com.google.guava:guava:33.2.1-jre (compile)\norg.junit.jupiter:junit-jupiter:5.10.2 (test)\n2 dependencies",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Returns the text between <name> and </name>."
+        },
+        {
+          "lines": "3",
+          "text": "Finds the opening tag and skips over it: the name plus the two angle brackets."
+        },
+        {
+          "lines": "5",
+          "text": "The text between the tags, without surrounding white space."
+        },
+        {
+          "lines": "9",
+          "text": "A text block holds the multi-line XML."
+        },
+        {
+          "lines": "25",
+          "text": "Everything after each opening tag belongs to one dependency. Part 0 is the text before the first one, so the loop starts at 1."
+        },
+        {
+          "lines": "30",
+          "text": "When no scope is written, Maven uses the default scope, compile."
+        }
+      ]
+    },
+    {
+      "id": "transitive",
+      "title": "Finding transitive dependencies",
+      "description": "A small dependency graph: starting at \"app\", collect everything that ends up on the class path, which is what a build tool computes.",
+      "code": "import java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Set;\nimport java.util.TreeSet;\n\npublic class Main {\n    static final Map<String, List<String>> GRAPH = new HashMap<>();\n\n    static void collect(String name, Set<String> found) {\n        for (String dep : GRAPH.getOrDefault(name, new ArrayList<>())) {\n            if (found.add(dep)) {\n                collect(dep, found);\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        GRAPH.put(\"app\", List.of(\"web-lib\", \"json-lib\"));\n        GRAPH.put(\"web-lib\", List.of(\"http-core\", \"logging\"));\n        GRAPH.put(\"json-lib\", List.of(\"logging\"));\n        GRAPH.put(\"http-core\", List.of(\"logging\"));\n\n        Set<String> direct = new TreeSet<>(GRAPH.get(\"app\"));\n        Set<String> all = new TreeSet<>();\n        collect(\"app\", all);\n\n        System.out.println(\"direct: \" + direct);\n        System.out.println(\"all: \" + all);\n        System.out.println(\"transitive only: \" + all.stream().filter(d -> !direct.contains(d)).toList());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "direct: [json-lib, web-lib]\nall: [http-core, json-lib, logging, web-lib]\ntransitive only: [http-core, logging]",
+      "lineByLine": [
+        {
+          "lines": "9",
+          "text": "Each library maps to the libraries it needs."
+        },
+        {
+          "lines": "11",
+          "text": "A recursive walk through the graph, which is how a tool builds the dependency tree."
+        },
+        {
+          "lines": "13",
+          "text": "`add` returns false for a library already found, so each one is visited once. This also stops endless loops."
+        },
+        {
+          "lines": "20",
+          "text": "These are the direct dependencies, the ones you declared yourself."
+        },
+        {
+          "lines": "22",
+          "text": "Both web-lib and json-lib need logging. It appears only once on the class path."
+        },
+        {
+          "lines": "27",
+          "text": "Starts at the project and collects everything reachable."
+        },
+        {
+          "lines": "31",
+          "text": "The transitive dependencies are the ones you never wrote down: http-core and logging."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Putting source files in the wrong folder",
+      "wrong": "my-app/\n├── pom.xml\n└── src/\n    └── Main.java        // not in src/main/java: Maven ignores it",
+      "fix": "my-app/\n├── pom.xml\n└── src/main/java/\n    └── com/example/Main.java     // package com.example;",
+      "explanation": "Maven and Gradle compile only the folders of the standard layout. A file elsewhere is silently ignored, and the build says \"No sources to compile\". The package name must also match the folders."
+    },
+    {
+      "title": "Floating versions in a build",
+      "wrong": "// Gradle\nimplementation(\"com.google.guava:guava:+\")\n\n// Maven\n<version>[33.0,)</version>",
+      "fix": "implementation(\"com.google.guava:guava:33.2.1-jre\")\n\n<version>33.2.1-jre</version>",
+      "explanation": "A floating version or a range gives a different library when a new one appears, so a build that worked yesterday can fail today and nobody can tell why. Pin exact versions, and update them on purpose."
+    },
+    {
+      "title": "Using a test library in production code",
+      "wrong": "// pom.xml: junit-jupiter has <scope>test</scope>\n// src/main/java/com/example/Util.java\nimport org.junit.jupiter.api.Assertions;     // error: package does not exist",
+      "fix": "// Use JUnit only in src/test/java.\n// For checks in production code, use your own validation:\nif (value == null) {\n    throw new IllegalArgumentException(\"value must not be null\");\n}",
+      "explanation": "Test-scoped libraries are visible to test code only. If your main code needs a library, it belongs in the compile scope (Maven) or `implementation` (Gradle), but JUnit never does."
+    },
+    {
+      "title": "Committing build output and skipping the wrapper",
+      "wrong": "git add target/            # generated files: huge and different on every machine\n# gradlew and gradle/wrapper are listed in .gitignore",
+      "fix": "# .gitignore\ntarget/\nbuild/\n.gradle/\n\ngit add mvnw gradlew gradle/wrapper     # the wrapper belongs in Git",
+      "explanation": "Generated folders can always be rebuilt and must not be in Git. The wrapper files do belong there, because they guarantee that everyone, and the build server, uses the same tool version."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Is it newer?",
+      "prompt": "Complete `isNewer(a, b)` so that it returns true when version `a` is newer than version `b`. Compare the parts as numbers, not as text. The output must be `true`, `false` and `false`.",
+      "starterCode": "public class Main {\n    static boolean isNewer(String a, String b) {\n        // split both versions at the dots and compare part by part as numbers\n        return false;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(isNewer(\"1.10.0\", \"1.2.0\"));\n        System.out.println(isNewer(\"2.0.0\", \"2.0.0\"));\n        System.out.println(isNewer(\"1.9\", \"1.10\"));\n    }\n}",
+      "solution": "public class Main {\n    static boolean isNewer(String a, String b) {\n        String[] x = a.split(\"\\\\.\");\n        String[] y = b.split(\"\\\\.\");\n        int length = Math.max(x.length, y.length);\n        for (int i = 0; i < length; i++) {\n            int p = i < x.length ? Integer.parseInt(x[i]) : 0;\n            int q = i < y.length ? Integer.parseInt(y[i]) : 0;\n            if (p != q) {\n                return p > q;\n            }\n        }\n        return false;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(isNewer(\"1.10.0\", \"1.2.0\"));\n        System.out.println(isNewer(\"2.0.0\", \"2.0.0\"));\n        System.out.println(isNewer(\"1.9\", \"1.10\"));\n    }\n}",
+      "expectedOutput": "true\nfalse\nfalse",
+      "hint": "Use `a.split(\"\\\\.\")` (the dot must be escaped) and `Integer.parseInt` on each part. Return `p > q` at the first part that differs, and false if none differs."
+    },
+    {
+      "id": "ex2",
+      "title": "The repository path",
+      "prompt": "A Maven repository stores each artifact in a folder built from its coordinates. Complete `repoPath` so that `(\"org.junit.jupiter\", \"junit-jupiter-api\", \"5.10.2\")` gives `org/junit/jupiter/junit-jupiter-api/5.10.2/junit-jupiter-api-5.10.2.jar`: the dots of the groupId become slashes, followed by the artifactId, the version, and the file name.",
+      "starterCode": "public class Main {\n    static String repoPath(String groupId, String artifactId, String version) {\n        // build the path\n        return \"\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(repoPath(\"org.junit.jupiter\", \"junit-jupiter-api\", \"5.10.2\"));\n        System.out.println(repoPath(\"com.example\", \"demo\", \"1.0.0\"));\n    }\n}",
+      "solution": "public class Main {\n    static String repoPath(String groupId, String artifactId, String version) {\n        return groupId.replace('.', '/') + \"/\" + artifactId + \"/\" + version\n                + \"/\" + artifactId + \"-\" + version + \".jar\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(repoPath(\"org.junit.jupiter\", \"junit-jupiter-api\", \"5.10.2\"));\n        System.out.println(repoPath(\"com.example\", \"demo\", \"1.0.0\"));\n    }\n}",
+      "expectedOutput": "org/junit/jupiter/junit-jupiter-api/5.10.2/junit-jupiter-api-5.10.2.jar\ncom/example/demo/1.0.0/demo-1.0.0.jar",
+      "hint": "Use `groupId.replace('.', '/')` for the folders, then add \"/\" + artifactId + \"/\" + version + \"/\" and finally the file name `artifactId + \"-\" + version + \".jar\"`."
+    },
+    {
+      "id": "ex3",
+      "title": "Count dependencies by scope",
+      "prompt": "Each entry in the array is written `scope:coordinates`. Count how many dependencies each scope has and print the map. A `TreeMap` keeps the scopes in alphabetical order. The output must be `{compile=2, runtime=1, test=3}`.",
+      "starterCode": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    public static void main(String[] args) {\n        String[] deps = {\n            \"compile:guava\",\n            \"test:junit\",\n            \"test:mockito\",\n            \"runtime:postgresql\",\n            \"compile:slf4j\",\n            \"test:assertj\"\n        };\n        Map<String, Integer> perScope = new TreeMap<>();\n        // count the entries for every scope\n        System.out.println(perScope);\n    }\n}",
+      "solution": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    public static void main(String[] args) {\n        String[] deps = {\n            \"compile:guava\",\n            \"test:junit\",\n            \"test:mockito\",\n            \"runtime:postgresql\",\n            \"compile:slf4j\",\n            \"test:assertj\"\n        };\n        Map<String, Integer> perScope = new TreeMap<>();\n        for (String dep : deps) {\n            String scope = dep.substring(0, dep.indexOf(':'));\n            perScope.merge(scope, 1, Integer::sum);\n        }\n        System.out.println(perScope);\n    }\n}",
+      "expectedOutput": "{compile=2, runtime=1, test=3}",
+      "hint": "Take the text before the colon with `dep.substring(0, dep.indexOf(':'))` and count with `perScope.merge(scope, 1, Integer::sum)`."
+    }
+  ],
+  "summaryPoints": [
+    "A build tool automates dependency download, compiling, testing and packaging so that every machine produces the same result; Maven and Gradle are the two main ones.",
+    "Both use the standard layout: `src/main/java`, `src/main/resources`, `src/test/java`, with generated output in `target/` (Maven) or `build/` (Gradle), which is never committed.",
+    "Maven describes a project in `pom.xml` with coordinates (groupId, artifactId, version), properties, dependencies with scopes, and plugins; it runs a fixed lifecycle (compile, test, package, install, deploy).",
+    "Gradle uses a Groovy or Kotlin script with plugins, repositories, configurations such as `implementation` and `testImplementation`, and a graph of tasks; it is fast thanks to the daemon, incremental builds and caching.",
+    "Dependencies bring their own dependencies (transitive); conflicts are settled by nearest wins (Maven) or highest version (Gradle); inspect them with `mvn dependency:tree` or `gradle dependencies`.",
+    "Pin exact versions, avoid SNAPSHOTs in releases, keep libraries updated, commit the wrapper scripts, and compare versions as numbers, not text."
+  ],
+  "nextStep": "Next you will learn how to test your code: unit tests with JUnit 5 and test doubles with Mockito, which run through the build tool you just met.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the main job of a build tool such as Maven or Gradle?",
+      "options": [
+        "To automate downloading dependencies, compiling, testing and packaging in the same way on every machine.",
+        "To replace the Java compiler with a faster one that works only in IDEs.",
+        "To write the source code of the application automatically.",
+        "To run the finished application on a web server for users."
+      ],
+      "answer": 0,
+      "explanation": "A build tool follows the same repeatable steps on every computer. It calls the compiler, it does not replace it, and it does not write your code."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which three values identify a Maven artifact?",
+      "options": [
+        "`name`, `author` and `licence`",
+        "`groupId`, `artifactId` and `version`",
+        "`package`, `class` and `method`",
+        "`phase`, `goal` and `plugin`"
+      ],
+      "answer": 1,
+      "explanation": "The coordinates `groupId:artifactId:version`, also called GAV, give every artifact a unique address in a repository."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In the standard project layout, where does production Java code go?",
+      "options": [
+        "`src/test/java`",
+        "`src/main/resources`",
+        "`src/main/java`",
+        "`target/classes`"
+      ],
+      "answer": 2,
+      "explanation": "`src/main/java` is production code. `src/test/java` is test code, `src/main/resources` holds non-Java files, and `target` is generated output."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "com.example",
+        "com\\example",
+        "comexample",
+        "com/example"
+      ],
+      "answer": 3,
+      "explanation": "The `replace` method swaps every dot for a slash. A repository uses this to turn a groupId into a folder path.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"com.example\".replace('.', '/'));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does `mvn test` do?",
+      "options": [
+        "It runs every lifecycle phase up to and including `test`, so it compiles the code and runs the unit tests.",
+        "It runs only the `test` phase and skips compiling.",
+        "It uploads the project to a remote repository.",
+        "It deletes the `target` folder and stops."
+      ],
+      "answer": 0,
+      "explanation": "Maven always runs all earlier phases first. Deleting `target` is the job of `mvn clean`, and uploading is `deploy`."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "The POM has `junit-jupiter` with `<scope>test</scope>`, but this line in `src/main/java` does not compile. Why?",
+      "options": [
+        "JUnit can only be imported in files whose name ends with Test.",
+        "Test-scoped libraries are available only to test code, not to production code.",
+        "The package `org.junit` was removed from Java 9.",
+        "The line needs a semicolon at the start."
+      ],
+      "answer": 1,
+      "explanation": "Production code should not depend on JUnit. If a main class really needs a library, it belongs in the compile scope.",
+      "code": "// src/main/java/com/example/Util.java\nimport org.junit.jupiter.api.Assertions;"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "true",
+        "false",
+        "-1",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "Text comparison goes character by character. \"1.10\" and \"1.2\" share \"1.\" and then \"1\" is smaller than \"2\", so `compareTo` is negative and the comparison is true. That is why versions must be compared as numbers.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"1.10\".compareTo(\"1.2\") < 0);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "In Gradle, what does the `implementation` configuration mean?",
+      "options": [
+        "The library is used only to run tests.",
+        "The library is supplied by the server and not packaged.",
+        "The library is downloaded from the local disk only.",
+        "The library is needed to compile and run this module, but is not exposed to modules that depend on it."
+      ],
+      "answer": 3,
+      "explanation": "`implementation` hides the dependency from consumers. `api` exposes it, `testImplementation` is for tests, and `compileOnly` is for libraries supplied at run time."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "3 10",
+        "2 10",
+        "3 1",
+        "10 3"
+      ],
+      "answer": 0,
+      "explanation": "Splitting at the dot gives three parts: 1, 10 and 2. The second part (index 1) is \"10\".",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String[] parts = \"1.10.2\".split(\"\\\\.\");\n        System.out.println(parts.length + \" \" + parts[1]);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Your team wants every developer and the build server to use exactly the same Gradle version without installing it by hand. What do you do?",
+      "options": [
+        "Ask everybody to install the newest Gradle each month.",
+        "Commit the Gradle wrapper (`gradlew` and the `gradle/wrapper` folder) and always run `./gradlew`.",
+        "Put the Gradle installation folder into the `src/main` directory.",
+        "Add the Gradle version to the name of the JAR file."
+      ],
+      "answer": 1,
+      "explanation": "The wrapper downloads the exact version the project declares, so nobody depends on a locally installed one."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "{test=1, compile=2}",
+        "{compile=1, test=2}",
+        "{compile=2, test=1}",
+        "{compile=3}"
+      ],
+      "answer": 2,
+      "explanation": "`merge` adds 1 for each entry of a scope, giving two compile entries and one test entry. The TreeMap sorts the keys alphabetically.",
+      "code": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    public static void main(String[] args) {\n        String[] scopes = {\"compile\", \"test\", \"compile\"};\n        Map<String, Integer> counts = new TreeMap<>();\n        for (String s : scopes) {\n            counts.merge(s, 1, Integer::sum);\n        }\n        System.out.println(counts);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is a transitive dependency?",
+      "options": [
+        "A library that one of your dependencies needs, which is added to your project automatically.",
+        "A library that you must download by hand.",
+        "A library that is used only while testing.",
+        "A copy of your own project stored in the repository."
+      ],
+      "answer": 0,
+      "explanation": "If you depend on A and A depends on B, then B is a transitive dependency of your project. You can see all of them with `mvn dependency:tree`."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "[b, c]",
+        "[a, b, c]",
+        "[c, b]",
+        "[b]"
+      ],
+      "answer": 0,
+      "explanation": "Starting at \"a\", the walk finds \"b\" and then, through \"b\", also \"c\". The start itself is not a dependency of itself.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, String> next = Map.of(\"a\", \"b\", \"b\", \"c\");\n        List<String> found = new ArrayList<>();\n        String current = \"a\";\n        while (next.containsKey(current)) {\n            current = next.get(current);\n            found.add(current);\n        }\n        System.out.println(found);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The build says \"No sources to compile\", although `Main.java` exists. What is the most likely cause?",
+      "options": [
+        "The file name must be written in capital letters only.",
+        "The file is not in `src/main/java`, so the build tool does not look at it.",
+        "Maven cannot compile files that contain a `main` method.",
+        "The JAR file is still open in the IDE."
+      ],
+      "answer": 1,
+      "explanation": "Maven and Gradle compile only the standard folders. Move the file to `src/main/java/<package folders>/Main.java`.",
+      "code": "my-app/\n├── pom.xml\n└── src/\n    └── Main.java"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "false true",
+        "true true",
+        "true false",
+        "false false"
+      ],
+      "answer": 2,
+      "explanation": "A version that ends with -SNAPSHOT is work in progress, so the first check is true. A release version such as 1.0.0 does not end that way.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"1.0.0-SNAPSHOT\".endsWith(\"-SNAPSHOT\") + \" \" + \"1.0.0\".endsWith(\"-SNAPSHOT\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A build worked last week and now fails on the build server without any change to the code. What is the likely cause?",
+      "options": [
+        "The `pom.xml` file has become too old.",
+        "Gradle always fails after seven days.",
+        "The package names must be changed every month.",
+        "The dependency uses a floating version such as `+`, so a newer library was downloaded."
+      ],
+      "answer": 3,
+      "explanation": "Floating versions and ranges make builds non-reproducible. Pin exact versions and update them deliberately.",
+      "code": "dependencies {\n    implementation(\"com.google.guava:guava:+\")\n}"
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "An old library with a known security problem shows up in your project, but you never declared it. How do you find out which dependency brings it in?",
+      "options": [
+        "Print the dependency tree with `mvn dependency:tree` (or `gradle dependencies`) and look for the path to it.",
+        "Delete the `target` folder and read the JAR names.",
+        "Search the source code for the word \"import\".",
+        "Ask the library author by email which projects use it."
+      ],
+      "answer": 0,
+      "explanation": "The tree shows each transitive dependency under the library that requires it, so you can update that library or add an exclusion."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "org.junit.junit.4.13",
+        "org.junit:junit:4.13",
+        "org.junit-junit-4.13",
+        "junit:4.13"
+      ],
+      "answer": 1,
+      "explanation": "Joining the three parts with a colon gives the coordinates in the common `groupId:artifactId:version` form.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(String.join(\":\", \"org.junit\", \"junit\", \"4.13\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "1.2.0",
+        "1.9.5",
+        "1.10.0",
+        "2.0"
+      ],
+      "answer": 2,
+      "explanation": "The loop keeps the version with the larger minor number, comparing the numbers and not the text. 10 is greater than 2 and 9.",
+      "code": "import java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        String best = \"1.2.0\";\n        for (String v : List.of(\"1.2.0\", \"1.9.5\", \"1.10.0\")) {\n            int minor = Integer.parseInt(v.split(\"\\\\.\")[1]);\n            int bestMinor = Integer.parseInt(best.split(\"\\\\.\")[1]);\n            if (minor > bestMinor) {\n                best = v;\n            }\n        }\n        System.out.println(best);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "How does Maven choose between two versions of the same library in the dependency tree?",
+      "options": [
+        "It always picks the oldest version.",
+        "It throws a random choice each build.",
+        "It includes both versions on the class path.",
+        "It uses \"nearest wins\": the version closest to your project in the tree is chosen, and you can force a version by declaring it yourself."
+      ],
+      "answer": 3,
+      "explanation": "Only one version of a library can be on the class path. Maven prefers the nearest one, while Gradle by default picks the highest version."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "groupId",
+      "definition": "The part of Maven coordinates that names the organisation or project group, usually a reversed domain.",
+      "category": "Tooling",
+      "example": "com.example",
+      "related": [
+        "artifactId"
+      ]
+    },
+    {
+      "term": "GAV coordinates",
+      "definition": "The three values groupId, artifactId and version that identify one artifact, written group:artifact:version.",
+      "category": "Tooling",
+      "example": "com.google.guava:guava:33.2.1-jre",
+      "related": [
+        "groupId"
+      ]
+    },
+    {
+      "term": "packaging",
+      "definition": "The Maven setting that says what kind of file the build produces: jar, war or pom.",
+      "category": "Tooling",
+      "example": "<packaging>jar</packaging>",
+      "related": [
+        "pom.xml"
+      ]
+    },
+    {
+      "term": "convention over configuration",
+      "definition": "The principle that a tool works with almost no setup if you follow its standard folders and names.",
+      "category": "Tooling",
+      "example": "src/main/java",
+      "related": [
+        "standard directory layout"
+      ]
+    },
+    {
+      "term": "standard directory layout",
+      "definition": "The shared folder structure of Maven and Gradle projects: src/main/java, src/main/resources, src/test/java.",
+      "category": "Tooling",
+      "example": "src/test/java",
+      "related": [
+        "convention over configuration"
+      ]
+    },
+    {
+      "term": "target directory",
+      "definition": "The Maven folder for generated output such as compiled classes and the JAR; it is never committed.",
+      "category": "Tooling",
+      "example": "target/my-app-1.0.jar",
+      "related": [
+        "build directory"
+      ]
+    },
+    {
+      "term": "build directory",
+      "definition": "The Gradle folder for generated output, called build; it is never committed.",
+      "category": "Tooling",
+      "example": "build/libs",
+      "related": [
+        "target directory"
+      ]
+    },
+    {
+      "term": "effective POM",
+      "definition": "The final POM after inheritance from the Super POM and parent POMs has been merged.",
+      "category": "Tooling",
+      "example": "mvn help:effective-pom",
+      "related": [
+        "parent POM"
+      ]
+    },
+    {
+      "term": "parent POM",
+      "definition": "A POM that another POM inherits settings and dependency versions from.",
+      "category": "Tooling",
+      "example": "<parent> ... </parent>",
+      "related": [
+        "effective POM"
+      ]
+    },
+    {
+      "term": "multi-module project",
+      "definition": "A project made of several modules built together, each with its own build file, under one parent.",
+      "category": "Tooling",
+      "example": "include(\"core\", \"web\") in settings.gradle.kts",
+      "related": [
+        "parent POM"
+      ]
+    },
+    {
+      "term": "lifecycle phase",
+      "definition": "One ordered step of the Maven lifecycle, such as compile, test or package; asking for a phase also runs all earlier ones.",
+      "category": "Tooling",
+      "example": "mvn package",
+      "related": [
+        "Maven goal"
+      ]
+    },
+    {
+      "term": "Maven goal",
+      "definition": "One concrete job of a plugin, written plugin:goal.",
+      "category": "Tooling",
+      "example": "dependency:tree",
+      "related": [
+        "lifecycle phase",
+        "plugin"
+      ]
+    },
+    {
+      "term": "local repository",
+      "definition": "The folder ~/.m2/repository where Maven caches downloaded artifacts and installed projects.",
+      "category": "Tooling",
+      "example": "~/.m2/repository",
+      "related": [
+        "Maven Central"
+      ]
+    },
+    {
+      "term": "provided scope",
+      "definition": "A Maven scope for libraries needed to compile but supplied by the runtime environment, so they are not packaged.",
+      "category": "Tooling",
+      "example": "servlet-api",
+      "related": [
+        "dependency scope"
+      ]
+    },
+    {
+      "term": "Maven wrapper",
+      "definition": "The mvnw script in a project that downloads and runs the right Maven version.",
+      "category": "Tooling",
+      "example": "./mvnw clean install",
+      "related": [
+        "Gradle wrapper"
+      ]
+    },
+    {
+      "term": "Gradle wrapper",
+      "definition": "The gradlew script and gradle/wrapper folder that download and run the Gradle version a project needs.",
+      "category": "Tooling",
+      "example": "./gradlew build",
+      "related": [
+        "Maven wrapper"
+      ]
+    },
+    {
+      "term": "settings.gradle",
+      "definition": "The Gradle file that names the root project and lists its modules.",
+      "category": "Tooling",
+      "example": "rootProject.name = \"my-app\"",
+      "related": [
+        "build.gradle"
+      ]
+    },
+    {
+      "term": "Kotlin DSL",
+      "definition": "The Kotlin-based way of writing Gradle build files, in build.gradle.kts.",
+      "category": "Tooling",
+      "example": "implementation(\"...\")",
+      "related": [
+        "Groovy DSL"
+      ]
+    },
+    {
+      "term": "Groovy DSL",
+      "definition": "The original way of writing Gradle build files, in build.gradle.",
+      "category": "Tooling",
+      "example": "implementation 'group:name:1.0'",
+      "related": [
+        "Kotlin DSL"
+      ]
+    },
+    {
+      "term": "configuration (Gradle)",
+      "definition": "A named group of dependencies in Gradle, such as implementation, api, runtimeOnly and testImplementation.",
+      "category": "Tooling",
+      "example": "testImplementation",
+      "related": [
+        "dependency scope"
+      ]
+    },
+    {
+      "term": "task graph",
+      "definition": "The set of Gradle tasks and their dependencies on each other, run in the right order.",
+      "category": "Tooling",
+      "example": "build depends on test and jar",
+      "related": [
+        "Gradle task"
+      ]
+    },
+    {
+      "term": "Gradle daemon",
+      "definition": "A background JVM that Gradle keeps running between builds to make them faster.",
+      "category": "Tooling",
+      "example": "a warm build",
+      "related": [
+        "incremental build"
+      ]
+    },
+    {
+      "term": "incremental build",
+      "definition": "A build that skips tasks whose inputs and outputs have not changed, shown as UP-TO-DATE.",
+      "category": "Tooling",
+      "example": "compileJava UP-TO-DATE",
+      "related": [
+        "build cache"
+      ]
+    },
+    {
+      "term": "build cache",
+      "definition": "A store of task outputs that can be reused across builds and computers.",
+      "category": "Tooling",
+      "example": "FROM-CACHE",
+      "related": [
+        "incremental build"
+      ]
+    },
+    {
+      "term": "version catalog",
+      "definition": "A Gradle file, usually gradle/libs.versions.toml, listing library versions once for all modules.",
+      "category": "Tooling",
+      "example": "libs.guava",
+      "related": [
+        "BOM"
+      ]
+    },
+    {
+      "term": "BOM",
+      "definition": "A bill of materials: a POM that lists compatible versions of many libraries, so individual versions can be left out.",
+      "category": "Tooling",
+      "example": "spring-boot-dependencies",
+      "related": [
+        "dependency management"
+      ]
+    },
+    {
+      "term": "dependency management",
+      "definition": "A Maven section that fixes the versions of dependencies centrally without adding them to the project.",
+      "category": "Tooling",
+      "example": "<dependencyManagement>",
+      "related": [
+        "BOM"
+      ]
+    },
+    {
+      "term": "dependency tree",
+      "definition": "The complete tree of direct and transitive dependencies of a project.",
+      "category": "Tooling",
+      "example": "mvn dependency:tree",
+      "related": [
+        "transitive dependency"
+      ]
+    },
+    {
+      "term": "exclusion",
+      "definition": "A rule that removes a transitive dependency from the tree.",
+      "category": "Tooling",
+      "example": "<exclusions>",
+      "related": [
+        "dependency tree"
+      ]
+    },
+    {
+      "term": "nearest wins",
+      "definition": "Maven's rule for conflicts: the version closest to your project in the dependency tree is used.",
+      "category": "Tooling",
+      "example": "direct dependency beats a transitive one",
+      "related": [
+        "version conflict"
+      ]
+    },
+    {
+      "term": "reproducible build",
+      "definition": "A build that gives the same result on every machine and at every time, because all versions are pinned.",
+      "category": "Tooling",
+      "example": "no + and no ranges",
+      "related": [
+        "semantic versioning"
+      ]
+    },
+    {
+      "term": "version range",
+      "definition": "A version written as an interval or with a wildcard, which makes builds non-reproducible.",
+      "category": "Tooling",
+      "example": "[1.0,) or 1.+",
+      "related": [
+        "reproducible build"
+      ]
+    }
+  ]
+}

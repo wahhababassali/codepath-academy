@@ -1,0 +1,1091 @@
+{
+  "id": "l6-t4",
+  "level": 6,
+  "order": 4,
+  "title": "Capstone projects",
+  "summary": "Put everything together in three projects: a to-do API, a chat application and a mini banking system, with a plan, a design, tests and a portfolio-ready result.",
+  "minutes": 90,
+  "javaVersion": "Java 17 or newer recommended (records, switch expressions); Spring Boot 3 needs 17+",
+  "objectives": [
+    "Plan a project from requirements to a first working slice and then to a finished result.",
+    "Build a layered to-do REST service with validation and the right status codes.",
+    "Build a chat application and handle several clients, threads and a simple protocol.",
+    "Build a banking core that treats money, atomic changes and history correctly.",
+    "Present a project professionally: README, tests, Git history and next steps."
+  ],
+  "intro": [
+    "You have learned the language, the collections, the tools and the design ideas. A **capstone project** is where these pieces come together. Nothing proves your skills, to yourself and to an employer, like a working program that you designed, tested and can explain.",
+    "This lesson gives you three projects of growing difficulty. Each one has the same shape: **requirements**, a **model**, a **design** with layers, a **first working version**, **tests**, and **extensions** that you add yourself. You build the projects on your own computer, and the lesson shows you the essential, working core of each.",
+    "**Honest note:** the plain-Java cores of the to-do service, the chat room and the bank run anywhere and were compiled and run with a real JDK. The Spring Boot version of the to-do API and the socket-based chat need libraries or a real network, so they are marked as reference or \"run on your computer\" examples. Reading and running them is not enough: the learning happens when you change them and extend them."
+  ],
+  "sections": [
+    {
+      "heading": "How to build a project",
+      "body": [
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "**Write the requirements** in plain sentences: what must the program do, and for whom? Use **user stories**: \"As a user, I can add a to-do item so that I do not forget it.\" Add **acceptance criteria**: \"A blank title is rejected with a clear message.\"",
+            "**Choose a small first version** (an **MVP**, minimum viable product) that does one useful thing from start to finish. A to-do list that can add and list items is a real program. Ten half-finished features are not.",
+            "**Model the domain**: the nouns of your problem become classes or records (`Todo`, `Account`, `Message`), and the rules become methods that belong to them.",
+            "**Sketch the layers**: input and output at the edge (HTTP, console, sockets), the rules in a service, the storage behind an interface. This is the structure from the Spring lesson, and it works for every project.",
+            "**Build in thin slices.** Make one request work from the edge to the storage, run it, commit, then add the next. Never write 1,000 lines before you run anything for the first time.",
+            "**Test the rules** with small unit tests (JUnit) as you go. A service with no HTTP and no database in it is easy to test.",
+            "**Refactor and document.** Rename unclear things, remove duplication, and write a README that lets a stranger run your project in five minutes."
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "Commit to Git after every working step, with a clear message. The history shows how you think.",
+            "When you are stuck, make the problem smaller: print the values, read the stack trace, write a failing test, and explain the problem aloud (the debugging method from Level 5).",
+            "Do not copy a finished project. Write your own, and look things up when you need them. Struggling with a bug is how the knowledge sticks."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Project 1: a to-do API",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Goal:** a service that stores to-do items and offers them over HTTP, following the REST rules from Level 5."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Request",
+            "Meaning",
+            "Success",
+            "Errors"
+          ],
+          "rows": [
+            [
+              "`GET /todos`",
+              "List all items",
+              "`200`",
+              ""
+            ],
+            [
+              "`GET /todos/{id}`",
+              "One item",
+              "`200`",
+              "`404` if missing"
+            ],
+            [
+              "`POST /todos`",
+              "Create an item from JSON `{\"title\":\"...\"}`",
+              "`201` + `Location`",
+              "`400` if the title is blank"
+            ],
+            [
+              "`PUT /todos/{id}`",
+              "Mark an item as done (or replace it)",
+              "`200`",
+              "`404`, `400`"
+            ],
+            [
+              "`DELETE /todos/{id}`",
+              "Remove an item",
+              "`204`",
+              "`404` if missing"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Model:** `Todo(id, title, done)` as a record. Records are immutable, so \"completing\" an item means replacing it with a new record.",
+            "**Layers:** `TodoController` (HTTP), `TodoService` (rules such as \"the title must not be blank\"), `TodoRepository` (storage). Start with an in-memory list or map, and later swap in a database with Spring Data JPA, with no change to the service.",
+            "**First slice:** `POST /todos` and `GET /todos`. Then single reads, completing, deleting, validation and error messages in one `@RestControllerAdvice`.",
+            "**Extensions:** filters (`GET /todos?done=false`), due dates, priorities, pagination, users with login (Spring Security), a database (H2, then PostgreSQL), unit tests with `@WebMvcTest`, and OpenAPI documentation.",
+            "The first runnable example is the whole core in plain Java: a service and a tiny router that returns the status codes. You can run it right now, then move the same logic into Spring Boot, as in the reference example."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Project 2: a chat application",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Goal:** several clients send messages that all other clients receive, through a server. This project teaches networking and concurrency."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Protocol:** the rules that client and server agree on. Keep it as simple text lines: `NAME ann` registers a user, `MSG hello` sends a message, `QUIT` leaves. The server answers `WELCOME ann`. A text protocol is easy to debug with your eyes, and with `telnet` or `nc`.",
+            "**Server:** a `ServerSocket` accepts connections in a loop. Each client gets its **own thread** (or a virtual thread in Java 21) that reads lines and reacts. The server keeps a **thread-safe list** of the output streams (`CopyOnWriteArrayList`) so that it can broadcast.",
+            "**Client:** connects, sends `NAME`, then needs to do two things at once: read what the user types and show what the server sends. A second thread for reading is the usual solution.",
+            "**Pitfalls:** `readLine` blocks until it sees a line break, so always send `println`. Remove a client when its connection breaks. Do not let one slow client block the others. Reject duplicate and blank names, and limit the length of messages.",
+            "**Design for testing:** put the rules (names, joining, leaving, who receives what) into a plain `ChatRoom` class that does no networking. The second runnable example does that, and the socket version in the third example then only moves lines between the network and the room.",
+            "**Extensions:** private messages, a list of online users, rooms, message history, a simple graphical or web client with WebSocket (Spring supports it), and TLS for encryption.",
+            "Security basics: never trust the client. A message from the network is untrusted input, so validate its size and content, and never run anything that it contains."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Project 3: a mini banking system",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Goal:** accounts with deposits, withdrawals and transfers, a history of every change, and rules that can never be broken. This project teaches correctness."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Never use `double` for money.** Binary floating point cannot store 0.1 exactly, and the errors add up. Store money as a whole number of the smallest unit (`long cents`), or use `BigDecimal` with a defined rounding. The example uses cents and formats them for display.",
+            "**Protect the invariants:** an amount must be positive, a balance may not go below zero (unless an overdraft is a feature), an account number is unique, and money is never created or destroyed by a transfer: the total of all accounts stays the same.",
+            "**Atomicity:** a transfer is two steps, withdraw and deposit. Do all the checks **before** you change anything, so that a failure cannot leave the money removed but not added. In a database you use a **transaction** (`@Transactional`), which rolls back on error.",
+            "**History:** keep an append-only list of every change (an **audit log** or **ledger**). Balances can be explained and checked from the history. Never edit or delete history entries.",
+            "**Concurrency:** two transfers from the same account at the same moment can both see the old balance and overspend (a **lost update**). Make the balance change a critical section (`synchronized`, or a lock on both accounts in a fixed order to avoid deadlock), or let the database handle it with transactions and row locks.",
+            "**Retries:** a client that does not get an answer will try again, and must not pay twice. Give each transfer an **idempotency key**, and ignore a key that was already processed.",
+            "**Extensions:** interest, an overdraft limit, different currencies, a REST API on top (the Level 5 skills), a database, and users with permissions. Real banks are far more complex, and your project is for learning only. Never use it to handle real money."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Making the project portfolio-ready",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**README:** what the project does, a screenshot or example requests and responses, how to build and run it (the exact commands), how to run the tests, the design in a few sentences, and what you would improve next.",
+            "**Tests:** unit tests for the rules, and at least one test of the whole flow. A visible green test suite shows professionalism.",
+            "**Clean history and code:** meaningful commits, no secrets, a `.gitignore`, no commented-out code and no leftover debug output.",
+            "**Run it anywhere:** a Maven or Gradle build that works on a clean machine, and optionally a `Dockerfile` so that others can start it with one command. A **CI** pipeline (for example GitHub Actions) that runs the build and tests on every push is a strong signal.",
+            "**Deployment (optional):** host the API on a cloud platform with a free tier, keep secrets in environment variables, and write the URL in the README.",
+            "**Explain your decisions.** In an interview you will be asked why you chose a structure, what you would change, and how you tested it. Practice answering in two sentences."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Finish one project completely before you start the next. A small project with a README, tests and a clean design is worth more than five unfinished large ones."
+        }
+      ]
+    },
+    {
+      "heading": "Where to go from here",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**Deepen the backend:** Spring Security (login, roles, JWT), Spring Data in depth, database design and SQL, caching with Redis, messaging with Kafka or RabbitMQ.",
+            "**Testing and quality:** JUnit 5, Mockito, Testcontainers (real databases in tests), static analysis, and code review habits.",
+            "**Operations:** Docker, Kubernetes basics, CI/CD, logging and metrics (Micrometer, Prometheus), and the cloud platform that your future employer uses.",
+            "**Other areas of Java:** Android (Kotlin has become the main language, but Java knowledge transfers), desktop UIs with JavaFX, big data tools, and games.",
+            "**Keep learning in public:** read the code of open-source projects, contribute a small fix, write down what you learn, and build something that you personally need.",
+            "Congratulations: you have completed the CodePath Academy curriculum. The best next step is the one in front of you: pick a project, write its first requirement, and start."
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "todo-service",
+      "title": "Project 1 core: a to-do service with a tiny router",
+      "description": "The service holds the rules, and a small router turns method and path into status codes, exactly as a Spring controller would. It runs without any library.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\npublic class Main {\n    record Todo(int id, String title, boolean done) { }\n\n    static class TodoService {\n        private final List<Todo> todos = new ArrayList<>();\n        private int nextId = 1;\n\n        Todo create(String title) {\n            if (title == null || title.isBlank()) {\n                throw new IllegalArgumentException(\"title is required\");\n            }\n            Todo todo = new Todo(nextId++, title.trim(), false);\n            todos.add(todo);\n            return todo;\n        }\n\n        List<Todo> all() {\n            return List.copyOf(todos);\n        }\n\n        Optional<Todo> find(int id) {\n            return todos.stream().filter(t -> t.id() == id).findFirst();\n        }\n\n        boolean complete(int id) {\n            for (int i = 0; i < todos.size(); i++) {\n                Todo todo = todos.get(i);\n                if (todo.id() == id) {\n                    todos.set(i, new Todo(todo.id(), todo.title(), true));\n                    return true;\n                }\n            }\n            return false;\n        }\n\n        boolean delete(int id) {\n            return todos.removeIf(t -> t.id() == id);\n        }\n    }\n\n    static String handle(TodoService service, String method, String path, String body) {\n        try {\n            if (path.equals(\"/todos\")) {\n                if (method.equals(\"GET\")) {\n                    return \"200 \" + service.all();\n                }\n                if (method.equals(\"POST\")) {\n                    return \"201 \" + service.create(body);\n                }\n                return \"405 Method Not Allowed\";\n            }\n            if (path.startsWith(\"/todos/\")) {\n                int id = Integer.parseInt(path.substring(\"/todos/\".length()));\n                switch (method) {\n                    case \"GET\":\n                        return service.find(id).map(t -> \"200 \" + t).orElse(\"404 Not Found\");\n                    case \"PUT\":\n                        return service.complete(id) ? \"200 completed\" : \"404 Not Found\";\n                    case \"DELETE\":\n                        return service.delete(id) ? \"204\" : \"404 Not Found\";\n                    default:\n                        return \"405 Method Not Allowed\";\n                }\n            }\n            return \"404 Not Found\";\n        } catch (IllegalArgumentException e) {\n            return \"400 \" + e.getMessage();\n        }\n    }\n\n    static void call(TodoService service, String method, String path, String body) {\n        System.out.println(method + \" \" + path + \" -> \" + handle(service, method, path, body));\n    }\n\n    public static void main(String[] args) {\n        TodoService service = new TodoService();\n        call(service, \"POST\", \"/todos\", \"Learn Java\");\n        call(service, \"POST\", \"/todos\", \"  Build capstone \");\n        call(service, \"POST\", \"/todos\", \"  \");\n        call(service, \"PUT\", \"/todos/1\", null);\n        call(service, \"GET\", \"/todos/1\", null);\n        call(service, \"GET\", \"/todos\", null);\n        call(service, \"DELETE\", \"/todos/2\", null);\n        call(service, \"GET\", \"/todos/2\", null);\n        call(service, \"PATCH\", \"/todos\", null);\n        call(service, \"GET\", \"/todos/x\", null);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "POST /todos -> 201 Todo[id=1, title=Learn Java, done=false]\nPOST /todos -> 201 Todo[id=2, title=Build capstone, done=false]\nPOST /todos -> 400 title is required\nPUT /todos/1 -> 200 completed\nGET /todos/1 -> 200 Todo[id=1, title=Learn Java, done=true]\nGET /todos -> 200 [Todo[id=1, title=Learn Java, done=true], Todo[id=2, title=Build capstone, done=false]]\nDELETE /todos/2 -> 204\nGET /todos/2 -> 404 Not Found\nPATCH /todos -> 405 Method Not Allowed\nGET /todos/x -> 400 For input string: \"x\"",
+      "lineByLine": [
+        {
+          "lines": "6",
+          "text": "The model is an immutable record. Completing a todo means replacing it by a new record."
+        },
+        {
+          "lines": "13",
+          "text": "The business rule lives in the service, not in the router. Any front end, HTTP or console, gets the same rule."
+        },
+        {
+          "lines": "16",
+          "text": "Creates the item with the next id and removes the spaces around the title."
+        },
+        {
+          "lines": "22",
+          "text": "Returns an unmodifiable copy, so callers cannot change the internal list behind the service's back."
+        },
+        {
+          "lines": "26",
+          "text": "Optional makes \"not found\" explicit. The router turns it into a 404."
+        },
+        {
+          "lines": "33",
+          "text": "Replaces the record at the same position with a completed copy."
+        },
+        {
+          "lines": "41",
+          "text": "removeIf returns true if something was removed, which decides between 204 and 404."
+        },
+        {
+          "lines": "45",
+          "text": "The router plays the role of a Spring controller: it translates method and path into service calls and status codes."
+        },
+        {
+          "lines": "57",
+          "text": "A path variable. A non-number throws NumberFormatException, a subclass of IllegalArgumentException."
+        },
+        {
+          "lines": "70",
+          "text": "One place that converts rule violations and bad input into 400 responses, like a @RestControllerAdvice."
+        },
+        {
+          "lines": "89",
+          "text": "A known path with an unsupported method gives 405."
+        }
+      ]
+    },
+    {
+      "id": "todo-spring",
+      "title": "Project 1 in Spring Boot (reference)",
+      "description": "The same to-do API as a Spring Boot application: a record, a service with the rule, and a controller with the correct status codes.",
+      "code": "import jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport java.net.URI;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicInteger;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.stereotype.Service;\nimport org.springframework.web.bind.annotation.*;\n\nrecord Todo(int id, String title, boolean done) { }\n\nrecord TodoRequest(@NotBlank String title) { }\n\n@Service\nclass TodoService {\n    private final Map<Integer, Todo> store = new ConcurrentHashMap<>();\n    private final AtomicInteger ids = new AtomicInteger();\n\n    Todo create(String title) {\n        Todo todo = new Todo(ids.incrementAndGet(), title.trim(), false);\n        store.put(todo.id(), todo);\n        return todo;\n    }\n\n    List<Todo> all() {\n        return store.values().stream().sorted((a, b) -> Integer.compare(a.id(), b.id())).toList();\n    }\n\n    Optional<Todo> complete(int id) {\n        return Optional.ofNullable(store.computeIfPresent(id, (k, t) -> new Todo(t.id(), t.title(), true)));\n    }\n\n    boolean delete(int id) {\n        return store.remove(id) != null;\n    }\n}\n\n@RestController\n@RequestMapping(\"/todos\")\nclass TodoController {\n    private final TodoService service;\n\n    TodoController(TodoService service) {\n        this.service = service;\n    }\n\n    @GetMapping\n    List<Todo> list() {\n        return service.all();\n    }\n\n    @PostMapping\n    ResponseEntity<Todo> create(@Valid @RequestBody TodoRequest request) {\n        Todo created = service.create(request.title());\n        return ResponseEntity.created(URI.create(\"/todos/\" + created.id())).body(created);\n    }\n\n    @PutMapping(\"/{id}\")\n    ResponseEntity<Todo> complete(@PathVariable int id) {\n        return service.complete(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());\n    }\n\n    @DeleteMapping(\"/{id}\")\n    ResponseEntity<Void> delete(@PathVariable int id) {\n        return service.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();\n    }\n}",
+      "runnable": false,
+      "requires": "Reference example: it needs the Spring Boot libraries (added with Maven or Gradle), so it cannot run in the online editor. Create a project at start.spring.io and run it on your own computer.",
+      "lineByLine": [
+        {
+          "lines": "15",
+          "text": "The input DTO. @NotBlank replaces the hand-written blank check from the plain Java version."
+        },
+        {
+          "lines": "17",
+          "text": "Makes the class a Spring bean that holds the rules."
+        },
+        {
+          "lines": "19",
+          "text": "In-memory storage that is safe for several request threads. Later you replace it by a repository."
+        },
+        {
+          "lines": "20",
+          "text": "Thread-safe id generator. Two simultaneous requests can never get the same id."
+        },
+        {
+          "lines": "33",
+          "text": "Replaces the todo atomically if it exists. An empty Optional means 404."
+        },
+        {
+          "lines": "42",
+          "text": "Every method of the controller gets the prefix /todos."
+        },
+        {
+          "lines": "46",
+          "text": "Constructor injection of the service."
+        },
+        {
+          "lines": "56",
+          "text": "@Valid rejects a blank title with 400 before the method runs."
+        },
+        {
+          "lines": "58",
+          "text": "201 with a Location header, as the REST rules say."
+        },
+        {
+          "lines": "68",
+          "text": "204 when deleted and 404 when the id is unknown."
+        }
+      ]
+    },
+    {
+      "id": "chat-room",
+      "title": "Project 2 core: the chat rules without networking",
+      "description": "A ChatRoom class keeps one inbox per user and decides who receives what. Because it does no networking, it is easy to test and to reuse behind sockets or WebSocket.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    static class ChatRoom {\n        private final Map<String, List<String>> inboxes = new TreeMap<>();\n\n        void join(String name) {\n            if (name == null || name.isBlank()) {\n                throw new IllegalArgumentException(\"name is required\");\n            }\n            if (inboxes.containsKey(name)) {\n                throw new IllegalArgumentException(\"name taken: \" + name);\n            }\n            inboxes.put(name, new ArrayList<>());\n            deliver(\"server\", name + \" joined\", name);\n        }\n\n        void leave(String name) {\n            if (inboxes.remove(name) != null) {\n                deliver(\"server\", name + \" left\", name);\n            }\n        }\n\n        void say(String sender, String text) {\n            requireMember(sender);\n            deliver(sender, text, sender);\n        }\n\n        void whisper(String sender, String to, String text) {\n            requireMember(sender);\n            requireMember(to);\n            inboxes.get(to).add(\"(private) \" + sender + \": \" + text);\n        }\n\n        List<String> inbox(String name) {\n            return inboxes.get(name);\n        }\n\n        private void deliver(String label, String text, String except) {\n            for (Map.Entry<String, List<String>> entry : inboxes.entrySet()) {\n                if (!entry.getKey().equals(except)) {\n                    entry.getValue().add(label + \": \" + text);\n                }\n            }\n        }\n\n        private void requireMember(String name) {\n            if (!inboxes.containsKey(name)) {\n                throw new IllegalArgumentException(\"not in room: \" + name);\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        ChatRoom room = new ChatRoom();\n        room.join(\"ann\");\n        room.join(\"bob\");\n        room.join(\"cy\");\n        room.say(\"ann\", \"hello everyone\");\n        room.whisper(\"bob\", \"cy\", \"psst\");\n        List<String> cyInbox = room.inbox(\"cy\");\n        room.leave(\"cy\");\n        room.say(\"bob\", \"bye\");\n\n        try {\n            room.join(\"ann\");\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"error: \" + e.getMessage());\n        }\n        try {\n            room.say(\"zed\", \"hi\");\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"error: \" + e.getMessage());\n        }\n\n        System.out.println(\"ann: \" + room.inbox(\"ann\"));\n        System.out.println(\"bob: \" + room.inbox(\"bob\"));\n        System.out.println(\"cy: \" + cyInbox);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "error: name taken: ann\nerror: not in room: zed\nann: [server: bob joined, server: cy joined, server: cy left, bob: bye]\nbob: [server: cy joined, ann: hello everyone, server: cy left]\ncy: [ann: hello everyone, (private) bob: psst]",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "One inbox per member. A sorted map keeps the delivery order stable."
+        },
+        {
+          "lines": "15",
+          "text": "The rule \"names are unique\" lives in the room. The network layer only reports the error to the client."
+        },
+        {
+          "lines": "18",
+          "text": "Tells everyone except the newcomer that somebody joined."
+        },
+        {
+          "lines": "22",
+          "text": "remove returns the old inbox, or null. A name that is not in the room is ignored."
+        },
+        {
+          "lines": "29",
+          "text": "A normal message goes to all members except its sender."
+        },
+        {
+          "lines": "35",
+          "text": "A private message goes into only one inbox."
+        },
+        {
+          "lines": "42",
+          "text": "The one place where messages are copied into inboxes. A real server would write to sockets here instead."
+        },
+        {
+          "lines": "64",
+          "text": "Keeps a reference to cy's inbox, so it can still be printed after cy has left the room."
+        },
+        {
+          "lines": "74",
+          "text": "A user who is not in the room cannot speak, so the room rejects the call."
+        }
+      ]
+    },
+    {
+      "id": "chat-socket",
+      "title": "Project 2 over real sockets: server and two clients",
+      "description": "A tiny text-protocol server with one thread per client and a thread-safe list of writers. Two clients take part in a short conversation, all on localhost.",
+      "code": "import java.io.BufferedReader;\nimport java.io.IOException;\nimport java.io.InputStreamReader;\nimport java.io.PrintWriter;\nimport java.net.ServerSocket;\nimport java.net.Socket;\nimport java.util.List;\nimport java.util.concurrent.CopyOnWriteArrayList;\n\npublic class Main {\n    static final List<PrintWriter> CLIENTS = new CopyOnWriteArrayList<>();\n\n    static void handle(Socket socket) {\n        try (socket;\n             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));\n             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {\n            String name = null;\n            String line;\n            while ((line = in.readLine()) != null) {\n                if (line.startsWith(\"NAME \")) {\n                    name = line.substring(5);\n                    CLIENTS.add(out);\n                    out.println(\"WELCOME \" + name);\n                } else if (line.startsWith(\"MSG \") && name != null) {\n                    String text = name + \": \" + line.substring(4);\n                    for (PrintWriter client : CLIENTS) {\n                        client.println(text);\n                    }\n                } else if (line.equals(\"QUIT\")) {\n                    break;\n                }\n            }\n            CLIENTS.remove(out);\n        } catch (IOException e) {\n            System.out.println(\"handler error: \" + e.getMessage());\n        }\n    }\n\n    static class Client implements AutoCloseable {\n        private final String label;\n        private final Socket socket;\n        private final PrintWriter out;\n        private final BufferedReader in;\n\n        Client(String label, int port) throws IOException {\n            this.label = label;\n            this.socket = new Socket(\"127.0.0.1\", port);\n            this.out = new PrintWriter(socket.getOutputStream(), true);\n            this.in = new BufferedReader(new InputStreamReader(socket.getInputStream()));\n        }\n\n        void send(String line) {\n            out.println(line);\n        }\n\n        void expect() throws IOException {\n            System.out.println(label + \" got: \" + in.readLine());\n        }\n\n        @Override\n        public void close() throws IOException {\n            out.println(\"QUIT\");\n            socket.close();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        ServerSocket server = new ServerSocket(0);\n        int port = server.getLocalPort();\n\n        Thread acceptor = new Thread(() -> {\n            try {\n                for (int i = 0; i < 2; i++) {\n                    Socket socket = server.accept();\n                    Thread handler = new Thread(() -> handle(socket));\n                    handler.setDaemon(true);\n                    handler.start();\n                }\n            } catch (IOException e) {\n                System.out.println(\"accept error: \" + e.getMessage());\n            }\n        });\n        acceptor.setDaemon(true);\n        acceptor.start();\n\n        try (Client a = new Client(\"A\", port); Client b = new Client(\"B\", port)) {\n            a.send(\"NAME A\");\n            a.expect();\n            b.send(\"NAME B\");\n            b.expect();\n\n            a.send(\"MSG hi\");\n            a.expect();\n            b.expect();\n\n            b.send(\"MSG hello\");\n            a.expect();\n            b.expect();\n        }\n        server.close();\n    }\n}",
+      "runnable": false,
+      "requires": "Needs a real machine: it opens network sockets on localhost. The online editor does not allow sockets, so run it on your own computer with a JDK.",
+      "verifiedLocally": true,
+      "expectedOutput": "A got: WELCOME A\nB got: WELCOME B\nA got: A: hi\nB got: A: hi\nA got: B: hello\nB got: B: hello",
+      "lineByLine": [
+        {
+          "lines": "11",
+          "text": "All handler threads add, remove and iterate this list, so it must be thread-safe. CopyOnWriteArrayList is ideal when iterating is common and changes are rare."
+        },
+        {
+          "lines": "14",
+          "text": "Java 9 allows an existing effectively final variable in try-with-resources, so the socket is closed at the end."
+        },
+        {
+          "lines": "20",
+          "text": "The protocol is plain text. NAME registers the user."
+        },
+        {
+          "lines": "22",
+          "text": "The client is registered before the welcome is sent, so nobody can speak to it before it is in the list."
+        },
+        {
+          "lines": "26",
+          "text": "Broadcast: write the message to every connected client, including the sender."
+        },
+        {
+          "lines": "29",
+          "text": "QUIT ends the loop, and the client is removed from the list."
+        },
+        {
+          "lines": "75",
+          "text": "One thread per client, so a client that waits does not block the others. In Java 21 a virtual thread would do the same more cheaply."
+        },
+        {
+          "lines": "76",
+          "text": "Daemon threads do not keep the program alive, so it ends cleanly after main finishes."
+        },
+        {
+          "lines": "56",
+          "text": "Reads one line from the server. readLine blocks until a full line arrives, so the server must always send println."
+        },
+        {
+          "lines": "92",
+          "text": "Client A sends one message. Both clients are registered by now, so both receive it."
+        }
+      ]
+    },
+    {
+      "id": "bank-core",
+      "title": "Project 3 core: accounts, transfers and history",
+      "description": "Money is stored in cents, all checks happen before any change, and every change is recorded in a history list.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    static class InsufficientFundsException extends Exception {\n        InsufficientFundsException(String message) {\n            super(message);\n        }\n    }\n\n    static class Money {\n        static String format(long cents) {\n            return String.format(\"%d.%02d\", cents / 100, cents % 100);\n        }\n    }\n\n    static class Account {\n        private final String id;\n        private long cents;\n        private final List<String> history = new ArrayList<>();\n\n        Account(String id, long openingCents) {\n            this.id = id;\n            this.cents = openingCents;\n            history.add(\"open \" + Money.format(openingCents));\n        }\n\n        long balance() {\n            return cents;\n        }\n\n        List<String> history() {\n            return List.copyOf(history);\n        }\n\n        void deposit(long amount) {\n            requirePositive(amount);\n            cents += amount;\n            history.add(\"deposit \" + Money.format(amount));\n        }\n\n        void withdraw(long amount) throws InsufficientFundsException {\n            requirePositive(amount);\n            if (amount > cents) {\n                throw new InsufficientFundsException(id + \" has \" + Money.format(cents) + \", needs \" + Money.format(amount));\n            }\n            cents -= amount;\n            history.add(\"withdraw \" + Money.format(amount));\n        }\n\n        private static void requirePositive(long amount) {\n            if (amount <= 0) {\n                throw new IllegalArgumentException(\"amount must be positive\");\n            }\n        }\n    }\n\n    static class Bank {\n        private final Map<String, Account> accounts = new TreeMap<>();\n\n        Account open(String id, long openingCents) {\n            if (accounts.containsKey(id)) {\n                throw new IllegalArgumentException(\"account exists: \" + id);\n            }\n            Account account = new Account(id, openingCents);\n            accounts.put(id, account);\n            return account;\n        }\n\n        Account get(String id) {\n            Account account = accounts.get(id);\n            if (account == null) {\n                throw new IllegalArgumentException(\"no such account: \" + id);\n            }\n            return account;\n        }\n\n        void transfer(String from, String to, long amount) throws InsufficientFundsException {\n            if (from.equals(to)) {\n                throw new IllegalArgumentException(\"same account\");\n            }\n            Account source = get(from);\n            Account target = get(to);\n            source.withdraw(amount);\n            target.deposit(amount);\n        }\n\n        long total() {\n            long sum = 0;\n            for (Account account : accounts.values()) {\n                sum += account.balance();\n            }\n            return sum;\n        }\n    }\n\n    static String summary(Bank bank) {\n        return \"alice=\" + Money.format(bank.get(\"alice\").balance())\n                + \" bob=\" + Money.format(bank.get(\"bob\").balance())\n                + \" total=\" + Money.format(bank.total());\n    }\n\n    public static void main(String[] args) {\n        Bank bank = new Bank();\n        bank.open(\"alice\", 10000);\n        bank.open(\"bob\", 2550);\n\n        try {\n            bank.transfer(\"alice\", \"bob\", 3000);\n            System.out.println(summary(bank));\n            bank.transfer(\"bob\", \"alice\", 9999);\n        } catch (InsufficientFundsException e) {\n            System.out.println(\"failed: \" + e.getMessage());\n        }\n        System.out.println(summary(bank));\n\n        try {\n            bank.transfer(\"alice\", \"alice\", 100);\n        } catch (InsufficientFundsException | IllegalArgumentException e) {\n            System.out.println(\"rejected: \" + e.getMessage());\n        }\n        try {\n            bank.get(\"zed\");\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"rejected: \" + e.getMessage());\n        }\n        try {\n            bank.get(\"alice\").deposit(-5);\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"rejected: \" + e.getMessage());\n        }\n\n        System.out.println(bank.get(\"alice\").history());\n        System.out.println(bank.get(\"bob\").history());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "alice=70.00 bob=55.50 total=125.50\nfailed: bob has 55.50, needs 99.99\nalice=70.00 bob=55.50 total=125.50\nrejected: same account\nrejected: no such account: zed\nrejected: amount must be positive\n[open 100.00, withdraw 30.00]\n[open 25.50, deposit 30.00]",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "A checked exception for a business situation that callers must handle: not enough money."
+        },
+        {
+          "lines": "15",
+          "text": "Money is stored as whole cents and only formatted for display. %02d keeps the leading zero, so 5 cents is shown as .05."
+        },
+        {
+          "lines": "21",
+          "text": "A long number of cents. No floating point, so no rounding errors."
+        },
+        {
+          "lines": "27",
+          "text": "Every change is written to the history, starting with the opening balance."
+        },
+        {
+          "lines": "39",
+          "text": "The first rule: amounts must be positive. Without it a negative deposit would be a hidden withdrawal."
+        },
+        {
+          "lines": "46",
+          "text": "The second rule: the balance may not go below zero. The check comes before the change."
+        },
+        {
+          "lines": "35",
+          "text": "Callers get a read-only copy, so the history cannot be edited from outside."
+        },
+        {
+          "lines": "84",
+          "text": "Both accounts are looked up before anything is changed, so an unknown account cannot leave a half-finished transfer."
+        },
+        {
+          "lines": "86",
+          "text": "The step that can fail comes first. If it throws, nothing has changed yet."
+        },
+        {
+          "lines": "87",
+          "text": "Cannot fail for a positive amount, so after the withdrawal succeeded the transfer is complete. In a database this pair would run in one transaction."
+        },
+        {
+          "lines": "90",
+          "text": "The sum over all accounts. A transfer must never change it, which makes a good test."
+        },
+        {
+          "lines": "113",
+          "text": "Bob has only 55.50, so the transfer fails and no balance changes. The next summary line proves it."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Starting with the biggest version",
+      "wrong": "// Day 1: \"My app will have users, rooms, files, payments, a mobile app and AI\"\n// Day 30: nothing runs",
+      "fix": "// Day 1: add and list todos (one working slice)\n// Day 2: validation and errors\n// Day 3: tests, commit, README\n// then extend one feature at a time",
+      "explanation": "A small program that works and is finished teaches more than a large one that never runs. Make a first version, then grow it in slices."
+    },
+    {
+      "title": "Using double for money",
+      "wrong": "double balance = 0.0;\nbalance += 0.10;\nbalance += 0.20;\nSystem.out.println(balance == 0.30);     // false",
+      "fix": "long cents = 0;\ncents += 10;\ncents += 20;\nSystem.out.println(cents == 30);         // true",
+      "explanation": "Binary floating point cannot represent 0.1 exactly. Use whole cents in a `long`, or `BigDecimal` with an explicit rounding mode."
+    },
+    {
+      "title": "Changing state before all checks have passed",
+      "wrong": "void transfer(Account from, Account to, long amount) {\n    from.balance -= amount;                 // money removed...\n    if (to.isClosed()) throw new IllegalStateException();   // ...and lost\n    to.balance += amount;\n}",
+      "fix": "void transfer(Account from, Account to, long amount) {\n    if (to.isClosed()) throw new IllegalStateException(\"target closed\");\n    if (amount > from.balance) throw new IllegalArgumentException(\"insufficient funds\");\n    from.balance -= amount;\n    to.balance += amount;\n}",
+      "explanation": "Validate everything first, then change. In a database, wrap the steps in a transaction that rolls back as a whole."
+    },
+    {
+      "title": "A shared list without thread safety in the chat server",
+      "wrong": "static final List<PrintWriter> CLIENTS = new ArrayList<>();      // many threads add, remove and iterate\n// ConcurrentModificationException when one client leaves during a broadcast",
+      "fix": "static final List<PrintWriter> CLIENTS = new CopyOnWriteArrayList<>();",
+      "explanation": "Every client has its own thread, so several threads use the list at the same time. Use a concurrent collection, or synchronise every access."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Pending to-do titles",
+      "prompt": "Complete `pendingTitles` so that it returns the titles of the items that are not done, sorted alphabetically. The output must be `[alpha, deploy, write]`.",
+      "starterCode": "import java.util.List;\n\npublic class Main {\n    record Todo(int id, String title, boolean done) { }\n\n    static List<String> pendingTitles(List<Todo> todos) {\n        // keep the items that are not done, take the titles and sort them\n        return List.of();\n    }\n\n    public static void main(String[] args) {\n        List<Todo> todos = List.of(\n                new Todo(1, \"write\", false),\n                new Todo(2, \"test\", true),\n                new Todo(3, \"deploy\", false),\n                new Todo(4, \"alpha\", false));\n        System.out.println(pendingTitles(todos));\n    }\n}",
+      "solution": "import java.util.List;\n\npublic class Main {\n    record Todo(int id, String title, boolean done) { }\n\n    static List<String> pendingTitles(List<Todo> todos) {\n        return todos.stream()\n                .filter(todo -> !todo.done())\n                .map(Todo::title)\n                .sorted()\n                .toList();\n    }\n\n    public static void main(String[] args) {\n        List<Todo> todos = List.of(\n                new Todo(1, \"write\", false),\n                new Todo(2, \"test\", true),\n                new Todo(3, \"deploy\", false),\n                new Todo(4, \"alpha\", false));\n        System.out.println(pendingTitles(todos));\n    }\n}",
+      "expectedOutput": "[alpha, deploy, write]",
+      "hint": "Use a stream: `filter(todo -> !todo.done())`, then `map(Todo::title)`, `sorted()` and `toList()`."
+    },
+    {
+      "id": "ex2",
+      "title": "A safe transfer",
+      "prompt": "Complete `transfer` for a map of balances (in cents). It must return `false` and change nothing when the amount is not positive, when the accounts are the same, when an account does not exist, or when the source has too little money. Otherwise it moves the money and returns `true`. The output must be `true`, `false`, `false`, `false` and `{a=70, b=30}`.",
+      "starterCode": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    static boolean transfer(Map<String, Long> balances, String from, String to, long amount) {\n        // check everything first, then change both balances\n        return false;\n    }\n\n    public static void main(String[] args) {\n        Map<String, Long> balances = new TreeMap<>(Map.of(\"a\", 100L, \"b\", 0L));\n        System.out.println(transfer(balances, \"a\", \"b\", 30));\n        System.out.println(transfer(balances, \"b\", \"a\", 50));\n        System.out.println(transfer(balances, \"a\", \"a\", 10));\n        System.out.println(transfer(balances, \"a\", \"zed\", 5));\n        System.out.println(balances);\n    }\n}",
+      "solution": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    static boolean transfer(Map<String, Long> balances, String from, String to, long amount) {\n        if (amount <= 0 || from.equals(to)) {\n            return false;\n        }\n        Long source = balances.get(from);\n        Long target = balances.get(to);\n        if (source == null || target == null || source < amount) {\n            return false;\n        }\n        balances.put(from, source - amount);\n        balances.put(to, target + amount);\n        return true;\n    }\n\n    public static void main(String[] args) {\n        Map<String, Long> balances = new TreeMap<>(Map.of(\"a\", 100L, \"b\", 0L));\n        System.out.println(transfer(balances, \"a\", \"b\", 30));\n        System.out.println(transfer(balances, \"b\", \"a\", 50));\n        System.out.println(transfer(balances, \"a\", \"a\", 10));\n        System.out.println(transfer(balances, \"a\", \"zed\", 5));\n        System.out.println(balances);\n    }\n}",
+      "expectedOutput": "true\nfalse\nfalse\nfalse\n{a=70, b=30}",
+      "hint": "Look both balances up first and return `false` for every invalid case. Only after all checks, call `put` for both accounts."
+    },
+    {
+      "id": "ex3",
+      "title": "Broadcast a chat message",
+      "prompt": "Complete `broadcast` so that it adds `sender: text` to the inbox of every member except the sender. The output must be `{ann=[bob: yo], bob=[ann: hi], cy=[ann: hi, bob: yo]}`.",
+      "starterCode": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    static void broadcast(Map<String, List<String>> inboxes, String sender, String text) {\n        // add the message to every inbox except the sender's\n    }\n\n    public static void main(String[] args) {\n        Map<String, List<String>> inboxes = new TreeMap<>();\n        for (String name : new String[] {\"ann\", \"bob\", \"cy\"}) {\n            inboxes.put(name, new ArrayList<>());\n        }\n        broadcast(inboxes, \"ann\", \"hi\");\n        broadcast(inboxes, \"bob\", \"yo\");\n        System.out.println(inboxes);\n    }\n}",
+      "solution": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    static void broadcast(Map<String, List<String>> inboxes, String sender, String text) {\n        for (Map.Entry<String, List<String>> entry : inboxes.entrySet()) {\n            if (!entry.getKey().equals(sender)) {\n                entry.getValue().add(sender + \": \" + text);\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        Map<String, List<String>> inboxes = new TreeMap<>();\n        for (String name : new String[] {\"ann\", \"bob\", \"cy\"}) {\n            inboxes.put(name, new ArrayList<>());\n        }\n        broadcast(inboxes, \"ann\", \"hi\");\n        broadcast(inboxes, \"bob\", \"yo\");\n        System.out.println(inboxes);\n    }\n}",
+      "expectedOutput": "{ann=[bob: yo], bob=[ann: hi], cy=[ann: hi, bob: yo]}",
+      "hint": "Loop over `inboxes.entrySet()`. Skip the entry whose key equals the sender, and add `sender + \": \" + text` to the list of the others."
+    }
+  ],
+  "summaryPoints": [
+    "Build a project in this order: requirements and user stories, a small first version, a domain model, layers, thin working slices, tests, refactoring and a README.",
+    "The to-do API combines controller, service and repository with validation, correct status codes and one place for error handling; the rules should work without HTTP.",
+    "The chat application needs a simple text protocol, one thread per client, a thread-safe list of clients and a network-free `ChatRoom` that holds the rules.",
+    "The banking core stores money in cents (never `double`), checks everything before it changes anything, keeps an append-only history and must handle concurrent changes and retries.",
+    "A portfolio-ready project has a README, tests, a clean Git history, a reproducible build and your own explanation of the decisions.",
+    "Finish one project completely before starting another, then keep learning: Spring Security, databases, testing, containers and cloud."
+  ],
+  "nextStep": "You have completed the CodePath Academy curriculum. Choose one capstone project, write its first requirement, and build the first thin slice today.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Why is a capstone project useful?",
+      "options": [
+        "It combines many skills into one working program and gives you evidence of what you can build.",
+        "It replaces the need to learn the basics.",
+        "It is required by the Java compiler.",
+        "It makes the computer faster."
+      ],
+      "answer": 0,
+      "explanation": "Building a complete project forces you to connect the language, tools and design ideas, and the result can be shown to others."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a good first step of a new project?",
+      "options": [
+        "Write the whole code before you run it once.",
+        "Write down the requirements: what the program must do and for whom.",
+        "Buy a new computer.",
+        "Choose the colour of the logo."
+      ],
+      "answer": 1,
+      "explanation": "Clear requirements and a small first version keep the project focused and finishable."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In a layered to-do API, where does the rule \"a title must not be blank\" best belong?",
+      "options": [
+        "Only in the HTML page.",
+        "In the database driver.",
+        "In the service layer (or as a validation on the request object).",
+        "Only in the build file."
+      ],
+      "answer": 2,
+      "explanation": "The rule must hold no matter which front end calls the service, so it lives in the service or in validation at the API boundary."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "12.5",
+        "1250",
+        "12.05",
+        "12.50"
+      ],
+      "answer": 3,
+      "explanation": "The amount is stored in whole cents. Integer division gives 12 euros, the remainder gives 50 cents, and %02d pads to two digits.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        long cents = 1250;\n        System.out.println(String.format(\"%d.%02d\", cents / 100, cents % 100));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which HTTP status code should a REST API return after it has successfully created a new to-do item?",
+      "options": [
+        "201 Created",
+        "204 No Content",
+        "404 Not Found",
+        "500 Internal Server Error"
+      ],
+      "answer": 0,
+      "explanation": "201 tells the client that a new resource exists, and a Location header names its URL."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What is the danger in this transfer method?",
+      "options": [
+        "The method name is too long.",
+        "The money is removed before the second step is checked, so a failure can lose money.",
+        "Accounts may not have a balance field.",
+        "The exception class is in the wrong package."
+      ],
+      "answer": 1,
+      "explanation": "Check everything first and change afterwards, or use a transaction that is rolled back as a whole.",
+      "code": "void transfer(Account from, Account to, long amount) {\n    from.balance -= amount;\n    if (to.isClosed()) {\n        throw new IllegalStateException();\n    }\n    to.balance += amount;\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "0.30000000000000004",
+        "0.30",
+        "0.3",
+        "false"
+      ],
+      "answer": 2,
+      "explanation": "BigDecimal adds decimal numbers exactly, so the sum of the two text values is 0.3. With double the result would be 0.30000000000000004.",
+      "code": "import java.math.BigDecimal;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(new BigDecimal(\"0.1\").add(new BigDecimal(\"0.2\")));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why should money not be stored in a double?",
+      "options": [
+        "Because double cannot store numbers above 100.",
+        "Because double is slower than every other type by a factor of one thousand.",
+        "Because Java forbids decimal points.",
+        "Binary floating point cannot represent values such as 0.1 exactly, so rounding errors add up; use whole cents or BigDecimal."
+      ],
+      "answer": 3,
+      "explanation": "Money needs exact arithmetic. A long number of cents, or BigDecimal with an explicit rounding mode, gives exact results."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "2",
+        "4",
+        "3",
+        "[write, deploy]"
+      ],
+      "answer": 0,
+      "explanation": "Two of the four items are not done, and the filter keeps exactly these.",
+      "code": "import java.util.List;\n\npublic class Main {\n    record Todo(String title, boolean done) { }\n\n    public static void main(String[] args) {\n        List<Todo> todos = List.of(\n                new Todo(\"write\", false),\n                new Todo(\"test\", true),\n                new Todo(\"deploy\", false),\n                new Todo(\"rest\", true));\n        System.out.println(todos.stream().filter(t -> !t.done()).count());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A chat server must serve many clients at the same time, and a client that waits must not block the others. What is the usual approach?",
+      "options": [
+        "Handle one client at a time and make the others wait.",
+        "Give each connection its own thread (or virtual thread), or use an executor.",
+        "Start a new server for every message.",
+        "Use only one global variable for all text."
+      ],
+      "answer": 1,
+      "explanation": "Each handler thread blocks on readLine for its own client, while the other threads keep running."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print? (The method checks before it changes anything.)",
+      "options": [
+        "0",
+        "-50",
+        "100",
+        "150"
+      ],
+      "answer": 2,
+      "explanation": "The balance is only 100, so the withdrawal of 150 is rejected before any change. The balance stays 100.",
+      "code": "public class Main {\n    static long balance = 100;\n\n    static void withdraw(long amount) {\n        if (amount > balance) {\n            throw new IllegalArgumentException(\"insufficient funds\");\n        }\n        balance -= amount;\n    }\n\n    public static void main(String[] args) {\n        try {\n            withdraw(150);\n        } catch (IllegalArgumentException e) {\n            // rejected\n        }\n        System.out.println(balance);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why does a chat server need a thread-safe collection for its connected clients?",
+      "options": [
+        "Because lists cannot be used in servers.",
+        "Because the clients must be sorted alphabetically.",
+        "Because sockets only work with CopyOnWriteArrayList.",
+        "Several handler threads add, remove and iterate over the clients at the same time."
+      ],
+      "answer": 3,
+      "explanation": "A normal ArrayList can throw ConcurrentModificationException or lose updates when threads use it at the same time."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "2",
+        "1",
+        "3",
+        "{ann=2}"
+      ],
+      "answer": 0,
+      "explanation": "merge adds 1 to the old value for each message, so ann has two messages.",
+      "code": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, Integer> counts = new HashMap<>();\n        for (String sender : new String[] {\"ann\", \"bob\", \"ann\"}) {\n            counts.merge(sender, 1, Integer::sum);\n        }\n        System.out.println(counts.get(\"ann\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The chat client waits forever for the answer, although the server has sent it. What is the most likely cause?",
+      "options": [
+        "Chat clients must not use readLine.",
+        "The server wrote the text without a line break, so readLine on the client keeps waiting for the end of the line.",
+        "The port number is too small.",
+        "A server can only send one message per day."
+      ],
+      "answer": 1,
+      "explanation": "Line-based protocols need println on the sender, and a flush (auto-flush or flush()).",
+      "code": "// server\nout.print(\"WELCOME \" + name);\n\n// client\nString reply = in.readLine();"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "NONE",
+        "null",
+        "none",
+        "Optional.empty"
+      ],
+      "answer": 2,
+      "explanation": "No todo has the id 9, so the Optional is empty and orElse supplies the default text none.",
+      "code": "import java.util.List;\nimport java.util.Optional;\n\npublic class Main {\n    record Todo(int id, String title) { }\n\n    public static void main(String[] args) {\n        List<Todo> todos = List.of(new Todo(1, \"write\"), new Todo(2, \"test\"));\n        Optional<Todo> found = todos.stream().filter(t -> t.id() == 9).findFirst();\n        System.out.println(found.map(Todo::title).orElse(\"none\"));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why does a banking system keep an append-only history of every change?",
+      "options": [
+        "It makes the program use less memory.",
+        "It lets users change old transactions.",
+        "It is needed so that Java can compile the class.",
+        "It makes every balance explainable and checkable, and it cannot be rewritten afterwards."
+      ],
+      "answer": 3,
+      "explanation": "An audit log or ledger records what happened. Corrections are new entries, not edits of old ones."
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Two transfers from the same account run at the same moment and both read the old balance. Which solution prevents the lost update?",
+      "options": [
+        "Make the balance change a critical section with a lock, or use a database transaction with row locking.",
+        "Print the balance twice.",
+        "Use a double instead of a long.",
+        "Rename the account."
+      ],
+      "answer": 0,
+      "explanation": "Only one thread at a time may check and change the balance. With two accounts, lock them in a fixed order to avoid a deadlock."
+    },
+    {
+      "id": "q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is an idempotency key used for in a payment API?",
+      "options": [
+        "It encrypts the amount.",
+        "It lets the server recognise a retried request and process the payment only once.",
+        "It sorts the accounts alphabetically.",
+        "It gives each user a faster connection."
+      ],
+      "answer": 1,
+      "explanation": "A client that gets no answer will retry. With the same key the server returns the earlier result instead of paying again."
+    },
+    {
+      "id": "q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "What should the README of a portfolio project contain?",
+      "options": [
+        "Only the name of the author.",
+        "The passwords of the test database.",
+        "What the project does, how to build, run and test it, example requests or screenshots, and the main design decisions.",
+        "A copy of the Java language specification."
+      ],
+      "answer": 2,
+      "explanation": "A reader should be able to run your project in five minutes and understand why you built it the way you did."
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which practice makes a project easiest to extend later?",
+      "options": [
+        "One big class that does everything.",
+        "Copying code to every place where it is needed.",
+        "Skipping tests to save time.",
+        "Small, layered classes that depend on interfaces, with tests that protect the rules."
+      ],
+      "answer": 3,
+      "explanation": "Clear layers and tests let you add features, such as a database or a new front end, without breaking the rules."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "capstone project",
+      "definition": "A larger project that combines many skills learned in a course.",
+      "category": "Tooling",
+      "example": "a to-do API, a chat, a bank",
+      "related": [
+        "MVP"
+      ]
+    },
+    {
+      "term": "user story",
+      "definition": "A short description of a feature from the user's point of view.",
+      "category": "Design",
+      "example": "As a user, I can add a to-do item",
+      "related": [
+        "acceptance criteria"
+      ]
+    },
+    {
+      "term": "acceptance criteria",
+      "definition": "The conditions that must be true for a feature to count as done.",
+      "category": "Design",
+      "example": "a blank title is rejected with 400",
+      "related": [
+        "user story"
+      ]
+    },
+    {
+      "term": "MVP",
+      "definition": "Minimum viable product: the smallest version that does one useful thing from start to finish.",
+      "category": "Design",
+      "example": "add and list to-dos",
+      "related": [
+        "user story"
+      ]
+    },
+    {
+      "term": "domain model",
+      "definition": "The classes or records that represent the real-world things and rules of a problem.",
+      "category": "Design",
+      "example": "Todo, Account, Message",
+      "related": [
+        "CRUD"
+      ]
+    },
+    {
+      "term": "CRUD",
+      "definition": "Create, Read, Update, Delete: the four basic operations on stored data.",
+      "category": "Data access",
+      "example": "POST, GET, PUT, DELETE",
+      "related": [
+        "domain model"
+      ]
+    },
+    {
+      "term": "thin slice",
+      "definition": "A small piece of a feature built through all layers, so that it works from end to end.",
+      "category": "Design",
+      "example": "POST /todos from controller to storage",
+      "related": [
+        "MVP"
+      ]
+    },
+    {
+      "term": "chat protocol",
+      "definition": "The agreed rules for the messages between a chat client and server.",
+      "category": "Web",
+      "example": "NAME, MSG, QUIT",
+      "related": [
+        "broadcast"
+      ]
+    },
+    {
+      "term": "broadcast",
+      "definition": "Sending a message to all connected clients.",
+      "category": "Web",
+      "example": "for (PrintWriter c : CLIENTS) c.println(text)",
+      "related": [
+        "chat protocol"
+      ]
+    },
+    {
+      "term": "client handler",
+      "definition": "The thread or task that serves one connected client on a server.",
+      "category": "Concurrency",
+      "example": "new Thread(() -> handle(socket))",
+      "related": [
+        "broadcast"
+      ]
+    },
+    {
+      "term": "ledger",
+      "definition": "An append-only record of every change to accounts.",
+      "category": "Design",
+      "example": "open 100.00, withdraw 30.00",
+      "related": [
+        "audit log"
+      ]
+    },
+    {
+      "term": "audit log",
+      "definition": "A record of who changed what and when, that is never edited afterwards.",
+      "category": "Design",
+      "example": "transaction history",
+      "related": [
+        "ledger"
+      ]
+    },
+    {
+      "term": "minor units",
+      "definition": "Storing money as a whole number of the smallest currency unit, such as cents.",
+      "category": "Types",
+      "example": "long cents = 1250",
+      "related": [
+        "BigDecimal"
+      ]
+    },
+    {
+      "term": "BigDecimal",
+      "definition": "A Java class for exact decimal arithmetic with a controlled rounding mode.",
+      "category": "Types",
+      "example": "new BigDecimal(\"0.1\").add(new BigDecimal(\"0.2\"))",
+      "related": [
+        "minor units"
+      ]
+    },
+    {
+      "term": "atomic operation",
+      "definition": "A group of steps that either all happen or none happen, with no visible middle state.",
+      "category": "Concurrency",
+      "example": "a transfer in a transaction",
+      "related": [
+        "invariant"
+      ]
+    },
+    {
+      "term": "lost update",
+      "definition": "A concurrency bug where two changes read the same old value and one overwrites the other.",
+      "category": "Concurrency",
+      "example": "two withdrawals from one balance",
+      "related": [
+        "atomic operation"
+      ]
+    },
+    {
+      "term": "overdraft",
+      "definition": "A negative account balance that is allowed up to a limit.",
+      "category": "Design",
+      "example": "a limit of -100.00",
+      "related": [
+        "invariant"
+      ]
+    },
+    {
+      "term": "idempotency key",
+      "definition": "A unique id sent with a request so that a retry is recognised and not processed twice.",
+      "category": "Web",
+      "example": "Idempotency-Key: 7f3a",
+      "related": [
+        "atomic operation"
+      ]
+    },
+    {
+      "term": "README",
+      "definition": "The file that introduces a project and tells how to build, run and use it.",
+      "category": "Tooling",
+      "example": "README.md",
+      "related": [
+        "portfolio"
+      ]
+    },
+    {
+      "term": "portfolio",
+      "definition": "A collection of projects that shows what a developer can build.",
+      "category": "Tooling",
+      "example": "GitHub repositories",
+      "related": [
+        "README"
+      ]
+    },
+    {
+      "term": "continuous integration",
+      "definition": "Automatically building and testing a project on every push.",
+      "category": "Tooling",
+      "example": "GitHub Actions",
+      "related": [
+        "README"
+      ]
+    },
+    {
+      "term": "Dockerfile",
+      "definition": "A recipe that describes how to build a container image of an application.",
+      "category": "Tooling",
+      "example": "FROM eclipse-temurin:21",
+      "related": [
+        "container image"
+      ]
+    },
+    {
+      "term": "container image",
+      "definition": "A packaged application with its runtime, which can be started the same way anywhere.",
+      "category": "Tooling",
+      "example": "docker run my-app",
+      "related": [
+        "Dockerfile"
+      ]
+    },
+    {
+      "term": "OpenAPI",
+      "definition": "A standard format for describing the endpoints of a REST API.",
+      "category": "Web",
+      "example": "openapi.yaml",
+      "related": [
+        "REST resource"
+      ]
+    },
+    {
+      "term": "deployment",
+      "definition": "Putting an application on a server where users can reach it.",
+      "category": "Tooling",
+      "example": "a cloud platform with a free tier",
+      "related": [
+        "continuous integration"
+      ]
+    },
+    {
+      "term": "environment variable",
+      "definition": "A named value supplied by the operating system, often used for secrets and settings.",
+      "category": "Tooling",
+      "example": "DB_PASSWORD",
+      "related": [
+        "deployment"
+      ]
+    },
+    {
+      "term": "WebSocket",
+      "definition": "A protocol for a long-lived two-way connection between a browser and a server.",
+      "category": "Web",
+      "example": "real-time chat in a browser",
+      "related": [
+        "chat protocol"
+      ]
+    },
+    {
+      "term": "Spring Security",
+      "definition": "The Spring module for login, roles and protection of endpoints.",
+      "category": "Web",
+      "example": "SecurityFilterChain",
+      "related": [
+        "bearer token"
+      ]
+    },
+    {
+      "term": "JWT",
+      "definition": "JSON Web Token: a signed token that carries claims about a user, often used as a bearer token.",
+      "category": "Web",
+      "example": "Authorization: Bearer eyJ...",
+      "related": [
+        "Spring Security"
+      ]
+    },
+    {
+      "term": "Testcontainers",
+      "definition": "A library that starts real databases in containers for tests.",
+      "category": "Tooling",
+      "example": "PostgreSQLContainer",
+      "related": [
+        "integration test"
+      ]
+    },
+    {
+      "term": "code review habit",
+      "definition": "Having every change read by a colleague before it is merged.",
+      "category": "Tooling",
+      "example": "a pull request with comments",
+      "related": [
+        "unit test"
+      ]
+    }
+  ]
+}

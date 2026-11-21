@@ -1,0 +1,1048 @@
+{
+  "id": "l4-t2",
+  "level": 4,
+  "order": 2,
+  "title": "CompletableFuture and Concurrency Utilities",
+  "summary": "Chain asynchronous steps with CompletableFuture, handle errors, and coordinate threads with latches, barriers, semaphores, concurrent collections, schedulers and parallel streams.",
+  "minutes": 55,
+  "javaVersion": "8 (CompletableFuture and parallel streams); orTimeout and completeOnTimeout need Java 9",
+  "objectives": [
+    "Start asynchronous work with supplyAsync and runAsync.",
+    "Transform and chain results with thenApply, thenCompose and thenCombine.",
+    "Wait for many futures with allOf and recover from failures with exceptionally and handle.",
+    "Choose between CountDownLatch, CyclicBarrier and Semaphore.",
+    "Use concurrent collections, a scheduled executor and parallel streams with care."
+  ],
+  "intro": [
+    "In the last lesson a `Future` gave you a receipt for a result, but there was a catch: the only way to use the result was `get()`, which **blocks** your thread until it is ready. If you start three tasks and then wait for each in turn, your code spends its time waiting.",
+    "A **`CompletableFuture`** solves this. Instead of waiting, you say what should happen **when** the result arrives: transform it, combine it with another result, handle an error. The steps are chained like a pipeline, much like the streams you learned in Level 3, but for results that arrive later. This lesson also tours the other utilities in `java.util.concurrent` that save you from writing locks by hand."
+  ],
+  "sections": [
+    {
+      "heading": "Starting asynchronous work",
+      "body": [
+        {
+          "type": "p",
+          "text": "A `CompletableFuture<T>` is a `Future` that you can also complete and extend. The two main starters are static methods that run your code on another thread."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`CompletableFuture.supplyAsync(supplier)` runs code that **returns a value** and gives you a `CompletableFuture<T>`.",
+            "`CompletableFuture.runAsync(runnable)` runs code that returns nothing and gives you a `CompletableFuture<Void>`.",
+            "Without an extra argument, the work runs on a shared pool called the **common pool** (`ForkJoinPool.commonPool()`). Its threads are **daemon threads**: they do not keep the program alive.",
+            "You can pass your own executor as a second argument: `supplyAsync(supplier, myPool)`. Do this for slow or blocking work, so that you do not use up the common pool."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Because the common pool uses daemon threads, a `main` method that starts asynchronous work and then ends will **exit before the work finishes**, and you will see no output. Wait for the result with `join()` or `get()` at the end of the program."
+        }
+      ]
+    },
+    {
+      "heading": "Transforming and chaining results",
+      "body": [
+        {
+          "type": "p",
+          "text": "Each method below returns a **new** `CompletableFuture`, so you can keep chaining. The step runs automatically when the earlier one finishes, without blocking the caller."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "Takes",
+            "Use it to"
+          ],
+          "rows": [
+            [
+              "`thenApply(function)`",
+              "The result, returns a new value",
+              "Transform the result: `x -> x + 1`"
+            ],
+            [
+              "`thenAccept(consumer)`",
+              "The result, returns nothing",
+              "Use the result, for example print or save it"
+            ],
+            [
+              "`thenRun(runnable)`",
+              "Nothing",
+              "Do something after completion"
+            ],
+            [
+              "`thenCompose(function)`",
+              "The result, returns another CompletableFuture",
+              "Chain a step that is itself asynchronous"
+            ],
+            [
+              "`thenCombine(other, bifunction)`",
+              "Both results",
+              "Join two independent futures into one result"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "CompletableFuture<Integer> f = CompletableFuture\n        .supplyAsync(() -> 20)       // runs in the background\n        .thenApply(x -> x + 1)       // 21\n        .thenApply(x -> x * 2);      // 42\nint value = f.join();                // wait for the final result",
+          "caption": "A chain of three steps."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**`thenApply` versus `thenCompose`**: if your function returns a plain value, use `thenApply`. If it returns another `CompletableFuture`, use `thenCompose`, which **flattens** the result. With `thenApply` you would get a `CompletableFuture<CompletableFuture<T>>`, which is a nested box that is hard to use. This is the same idea as `map` versus `flatMap` in streams.",
+            "`thenCombine` is the right tool when two calls are **independent**: start both first, then combine their results. They run at the same time, so the total time is the slower of the two, not the sum.",
+            "The methods with an `Async` suffix, such as `thenApplyAsync`, run the step on a pool thread rather than on the thread that completed the earlier step."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Waiting for results",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**`join()`** waits and returns the result. If the work failed, it throws the unchecked `CompletionException`.",
+            "**`get()`** also waits, but it throws the checked `ExecutionException` and `InterruptedException`, which you have to catch or declare. In examples `join()` is usually more convenient.",
+            "`getNow(default)` returns the result if it is ready, otherwise the default, without waiting.",
+            "**`CompletableFuture.allOf(f1, f2, f3)`** returns a future that completes when **all** the given futures are done. Its result is `Void`, so afterwards you read each result with `join()`.",
+            "**`CompletableFuture.anyOf(...)`** completes as soon as the **first** one is done."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "List<CompletableFuture<Integer>> list = ...;           // many futures\nCompletableFuture.allOf(list.toArray(new CompletableFuture[0])).join();\nint sum = 0;\nfor (CompletableFuture<Integer> f : list) {\n    sum += f.join();                                    // already finished, so no waiting\n}",
+          "caption": "Wait for everything, then read the results."
+        }
+      ]
+    },
+    {
+      "heading": "Handling errors",
+      "body": [
+        {
+          "type": "p",
+          "text": "If a step throws an exception, the future **completes exceptionally**, and every step chained after it is skipped until someone handles the error. The exception is wrapped in a `CompletionException`, and the original is available with `getCause()`."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "What it does"
+          ],
+          "rows": [
+            [
+              "`exceptionally(fn)`",
+              "Receives the exception and supplies a replacement result; skipped when there was no error"
+            ],
+            [
+              "`handle((value, ex) -> ...)`",
+              "Always runs, with the value or the exception (the other is null); returns a new result"
+            ],
+            [
+              "`whenComplete((value, ex) -> ...)`",
+              "Always runs, for logging or cleanup; the outcome is not changed"
+            ],
+            [
+              "`orTimeout(time, unit)`",
+              "Fails with `TimeoutException` if not done in time (Java 9)"
+            ],
+            [
+              "`completeOnTimeout(value, time, unit)`",
+              "Supplies a default value if it takes too long (Java 9)"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "An error in a future that nobody ever joins is **silent**. The exception is stored inside the future and never printed. Always end a chain with `join()`, `get()`, `exceptionally` or `handle`, so that failures cannot disappear."
+        }
+      ]
+    },
+    {
+      "heading": "CountDownLatch, CyclicBarrier and Semaphore",
+      "body": [
+        {
+          "type": "p",
+          "text": "These classes coordinate threads. They are small and each solves one clear problem."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Class",
+            "Idea",
+            "Reusable?",
+            "Example"
+          ],
+          "rows": [
+            [
+              "`CountDownLatch(n)`",
+              "Threads call `countDown()`; others call `await()` and wait until the count reaches 0",
+              "No: one use only",
+              "Wait for 3 services to start before opening for business"
+            ],
+            [
+              "`CyclicBarrier(n)`",
+              "Each thread calls `await()` and waits until all n have arrived, then all continue",
+              "Yes: it resets",
+              "Workers that must finish step 1 together before step 2"
+            ],
+            [
+              "`Semaphore(n)`",
+              "Hands out n permits. `acquire()` takes one (waits if none), `release()` returns it",
+              "Yes",
+              "Limit access to 3 database connections"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "A latch is a **gate** that opens once. A barrier is a **meeting point** that threads reach together, again and again.",
+            "A semaphore with one permit works like a lock. `tryAcquire()` returns `false` at once instead of waiting.",
+            "Always release a semaphore permit in a `finally` block, in the same way as an unlocked lock."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Concurrent collections",
+      "body": [
+        {
+          "type": "p",
+          "text": "The ordinary collections (`ArrayList`, `HashMap`) are **not** thread-safe. The `java.util.concurrent` package has versions designed for many threads."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**`ConcurrentHashMap`**: a fast thread-safe map. Methods such as `merge`, `computeIfAbsent` and `putIfAbsent` are atomic for each key, which makes counting across threads safe.",
+            "**`CopyOnWriteArrayList`**: every change makes a fresh copy of the array. Reading and looping are fast and never throw `ConcurrentModificationException`, so it suits lists that are read very often and rarely changed.",
+            "**`BlockingQueue`** implementations such as `LinkedBlockingQueue`: thread-safe queues for passing work between threads.",
+            "`Collections.synchronizedList(list)` wraps any list with locks. It is correct but slower, and you still have to lock yourself while looping over it."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Even a thread-safe collection only makes its **single** methods atomic. A sequence such as \"check if the key exists, then add it\" is two steps and can still race. Use the atomic methods (`putIfAbsent`, `merge`, `computeIfAbsent`) for such sequences."
+        }
+      ]
+    },
+    {
+      "heading": "Scheduling and parallel streams",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**`ScheduledExecutorService`** runs tasks after a delay or repeatedly. `schedule(task, 5, TimeUnit.SECONDS)` runs once. `scheduleAtFixedRate(task, 0, 1, TimeUnit.SECONDS)` repeats every second. It replaces the old `Timer` class, and, like every executor, it must be shut down.",
+            "**Parallel streams** split the work of a stream across the common pool: `list.parallelStream()` or `stream.parallel()`. For big data and CPU-heavy, **independent** operations they can use all cores with one word of code.",
+            "**`ForkJoinPool`** is the engine behind the common pool and parallel streams. It splits large tasks into smaller ones and uses **work stealing**: idle threads take work from busy ones.",
+            "**`ThreadLocal<T>`** gives each thread its own private copy of a variable, such as a date formatter or a request context, so nothing needs to be shared."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Parallel streams are not a free speed-up. For small data they are slower, because splitting costs time. They are **wrong** if the lambdas change shared state, such as adding to an `ArrayList`, because that is a race condition. Measure before using them, and keep the operations free of side effects."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "cf-basics",
+      "title": "Chaining with CompletableFuture",
+      "description": "Run a value in the background, transform it twice, then print it from a final step.",
+      "code": "import java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        CompletableFuture<Integer> f = CompletableFuture\n                .supplyAsync(() -> 20)\n                .thenApply(x -> x + 1)\n                .thenApply(x -> x * 2);\n        System.out.println(f.join());\n\n        CompletableFuture<Void> g = CompletableFuture\n                .supplyAsync(() -> \"hi\")\n                .thenApply(String::toUpperCase)\n                .thenAccept(s -> System.out.println(\"got \" + s));\n        g.join();\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "42\ngot HI",
+      "lineByLine": [
+        {
+          "lines": "6",
+          "text": "Runs the supplier on a common-pool thread and returns a CompletableFuture<Integer>."
+        },
+        {
+          "lines": "7",
+          "text": "Runs when the previous step has finished and transforms 20 into 21."
+        },
+        {
+          "lines": "8",
+          "text": "Transforms 21 into 42. Nothing in this chain blocks the main thread."
+        },
+        {
+          "lines": "9",
+          "text": "`join()` waits for the final result. Without it, main might end before the work is done."
+        },
+        {
+          "lines": "13",
+          "text": "A method reference works anywhere a Function is expected."
+        },
+        {
+          "lines": "14",
+          "text": "`thenAccept` consumes the result and returns a CompletableFuture<Void>."
+        },
+        {
+          "lines": "15",
+          "text": "Waits until the printing step has run."
+        }
+      ]
+    },
+    {
+      "id": "cf-combine",
+      "title": "thenCombine, thenCompose and allOf",
+      "description": "Join two independent results, chain an asynchronous step and wait for many futures.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        CompletableFuture<Double> price = CompletableFuture.supplyAsync(() -> 100.0);\n        CompletableFuture<Double> rate = CompletableFuture.supplyAsync(() -> 1.5);\n        System.out.println(price.thenCombine(rate, (p, r) -> p * r).join());\n\n        CompletableFuture<Integer> chained = CompletableFuture\n                .supplyAsync(() -> 5)\n                .thenCompose(n -> CompletableFuture.supplyAsync(() -> n * 10));\n        System.out.println(chained.join());\n\n        List<CompletableFuture<Integer>> squares = new ArrayList<>();\n        for (int i = 1; i <= 3; i++) {\n            final int n = i;\n            squares.add(CompletableFuture.supplyAsync(() -> n * n));\n        }\n        CompletableFuture.allOf(squares.toArray(new CompletableFuture[0])).join();\n        int sum = 0;\n        for (CompletableFuture<Integer> f : squares) {\n            sum += f.join();\n        }\n        System.out.println(sum);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "150.0\n50\n14",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "Two independent calls are started first, so they can run at the same time."
+        },
+        {
+          "lines": "9",
+          "text": "When both are done, the two results are multiplied: 100.0 x 1.5."
+        },
+        {
+          "lines": "13",
+          "text": "The function returns another future, so `thenCompose` flattens it into a CompletableFuture<Integer> instead of a nested one."
+        },
+        {
+          "lines": "19",
+          "text": "Starts three tasks. Each lambda needs its own copy `n`, because it can only use unchanging variables."
+        },
+        {
+          "lines": "21",
+          "text": "Waits until all three have finished. `allOf` needs an array, so the list is converted."
+        },
+        {
+          "lines": "24",
+          "text": "All are complete, so `join` returns at once: 1 + 4 + 9 = 14."
+        }
+      ]
+    },
+    {
+      "id": "cf-errors",
+      "title": "Handling failures",
+      "description": "Recover with exceptionally, inspect with handle, and see what join throws.",
+      "code": "import java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.CompletionException;\n\npublic class Main {\n    static int risky(int n) {\n        if (n < 0) {\n            throw new IllegalArgumentException(\"negative\");\n        }\n        return n;\n    }\n\n    public static void main(String[] args) {\n        int a = CompletableFuture.supplyAsync(() -> risky(-1))\n                .exceptionally(ex -> -1)\n                .join();\n        System.out.println(a);\n\n        String b = CompletableFuture.supplyAsync(() -> risky(-1))\n                .handle((value, ex) -> ex == null ? \"ok \" + value : \"failed: \" + ex.getCause().getMessage())\n                .join();\n        System.out.println(b);\n\n        try {\n            CompletableFuture.supplyAsync(() -> risky(-5)).join();\n        } catch (CompletionException e) {\n            System.out.println(e.getCause().getClass().getSimpleName());\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "-1\nfailed: negative\nIllegalArgumentException",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "A normal exception. Inside a future it makes the future complete exceptionally."
+        },
+        {
+          "lines": "14",
+          "text": "Runs only on failure and provides the replacement result -1."
+        },
+        {
+          "lines": "19",
+          "text": "`handle` always runs. Exactly one of `value` and `ex` is non-null. The original exception is wrapped, so `getCause()` reaches it."
+        },
+        {
+          "lines": "21",
+          "text": "The failure branch was taken, so the message comes from the original exception."
+        },
+        {
+          "lines": "25",
+          "text": "`join()` rethrows a failure as the unchecked CompletionException."
+        },
+        {
+          "lines": "26",
+          "text": "The wrapped cause is the IllegalArgumentException that was thrown in the task."
+        }
+      ]
+    },
+    {
+      "id": "latch-semaphore",
+      "title": "CountDownLatch and Semaphore",
+      "description": "A latch waits for three workers, and a semaphore hands out only two permits.",
+      "code": "import java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.Semaphore;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        CountDownLatch latch = new CountDownLatch(3);\n        AtomicInteger done = new AtomicInteger();\n\n        for (int i = 0; i < 3; i++) {\n            new Thread(() -> {\n                done.incrementAndGet();\n                latch.countDown();\n            }).start();\n        }\n        latch.await();\n        System.out.println(done.get());\n\n        Semaphore permits = new Semaphore(2);\n        System.out.println(permits.tryAcquire() + \" \" + permits.tryAcquire() + \" \" + permits.tryAcquire());\n        permits.release();\n        System.out.println(permits.availablePermits());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "3\ntrue true false\n1",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "The gate opens when `countDown()` has been called three times."
+        },
+        {
+          "lines": "12",
+          "text": "Each worker does its job. The atomic integer is safe for several threads."
+        },
+        {
+          "lines": "13",
+          "text": "Each worker reports that it is finished by lowering the count by one."
+        },
+        {
+          "lines": "16",
+          "text": "Main waits here until the count reaches 0, so all three workers have finished."
+        },
+        {
+          "lines": "19",
+          "text": "Two permits are available."
+        },
+        {
+          "lines": "20",
+          "text": "Takes a permit if one is free and returns false immediately if not. The third try fails."
+        },
+        {
+          "lines": "21",
+          "text": "Gives one permit back, so exactly one is available."
+        }
+      ]
+    },
+    {
+      "id": "utilities",
+      "title": "Scheduler, parallel stream and CopyOnWriteArrayList",
+      "description": "Three small utilities with certain results.",
+      "code": "import java.util.List;\nimport java.util.concurrent.CopyOnWriteArrayList;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.ScheduledExecutorService;\nimport java.util.concurrent.TimeUnit;\nimport java.util.stream.IntStream;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);\n        String reply = scheduler.schedule(() -> \"ping\", 50, TimeUnit.MILLISECONDS).get();\n        scheduler.shutdown();\n        System.out.println(reply);\n\n        System.out.println(IntStream.rangeClosed(1, 1000).parallel().sum());\n\n        List<Integer> list = new CopyOnWriteArrayList<>(List.of(1, 2, 3));\n        for (int x : list) {\n            if (x == 1) {\n                list.add(9);\n            }\n        }\n        System.out.println(list.size());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "ping\n500500\n4",
+      "lineByLine": [
+        {
+          "lines": "10",
+          "text": "An executor that can run tasks after a delay."
+        },
+        {
+          "lines": "11",
+          "text": "Runs the task once after 50 milliseconds. `get()` waits for the result."
+        },
+        {
+          "lines": "12",
+          "text": "Like every executor, the scheduler must be shut down."
+        },
+        {
+          "lines": "15",
+          "text": "The numbers 1 to 1000 are added in parallel. The sum is the same as with a sequential stream: 500500."
+        },
+        {
+          "lines": "17",
+          "text": "Every change copies the array, so a loop works on a snapshot."
+        },
+        {
+          "lines": "20",
+          "text": "Adding while looping would throw ConcurrentModificationException on an ArrayList. Here the loop is unaffected."
+        },
+        {
+          "lines": "23",
+          "text": "The list now holds 4 elements, although the loop only saw the original three."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Letting main end before the asynchronous work",
+      "wrong": "public static void main(String[] args) {\n    CompletableFuture.runAsync(() -> System.out.println(\"working\"));\n    // main ends here: \"working\" may never be printed\n}",
+      "fix": "public static void main(String[] args) {\n    CompletableFuture.runAsync(() -> System.out.println(\"working\")).join();\n}",
+      "explanation": "The common pool uses daemon threads, which do not keep the JVM alive. Wait for the result with `join()` or `get()`."
+    },
+    {
+      "title": "Using thenApply when the function returns a future",
+      "wrong": "CompletableFuture<CompletableFuture<Integer>> nested = CompletableFuture\n        .supplyAsync(() -> 5)\n        .thenApply(n -> CompletableFuture.supplyAsync(() -> n * 10));",
+      "fix": "CompletableFuture<Integer> flat = CompletableFuture\n        .supplyAsync(() -> 5)\n        .thenCompose(n -> CompletableFuture.supplyAsync(() -> n * 10));",
+      "explanation": "`thenApply` wraps whatever the function returns, so a future inside a future is the result. `thenCompose` flattens it, like `flatMap` does for streams."
+    },
+    {
+      "title": "Letting a failure disappear",
+      "wrong": "CompletableFuture.supplyAsync(() -> Integer.parseInt(\"abc\"));\n// the NumberFormatException is stored in the future and never shown",
+      "fix": "int n = CompletableFuture.supplyAsync(() -> Integer.parseInt(\"abc\"))\n        .exceptionally(ex -> 0)\n        .join();",
+      "explanation": "An exception inside a future is kept silently until someone asks for the result. End every chain with `join()`, `get()`, `exceptionally` or `handle` so the error is noticed."
+    },
+    {
+      "title": "Changing shared state inside a parallel stream",
+      "wrong": "List<Integer> out = new ArrayList<>();\nIntStream.range(0, 1000).parallel().forEach(out::add);   // race condition",
+      "fix": "List<Integer> out = IntStream.range(0, 1000).parallel()\n        .boxed()\n        .collect(Collectors.toList());",
+      "explanation": "An `ArrayList` is not thread-safe, so parallel `add` calls can lose elements or throw. Let the stream gather the results with `collect`, which is designed for parallel use."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "A small chain",
+      "prompt": "Start with the text `java` in a `supplyAsync` step, make it upper case, add an exclamation mark, and print the result. The output must be `JAVA!`.",
+      "starterCode": "import java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        CompletableFuture<String> f = CompletableFuture\n                .supplyAsync(() -> \"java\");\n        // add two thenApply steps here\n        System.out.println(f.join());\n    }\n}",
+      "solution": "import java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        CompletableFuture<String> f = CompletableFuture\n                .supplyAsync(() -> \"java\")\n                .thenApply(String::toUpperCase)\n                .thenApply(s -> s + \"!\");\n        System.out.println(f.join());\n    }\n}",
+      "expectedOutput": "JAVA!",
+      "hint": "Chain `.thenApply(String::toUpperCase)` and then `.thenApply(s -> s + \"!\")` after the `supplyAsync` call."
+    },
+    {
+      "id": "ex2",
+      "title": "Combine two results",
+      "prompt": "Two futures give the numbers 3 and 4. Use `thenCombine` to multiply them and print the product, which is `12`.",
+      "starterCode": "import java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        CompletableFuture<Integer> a = CompletableFuture.supplyAsync(() -> 3);\n        CompletableFuture<Integer> b = CompletableFuture.supplyAsync(() -> 4);\n        // combine a and b into their product\n        int product = 0;\n        System.out.println(product);\n    }\n}",
+      "solution": "import java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        CompletableFuture<Integer> a = CompletableFuture.supplyAsync(() -> 3);\n        CompletableFuture<Integer> b = CompletableFuture.supplyAsync(() -> 4);\n        int product = a.thenCombine(b, (x, y) -> x * y).join();\n        System.out.println(product);\n    }\n}",
+      "expectedOutput": "12",
+      "hint": "Write `a.thenCombine(b, (x, y) -> x * y).join()`. The lambda receives both results."
+    },
+    {
+      "id": "ex3",
+      "title": "Recover from a failure",
+      "prompt": "The task divides 10 by `zero`, which throws `ArithmeticException`. Add a step so that the future returns `0` instead of failing, and print the result.",
+      "starterCode": "import java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        int zero = 0;\n        CompletableFuture<Integer> f = CompletableFuture\n                .supplyAsync(() -> 10 / zero);\n        // add error handling here\n        System.out.println(f.join());\n    }\n}",
+      "solution": "import java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        int zero = 0;\n        CompletableFuture<Integer> f = CompletableFuture\n                .supplyAsync(() -> 10 / zero)\n                .exceptionally(ex -> 0);\n        System.out.println(f.join());\n    }\n}",
+      "expectedOutput": "0",
+      "hint": "Chain `.exceptionally(ex -> 0)` after `supplyAsync`. It runs only when the task failed and supplies the replacement value."
+    }
+  ],
+  "summaryPoints": [
+    "`supplyAsync` and `runAsync` start work in the background on the common pool, whose daemon threads do not keep the program alive: finish with `join()` or `get()`.",
+    "`thenApply` transforms a result, `thenAccept` consumes it, `thenCompose` chains another asynchronous step (flattening), and `thenCombine` merges two independent results.",
+    "`allOf` waits for many futures and `anyOf` for the first; read the individual results with `join()` afterwards.",
+    "Errors are wrapped in `CompletionException`; recover with `exceptionally` or `handle`, and never leave a chain without a final join or handler.",
+    "CountDownLatch is a one-time gate, CyclicBarrier a reusable meeting point and Semaphore a limited set of permits.",
+    "Use `ConcurrentHashMap`, `CopyOnWriteArrayList` and `BlockingQueue` for shared collections; use parallel streams only for big, independent, side-effect-free work."
+  ],
+  "nextStep": "Next you will look inside the JVM itself: how memory is organised, how objects are created and removed by the garbage collector, and what the class loader does.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the main advantage of `CompletableFuture` over a plain `Future`?",
+      "options": [
+        "You can chain steps that run when the result arrives, instead of blocking with `get()`.",
+        "It makes every task run faster than a normal thread.",
+        "It removes the need for any thread to run the task.",
+        "It can only be used with the `main` thread."
+      ],
+      "answer": 0,
+      "explanation": "Chaining with `thenApply`, `thenCompose` and similar methods lets you describe what happens next without waiting. It does not make the work itself faster."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the difference between `supplyAsync` and `runAsync`?",
+      "options": [
+        "`supplyAsync` runs code that returns a value; `runAsync` runs code that returns nothing.",
+        "`supplyAsync` is for the main thread and `runAsync` for other threads.",
+        "`runAsync` returns a value and `supplyAsync` does not.",
+        "They are two names for the same method."
+      ],
+      "answer": 0,
+      "explanation": "`supplyAsync(Supplier)` gives a `CompletableFuture<T>`. `runAsync(Runnable)` gives a `CompletableFuture<Void>`."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What happens if the asynchronous task fails and you call `join()`?",
+      "options": [
+        "It returns null and the error is ignored.",
+        "It throws the unchecked `CompletionException`, which wraps the original exception.",
+        "It throws the checked `IOException` directly.",
+        "It restarts the task automatically."
+      ],
+      "answer": 1,
+      "explanation": "`join()` wraps a failure in `CompletionException`; `get()` wraps it in the checked `ExecutionException`. In both cases `getCause()` reveals the original."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "5",
+        "1",
+        "56",
+        "6"
+      ],
+      "answer": 3,
+      "explanation": "The supplier returns 5, `thenApply` adds one, and `join()` waits for the result, 6.",
+      "code": "import java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(CompletableFuture.supplyAsync(() -> 5).thenApply(x -> x + 1).join());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "When should you use `thenCompose` instead of `thenApply`?",
+      "options": [
+        "When your function returns a plain number.",
+        "When you want the step to run on the main thread.",
+        "When your function returns another `CompletableFuture`, so that the result is flattened.",
+        "When you want to ignore all errors."
+      ],
+      "answer": 2,
+      "explanation": "`thenApply` would produce a `CompletableFuture<CompletableFuture<T>>`. `thenCompose` flattens it, like `flatMap` on streams."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This program never prints \"working\". Why?",
+      "options": [
+        "The common pool uses daemon threads, and main ends before the task runs.",
+        "`runAsync` cannot print to the console.",
+        "The lambda must return a value.",
+        "The task needs a `synchronized` block."
+      ],
+      "answer": 0,
+      "explanation": "Daemon threads do not keep the JVM alive. Add `.join()` so that main waits for the task.",
+      "code": "public static void main(String[] args) {\n    CompletableFuture.runAsync(() -> System.out.println(\"working\"));\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "ba",
+        "ab",
+        "a",
+        "a b"
+      ],
+      "answer": 1,
+      "explanation": "`thenCombine` waits for both futures and passes their results to the function in order: x is \"a\" and y is \"b\", and the function joins them.",
+      "code": "import java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        CompletableFuture<String> a = CompletableFuture.supplyAsync(() -> \"a\");\n        CompletableFuture<String> b = CompletableFuture.supplyAsync(() -> \"b\");\n        System.out.println(a.thenCombine(b, (x, y) -> x + y).join());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the difference between `CountDownLatch` and `CyclicBarrier`?",
+      "options": [
+        "A latch opens once and cannot be reused; a barrier makes threads wait for each other and can be reused.",
+        "A latch can be reused and a barrier cannot.",
+        "A latch limits the number of threads and a barrier counts bytes.",
+        "They are identical and differ only in name."
+      ],
+      "answer": 0,
+      "explanation": "A CountDownLatch is a one-time gate. A CyclicBarrier resets after all threads have arrived, so the group can meet again."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "fallback",
+        "0",
+        "java.lang.ArithmeticException",
+        "nothing; the program ends with an error"
+      ],
+      "answer": 0,
+      "explanation": "The division fails with ArithmeticException, so `exceptionally` runs and supplies \"fallback\" instead.",
+      "code": "import java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        int zero = 0;\n        System.out.println(CompletableFuture.supplyAsync(() -> 10 / zero)\n                .thenApply(n -> \"value \" + n)\n                .exceptionally(ex -> \"fallback\")\n                .join());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You must call two independent web services and use both results to build a page. What is the best approach?",
+      "options": [
+        "Call the first, wait for it with `get()`, and then call the second.",
+        "Run both inside one `synchronized` method.",
+        "Start both as `CompletableFuture`s and join them with `thenCombine`.",
+        "Call each service three times and take the average."
+      ],
+      "answer": 2,
+      "explanation": "Starting both at once lets them run at the same time, so the total time is about the slower of the two. `thenCombine` merges the results without blocking."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "2",
+        "4",
+        "22",
+        "0"
+      ],
+      "answer": 1,
+      "explanation": "The first step gives 2. `thenCompose` starts a second asynchronous step with n = 2 that returns n x n = 4, and the result is flattened.",
+      "code": "import java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(CompletableFuture.supplyAsync(() -> 2)\n                .thenCompose(n -> CompletableFuture.supplyAsync(() -> n * n))\n                .join());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is a `Semaphore` used for?",
+      "options": [
+        "To make all threads run in a fixed order.",
+        "To copy an object between two threads.",
+        "To start a thread after a delay.",
+        "To limit how many threads can use a resource at the same time."
+      ],
+      "answer": 3,
+      "explanation": "A Semaphore holds a number of permits. A thread takes one with `acquire()` and returns it with `release()`, so at most that many threads can be inside at once."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "6",
+        "3",
+        "1",
+        "123"
+      ],
+      "answer": 0,
+      "explanation": "`allOf` waits until all three futures are done. Their results 1, 2 and 3 are then read with `join()` and added.",
+      "code": "import java.util.List;\nimport java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<CompletableFuture<Integer>> list = List.of(\n                CompletableFuture.supplyAsync(() -> 1),\n                CompletableFuture.supplyAsync(() -> 2),\n                CompletableFuture.supplyAsync(() -> 3));\n        CompletableFuture.allOf(list.toArray(new CompletableFuture[0])).join();\n        int sum = 0;\n        for (CompletableFuture<Integer> f : list) {\n            sum += f.join();\n        }\n        System.out.println(sum);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The type of `result` below is `CompletableFuture<CompletableFuture<Integer>>`, a box inside a box. What is the fix?",
+      "options": [
+        "Replace `supplyAsync` by `runAsync`.",
+        "Replace `thenApply` by `thenCompose`, because the function returns another future.",
+        "Add a second call to `thenApply`.",
+        "Declare `result` as `Object`."
+      ],
+      "answer": 1,
+      "explanation": "`thenCompose` flattens the nested future, so the result type becomes `CompletableFuture<Integer>`.",
+      "code": "CompletableFuture<CompletableFuture<Integer>> result = CompletableFuture.supplyAsync(() -> 5)\n        .thenApply(n -> CompletableFuture.supplyAsync(() -> n * 10));"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "2 0",
+        "1 1",
+        "1 0",
+        "0 0"
+      ],
+      "answer": 2,
+      "explanation": "The latch starts at 2. After the first `countDown()` it is 1. After the second it is 0, which opens the gate.",
+      "code": "import java.util.concurrent.CountDownLatch;\n\npublic class Main {\n    public static void main(String[] args) {\n        CountDownLatch latch = new CountDownLatch(2);\n        latch.countDown();\n        System.out.print(latch.getCount() + \" \");\n        latch.countDown();\n        System.out.println(latch.getCount());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This code sometimes loses elements or throws an exception. What is the problem?",
+      "options": [
+        "`range` cannot be used with `parallel`.",
+        "The numbers must be sorted first.",
+        "`forEach` is not allowed on streams.",
+        "A parallel stream is adding to an `ArrayList`, which is not thread-safe."
+      ],
+      "answer": 3,
+      "explanation": "Several threads call `add` at the same time, which is a race condition. Use `collect(Collectors.toList())` to gather results from a parallel stream.",
+      "code": "List<Integer> out = new ArrayList<>();\nIntStream.range(0, 1000).parallel().forEach(out::add);"
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You have launched 20 `CompletableFuture` tasks and want to continue only when all have finished. What do you use?",
+      "options": [
+        "`CompletableFuture.anyOf(...)`",
+        "`CompletableFuture.allOf(...)`",
+        "`thenApply` on the first future only",
+        "`Thread.sleep(1000)`"
+      ],
+      "answer": 1,
+      "explanation": "`allOf` completes when every given future has completed. `anyOf` completes with the first one. Sleeping is a guess that can be too short or too long."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "true false",
+        "true true",
+        "false false",
+        "false true"
+      ],
+      "answer": 0,
+      "explanation": "The semaphore has one permit. The first `tryAcquire()` takes it and returns true. The second finds none left and returns false without waiting.",
+      "code": "import java.util.concurrent.Semaphore;\n\npublic class Main {\n    public static void main(String[] args) {\n        Semaphore s = new Semaphore(1);\n        System.out.println(s.tryAcquire() + \" \" + s.tryAcquire());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "100",
+        "5050",
+        "5000",
+        "4950"
+      ],
+      "answer": 1,
+      "explanation": "The numbers 1 to 100 add up to 5050. A parallel stream splits the work, but `sum()` combines the parts correctly, so the result is the same as for a sequential stream.",
+      "code": "import java.util.stream.IntStream;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(IntStream.rangeClosed(1, 100).parallel().sum());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "When is a parallel stream most likely to help?",
+      "options": [
+        "With a list of three elements and a very simple operation.",
+        "When the lambda changes a shared `ArrayList`.",
+        "With a large amount of data and CPU-heavy, independent operations that have no side effects.",
+        "When each step must run in a strict order."
+      ],
+      "answer": 2,
+      "explanation": "Splitting and merging cost time, so small tasks run slower in parallel. Independence and no shared state are required for correctness."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "CompletableFuture",
+      "definition": "A Future that can be completed manually and chained with steps that run when the result is ready.",
+      "category": "Concurrency",
+      "example": "CompletableFuture.supplyAsync(() -> 20)",
+      "related": [
+        "asynchronous",
+        "CompletionStage"
+      ]
+    },
+    {
+      "term": "CompletionStage",
+      "definition": "The interface that describes a step of a computation that may be completed later; CompletableFuture implements it.",
+      "category": "Concurrency",
+      "example": "stage.thenApply(...)",
+      "related": [
+        "CompletableFuture"
+      ]
+    },
+    {
+      "term": "asynchronous",
+      "definition": "Work that starts and finishes later while the caller continues instead of waiting.",
+      "category": "Concurrency",
+      "example": "supplyAsync(...)",
+      "related": [
+        "callback"
+      ]
+    },
+    {
+      "term": "callback",
+      "definition": "Code handed to another piece of code to be run when something has happened, such as a result becoming ready.",
+      "category": "Concurrency",
+      "example": "thenAccept(s -> print(s))",
+      "related": [
+        "asynchronous"
+      ]
+    },
+    {
+      "term": "supplyAsync",
+      "definition": "A static method that runs a Supplier in the background and returns a CompletableFuture with its result.",
+      "category": "Concurrency",
+      "example": "CompletableFuture.supplyAsync(() -> 42)",
+      "related": [
+        "runAsync"
+      ]
+    },
+    {
+      "term": "runAsync",
+      "definition": "A static method that runs a Runnable in the background and returns a CompletableFuture<Void>.",
+      "category": "Concurrency",
+      "example": "CompletableFuture.runAsync(() -> log())",
+      "related": [
+        "supplyAsync"
+      ]
+    },
+    {
+      "term": "thenApply",
+      "definition": "Transforms the result of a CompletableFuture with a function, returning a new CompletableFuture.",
+      "category": "Concurrency",
+      "example": ".thenApply(x -> x + 1)",
+      "related": [
+        "thenCompose"
+      ]
+    },
+    {
+      "term": "thenAccept",
+      "definition": "Consumes the result of a CompletableFuture without returning a value.",
+      "category": "Concurrency",
+      "example": ".thenAccept(System.out::println)",
+      "related": [
+        "thenApply"
+      ]
+    },
+    {
+      "term": "thenCompose",
+      "definition": "Chains a function that returns another CompletableFuture and flattens the result.",
+      "category": "Concurrency",
+      "example": ".thenCompose(id -> loadUser(id))",
+      "related": [
+        "thenApply"
+      ]
+    },
+    {
+      "term": "thenCombine",
+      "definition": "Combines the results of two independent CompletableFutures with a function.",
+      "category": "Concurrency",
+      "example": "a.thenCombine(b, (x, y) -> x * y)",
+      "related": [
+        "allOf"
+      ]
+    },
+    {
+      "term": "allOf",
+      "definition": "A static method returning a CompletableFuture that completes when all the given futures have completed.",
+      "category": "Concurrency",
+      "example": "CompletableFuture.allOf(f1, f2, f3)",
+      "related": [
+        "anyOf"
+      ]
+    },
+    {
+      "term": "anyOf",
+      "definition": "A static method returning a CompletableFuture that completes as soon as one of the given futures completes.",
+      "category": "Concurrency",
+      "example": "CompletableFuture.anyOf(f1, f2)",
+      "related": [
+        "allOf"
+      ]
+    },
+    {
+      "term": "exceptionally",
+      "definition": "Provides a replacement result when a CompletableFuture has failed.",
+      "category": "Concurrency",
+      "example": ".exceptionally(ex -> 0)",
+      "related": [
+        "handle"
+      ]
+    },
+    {
+      "term": "handle",
+      "definition": "Runs whether the CompletableFuture succeeded or failed, with the value and the exception, and returns a new result.",
+      "category": "Concurrency",
+      "example": ".handle((v, ex) -> ...)",
+      "related": [
+        "exceptionally"
+      ]
+    },
+    {
+      "term": "CompletionException",
+      "definition": "The unchecked exception thrown by join, wrapping the real failure of an asynchronous task.",
+      "category": "Exceptions",
+      "example": "catch (CompletionException e)",
+      "related": [
+        "ExecutionException"
+      ]
+    },
+    {
+      "term": "ExecutionException",
+      "definition": "The checked exception thrown by Future.get, wrapping the real failure of the task.",
+      "category": "Exceptions",
+      "example": "catch (ExecutionException e)",
+      "related": [
+        "CompletionException"
+      ]
+    },
+    {
+      "term": "common pool",
+      "definition": "The shared ForkJoinPool used by default for CompletableFuture and parallel streams. Its threads are daemon threads.",
+      "category": "Concurrency",
+      "example": "ForkJoinPool.commonPool()",
+      "related": [
+        "ForkJoinPool"
+      ]
+    },
+    {
+      "term": "ForkJoinPool",
+      "definition": "A thread pool that splits big tasks into smaller ones and lets idle threads steal work from busy ones.",
+      "category": "Concurrency",
+      "example": "new ForkJoinPool(4)",
+      "related": [
+        "common pool"
+      ]
+    },
+    {
+      "term": "parallel stream",
+      "definition": "A stream whose operations are split across several threads, started with parallelStream() or parallel().",
+      "category": "Concurrency",
+      "example": "list.parallelStream()",
+      "related": [
+        "ForkJoinPool"
+      ]
+    },
+    {
+      "term": "CountDownLatch",
+      "definition": "A one-time gate that opens when countDown has been called a set number of times.",
+      "category": "Concurrency",
+      "example": "new CountDownLatch(3)",
+      "related": [
+        "CyclicBarrier"
+      ]
+    },
+    {
+      "term": "CyclicBarrier",
+      "definition": "A reusable meeting point where a fixed number of threads wait for each other.",
+      "category": "Concurrency",
+      "example": "new CyclicBarrier(4)",
+      "related": [
+        "CountDownLatch"
+      ]
+    },
+    {
+      "term": "Semaphore",
+      "definition": "A set of permits that limits how many threads can use a resource at the same time.",
+      "category": "Concurrency",
+      "example": "new Semaphore(3)",
+      "related": [
+        "CountDownLatch"
+      ]
+    },
+    {
+      "term": "ScheduledExecutorService",
+      "definition": "An executor that runs tasks after a delay or repeatedly at fixed intervals.",
+      "category": "Concurrency",
+      "example": "scheduler.schedule(task, 5, TimeUnit.SECONDS)",
+      "related": [
+        "thread pool"
+      ]
+    },
+    {
+      "term": "CopyOnWriteArrayList",
+      "definition": "A thread-safe list that copies its array on every change; loops never fail but writes are costly.",
+      "category": "Concurrency",
+      "example": "new CopyOnWriteArrayList<>()",
+      "related": [
+        "ConcurrentHashMap"
+      ]
+    },
+    {
+      "term": "ConcurrentHashMap",
+      "definition": "A thread-safe map with atomic operations such as merge and computeIfAbsent.",
+      "category": "Concurrency",
+      "example": "map.merge(\"k\", 1, Integer::sum)",
+      "related": [
+        "CopyOnWriteArrayList"
+      ]
+    },
+    {
+      "term": "ThreadLocal",
+      "definition": "A variable with a separate value for each thread, so nothing needs to be shared.",
+      "category": "Concurrency",
+      "example": "ThreadLocal<String> user = new ThreadLocal<>();",
+      "related": [
+        "thread"
+      ]
+    },
+    {
+      "term": "work stealing",
+      "definition": "A scheduling technique in which idle threads take queued tasks from busy threads.",
+      "category": "Concurrency",
+      "example": "used inside ForkJoinPool",
+      "related": [
+        "ForkJoinPool"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+.ch-honest { margin-bottom: 14px; }
+.ch-note { padding: 12px 16px; border-radius: 14px; font-weight: 600; animation: chin .3s ease-out; }
+.ch-note.ok { background: var(--good-bg); color: var(--good); }
+.ch-note.bad { background: var(--bad-bg); color: var(--bad); }
+@keyframes chin { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.ch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px; margin-block: 14px; }
+.ch-grid .card { display: grid; gap: 12px; align-content: start; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--soft); }
+.seg button { border: 0; background: none; font: inherit; font-weight: 600; color: var(--muted); padding: 10px; border-radius: 10px; cursor: pointer; min-height: 44px; transition: background .2s, color .2s; }
+.seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.ch-list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.ch-list button { width: 100%; text-align: left; display: grid; gap: 4px; justify-items: start; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); color: inherit; font: inherit; cursor: pointer; transition: transform .2s; }
+.ch-list button:hover { transform: translateY(-2px); }
+.ch-title { font-weight: 700; }
+.copyrow { display: flex; gap: 8px; align-items: end; margin-block: 8px; }
+.copyrow label { flex: 1; min-width: 0; display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+.copyrow input { width: 100%; min-width: 0; font: .8rem ui-monospace, Consolas, monospace; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.ch-play, .card .field { display: grid; gap: 8px; }
+.ch-verdict { text-align: center; border: 2px solid var(--line); }
+.ch-verdict.mine { border-color: var(--yellow); background: linear-gradient(160deg, var(--card), var(--soft)); }
+.vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin: 14px 0; }
+.vs-mid { font-weight: 800; color: var(--muted); }
+.resbox { display: grid; gap: 2px; justify-items: center; padding: 14px; border-radius: 16px; background: var(--soft); }
+.resbox.win { box-shadow: 0 0 0 3px var(--yellow); }
+.resbox .big { font-size: 1.8rem; font-weight: 800; line-height: 1.2; }
+@media (max-width: 560px) { .vs { grid-template-columns: 1fr; } .vs-mid { justify-self: center; } .copyrow { flex-direction: column; align-items: stretch; } }

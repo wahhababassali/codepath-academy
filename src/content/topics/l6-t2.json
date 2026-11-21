@@ -1,0 +1,1220 @@
+{
+  "id": "l6-t2",
+  "level": 6,
+  "order": 2,
+  "title": "Data structures and algorithms in Java",
+  "summary": "Choose the right collection, reason about speed with Big O, and learn the classic searching, sorting, tree, graph and dynamic programming ideas.",
+  "minutes": 70,
+  "javaVersion": "Java Collections Framework since Java 2 (1.2); List.of and records in the examples need Java 9 and 16",
+  "objectives": [
+    "Explain Big O notation and estimate how the running time of a loop grows.",
+    "Choose between ArrayList, LinkedList, ArrayDeque, HashMap, TreeMap, HashSet and PriorityQueue for a task.",
+    "Implement and explain linear and binary search, insertion sort and merge sort.",
+    "Describe trees and graphs, and use a stack and a queue to solve problems such as bracket matching and shortest paths.",
+    "Use recursion, memoization and dynamic programming, and know when greedy choices fail."
+  ],
+  "intro": [
+    "A **data structure** is a way of organising data in memory, and an **algorithm** is a step-by-step method for solving a problem. Together they decide whether a program answers in a millisecond or in an hour. Choosing a `HashMap` instead of searching a list can make a program a thousand times faster, with no cleverness at all.",
+    "You already used many structures in the collections lesson. Here you learn **why** each one is fast at some jobs and slow at others, how to **measure** that with Big O notation, and how the classic algorithms work. This knowledge is what technical interviews test, but more importantly it is what lets you pick the right tool every day.",
+    "**Honest note:** in real projects you almost always use the JDK's well-tested collections and `Arrays.sort`, and do not write your own. The examples here implement algorithms by hand so that you understand them. All of them were compiled and run with a real JDK. The programs count steps instead of measuring time, so the output is always the same."
+  ],
+  "sections": [
+    {
+      "heading": "Measuring speed: Big O notation",
+      "body": [
+        {
+          "type": "p",
+          "text": "Timing a program in seconds depends on the computer. **Big O notation** describes instead how the **number of steps grows** when the input grows. For an input of size `n`, we keep only the part that grows fastest and ignore constant factors. A loop that does `3n + 10` steps is simply `O(n)`."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Notation",
+            "Name",
+            "Example",
+            "For n = 1,000,000"
+          ],
+          "rows": [
+            [
+              "`O(1)`",
+              "constant",
+              "read `array[i]`, `HashMap.get`",
+              "1 step"
+            ],
+            [
+              "`O(log n)`",
+              "logarithmic",
+              "binary search",
+              "about 20 steps"
+            ],
+            [
+              "`O(n)`",
+              "linear",
+              "one loop over all elements",
+              "1 million steps"
+            ],
+            [
+              "`O(n log n)`",
+              "linearithmic",
+              "merge sort, `Arrays.sort`",
+              "about 20 million steps"
+            ],
+            [
+              "`O(n²)`",
+              "quadratic",
+              "a loop inside a loop (bubble sort)",
+              "1,000 billion steps"
+            ],
+            [
+              "`O(2ⁿ)`",
+              "exponential",
+              "naive recursive Fibonacci, trying all subsets",
+              "impossible for n beyond about 50"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "Big O usually describes the **worst case**, and sometimes the **average case**. Say which one you mean.",
+            "**Space complexity** measures memory in the same way. Often you can trade memory for speed, as a `HashMap` does.",
+            "**Amortized** cost averages a rare expensive step over many cheap ones. `ArrayList.add` is `O(1)` amortized: it occasionally copies the whole array into a larger one, but rarely.",
+            "To estimate: count the nested loops. One loop over `n` is `O(n)`, two nested loops over `n` are `O(n²)`, and a loop that halves the range each time is `O(log n)`.",
+            "Big O ignores constants, and constants matter for small `n`. A simple `O(n)` scan of 20 elements can beat a clever structure. **Measure** before you optimise, and do not guess."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Arrays, lists, stacks and queues",
+      "body": [
+        {
+          "type": "table",
+          "head": [
+            "Structure",
+            "Access by index",
+            "Add at the end",
+            "Insert in the middle or at the front",
+            "Contains / search"
+          ],
+          "rows": [
+            [
+              "`ArrayList`",
+              "`O(1)`",
+              "`O(1)` amortized",
+              "`O(n)`: elements are shifted",
+              "`O(n)`"
+            ],
+            [
+              "`LinkedList`",
+              "`O(n)`: walk the nodes",
+              "`O(1)`",
+              "`O(1)` at the ends, but finding the place is `O(n)`",
+              "`O(n)`"
+            ],
+            [
+              "`ArrayDeque`",
+              "no index access",
+              "`O(1)` at both ends",
+              "`O(1)` at both ends",
+              "`O(n)`"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "An **array** is fixed in size, stored in one block of memory, and indexing is instant. `ArrayList` is a resizable array, and it is the right default list. `LinkedList` is almost never faster in practice, because its nodes are scattered in memory.",
+            "A **stack** is **LIFO** (last in, first out): the last item that you put on is the first that you take off. Use it for undo, for the call stack and for matching brackets. In Java use `ArrayDeque` with `push`, `pop` and `peek`. The old `Stack` class is a legacy and should not be used.",
+            "A **queue** is **FIFO** (first in, first out), like people waiting in line. Use it for tasks that wait for processing, and for breadth-first search. In Java use `ArrayDeque` or `LinkedList` through the `Queue` interface with `offer`, `poll` and `peek`.",
+            "A **deque** (double-ended queue) allows adding and removing at both ends, and `ArrayDeque` implements both the stack and the queue roles."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Hash tables, sets and sorted structures",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "A **hash table** (`HashMap`, `HashSet`) turns the key into a number with `hashCode()`, uses it to find a **bucket**, and then compares keys with `equals()`. Lookup, insert and removal are `O(1)` **on average**. Two different keys can land in the same bucket (a **collision**); Java handles this internally, and a bad `hashCode` makes it slow.",
+            "**Your key class must override `equals` and `hashCode` together**, or use a record, which does it for you. Otherwise two objects that look equal are treated as different keys.",
+            "Keys must be **immutable** (or at least never change). If a key changes after it was stored, the map looks in the wrong bucket and \"loses\" the entry.",
+            "`HashSet` stores each value once and answers \"is it in here?\" in `O(1)`. Use it to remove duplicates and to test membership. Do not call `list.contains` in a loop: that is `O(n²)`.",
+            "`TreeMap` and `TreeSet` keep their keys **sorted** in a balanced tree: lookup, insert and removal are `O(log n)`. Use them when you need the order, the smallest or largest key (`firstKey`, `lastKey`), or a range (`subMap`). `LinkedHashMap` keeps the order of insertion.",
+            "A **PriorityQueue** is a **binary heap**: `offer` and `poll` are `O(log n)`, and `peek` of the smallest element is `O(1)`. It always hands out the element with the highest priority, such as the next task, or the smallest distance."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Searching",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Linear search** looks at each element in turn: `O(n)`. It works on any data. **Binary search** needs **sorted** data. It compares with the middle element and throws away half of the range each time: `O(log n)`. One million sorted items need at most about 20 comparisons."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The JDK has it: `Arrays.binarySearch(array, key)` and `Collections.binarySearch(list, key)`. If the key is found, you get its index. If not, you get `-(insertion point) - 1`, a negative number that also says where it would have to go.",
+            "**Binary search on unsorted data gives wrong answers**, without an error message. Sort first, or use a `HashMap` if you only need lookup.",
+            "The correct middle is `mid = lo + (hi - lo) / 2` or `(lo + hi) >>> 1`. The simple `(lo + hi) / 2` can overflow for huge arrays: a famous bug that sat in the JDK for years."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Sorting",
+      "body": [
+        {
+          "type": "table",
+          "head": [
+            "Algorithm",
+            "Idea",
+            "Time (average / worst)",
+            "Notes"
+          ],
+          "rows": [
+            [
+              "**Bubble sort**",
+              "Swap neighbours that are in the wrong order, again and again",
+              "`O(n²)` / `O(n²)`",
+              "Teaching tool only"
+            ],
+            [
+              "**Insertion sort**",
+              "Take the next item and insert it into the sorted part",
+              "`O(n²)` / `O(n²)`",
+              "Very fast for small or almost sorted data"
+            ],
+            [
+              "**Merge sort**",
+              "Split in half, sort both halves, merge them",
+              "`O(n log n)` / `O(n log n)`",
+              "Stable; needs extra memory"
+            ],
+            [
+              "**Quicksort**",
+              "Pick a pivot, put smaller items before it and larger ones after, repeat",
+              "`O(n log n)` / `O(n²)`",
+              "Fast in practice; usually not stable"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "In real code call `Arrays.sort(array)` or `list.sort(comparator)`. For primitives the JDK uses a tuned dual-pivot quicksort, and for objects it uses **TimSort**, a merge sort variant, which is **stable**.",
+            "A **stable** sort keeps the original order of elements that compare as equal. This matters when you sort by one field after another: sort by name, then by age, and people of equal age stay in name order.",
+            "Sorting by a rule: `list.sort(Comparator.comparing(Person::age).thenComparing(Person::name))`.",
+            "No comparison sort can beat `O(n log n)` in general. Special cases, such as counting small integers, can be faster."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Trees and graphs",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "A **tree** is a structure of **nodes** connected by edges, with one **root**, and no cycles. A node has children, and a node without children is a **leaf**. File systems, HTML pages and the Java class hierarchy are trees.",
+            "A **binary tree** gives each node at most two children. A **binary search tree** (BST) keeps the smaller values on the left and the larger on the right, so that search, insert and delete take `O(log n)` as long as the tree is balanced. `TreeMap` is a self-balancing variant (a red-black tree).",
+            "**Traversals** visit every node: **pre-order** (node, left, right), **in-order** (left, node, right) and **post-order** (left, right, node). The in-order traversal of a BST gives the values **in sorted order**. A traversal is naturally written as a recursive method.",
+            "A **graph** is a set of nodes (vertices) connected by edges, with no root and possibly cycles. Maps, social networks, the web and flight routes are graphs. Edges can be directed and can carry weights (distances).",
+            "The usual representation is an **adjacency list**: a `Map<Node, List<Node>>` that lists the neighbours of each node. It uses memory in proportion to the number of edges.",
+            "**Breadth-first search** (BFS) uses a **queue** and visits the nodes in rings around the start: first the neighbours, then their neighbours. In an unweighted graph it finds the **shortest path** (fewest edges). **Depth-first search** (DFS) uses a **stack** (or recursion) and goes as deep as possible before it backs up. It suits \"is there a path?\", cycle detection and exploring all possibilities.",
+            "Always keep a **visited** set, or a graph with a cycle sends the search around in circles forever."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Recursion, memoization and dynamic programming",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "A **recursive** method calls itself on a smaller version of the problem. It needs a **base case** that stops the recursion, or you get a `StackOverflowError`.",
+            "Naive recursion can repeat the same work again and again: `fib(n) = fib(n-1) + fib(n-2)` calls `fib(20)` over 20,000 times in total, and the number grows exponentially. **Memoization** stores each result in a map or array the first time and reuses it, which makes it `O(n)`.",
+            "**Dynamic programming** (DP) solves a problem by combining the answers to **overlapping smaller problems**, stored in a table. Typical examples are Fibonacci, the number of ways to climb stairs, the shortest edit between two texts and the **coin change** problem.",
+            "A **greedy** algorithm always takes the best-looking choice at the moment. It is fast, but it is not always correct. With coins of 1, 5 and 12, the greedy change for 15 is 12+1+1+1 = 4 coins, while the best is 5+5+5 = 3 coins. DP finds it.",
+            "**Divide and conquer** splits a problem into independent parts, solves them, and combines the results, as merge sort and binary search do."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Choosing the right structure",
+      "body": [
+        {
+          "type": "table",
+          "head": [
+            "You need to…",
+            "Use"
+          ],
+          "rows": [
+            [
+              "keep items in order and read them by position",
+              "`ArrayList`"
+            ],
+            [
+              "look up a value by a key, fast",
+              "`HashMap`"
+            ],
+            [
+              "know whether you have seen a value already",
+              "`HashSet`"
+            ],
+            [
+              "keep keys sorted, or find the smallest, largest or a range",
+              "`TreeMap`, `TreeSet`"
+            ],
+            [
+              "process things last-in-first-out (undo, brackets)",
+              "`ArrayDeque` as a stack"
+            ],
+            [
+              "process things first-in-first-out (jobs, BFS)",
+              "`ArrayDeque` as a queue"
+            ],
+            [
+              "always take the most important element next",
+              "`PriorityQueue`"
+            ],
+            [
+              "count occurrences",
+              "`HashMap<K, Integer>` with `merge(key, 1, Integer::sum)`"
+            ],
+            [
+              "share a map between threads",
+              "`ConcurrentHashMap`, not a `HashMap`"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "When a program is slow, the cause is almost never a clever detail. It is usually a **loop inside a loop**, a `contains` on a `List`, or a database call inside a loop. Find the quadratic part first."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "search-steps",
+      "title": "Counting the steps of linear and binary search",
+      "description": "Instead of timing, the program counts the comparisons. The linear search grows with n, and the binary search grows only with log n.",
+      "code": "public class Main {\n    static int linearSteps(int[] sorted, int target) {\n        int steps = 0;\n        for (int value : sorted) {\n            steps++;\n            if (value == target) {\n                return steps;\n            }\n        }\n        return steps;\n    }\n\n    static int binarySteps(int[] sorted, int target) {\n        int low = 0;\n        int high = sorted.length - 1;\n        int steps = 0;\n        while (low <= high) {\n            steps++;\n            int mid = (low + high) >>> 1;\n            if (sorted[mid] == target) {\n                return steps;\n            }\n            if (sorted[mid] < target) {\n                low = mid + 1;\n            } else {\n                high = mid - 1;\n            }\n        }\n        return steps;\n    }\n\n    public static void main(String[] args) {\n        for (int n : new int[] {10, 1000, 1_000_000}) {\n            int[] data = new int[n];\n            for (int i = 0; i < n; i++) {\n                data[i] = i * 2;\n            }\n            int target = data[n - 1];\n            System.out.println(\"n=\" + n + \" linear=\" + linearSteps(data, target) + \" binary=\" + binarySteps(data, target));\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "n=10 linear=10 binary=4\nn=1000 linear=1000 binary=10\nn=1000000 linear=1000000 binary=20",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Linear search looks at the elements one by one, and counts how many it looked at."
+        },
+        {
+          "lines": "5",
+          "text": "One step for each comparison. This is what Big O counts."
+        },
+        {
+          "lines": "13",
+          "text": "Binary search needs sorted data. The array here is sorted."
+        },
+        {
+          "lines": "19",
+          "text": "The middle of the range. The unsigned shift avoids the overflow that (low + high) / 2 can cause."
+        },
+        {
+          "lines": "23",
+          "text": "The target is larger, so everything up to the middle is discarded."
+        },
+        {
+          "lines": "26",
+          "text": "The target is smaller, so everything from the middle onwards is discarded."
+        },
+        {
+          "lines": "36",
+          "text": "Builds a sorted array of even numbers: 0, 2, 4, and so on."
+        },
+        {
+          "lines": "38",
+          "text": "The last element is the worst case for linear search: all n elements must be checked."
+        },
+        {
+          "lines": "39",
+          "text": "A million items need a million linear steps but only 20 binary steps: O(n) against O(log n)."
+        }
+      ]
+    },
+    {
+      "id": "sorting",
+      "title": "Insertion sort, merge sort and a stable sort",
+      "description": "Two sorting algorithms written by hand give the same result, and the JDK's stable sort keeps the original order of equal elements.",
+      "code": "import java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Comparator;\nimport java.util.List;\n\npublic class Main {\n    static int[] insertionSort(int[] input) {\n        int[] a = input.clone();\n        for (int i = 1; i < a.length; i++) {\n            int current = a[i];\n            int j = i - 1;\n            while (j >= 0 && a[j] > current) {\n                a[j + 1] = a[j];\n                j--;\n            }\n            a[j + 1] = current;\n        }\n        return a;\n    }\n\n    static int[] mergeSort(int[] a) {\n        if (a.length <= 1) {\n            return a;\n        }\n        int[] left = mergeSort(Arrays.copyOfRange(a, 0, a.length / 2));\n        int[] right = mergeSort(Arrays.copyOfRange(a, a.length / 2, a.length));\n        int[] merged = new int[a.length];\n        int i = 0;\n        int j = 0;\n        int k = 0;\n        while (i < left.length && j < right.length) {\n            merged[k++] = left[i] <= right[j] ? left[i++] : right[j++];\n        }\n        while (i < left.length) {\n            merged[k++] = left[i++];\n        }\n        while (j < right.length) {\n            merged[k++] = right[j++];\n        }\n        return merged;\n    }\n\n    public static void main(String[] args) {\n        int[] data = {5, 2, 9, 1, 5, 6};\n        System.out.println(Arrays.toString(insertionSort(data)));\n        System.out.println(Arrays.toString(mergeSort(data)));\n        System.out.println(Arrays.toString(data));\n\n        List<String> words = new ArrayList<>(List.of(\"pear\", \"fig\", \"apple\", \"kiwi\", \"plum\"));\n        words.sort(Comparator.comparingInt(String::length));\n        System.out.println(words);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "[1, 2, 5, 5, 6, 9]\n[1, 2, 5, 5, 6, 9]\n[5, 2, 9, 1, 5, 6]\n[fig, pear, kiwi, plum, apple]",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "Works on a copy, so the caller's array stays unchanged. The third output line proves it."
+        },
+        {
+          "lines": "10",
+          "text": "The next element that is to be inserted into the sorted part on its left."
+        },
+        {
+          "lines": "12",
+          "text": "Shifts every larger element one place to the right, to open a gap."
+        },
+        {
+          "lines": "16",
+          "text": "Puts the element into the gap."
+        },
+        {
+          "lines": "22",
+          "text": "The base case of the recursion: an array of one element is already sorted."
+        },
+        {
+          "lines": "25",
+          "text": "Divide: sort the first half recursively."
+        },
+        {
+          "lines": "32",
+          "text": "Merge: always take the smaller front element. The <= keeps equal elements in their original order, which makes the sort stable."
+        },
+        {
+          "lines": "34",
+          "text": "One side is used up, so the rest of the other side is copied."
+        },
+        {
+          "lines": "50",
+          "text": "The JDK sort for objects is stable: pear, kiwi and plum all have length 4 and stay in their original order."
+        }
+      ]
+    },
+    {
+      "id": "bracket-stack",
+      "title": "A stack that checks brackets",
+      "description": "Every opening bracket is pushed, and every closing bracket must match the one on top. This is how editors and compilers check your code.",
+      "code": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class Main {\n    static boolean balanced(String text) {\n        String opening = \"([{\";\n        String closing = \")]}\";\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char c : text.toCharArray()) {\n            if (opening.indexOf(c) >= 0) {\n                stack.push(c);\n            } else if (closing.indexOf(c) >= 0) {\n                if (stack.isEmpty()) {\n                    return false;\n                }\n                char open = stack.pop();\n                if (opening.indexOf(open) != closing.indexOf(c)) {\n                    return false;\n                }\n            }\n        }\n        return stack.isEmpty();\n    }\n\n    public static void main(String[] args) {\n        String[] tests = {\"{[()]}\", \"([)]\", \"((\", \"a(b)c\", \")(\"};\n        for (String test : tests) {\n            System.out.println(test + \" -> \" + balanced(test));\n        }\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "{[()]} -> true\n([)] -> false\n(( -> false\na(b)c -> true\n)( -> false",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "ArrayDeque is the recommended stack in Java. The old Stack class is a legacy."
+        },
+        {
+          "lines": "10",
+          "text": "indexOf returns -1 when the character is not in the string. So this tests whether c is an opening bracket."
+        },
+        {
+          "lines": "11",
+          "text": "Opening brackets wait on the stack until their closing partner arrives."
+        },
+        {
+          "lines": "13",
+          "text": "A closing bracket with nothing waiting, as in \")(\", is an error."
+        },
+        {
+          "lines": "16",
+          "text": "The most recent opening bracket (last in, first out) must be the partner of this closing bracket."
+        },
+        {
+          "lines": "17",
+          "text": "The two strings are in the same order, so the matching brackets have the same index."
+        },
+        {
+          "lines": "22",
+          "text": "If openings are left over, as in \"((\", the text is not balanced."
+        }
+      ]
+    },
+    {
+      "id": "bfs-graph",
+      "title": "Breadth-first search on a graph",
+      "description": "A queue explores the graph in rings around the start. The first time a node is reached is by a shortest path.",
+      "code": "import java.util.ArrayDeque;\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Queue;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, List<String>> graph = new LinkedHashMap<>();\n        graph.put(\"A\", List.of(\"B\", \"C\"));\n        graph.put(\"B\", List.of(\"D\"));\n        graph.put(\"C\", List.of(\"D\", \"E\"));\n        graph.put(\"D\", List.of(\"F\"));\n        graph.put(\"E\", List.of(\"F\"));\n        graph.put(\"F\", List.of());\n\n        Map<String, Integer> distance = new LinkedHashMap<>();\n        Queue<String> queue = new ArrayDeque<>();\n        distance.put(\"A\", 0);\n        queue.offer(\"A\");\n\n        List<String> order = new ArrayList<>();\n        while (!queue.isEmpty()) {\n            String node = queue.poll();\n            order.add(node);\n            for (String next : graph.get(node)) {\n                if (!distance.containsKey(next)) {\n                    distance.put(next, distance.get(node) + 1);\n                    queue.offer(next);\n                }\n            }\n        }\n        System.out.println(\"order: \" + order);\n        System.out.println(\"distance to F: \" + distance.get(\"F\"));\n        System.out.println(distance);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "order: [A, B, C, D, E, F]\ndistance to F: 3\n{A=0, B=1, C=1, D=2, E=2, F=3}",
+      "lineByLine": [
+        {
+          "lines": "10",
+          "text": "An adjacency list: each node is mapped to the list of its neighbours."
+        },
+        {
+          "lines": "16",
+          "text": "F is a dead end with no outgoing edges."
+        },
+        {
+          "lines": "18",
+          "text": "Doubles as the visited set: a node that is in the map has been reached already."
+        },
+        {
+          "lines": "19",
+          "text": "A queue (first in, first out) makes the search go level by level."
+        },
+        {
+          "lines": "25",
+          "text": "Takes the oldest waiting node, which is the one that is closest to the start."
+        },
+        {
+          "lines": "28",
+          "text": "Without this visited check, D would be queued twice and a cycle would run forever."
+        },
+        {
+          "lines": "29",
+          "text": "The neighbour is one edge further away than the current node."
+        },
+        {
+          "lines": "35",
+          "text": "The shortest route is A, B, D, F, with three edges."
+        }
+      ]
+    },
+    {
+      "id": "memo-and-dp",
+      "title": "Memoization and dynamic programming",
+      "description": "Naive recursion repeats work. Memoization removes the repeats, and a DP table solves the coin problem that the greedy method gets wrong.",
+      "code": "import java.util.Arrays;\n\npublic class Main {\n    static long naiveCalls = 0;\n\n    static int fibNaive(int n) {\n        naiveCalls++;\n        return n < 2 ? n : fibNaive(n - 1) + fibNaive(n - 2);\n    }\n\n    static long fibMemo(int n, long[] memo) {\n        if (n < 2) {\n            return n;\n        }\n        if (memo[n] != 0) {\n            return memo[n];\n        }\n        memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\n        return memo[n];\n    }\n\n    static int coinsGreedy(int[] coinsDescending, int amount) {\n        int count = 0;\n        for (int coin : coinsDescending) {\n            count += amount / coin;\n            amount %= coin;\n        }\n        return count;\n    }\n\n    static int coinsDp(int[] coins, int amount) {\n        int[] best = new int[amount + 1];\n        Arrays.fill(best, Integer.MAX_VALUE);\n        best[0] = 0;\n        for (int a = 1; a <= amount; a++) {\n            for (int coin : coins) {\n                if (coin <= a && best[a - coin] != Integer.MAX_VALUE) {\n                    best[a] = Math.min(best[a], best[a - coin] + 1);\n                }\n            }\n        }\n        return best[amount];\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"fib(20)=\" + fibNaive(20) + \" naive calls=\" + naiveCalls);\n        System.out.println(\"fib(50)=\" + fibMemo(50, new long[51]));\n        System.out.println(\"greedy: \" + coinsGreedy(new int[] {12, 5, 1}, 15));\n        System.out.println(\"dp: \" + coinsDp(new int[] {1, 5, 12}, 15));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "fib(20)=6765 naive calls=21891\nfib(50)=12586269025\ngreedy: 4\ndp: 3",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "A counter, to show how often the naive method is called."
+        },
+        {
+          "lines": "8",
+          "text": "Each call makes two more calls, and the same values are calculated again and again. The work grows exponentially."
+        },
+        {
+          "lines": "15",
+          "text": "The result is already known (a stored 0 means \"not calculated yet\", which is safe because fib(n) is never 0 for n of 2 or more)."
+        },
+        {
+          "lines": "18",
+          "text": "Calculates the value once and stores it. Every value is calculated only once, so the work is O(n)."
+        },
+        {
+          "lines": "11",
+          "text": "long is needed, because fib(50) is more than 12 billion, which does not fit into an int."
+        },
+        {
+          "lines": "25",
+          "text": "The greedy method takes as many of the biggest coin as possible."
+        },
+        {
+          "lines": "33",
+          "text": "Marks every amount as \"not reachable yet\"."
+        },
+        {
+          "lines": "38",
+          "text": "The best way to pay a is the best way to pay a minus a coin, plus that one coin. Small answers build the bigger ones."
+        },
+        {
+          "lines": "49",
+          "text": "DP finds 5+5+5 = 3 coins, but the greedy method found 12+1+1+1 = 4 coins."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using contains on a list inside a loop",
+      "wrong": "List<String> seen = new ArrayList<>();\nfor (String word : words) {\n    if (!seen.contains(word)) {     // O(n) each time, so O(n^2) overall\n        seen.add(word);\n    }\n}",
+      "fix": "Set<String> seen = new LinkedHashSet<>();     // keeps the order, O(1) per check\nseen.addAll(words);",
+      "explanation": "Searching a list is `O(n)`, and doing it for every element makes the program `O(n²)`. A set answers \"have I seen it?\" in `O(1)` on average."
+    },
+    {
+      "title": "Binary search on data that is not sorted",
+      "wrong": "int[] a = {9, 1, 5, 3, 7};\nint index = Arrays.binarySearch(a, 3);     // result is undefined",
+      "fix": "int[] a = {9, 1, 5, 3, 7};\nArrays.sort(a);                            // {1, 3, 5, 7, 9}\nint index = Arrays.binarySearch(a, 3);     // 1",
+      "explanation": "Binary search throws half of the data away based on the order. If the data is not sorted, it can miss an element that is there, and Java gives no error."
+    },
+    {
+      "title": "A key class without equals and hashCode",
+      "wrong": "class Point { final int x, y; Point(int x, int y) { this.x = x; this.y = y; } }\n\nSet<Point> set = new HashSet<>();\nset.add(new Point(1, 2));\nset.add(new Point(1, 2));\nSystem.out.println(set.size());     // 2, not 1",
+      "fix": "record Point(int x, int y) { }       // equals and hashCode are generated\n\nSet<Point> set = new HashSet<>();\nset.add(new Point(1, 2));\nset.add(new Point(1, 2));\nSystem.out.println(set.size());     // 1",
+      "explanation": "Without `equals` and `hashCode`, hash-based collections compare object identity. Use a record, or override both methods together."
+    },
+    {
+      "title": "Recursion without a base case or without a visited set",
+      "wrong": "int sum(int n) { return n + sum(n - 1); }       // never stops: StackOverflowError\n\nvoid walk(Node n) { for (Node m : n.neighbours) walk(m); }   // loops forever on a cycle",
+      "fix": "int sum(int n) { return n == 0 ? 0 : n + sum(n - 1); }\n\nvoid walk(Node n, Set<Node> visited) {\n    if (!visited.add(n)) return;      // add returns false when it was already there\n    for (Node m : n.neighbours) walk(m, visited);\n}",
+      "explanation": "Every recursion needs a case that stops it. For graphs, record the visited nodes, or a cycle will make the search run until the stack is full."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Count the words",
+      "prompt": "Complete `count` so that it returns a sorted map with the number of times each word occurs in the text. Use `merge`. The output must be `{a=3, b=1, c=2}`.",
+      "starterCode": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    static Map<String, Integer> count(String text) {\n        Map<String, Integer> counts = new TreeMap<>();\n        // split the text at spaces and count every word\n        return counts;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(count(\"a b a c a c\"));\n    }\n}",
+      "solution": "import java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    static Map<String, Integer> count(String text) {\n        Map<String, Integer> counts = new TreeMap<>();\n        for (String word : text.split(\" \")) {\n            counts.merge(word, 1, Integer::sum);\n        }\n        return counts;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(count(\"a b a c a c\"));\n    }\n}",
+      "expectedOutput": "{a=3, b=1, c=2}",
+      "hint": "Loop over `text.split(\" \")` and call `counts.merge(word, 1, Integer::sum)`. Merge adds 1 to the old value, or stores 1 for a new key."
+    },
+    {
+      "id": "ex2",
+      "title": "Reverse with a stack",
+      "prompt": "Complete `reverse` so that it uses an `ArrayDeque` as a stack to reverse a text: push every character, then pop them all into a `StringBuilder`. The output must be `olleh` and then an empty line.",
+      "starterCode": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class Main {\n    static String reverse(String text) {\n        Deque<Character> stack = new ArrayDeque<>();\n        // push every character, then pop them into a StringBuilder\n        return \"\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(reverse(\"hello\"));\n        System.out.println(reverse(\"\"));\n    }\n}",
+      "solution": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class Main {\n    static String reverse(String text) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char c : text.toCharArray()) {\n            stack.push(c);\n        }\n        StringBuilder sb = new StringBuilder();\n        while (!stack.isEmpty()) {\n            sb.append(stack.pop());\n        }\n        return sb.toString();\n    }\n\n    public static void main(String[] args) {\n        System.out.println(reverse(\"hello\"));\n        System.out.println(reverse(\"\"));\n    }\n}",
+      "expectedOutput": "olleh",
+      "hint": "Push each character with `stack.push(c)`. Because the stack is last-in, first-out, popping returns them in reverse order."
+    },
+    {
+      "id": "ex3",
+      "title": "Two numbers that add up",
+      "prompt": "Complete `twoSum` so that it returns the indexes of two different elements that add up to the target, in one pass, using a `HashMap` from value to index. For `{2, 7, 11, 15}` and target 9 the output must be `[0, 1]`, and for target 100 it must be `[]`.",
+      "starterCode": "import java.util.Arrays;\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    static int[] twoSum(int[] numbers, int target) {\n        Map<Integer, Integer> indexOf = new HashMap<>();\n        // for each number, check whether target - number was seen before\n        return new int[0];\n    }\n\n    public static void main(String[] args) {\n        int[] data = {2, 7, 11, 15};\n        System.out.println(Arrays.toString(twoSum(data, 9)));\n        System.out.println(Arrays.toString(twoSum(data, 100)));\n    }\n}",
+      "solution": "import java.util.Arrays;\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    static int[] twoSum(int[] numbers, int target) {\n        Map<Integer, Integer> indexOf = new HashMap<>();\n        for (int i = 0; i < numbers.length; i++) {\n            Integer partner = indexOf.get(target - numbers[i]);\n            if (partner != null) {\n                return new int[] {partner, i};\n            }\n            indexOf.put(numbers[i], i);\n        }\n        return new int[0];\n    }\n\n    public static void main(String[] args) {\n        int[] data = {2, 7, 11, 15};\n        System.out.println(Arrays.toString(twoSum(data, 9)));\n        System.out.println(Arrays.toString(twoSum(data, 100)));\n    }\n}",
+      "expectedOutput": "[0, 1]\n[]",
+      "hint": "For each index `i`, look up `target - numbers[i]` in the map. If it is there, return its index and `i`. Otherwise store `numbers[i]` with its index. That is `O(n)` instead of two nested loops."
+    }
+  ],
+  "summaryPoints": [
+    "Big O describes how the number of steps grows with the input: O(1), O(log n), O(n), O(n log n) and O(n²) are the ones to know, and measuring beats guessing for small inputs.",
+    "`ArrayList` is the default list; use `ArrayDeque` for stacks and queues, `HashMap` and `HashSet` for fast lookup, `TreeMap` for sorted keys and `PriorityQueue` for the most important element.",
+    "Keys of hash-based collections need consistent `equals` and `hashCode` (records provide both) and must not change while stored.",
+    "Binary search needs sorted data and takes O(log n); the JDK sorts in O(n log n), and its object sort is stable.",
+    "Trees and graphs are walked with recursion, a stack (depth-first) or a queue (breadth-first, which finds shortest paths), always with a visited set for graphs.",
+    "Memoization and dynamic programming remove repeated work, and greedy choices are fast but not always correct."
+  ],
+  "nextStep": "Next you will learn performance tuning: how the JVM runs your code, how to measure it honestly, and how to find and fix real bottlenecks.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a data structure?",
+      "options": [
+        "A way of organising data in memory so that certain operations are efficient.",
+        "A file format for saving pictures.",
+        "A rule for naming variables.",
+        "A kind of compiler error."
+      ],
+      "answer": 0,
+      "explanation": "Arrays, lists, maps and trees organise data differently, so each is fast at some operations and slow at others."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does O(n) mean?",
+      "options": [
+        "The program always takes one step.",
+        "The number of steps grows in proportion to the size of the input.",
+        "The program takes n seconds on every computer.",
+        "The number of steps is the square of the input."
+      ],
+      "answer": 1,
+      "explanation": "Linear time: if the input doubles, the work roughly doubles. It describes growth, not seconds."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which structure fits an undo function, where the last action must be undone first?",
+      "options": [
+        "A queue (first in, first out).",
+        "A TreeMap sorted by key.",
+        "A stack (last in, first out), for example an ArrayDeque.",
+        "A HashSet of actions."
+      ],
+      "answer": 2,
+      "explanation": "The most recent action is on top of the stack, so it is the first to come off."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "1",
+        "2",
+        "[1, 2, 3]",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "A stack is last in, first out, so pop returns the most recently pushed value, 3.",
+      "code": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class Main {\n    public static void main(String[] args) {\n        Deque<Integer> stack = new ArrayDeque<>();\n        stack.push(1);\n        stack.push(2);\n        stack.push(3);\n        System.out.println(stack.pop());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which collection does not allow duplicate elements?",
+      "options": [
+        "A Set, such as HashSet.",
+        "An ArrayList.",
+        "An array.",
+        "A LinkedList."
+      ],
+      "answer": 0,
+      "explanation": "A Set stores each value at most once. Lists and arrays can hold the same value many times."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why is the result of this search not reliable?",
+      "options": [
+        "The array has too few elements.",
+        "Binary search requires sorted data, and this array is not sorted.",
+        "binarySearch can only find numbers larger than 10.",
+        "The variable name a is not allowed."
+      ],
+      "answer": 1,
+      "explanation": "Binary search discards half of the array depending on the order, so on unsorted data it may miss an element that exists. Sort the array first.",
+      "code": "int[] a = {9, 1, 5, 3, 7};\nint index = Arrays.binarySearch(a, 3);"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "b",
+        "ab",
+        "a",
+        "null"
+      ],
+      "answer": 2,
+      "explanation": "A queue is first in, first out, so poll returns the element that was added first.",
+      "code": "import java.util.ArrayDeque;\nimport java.util.Queue;\n\npublic class Main {\n    public static void main(String[] args) {\n        Queue<String> queue = new ArrayDeque<>();\n        queue.offer(\"a\");\n        queue.offer(\"b\");\n        System.out.println(queue.poll());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the average time of HashMap.get(key)?",
+      "options": [
+        "O(n): it checks every entry.",
+        "O(n²): it compares all pairs.",
+        "O(log n) because the keys are sorted.",
+        "O(1): constant time, independent of the number of entries."
+      ],
+      "answer": 3,
+      "explanation": "The hash code leads directly to a bucket. TreeMap is the structure with O(log n), and it keeps keys sorted."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "3",
+        "4",
+        "2",
+        "[1, 2, 3]"
+      ],
+      "answer": 0,
+      "explanation": "A set keeps each value once, so the duplicate 2 is ignored and three values remain.",
+      "code": "import java.util.HashSet;\nimport java.util.Set;\n\npublic class Main {\n    public static void main(String[] args) {\n        Set<Integer> set = new HashSet<>();\n        set.add(1);\n        set.add(2);\n        set.add(2);\n        set.add(3);\n        System.out.println(set.size());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You need to count how often each word occurs in a long text. What is the best tool?",
+      "options": [
+        "A list that is searched for each word.",
+        "A HashMap from word to count, updated with merge or getOrDefault.",
+        "A two-dimensional array of letters.",
+        "A stack of words."
+      ],
+      "answer": 1,
+      "explanation": "Each update on a HashMap is O(1) on average, so the whole text is counted in a single pass."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "2",
+        "-2",
+        "-3",
+        "null"
+      ],
+      "answer": 2,
+      "explanation": "The value 25 is missing. Binary search returns -(insertion point) - 1. The insertion point is index 2, so the result is -3.",
+      "code": "import java.util.Arrays;\n\npublic class Main {\n    public static void main(String[] args) {\n        int[] sorted = {10, 20, 30, 40};\n        System.out.println(Arrays.binarySearch(sorted, 25));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why is list.add(0, x) slow for a big ArrayList?",
+      "options": [
+        "The list has to be sorted first.",
+        "The index 0 is not allowed.",
+        "The JVM has to recompile the class.",
+        "Every existing element has to be moved one place to the right, which takes O(n)."
+      ],
+      "answer": 3,
+      "explanation": "An ArrayList stores its elements in one array. Inserting at the front shifts all of them. An ArrayDeque adds at the front in O(1)."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "[3, 2, 1]",
+        "[1, 2, 3]",
+        "[2, 3, 1]",
+        "[3, 1, 2]"
+      ],
+      "answer": 0,
+      "explanation": "The reverse-order comparator sorts the list from the largest to the smallest element.",
+      "code": "import java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> list = new ArrayList<>(List.of(3, 1, 2));\n        list.sort(Collections.reverseOrder());\n        System.out.println(list);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The set contains the \"same\" point twice. What is the problem?",
+      "options": [
+        "A HashSet may not contain objects of own classes.",
+        "Point does not override equals and hashCode, so two objects that look equal are different keys.",
+        "The fields x and y should not be final.",
+        "The set is too small."
+      ],
+      "answer": 1,
+      "explanation": "Without equals and hashCode, identity is compared. A record, or overriding both methods, fixes it.",
+      "code": "class Point {\n    final int x, y;\n    Point(int x, int y) { this.x = x; this.y = y; }\n}\n\nSet<Point> set = new HashSet<>();\nset.add(new Point(1, 2));\nset.add(new Point(1, 2));\nSystem.out.println(set.size());   // prints 2"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "5 1",
+        "1 5",
+        "1 3",
+        "3 5"
+      ],
+      "answer": 2,
+      "explanation": "A PriorityQueue always hands out the smallest element first, no matter in which order the elements were added.",
+      "code": "import java.util.PriorityQueue;\n\npublic class Main {\n    public static void main(String[] args) {\n        PriorityQueue<Integer> queue = new PriorityQueue<>();\n        queue.offer(5);\n        queue.offer(1);\n        queue.offer(3);\n        System.out.println(queue.poll() + \" \" + queue.poll());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the time complexity of merge sort?",
+      "options": [
+        "O(n log n)",
+        "O(n²)",
+        "O(log n)",
+        "O(1)"
+      ],
+      "answer": 0,
+      "explanation": "The list is halved about log n times, and each level of merging touches all n elements."
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You need the route with the fewest connections between two stations in an unweighted network. Which algorithm fits?",
+      "options": [
+        "Breadth-first search with a queue and a visited set.",
+        "Bubble sort on the station names.",
+        "Binary search on the list of stations.",
+        "Depth-first search that stops at the first path it finds."
+      ],
+      "answer": 0,
+      "explanation": "BFS explores the network ring by ring, so the first time it reaches a station is by a shortest path. DFS may find a long path first."
+    },
+    {
+      "id": "q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is memoization?",
+      "options": [
+        "Writing comments above a method.",
+        "Storing the result of an expensive call, so that repeating the same call is answered from the stored value.",
+        "Running a method on several threads.",
+        "Converting recursion into a compiler error."
+      ],
+      "answer": 1,
+      "explanation": "Memoization is what turns the exponential naive Fibonacci into a linear one."
+    },
+    {
+      "id": "q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A scheduler must always run the most urgent waiting task next, and new tasks arrive all the time. Which structure fits?",
+      "options": [
+        "A plain array that is searched each time.",
+        "A HashSet of tasks.",
+        "A PriorityQueue ordered by urgency.",
+        "A stack."
+      ],
+      "answer": 2,
+      "explanation": "A priority queue gives the next-most-urgent element in O(log n) and accepts new elements in O(log n)."
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why should you not always choose the structure with the best Big O?",
+      "options": [
+        "Big O is always wrong.",
+        "Fast structures are not allowed in Java.",
+        "Every program must use a LinkedList.",
+        "Constants and small inputs matter, and a simpler structure is often fast enough, clearer and easier to maintain."
+      ],
+      "answer": 3,
+      "explanation": "Big O describes growth for large n. For a list of 20 items a simple ArrayList is usually the best choice. Measure first."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "data structure",
+      "definition": "A way of organising data in memory so that certain operations are efficient.",
+      "category": "Collections",
+      "example": "array, list, map, tree",
+      "related": [
+        "algorithm"
+      ]
+    },
+    {
+      "term": "algorithm",
+      "definition": "A finite, step-by-step method for solving a problem.",
+      "category": "Algorithms",
+      "example": "binary search",
+      "related": [
+        "data structure"
+      ]
+    },
+    {
+      "term": "Big O notation",
+      "definition": "A way to describe how the number of steps of an algorithm grows with the input size.",
+      "category": "Algorithms",
+      "example": "O(n log n)",
+      "related": [
+        "time complexity"
+      ]
+    },
+    {
+      "term": "time complexity",
+      "definition": "How the running time (counted in steps) grows with the size of the input.",
+      "category": "Algorithms",
+      "example": "a loop over n items is O(n)",
+      "related": [
+        "space complexity"
+      ]
+    },
+    {
+      "term": "space complexity",
+      "definition": "How the memory use of an algorithm grows with the size of the input.",
+      "category": "Algorithms",
+      "example": "a copy of the array is O(n)",
+      "related": [
+        "time complexity"
+      ]
+    },
+    {
+      "term": "constant time",
+      "definition": "O(1): the work does not depend on the input size.",
+      "category": "Algorithms",
+      "example": "array[5]",
+      "related": [
+        "linear time"
+      ]
+    },
+    {
+      "term": "linear time",
+      "definition": "O(n): the work grows in proportion to the input size.",
+      "category": "Algorithms",
+      "example": "a single for loop",
+      "related": [
+        "constant time"
+      ]
+    },
+    {
+      "term": "logarithmic time",
+      "definition": "O(log n): the work grows very slowly because the problem is halved each step.",
+      "category": "Algorithms",
+      "example": "binary search",
+      "related": [
+        "linear time"
+      ]
+    },
+    {
+      "term": "quadratic time",
+      "definition": "O(n²): the work grows with the square of the input, typically from nested loops.",
+      "category": "Algorithms",
+      "example": "bubble sort",
+      "related": [
+        "linear time"
+      ]
+    },
+    {
+      "term": "amortized cost",
+      "definition": "The average cost per operation over a long series, where a rare expensive step is spread out.",
+      "category": "Algorithms",
+      "example": "ArrayList.add is O(1) amortized",
+      "related": [
+        "time complexity"
+      ]
+    },
+    {
+      "term": "LIFO",
+      "definition": "Last In, First Out: the newest element leaves first, as in a stack.",
+      "category": "Collections",
+      "example": "undo history",
+      "related": [
+        "FIFO"
+      ]
+    },
+    {
+      "term": "FIFO",
+      "definition": "First In, First Out: the oldest element leaves first, as in a queue.",
+      "category": "Collections",
+      "example": "a print queue",
+      "related": [
+        "LIFO"
+      ]
+    },
+    {
+      "term": "stack data structure",
+      "definition": "A last-in, first-out collection with push, pop and peek, implemented in Java by ArrayDeque.",
+      "category": "Collections",
+      "example": "Deque<Integer> stack = new ArrayDeque<>()",
+      "related": [
+        "LIFO"
+      ]
+    },
+    {
+      "term": "queue data structure",
+      "definition": "A first-in, first-out collection with offer, poll and peek.",
+      "category": "Collections",
+      "example": "Queue<String> q = new ArrayDeque<>()",
+      "related": [
+        "FIFO"
+      ]
+    },
+    {
+      "term": "binary heap",
+      "definition": "A tree-like structure stored in an array, where each parent is not larger than its children.",
+      "category": "Collections",
+      "example": "the basis of PriorityQueue",
+      "related": [
+        "PriorityQueue"
+      ]
+    },
+    {
+      "term": "hash table",
+      "definition": "A structure that stores values in buckets chosen by the hash code of the key.",
+      "category": "Collections",
+      "example": "HashMap",
+      "related": [
+        "hash collision"
+      ]
+    },
+    {
+      "term": "hash collision",
+      "definition": "Two different keys that map to the same bucket.",
+      "category": "Collections",
+      "example": "\"Aa\" and \"BB\" have the same hashCode",
+      "related": [
+        "hash table"
+      ]
+    },
+    {
+      "term": "load factor",
+      "definition": "The ratio of entries to buckets at which a hash table grows (0.75 by default in HashMap).",
+      "category": "Collections",
+      "example": "new HashMap<>(16, 0.75f)",
+      "related": [
+        "hash table"
+      ]
+    },
+    {
+      "term": "linear search",
+      "definition": "Checking each element in turn until the target is found, O(n).",
+      "category": "Algorithms",
+      "example": "for (int v : array)",
+      "related": [
+        "binary search"
+      ]
+    },
+    {
+      "term": "binary search",
+      "definition": "Finding a value in sorted data by halving the range each step, O(log n).",
+      "category": "Algorithms",
+      "example": "Arrays.binarySearch(a, key)",
+      "related": [
+        "linear search"
+      ]
+    },
+    {
+      "term": "bubble sort",
+      "definition": "A simple sort that swaps neighbouring elements in the wrong order, O(n²).",
+      "category": "Algorithms",
+      "example": "for teaching only",
+      "related": [
+        "insertion sort"
+      ]
+    },
+    {
+      "term": "insertion sort",
+      "definition": "Builds a sorted part by inserting each next element into place, O(n²) but fast for small data.",
+      "category": "Algorithms",
+      "example": "cards in a hand",
+      "related": [
+        "merge sort"
+      ]
+    },
+    {
+      "term": "merge sort",
+      "definition": "Splits the data in halves, sorts them and merges them, O(n log n) and stable.",
+      "category": "Algorithms",
+      "example": "mergeSort(left), mergeSort(right)",
+      "related": [
+        "divide and conquer"
+      ]
+    },
+    {
+      "term": "quicksort",
+      "definition": "Sorts by partitioning around a pivot and sorting the parts, O(n log n) on average.",
+      "category": "Algorithms",
+      "example": "Arrays.sort(int[])",
+      "related": [
+        "merge sort"
+      ]
+    },
+    {
+      "term": "stable sort",
+      "definition": "A sort that keeps equal elements in their original order.",
+      "category": "Algorithms",
+      "example": "List.sort",
+      "related": [
+        "TimSort"
+      ]
+    },
+    {
+      "term": "TimSort",
+      "definition": "The stable merge-sort variant that Java uses for sorting objects.",
+      "category": "Algorithms",
+      "example": "Arrays.sort(Object[])",
+      "related": [
+        "stable sort"
+      ]
+    },
+    {
+      "term": "divide and conquer",
+      "definition": "Splitting a problem into independent parts, solving them and combining the answers.",
+      "category": "Algorithms",
+      "example": "merge sort",
+      "related": [
+        "recursion base case"
+      ]
+    },
+    {
+      "term": "recursion base case",
+      "definition": "The simple case that ends a recursion without another call.",
+      "category": "Algorithms",
+      "example": "if (n == 0) return 0;",
+      "related": [
+        "divide and conquer"
+      ]
+    },
+    {
+      "term": "memoization",
+      "definition": "Storing the results of calls so that repeated calls reuse them.",
+      "category": "Algorithms",
+      "example": "memo[n] = ...",
+      "related": [
+        "dynamic programming"
+      ]
+    },
+    {
+      "term": "dynamic programming",
+      "definition": "Solving a problem by combining stored answers to overlapping smaller problems.",
+      "category": "Algorithms",
+      "example": "coin change table",
+      "related": [
+        "memoization"
+      ]
+    },
+    {
+      "term": "greedy algorithm",
+      "definition": "An algorithm that always takes the best-looking choice right now, which is fast but not always correct.",
+      "category": "Algorithms",
+      "example": "coins 12, 5, 1 for the amount 15",
+      "related": [
+        "dynamic programming"
+      ]
+    },
+    {
+      "term": "binary search tree",
+      "definition": "A tree in which smaller values are on the left and larger values on the right of each node.",
+      "category": "Collections",
+      "example": "in-order traversal gives sorted order",
+      "related": [
+        "tree traversal"
+      ]
+    },
+    {
+      "term": "tree traversal",
+      "definition": "Visiting every node of a tree, for example in pre-order, in-order or post-order.",
+      "category": "Algorithms",
+      "example": "left, node, right",
+      "related": [
+        "binary search tree"
+      ]
+    },
+    {
+      "term": "graph",
+      "definition": "A set of nodes connected by edges, possibly with cycles and weights.",
+      "category": "Algorithms",
+      "example": "a road map",
+      "related": [
+        "adjacency list"
+      ]
+    },
+    {
+      "term": "adjacency list",
+      "definition": "A graph stored as a map from each node to the list of its neighbours.",
+      "category": "Collections",
+      "example": "Map<String, List<String>>",
+      "related": [
+        "graph"
+      ]
+    },
+    {
+      "term": "breadth-first search",
+      "definition": "Visiting a graph level by level with a queue; it finds shortest paths in unweighted graphs.",
+      "category": "Algorithms",
+      "example": "queue.poll()",
+      "related": [
+        "depth-first search"
+      ]
+    },
+    {
+      "term": "depth-first search",
+      "definition": "Exploring a graph as deep as possible before backing up, with a stack or recursion.",
+      "category": "Algorithms",
+      "example": "walk(next, visited)",
+      "related": [
+        "breadth-first search"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,911 @@
+{
+  "id": "l1-t7",
+  "level": 1,
+  "order": 7,
+  "title": "Methods",
+  "summary": "Package code into reusable methods: parameters, return values, scope, overloading, varargs and a first look at recursion.",
+  "minutes": 35,
+  "objectives": [
+    "Declare and call methods with parameters and return values.",
+    "Explain the difference between void methods and methods that return a value.",
+    "Describe how Java passes arguments (by value), including what happens with arrays.",
+    "Explain local scope and why a variable in one method is invisible to another.",
+    "Overload a method and write a method with a variable number of arguments.",
+    "Read and write a simple recursive method with a base case."
+  ],
+  "intro": [
+    "Until now, every program lived inside `main`. That works for ten lines, but a program with two hundred lines in one place is hard to read, hard to fix and impossible to reuse. A **method** is a named block of code that does one job. You write it once and use it as many times as you like.",
+    "Methods are the first real tool for organising a program. They also prepare you for Level 2: in object-oriented Java, almost all behaviour is written as methods. In this lesson every method is marked `static` so that it can be called directly from `main`; the lesson explains why."
+  ],
+  "sections": [
+    {
+      "heading": "What a method is and why you want them",
+      "body": [
+        {
+          "type": "p",
+          "text": "You have already used methods without writing any: `System.out.println(...)` calls the method `println`, and `Math.max(3, 8)` calls the method `max`. Now you will write your own."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Reuse:** write the logic once, call it from many places.",
+            "**Readability:** a name like `isPrime(n)` tells the reader what happens without showing how.",
+            "**Testing and fixing:** if the logic is wrong, you fix it in one place.",
+            "**Thinking in pieces:** large problems become small, solvable ones."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A good rule: if you copy and paste a block of code, stop and turn it into a method instead."
+        }
+      ]
+    },
+    {
+      "heading": "Declaring and calling a method",
+      "body": [
+        {
+          "type": "p",
+          "text": "A method declaration has a header and a body. The header says what the method is called and what goes in and out."
+        },
+        {
+          "type": "code",
+          "code": "static int square(int n) {\n    return n * n;\n}",
+          "caption": "A method declaration."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Part",
+            "In the example",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "Modifier",
+              "`static`",
+              "Lets you call the method without creating an object. Needed for now because `main` is static."
+            ],
+            [
+              "Return type",
+              "`int`",
+              "The type of value the method gives back. `void` means nothing is returned."
+            ],
+            [
+              "Name",
+              "`square`",
+              "Use camelCase and a verb or a clear question, such as `printReport` or `isEven`."
+            ],
+            [
+              "Parameters",
+              "`(int n)`",
+              "The inputs, each with a type and a name. They act as local variables."
+            ],
+            [
+              "Body",
+              "`{ ... }`",
+              "The code that runs when the method is called."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Methods are declared inside the class, outside of other methods. To **call** a method, write its name followed by parentheses containing the values you want to pass in. These values are called **arguments**. The names in the declaration are called **parameters**."
+        },
+        {
+          "type": "code",
+          "code": "int result = square(7);\nSystem.out.println(result);",
+          "caption": "Calling square with the argument 7."
+        },
+        {
+          "type": "p",
+          "text": "When Java reaches the call, it pauses the current method, jumps to `square` with n set to 7, runs the body, and returns to the line it came from. The part `square(7)` is replaced by the value that was returned."
+        }
+      ]
+    },
+    {
+      "heading": "Return values and void",
+      "body": [
+        {
+          "type": "p",
+          "text": "A method with a return type other than `void` must send back a value using `return`. The value must match the declared type, and **every possible path** through the method must end in a return."
+        },
+        {
+          "type": "code",
+          "code": "static String describe(int n) {\n    if (n > 0) {\n        return \"positive\";\n    } else if (n < 0) {\n        return \"negative\";\n    }\n    return \"zero\";\n}",
+          "caption": "Every path returns a String."
+        },
+        {
+          "type": "p",
+          "text": "A `void` method does not return a value, so you cannot store its result in a variable. You can still use a bare `return;` to leave early."
+        },
+        {
+          "type": "code",
+          "code": "static void printAge(int age) {\n    if (age < 0) {\n        System.out.println(\"Invalid age\");\n        return;\n    }\n    System.out.println(\"Age: \" + age);\n}",
+          "caption": "Early return from a void method."
+        },
+        {
+          "type": "p",
+          "text": "A method can return only **one** value. If you need several, return an array (or, in Level 2, an object). Once `return` runs, the method ends immediately; any statement after it in the same block is unreachable and the compiler rejects it."
+        }
+      ]
+    },
+    {
+      "heading": "Scope: where variables live",
+      "body": [
+        {
+          "type": "p",
+          "text": "A variable declared inside a method, including its parameters, exists only while that method runs. This is its **scope**. Another method cannot see it, even if it uses the same name; the two are completely separate variables."
+        },
+        {
+          "type": "code",
+          "code": "static void first() {\n    int total = 10;   // only visible inside first()\n}\nstatic void second() {\n    int total = 99;   // a different variable\n}",
+          "caption": "Two methods, two unrelated variables."
+        },
+        {
+          "type": "p",
+          "text": "The same rule applies to blocks: a variable declared inside a loop or an `if` disappears at the closing brace. The way to share information between methods is explicit: pass it in as an argument or send it back as a return value."
+        }
+      ]
+    },
+    {
+      "heading": "Java passes arguments by value",
+      "body": [
+        {
+          "type": "p",
+          "text": "When you call a method, Java **copies** each argument into the matching parameter. For a number, this means the method works on its own copy: changing the parameter does not change the caller's variable."
+        },
+        {
+          "type": "code",
+          "code": "static void addTen(int x) {\n    x = x + 10;          // changes the copy only\n}\n// in main:\nint n = 5;\naddTen(n);\nSystem.out.println(n);   // still 5",
+          "caption": "The original n is untouched."
+        },
+        {
+          "type": "p",
+          "text": "Arrays are objects. A variable of array type holds a **reference** (a kind of address) to the array, and it is that reference that gets copied. Both the caller and the method now point to the **same** array, so changing its elements is visible to both. But reassigning the parameter to a brand-new array only changes the method's own copy of the reference."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "This confuses many learners. The rule is always the same: Java copies the value of the argument. For arrays and other objects, that value is a reference, so the object itself can be changed through it, but the caller's variable can never be re-pointed."
+        }
+      ]
+    },
+    {
+      "heading": "Overloading and variable arguments",
+      "body": [
+        {
+          "type": "p",
+          "text": "Java lets several methods in one class share a name as long as their **parameter lists** differ in the number or types of parameters. This is called **overloading**. The compiler chooses the version that matches the arguments in the call. The return type alone is not enough to tell two methods apart."
+        },
+        {
+          "type": "code",
+          "code": "static int add(int a, int b) { return a + b; }\nstatic double add(double a, double b) { return a + b; }",
+          "caption": "add(2, 3) uses the first, add(2.5, 1.5) uses the second."
+        },
+        {
+          "type": "p",
+          "text": "A method can also accept any number of values of one type using **varargs**: write `type... name` as the last parameter. Inside the method, the parameter behaves like an array. The caller may pass zero, one, or many arguments."
+        },
+        {
+          "type": "code",
+          "code": "static int sum(int... numbers) {\n    int total = 0;\n    for (int i = 0; i < numbers.length; i++) {\n        total += numbers[i];\n    }\n    return total;\n}\n// sum(), sum(5), sum(1, 2, 3) are all valid calls",
+          "caption": "Varargs."
+        }
+      ]
+    },
+    {
+      "heading": "Recursion: a method that calls itself",
+      "body": [
+        {
+          "type": "p",
+          "text": "A method may call itself. This is called **recursion**. Each call gets its own copy of the parameters and local variables, and Java stacks the calls on top of each other (the **call stack**) until one of them finishes."
+        },
+        {
+          "type": "p",
+          "text": "Every correct recursive method needs two parts: a **base case** that returns without calling itself, and a **recursive case** that calls itself with a smaller or simpler problem. Without a base case the calls never stop, and the program crashes with a `StackOverflowError`."
+        },
+        {
+          "type": "code",
+          "code": "static int factorial(int n) {\n    if (n <= 1) {\n        return 1;               // base case\n    }\n    return n * factorial(n - 1); // recursive case\n}",
+          "caption": "factorial(4) = 4 * 3 * 2 * 1 = 24."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Recursion is elegant for problems that contain smaller copies of themselves, such as folders inside folders. For plain counting, a loop is simpler and uses less memory."
+        }
+      ]
+    },
+    {
+      "heading": "Writing good methods",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "**One job per method.** If you struggle to name it without using \"and\", split it.",
+            "**Name it for what it does.** `calculateTax` is better than `doStuff`.",
+            "**Keep parameters few.** More than three or four usually means the method is doing too much.",
+            "**Prefer returning a value over printing.** A method that returns a result can be printed, tested or reused; one that only prints cannot.",
+            "**Why static?** `main` is static, and a static method can only call other static methods directly. In Level 2 you will learn how objects let you drop `static`."
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "basic-methods",
+      "title": "Three kinds of method",
+      "description": "A void method with a parameter, a method returning an int, and a method returning a boolean.",
+      "code": "public class Main {\n    static void greet(String name) {\n        System.out.println(\"Hello, \" + name + \"!\");\n    }\n\n    static int square(int n) {\n        return n * n;\n    }\n\n    static boolean isEven(int n) {\n        return n % 2 == 0;\n    }\n\n    public static void main(String[] args) {\n        greet(\"Ada\");\n        int s = square(7);\n        System.out.println(\"7 squared is \" + s);\n        System.out.println(isEven(10) + \" \" + isEven(7));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "Hello, Ada!\n7 squared is 49\ntrue false",
+      "lineByLine": [
+        {
+          "lines": "2-4",
+          "text": "`void` means this method does its work (printing) and returns nothing."
+        },
+        {
+          "lines": "6-8",
+          "text": "Returns an `int`. The `return` statement sends `n * n` back to the caller."
+        },
+        {
+          "lines": "10-12",
+          "text": "The expression `n % 2 == 0` is already a boolean, so it can be returned directly."
+        },
+        {
+          "lines": "15",
+          "text": "Calling `greet` with the argument \"Ada\". The parameter `name` receives a copy of it."
+        },
+        {
+          "lines": "16",
+          "text": "The call `square(7)` is replaced by 49, which is stored in `s`."
+        },
+        {
+          "lines": "18",
+          "text": "`isEven` is called twice with different arguments. Each call runs the same code independently."
+        }
+      ]
+    },
+    {
+      "id": "pass-by-value",
+      "title": "Passing numbers and arrays",
+      "description": "A parameter copy versus a shared array.",
+      "code": "public class Main {\n    static void addTen(int x) {\n        x = x + 10;\n        System.out.println(\"inside: \" + x);\n    }\n\n    static void fill(int[] a) {\n        for (int i = 0; i < a.length; i++) {\n            a[i] = 9;\n        }\n    }\n\n    public static void main(String[] args) {\n        int n = 5;\n        addTen(n);\n        System.out.println(\"outside: \" + n);\n\n        int[] data = {1, 2, 3};\n        fill(data);\n        System.out.println(data[0] + \" \" + data[1] + \" \" + data[2]);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "inside: 15\noutside: 5\n9 9 9",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "Changes `x`, the method's private copy of the number."
+        },
+        {
+          "lines": "16",
+          "text": "`n` is still 5: the method never touched the original variable."
+        },
+        {
+          "lines": "8-10",
+          "text": "The array parameter is a copy of the reference, so it points to the caller's array. Writing into the elements changes the real array."
+        },
+        {
+          "lines": "20",
+          "text": "All three elements were overwritten by `fill`, and the caller sees it."
+        }
+      ]
+    },
+    {
+      "id": "overload-varargs",
+      "title": "Overloading and varargs",
+      "description": "Two versions of add, and a sum that accepts any number of arguments.",
+      "code": "public class Main {\n    static int add(int a, int b) {\n        return a + b;\n    }\n\n    static double add(double a, double b) {\n        return a + b;\n    }\n\n    static int sum(int... numbers) {\n        int total = 0;\n        for (int i = 0; i < numbers.length; i++) {\n            total += numbers[i];\n        }\n        return total;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(add(2, 3));\n        System.out.println(add(2.5, 1.5));\n        System.out.println(sum());\n        System.out.println(sum(1, 2, 3, 4));\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "5\n4.0\n0\n10",
+      "lineByLine": [
+        {
+          "lines": "19",
+          "text": "Both arguments are ints, so the `int` version is chosen and 5 is printed."
+        },
+        {
+          "lines": "20",
+          "text": "Both arguments are doubles, so the `double` version runs and the result prints as 4.0."
+        },
+        {
+          "lines": "10",
+          "text": "`int... numbers` makes `numbers` an int array inside the method."
+        },
+        {
+          "lines": "21",
+          "text": "Zero arguments are allowed with varargs, so the array is empty and the sum is 0."
+        }
+      ]
+    },
+    {
+      "id": "recursion",
+      "title": "Recursion: factorial and countdown",
+      "description": "A method that returns a value and one that prints, both calling themselves.",
+      "code": "public class Main {\n    static int factorial(int n) {\n        if (n <= 1) {\n            return 1;\n        }\n        return n * factorial(n - 1);\n    }\n\n    static void countdown(int n) {\n        if (n == 0) {\n            System.out.println(\"Liftoff!\");\n            return;\n        }\n        System.out.println(n);\n        countdown(n - 1);\n    }\n\n    public static void main(String[] args) {\n        System.out.println(factorial(5));\n        countdown(3);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "120\n3\n2\n1\nLiftoff!",
+      "lineByLine": [
+        {
+          "lines": "3-5",
+          "text": "The base case: when n is 1 or less, stop and return 1."
+        },
+        {
+          "lines": "6",
+          "text": "The recursive case: 5 * factorial(4), which waits for factorial(4) to return, and so on down to the base case."
+        },
+        {
+          "lines": "10-13",
+          "text": "The base case of `countdown`. A bare `return;` leaves the void method."
+        },
+        {
+          "lines": "14-15",
+          "text": "Print the number, then call itself with a smaller one. This is how the output counts down."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Missing return on one path",
+      "wrong": "static int sign(int n) {\n    if (n > 0) {\n        return 1;\n    } else if (n < 0) {\n        return -1;\n    }\n}",
+      "fix": "static int sign(int n) {\n    if (n > 0) {\n        return 1;\n    } else if (n < 0) {\n        return -1;\n    }\n    return 0;\n}",
+      "explanation": "The compiler reports `missing return statement`. If n is 0, neither branch runs and the method would end without giving back an int. Every possible path must return a value."
+    },
+    {
+      "title": "Throwing away the returned value",
+      "wrong": "static int square(int n) {\n    return n * n;\n}\n// in main:\nsquare(4);\nSystem.out.println(\"Done\");",
+      "fix": "static int square(int n) {\n    return n * n;\n}\n// in main:\nint result = square(4);\nSystem.out.println(result);",
+      "explanation": "This compiles, but `square(4)` produces 16 and the value is discarded. A call only does something visible if it prints or if you use its result. Store it in a variable or use it in an expression."
+    },
+    {
+      "title": "Using a variable from another method",
+      "wrong": "static void compute() {\n    int total = 42;\n}\n// in main:\ncompute();\nSystem.out.println(total);",
+      "fix": "static int compute() {\n    int total = 42;\n    return total;\n}\n// in main:\nint total = compute();\nSystem.out.println(total);",
+      "explanation": "The compiler says `cannot find symbol` for `total`. It was created inside `compute` and disappeared when that method ended. Send values between methods with return values and parameters."
+    },
+    {
+      "title": "Calling a non-static method from main",
+      "wrong": "public class Main {\n    void hello() {\n        System.out.println(\"Hi\");\n    }\n    public static void main(String[] args) {\n        hello();\n    }\n}",
+      "fix": "public class Main {\n    static void hello() {\n        System.out.println(\"Hi\");\n    }\n    public static void main(String[] args) {\n        hello();\n    }\n}",
+      "explanation": "The compiler says `non-static method hello() cannot be referenced from a static context`. `main` is static and runs without any object, so it can directly call only other static methods. For now, mark your helper methods `static`; Level 2 explains how objects change this."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Largest of three",
+      "prompt": "Complete the method `max3` so that it returns the largest of its three arguments, without using `Math.max`. The program should print `9` for the call `max3(4, 9, 6)`.",
+      "starterCode": "public class Main {\n    static int max3(int a, int b, int c) {\n        return 0; // fix me\n    }\n\n    public static void main(String[] args) {\n        System.out.println(max3(4, 9, 6));\n    }\n}",
+      "solution": "public class Main {\n    static int max3(int a, int b, int c) {\n        int best = a;\n        if (b > best) {\n            best = b;\n        }\n        if (c > best) {\n            best = c;\n        }\n        return best;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(max3(4, 9, 6));\n    }\n}",
+      "expectedOutput": "9",
+      "hint": "Start with `best = a`, then replace it whenever `b` or `c` is larger. Return `best` at the end."
+    },
+    {
+      "id": "ex2",
+      "title": "Primes up to 20",
+      "prompt": "Write the method `isPrime(int n)` that returns true if n is prime (n > 1 and no divisor between 2 and n - 1). `main` prints all the primes from 2 to 20 on one line, separated by single spaces.",
+      "starterCode": "public class Main {\n    static boolean isPrime(int n) {\n        return false; // fix me\n    }\n\n    public static void main(String[] args) {\n        for (int i = 2; i <= 20; i++) {\n            if (isPrime(i)) {\n                System.out.print(i + \" \");\n            }\n        }\n        System.out.println();\n    }\n}",
+      "solution": "public class Main {\n    static boolean isPrime(int n) {\n        if (n < 2) {\n            return false;\n        }\n        for (int d = 2; d < n; d++) {\n            if (n % d == 0) {\n                return false;\n            }\n        }\n        return true;\n    }\n\n    public static void main(String[] args) {\n        for (int i = 2; i <= 20; i++) {\n            if (isPrime(i)) {\n                System.out.print(i + \" \");\n            }\n        }\n        System.out.println();\n    }\n}",
+      "expectedOutput": "2 3 5 7 11 13 17 19",
+      "hint": "Try every divisor `d` from 2 up to n - 1. If any of them divides n evenly (`n % d == 0`), return false immediately. If the loop finishes, return true."
+    },
+    {
+      "id": "ex3",
+      "title": "Average of an array",
+      "prompt": "Complete `average` so it returns the mean of the numbers in the array as a `double`. For the values 70, 85 and 90 the program must print `81.67` (two decimal places).",
+      "starterCode": "public class Main {\n    static double average(int[] values) {\n        return 0; // fix me\n    }\n\n    public static void main(String[] args) {\n        int[] scores = {70, 85, 90};\n        System.out.printf(\"%.2f%n\", average(scores));\n    }\n}",
+      "solution": "public class Main {\n    static double average(int[] values) {\n        int total = 0;\n        for (int i = 0; i < values.length; i++) {\n            total += values[i];\n        }\n        return (double) total / values.length;\n    }\n\n    public static void main(String[] args) {\n        int[] scores = {70, 85, 90};\n        System.out.printf(\"%.2f%n\", average(scores));\n    }\n}",
+      "expectedOutput": "81.67",
+      "hint": "Add the elements in a loop. To avoid integer division (245 / 3 would give 81), convert one side to double before dividing: `(double) total / values.length`."
+    }
+  ],
+  "summaryPoints": [
+    "A method has a return type, a name, parameters and a body. Call it by name with arguments in parentheses.",
+    "`void` methods return nothing; any other return type needs a `return` on every path.",
+    "Parameters and local variables exist only inside their method; share data with arguments and return values.",
+    "Java passes by value: numbers are copied, and for arrays the reference is copied, so elements can be changed but the caller's variable cannot be re-pointed.",
+    "Overloaded methods share a name but differ in parameters; varargs (`int... x`) accepts any number of arguments.",
+    "A recursive method needs a base case, or it ends with a StackOverflowError."
+  ],
+  "nextStep": "Level 1 is complete. In Level 2 you will bundle data and methods together into classes and objects, the foundation of object-oriented Java.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a method?",
+      "options": [
+        "A special variable that can store several values of the same type at once.",
+        "A named block of code that can be called to do a job.",
+        "A kind of comment that the compiler reads to explain what the code does.",
+        "A separate file that contains one complete Java program and its libraries."
+      ],
+      "answer": 1,
+      "explanation": "A method groups statements under a name. You call the name whenever you need the job done, instead of repeating the code."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the return type `void` mean?",
+      "options": [
+        "The method always returns the number zero to its caller.",
+        "The method is allowed to return a value of any type it likes.",
+        "The method is not allowed to receive any parameters at all.",
+        "The method returns no value."
+      ],
+      "answer": 3,
+      "explanation": "A void method does its work (such as printing) but gives nothing back, so you cannot assign its result to a variable."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In the call `square(7)`, what is the `7` called?",
+      "options": [
+        "An argument",
+        "A parameter",
+        "A return type",
+        "A modifier"
+      ],
+      "answer": 0,
+      "explanation": "The value passed in a call is an argument. The variable in the declaration, such as `int n`, is a parameter that receives it."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "options": [
+        "5",
+        "23",
+        "10",
+        "6"
+      ],
+      "answer": 2,
+      "explanation": "`add(2, 3)` returns 5, and 5 * 2 is 10. The call is replaced by its returned value before the multiplication happens.",
+      "code": "public class Main {\n    static int add(int a, int b) {\n        return a + b;\n    }\n    public static void main(String[] args) {\n        System.out.println(add(2, 3) * 2);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Where does a Java program start running?",
+      "options": [
+        "In whichever method happens to be written first in the file.",
+        "In the `main` method.",
+        "In the method that has the longest name in the class.",
+        "In every method of the class, all running at the same time."
+      ],
+      "answer": 1,
+      "explanation": "The JVM looks for `public static void main(String[] args)` and starts there. Other methods run only when they are called."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This method does not compile. What does the compiler report?",
+      "options": [
+        "`incompatible types`, because the number 1 cannot be used as a boolean value.",
+        "`unreachable code`, because nothing may follow the first return statement.",
+        "Nothing at all: it compiles and quietly returns 0 whenever no return runs.",
+        "`missing return statement`, because n = 0 reaches the end without a return."
+      ],
+      "answer": 3,
+      "explanation": "A non-void method must return on every path. When n is not above 0 the `if` is skipped and the method ends without a value, so the compiler stops. Java never invents a default return value.",
+      "code": "static int positiveOrZero(int n) {\n    if (n > 0) {\n        return 1;\n    }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "5",
+        "15",
+        "10",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "The parameter `x` is a copy of `n`. Adding 10 changes only the copy, which disappears when the method ends. The caller's `n` is still 5.",
+      "code": "public class Main {\n    static void addTen(int x) {\n        x = x + 10;\n    }\n    public static void main(String[] args) {\n        int n = 5;\n        addTen(n);\n        System.out.println(n);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "1",
+        "9",
+        "0",
+        "3"
+      ],
+      "answer": 1,
+      "explanation": "The parameter holds a copy of the reference, so it points to the same array as `data`. Writing to `a[0]` changes the real array, and `main` sees the change.",
+      "code": "public class Main {\n    static void fill(int[] a) {\n        a[0] = 9;\n    }\n    public static void main(String[] args) {\n        int[] data = {1, 2, 3};\n        fill(data);\n        System.out.println(data[0]);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q9",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why do the helper methods in this lesson carry the keyword `static`?",
+      "options": [
+        "Static methods always run noticeably faster than every other kind of method.",
+        "Every single method that you write in Java is required to be static.",
+        "`main` is static, so it can call only other static methods without an object.",
+        "Static methods are the only ones that are allowed to change their return type."
+      ],
+      "answer": 2,
+      "explanation": "A static method belongs to the class and runs without an object. Calling a non-static method directly from `main` is a compile error because there is no object to call it on. Level 2 shows how objects remove this limit."
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You notice that the same 8 lines that validate an email address appear in four places. What should you do?",
+      "options": [
+        "Move the lines into one method and call it from the four places.",
+        "Copy the lines into a fifth place so that each part of the program stays self-contained.",
+        "Delete three of the four copies and hope the remaining one still works everywhere.",
+        "Turn the lines into a comment above `main` so they are documented once."
+      ],
+      "answer": 0,
+      "explanation": "Repeated code is the clearest sign a method is needed. One method means one place to fix a bug and shorter, clearer callers."
+    },
+    {
+      "id": "q11",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "In what order are the words printed?",
+      "options": [
+        "a1, a2, b, end",
+        "a1, b, a2, end",
+        "b, a1, a2, end",
+        "end, a1, b, a2"
+      ],
+      "answer": 1,
+      "explanation": "Calling `a()` pauses `main`. Inside `a`, \"a1\" prints, then `b()` is called and prints \"b\" and returns. `a` resumes and prints \"a2\", returns, and then `main` prints \"end\".",
+      "code": "static void a() {\n    System.out.println(\"a1\");\n    b();\n    System.out.println(\"a2\");\n}\nstatic void b() {\n    System.out.println(\"b\");\n}\n// main calls a() and then prints \"end\""
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which pair of methods can exist together in the same class?",
+      "options": [
+        "`int get(int a)` and `double get(int a)`, which differ only in return type",
+        "`void run()` and `void run()`, declared twice in the same class",
+        "`int f(int a)` and `int f(int b)`, which differ only in parameter name",
+        "`int add(int a, int b)` and `double add(double a, double b)`"
+      ],
+      "answer": 3,
+      "explanation": "Overloading requires different parameter lists (number or types). Differences in return type only, or in parameter names only, do not make two methods different, so the other pairs are compile errors."
+    },
+    {
+      "id": "q13",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does this program not compile?",
+      "options": [
+        "`main` is static, but `hello` is not, so `main` has no object to call it on.",
+        "`hello` must return a value because every method in a class has to give one back.",
+        "A class is not allowed to contain more than one method at the same time.",
+        "The word `void` is not permitted on any method that is called from `main`."
+      ],
+      "answer": 0,
+      "explanation": "The error is \"non-static method hello() cannot be referenced from a static context\". Adding `static` to `hello` fixes it for now.",
+      "code": "public class Main {\n    void hello() {\n        System.out.println(\"Hi\");\n    }\n    public static void main(String[] args) {\n        hello();\n    }\n}"
+    },
+    {
+      "id": "q14",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this recursive program print?",
+      "options": [
+        "4",
+        "10",
+        "24",
+        "0"
+      ],
+      "answer": 1,
+      "explanation": "`f(4)` = 4 + f(3) = 4 + 3 + f(2) = 4 + 3 + 2 + f(1) = 4 + 3 + 2 + 1 + f(0) = 10 + 0. The base case `n == 0` returns 0 and the additions complete on the way back.",
+      "code": "public class Main {\n    static int f(int n) {\n        if (n == 0) {\n            return 0;\n        }\n        return n + f(n - 1);\n    }\n    public static void main(String[] args) {\n        System.out.println(f(4));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q15",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What happens if a recursive method has no base case?",
+      "options": [
+        "Java notices the loop and stops the method automatically after about 100 calls.",
+        "The method quietly returns 0 as soon as it runs out of arguments.",
+        "The calls pile up until the program fails with a StackOverflowError.",
+        "The compiler detects the missing base case and refuses to compile the class."
+      ],
+      "answer": 2,
+      "explanation": "Each call uses memory on the call stack. Without a base case the calls never finish, the stack runs out of space and Java throws `StackOverflowError`. The compiler cannot detect this, so it compiles fine."
+    },
+    {
+      "id": "q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "Which versions of `kind` are chosen by these three calls?",
+      "options": [
+        "int\nint\nint",
+        "int\nlong\nfloat",
+        "int\nlong\nlong",
+        "int\nlong\ndouble"
+      ],
+      "answer": 3,
+      "explanation": "The compiler picks the most specific matching version. `3` is an int, `3L` is a long. There is no `float` version, so the float `3.0f` is widened to the next compatible type, which is `double`.",
+      "code": "public class Main {\n    static String kind(int x) { return \"int\"; }\n    static String kind(long x) { return \"long\"; }\n    static String kind(double x) { return \"double\"; }\n    public static void main(String[] args) {\n        System.out.println(kind(3));\n        System.out.println(kind(3L));\n        System.out.println(kind(3.0f));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is true about a parameter declared as `int... nums`?",
+      "options": [
+        "Inside the method it behaves like an int array, and the caller may pass zero or more ints.",
+        "It can only be called with exactly three int values, no more and no fewer.",
+        "It has to be written as the very first parameter in the parameter list.",
+        "It automatically turns the method into one that returns an int array."
+      ],
+      "answer": 0,
+      "explanation": "Varargs lets callers pass any number of values, including none. The values arrive packaged in an array called `nums`. A varargs parameter must be the **last** one in the list."
+    },
+    {
+      "id": "q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "0",
+        "3",
+        "2",
+        "It crashes with an exception."
+      ],
+      "answer": 1,
+      "explanation": "Assigning a new array to the parameter `a` only re-points the method's own copy of the reference. The caller's `d` still refers to the original array {1, 2}, so 1 + 2 is 3.",
+      "code": "public class Main {\n    static void reset(int[] a) {\n        a = new int[] {0, 0};\n    }\n    public static void main(String[] args) {\n        int[] d = {1, 2};\n        reset(d);\n        System.out.println(d[0] + d[1]);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which header is the best choice for a method that computes the average of the values in an int array and gives it back?",
+      "options": [
+        "`static void average(int[] values)`",
+        "`static int average(int values)`",
+        "`static double average()`",
+        "`static double average(int[] values)`"
+      ],
+      "answer": 3,
+      "explanation": "It needs the array as input, and an average is usually fractional, so the return type should be `double`. A void method would give nothing back, and a method with no parameter has no data to work on."
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "A method receives an array as a parameter. Which statement describes how Java handles the argument?",
+      "options": [
+        "The whole array is copied into the method, so nothing the method does can affect the caller.",
+        "The caller's variable itself is passed in, so the method is able to replace what it holds.",
+        "The reference is copied, so the method can change the array's elements but cannot make the caller's variable point elsewhere.",
+        "Arrays are objects, and Java does not allow objects to be passed to methods at all."
+      ],
+      "answer": 2,
+      "explanation": "Java is always pass-by-value. For arrays and objects the value that is copied is the reference. Both references lead to the same array, which is why element changes are shared."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "method",
+      "definition": "A named block of code that performs a task. You run it by calling its name.",
+      "category": "Methods",
+      "example": "static int square(int n) { return n * n; }",
+      "related": [
+        "method call",
+        "parameter"
+      ]
+    },
+    {
+      "term": "method declaration",
+      "definition": "The code that defines a method: its modifiers, return type, name, parameters and body.",
+      "category": "Methods",
+      "example": "static void greet(String name) { ... }",
+      "related": [
+        "method signature",
+        "method"
+      ]
+    },
+    {
+      "term": "method signature",
+      "definition": "The method name together with its parameter types. Java uses it to tell overloaded methods apart.",
+      "category": "Methods",
+      "example": "add(int, int)",
+      "related": [
+        "overloading"
+      ]
+    },
+    {
+      "term": "method call",
+      "definition": "A statement or expression that runs a method by writing its name and arguments in parentheses.",
+      "category": "Methods",
+      "example": "int s = square(7);",
+      "related": [
+        "argument",
+        "return value"
+      ]
+    },
+    {
+      "term": "parameter",
+      "definition": "A variable listed in a method declaration that receives an argument when the method is called.",
+      "category": "Methods",
+      "example": "int n in square(int n)",
+      "related": [
+        "argument"
+      ]
+    },
+    {
+      "term": "argument",
+      "definition": "A value you pass to a method in a call.",
+      "category": "Methods",
+      "example": "7 in square(7)",
+      "related": [
+        "parameter"
+      ]
+    },
+    {
+      "term": "return type",
+      "definition": "The type of value a method sends back, written before its name. void means nothing.",
+      "category": "Methods",
+      "example": "static boolean isEven(int n)",
+      "related": [
+        "return statement",
+        "void"
+      ]
+    },
+    {
+      "term": "return statement",
+      "definition": "A statement that ends the method and sends a value back to the caller.",
+      "category": "Methods",
+      "example": "return n * n;",
+      "related": [
+        "return type"
+      ]
+    },
+    {
+      "term": "void",
+      "definition": "A return type that means the method does not return a value.",
+      "category": "Methods",
+      "example": "static void greet() { ... }",
+      "related": [
+        "return type"
+      ]
+    },
+    {
+      "term": "static method",
+      "definition": "A method that belongs to the class and can be called without creating an object.",
+      "category": "Methods",
+      "example": "static int max3(int a, int b, int c)",
+      "related": [
+        "method"
+      ]
+    },
+    {
+      "term": "helper method",
+      "definition": "A small method written to do one piece of the work for other methods.",
+      "category": "Methods",
+      "example": "isPrime(n) used by a loop in main",
+      "related": [
+        "method"
+      ]
+    },
+    {
+      "term": "scope",
+      "definition": "The part of the program in which a variable can be used. A local variable exists only inside the block or method that declares it.",
+      "category": "Methods",
+      "example": "A variable declared in one method is invisible in another.",
+      "related": [
+        "local variable"
+      ]
+    },
+    {
+      "term": "local variable",
+      "definition": "A variable declared inside a method or block, including a method's parameters.",
+      "category": "Syntax",
+      "example": "int total = 0; inside a method",
+      "related": [
+        "scope",
+        "parameter"
+      ]
+    },
+    {
+      "term": "pass by value",
+      "definition": "Java copies each argument into the parameter. For objects and arrays the copied value is a reference.",
+      "category": "Methods",
+      "example": "addTen(n) cannot change n.",
+      "related": [
+        "argument",
+        "reference"
+      ]
+    },
+    {
+      "term": "reference",
+      "definition": "A value that points to an object (such as an array) in memory instead of containing the object itself.",
+      "category": "Types",
+      "example": "int[] a = data; both refer to one array",
+      "related": [
+        "pass by value"
+      ]
+    },
+    {
+      "term": "method overloading",
+      "definition": "Defining several methods with the same name but different parameter lists in one class.",
+      "category": "Methods",
+      "example": "add(int, int) and add(double, double)",
+      "related": [
+        "method signature"
+      ]
+    },
+    {
+      "term": "varargs",
+      "definition": "A final parameter written type... name that accepts any number of arguments, seen as an array in the method.",
+      "category": "Methods",
+      "example": "static int sum(int... numbers)",
+      "related": [
+        "method overloading"
+      ]
+    },
+    {
+      "term": "recursion",
+      "definition": "A method that calls itself, usually on a smaller version of the problem.",
+      "category": "Methods",
+      "example": "factorial(n) calls factorial(n - 1)",
+      "related": [
+        "base case",
+        "call stack"
+      ]
+    },
+    {
+      "term": "base case",
+      "definition": "The condition in a recursive method where it returns without calling itself again. It ends the recursion.",
+      "category": "Methods",
+      "example": "if (n <= 1) return 1;",
+      "related": [
+        "recursion"
+      ]
+    },
+    {
+      "term": "call stack",
+      "definition": "The area of memory where Java keeps track of active method calls and their local variables.",
+      "category": "JVM",
+      "example": "Each call adds a frame; returning removes it.",
+      "related": [
+        "recursion",
+        "StackOverflowError"
+      ]
+    },
+    {
+      "term": "StackOverflowError",
+      "definition": "An error thrown when the call stack runs out of space, usually from recursion without a base case.",
+      "category": "Exceptions",
+      "example": "A method that calls itself forever",
+      "related": [
+        "call stack",
+        "recursion"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,998 @@
+{
+  "id": "l6-t3",
+  "level": 6,
+  "order": 3,
+  "title": "Performance tuning",
+  "summary": "How the JVM runs your code, how to measure honestly, and how to find and fix real bottlenecks in CPU, memory, I/O and databases.",
+  "minutes": 60,
+  "javaVersion": "JFR is free in OpenJDK since 11; G1 is the default collector since 9; generational ZGC arrived in 21; virtual threads in 21",
+  "objectives": [
+    "Follow a measure-first process: goal, baseline, one change, measure again.",
+    "Explain how the JVM warms up: interpreter, JIT compilation and garbage collection.",
+    "Use profilers and tools (JFR, VisualVM, jcmd, GC logs, heap dumps) to find a bottleneck.",
+    "Fix typical problems: wrong data structure, string building, boxing, N+1 queries, missing caches and memory leaks.",
+    "Know the performance effects of threads, I/O and databases, and when virtual threads help."
+  ],
+  "intro": [
+    "Everyone wants fast programs, but most \"optimisation\" done by guessing makes the code harder to read and no faster. The famous warning by Donald Knuth is that **premature optimisation is the root of all evil**: the time you spend speeding up the wrong part of a program is wasted, and the complexity you add stays forever.",
+    "This lesson teaches the professional way: **measure first, change one thing, measure again**. You will learn how the JVM actually runs code (and why a naive timing loop lies), which tools show you where time and memory go, and the handful of problems that cause most real slowness: bad algorithms, too many database calls, memory leaks and unnecessary work.",
+    "**Honest note:** timings depend on your computer and on the JVM, and they differ from run to run. For that reason the runnable examples **count operations** (comparisons, queries, cache hits) instead of printing seconds, so that their output is always the same and proves the point without a stopwatch. The profiler tools and JMH are described, but need your own machine."
+  ],
+  "sections": [
+    {
+      "heading": "The golden rules",
+      "body": [
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "**Make it correct first**, then readable, and only then fast, and only if needed. A fast wrong answer is worthless.",
+            "**Set a goal.** \"The search page must answer in 200 ms for 95 % of requests.\" Without a goal you cannot know when to stop.",
+            "**Measure a baseline** under realistic conditions: realistic data size, realistic load, the production JVM settings.",
+            "**Find the bottleneck** with a profiler. Typically a tiny part of the code takes most of the time. Speeding up the other 90 % changes nothing (this is the idea of **Amdahl's law**).",
+            "**Change one thing**, and measure again. If it did not help, undo it.",
+            "**Keep the simplest code that meets the goal.** Write a comment or a test that explains why an ugly optimisation is there."
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Algorithms beat micro-tuning.** Replacing an `O(n²)` search with an `O(n)` one gives a factor of thousands. Replacing `i++` by `++i` gives nothing.",
+            "The slowest operations are usually **waiting**: for the disk, the network and the database. One avoided database call is worth more than a million saved CPU instructions.",
+            "Know the difference between **latency** (how long one request takes) and **throughput** (how many requests per second). Tuning for one can hurt the other. Look at **percentiles** (p95, p99), not only the average, because users feel the slow ones."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "How the JVM runs your code",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "Your `.class` files contain **bytecode**. The JVM first **interprets** it, which is slow. It counts how often each method runs, and the **JIT compiler** (just-in-time, called HotSpot) compiles the **hot** methods into optimised machine code while the program runs. This is **tiered compilation**: quick compilation first, strong optimisation for the hottest code.",
+            "The JIT optimises aggressively: it **inlines** small methods, removes dead code, and uses **escape analysis** to avoid creating objects that never leave a method. Code that ran in a loop for a few seconds can be many times faster than in its first second.",
+            "This is why the program is slower at the start (**warm-up**), and why a naive benchmark (`long t = System.nanoTime(); work(); print(System.nanoTime() - t)`) is **misleading**: it often measures the interpreter, or the JIT removes the work completely because the result is not used.",
+            "For startup-sensitive programs (command-line tools, serverless functions), the options are class data sharing (CDS), AOT caches in newer Java versions, and GraalVM native images. They trade peak speed or flexibility for a fast start.",
+            "In containers, give the JVM the right limits. Recent JVMs read the container memory and CPU limits, and `-XX:MaxRAMPercentage=75` sets the heap as a share of that memory."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Measuring honestly",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "For a **micro-benchmark** (how fast is this method?) use **JMH**, the Java Microbenchmark Harness from the OpenJDK team. It handles warm-up, repeated runs, separate JVM forks and prevents the JIT from deleting your code. See the reference example below.",
+            "The common benchmark mistakes: **no warm-up**, a result that is never used (**dead-code elimination**), constants that the compiler pre-computes, running only once, and measuring on a laptop with a video playing.",
+            "For a **whole application** use a **profiler**: it samples where the CPU time and the memory allocations go. **Java Flight Recorder (JFR)** is built into the JDK, has very low overhead and can be run in production: `java -XX:StartFlightRecording=duration=60s,filename=app.jfr -jar app.jar`, or `jcmd <pid> JFR.start`. Open the file in **JDK Mission Control** or IntelliJ. **VisualVM** and the commercial profilers are alternatives.",
+            "A **flame graph** shows the call stacks that use the most time as wide bars, which makes the bottleneck visible in seconds.",
+            "`jcmd <pid> Thread.print` (or `jstack`) shows what every thread is doing right now, which is the fastest way to see a deadlock or a program that is stuck waiting. `jcmd <pid> GC.heap_info` and `jstat -gc` show the memory.",
+            "For web services, a **load test** tool (JMeter, Gatling, k6) shows how latency grows with the number of users. Test a copy of production, not production itself."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Memory and garbage collection",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "Objects live on the **heap**. The **garbage collector (GC)** finds objects that nothing refers to any more, and frees their memory. You do not free memory yourself, but you can **keep objects reachable by mistake**.",
+            "Most objects die young. The heap is therefore split into a **young generation** (collected often and cheaply) and an **old generation** (long-lived objects). Collectors also pause the program briefly (**GC pause**) for some of their work.",
+            "The collectors: **G1** is the default since Java 9 and balances pauses and throughput. **ZGC** (generational since Java 21) and **Shenandoah** aim for very short pauses on large heaps. **Parallel** favours throughput for batch jobs. Start with the default, and change it only after measuring.",
+            "Useful options: `-Xmx2g` (the **maximum** heap size), `-Xms2g` (the starting size, often equal to the maximum on servers), `-Xlog:gc` (print a log line for each collection). Reading the GC log shows how often it runs and how long it pauses.",
+            "A **memory leak** in Java means objects that are **still reachable but no longer needed**, so the GC cannot free them. Typical causes: a `static` list or map that only grows, a cache without a size limit, listeners that are never removed, and a `ThreadLocal` on a pooled thread that is never cleared.",
+            "Symptoms are a heap that grows after every GC, ever more frequent collections and finally `java.lang.OutOfMemoryError: Java heap space`. Add `-XX:+HeapDumpOnOutOfMemoryError`, and then open the **heap dump** in Eclipse MAT or VisualVM to see which objects take the space and what keeps them alive.",
+            "Creating many short-lived objects is cheap in Java, but creating **huge** ones, or very many in a hot loop, adds GC work. Do not reuse objects \"to save allocation\" unless the profiler tells you to; it complicates code."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Code-level fixes that usually matter",
+      "body": [
+        {
+          "type": "table",
+          "head": [
+            "Problem",
+            "Better"
+          ],
+          "rows": [
+            [
+              "`list.contains` in a loop (`O(n²)`)",
+              "A `HashSet`, or a `HashMap` for lookups (`O(n)` in total)"
+            ],
+            [
+              "`text += piece` in a loop (copies the whole text every time)",
+              "A `StringBuilder` (the compiler optimises a single concatenation, not one in a loop)"
+            ],
+            [
+              "`Pattern.compile` or `String.matches` inside a loop",
+              "Compile the `Pattern` once into a `static final` field"
+            ],
+            [
+              "`Integer`, `Long` in hot numeric loops (boxing creates objects)",
+              "Primitives `int`, `long`, or `IntStream`, `LongStream`"
+            ],
+            [
+              "Reading a file byte by byte",
+              "`BufferedReader`, `Files.readAllLines`, or `Files.lines`"
+            ],
+            [
+              "Computing the same value again and again",
+              "Compute once, or **cache** (memoize) it, with a size limit"
+            ],
+            [
+              "Exceptions for normal control flow (creating a stack trace is expensive)",
+              "A normal `if` check, or `Optional`"
+            ],
+            [
+              "A `HashMap` that grows from 16 entries to a million",
+              "Give an expected size (about `expected / 0.75 + 1`) to avoid repeated resizing"
+            ],
+            [
+              "Sorting the same data repeatedly",
+              "Keep it sorted (`TreeMap`) or sort once"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Boxing** wraps a primitive in an object: `Integer`, `Long`. Values from -128 to 127 come from a shared cache, bigger ones are new objects. Compare boxed values with `equals`, never with `==`, which compares identity. In collections boxing is unavoidable, and it is fine unless a profiler shows it as a hot spot.",
+            "A **cache** trades memory for speed. Always bound its size (an **LRU** cache evicts the **least recently used** entry), decide when entries become stale, and measure the **hit ratio**. A cache with a low hit ratio only costs memory. Unbounded caches are the most common cause of memory leaks.",
+            "Do not overuse **parallel streams**. `.parallel()` helps only for large, CPU-bound, independent work, and it uses the shared common pool. For small data or I/O it is slower. Measure.",
+            "Prefer **clear code** to clever code. The JIT understands plain loops and simple methods best."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Concurrency, I/O and databases",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "A program that waits for something is **I/O-bound**. A program that calculates is **CPU-bound**. For CPU-bound work, use about as many threads as CPU cores. For I/O-bound work, many more threads help, because most of them wait. **Virtual threads** (Java 21) make this cheap: you can run hundreds of thousands of blocking tasks. They do **not** make calculations faster.",
+            "**Contention**: if many threads need the same lock, they queue up, and more threads make it slower. Keep synchronized sections tiny, use `ConcurrentHashMap`, atomics and immutable data, and measure the waiting time with JFR.",
+            "The **N+1 query problem** is the most common performance bug in database applications: one query for a list of N items, then one more query for each item (N+1 round trips). Fix it with one query that **joins**, `IN (...)` with all ids, or a fetch join in JPA. The simulation in the examples counts the queries.",
+            "Use **indexes** for the columns that you filter and join on, and read the **query plan** (`EXPLAIN`). An index makes a lookup `O(log n)` instead of a full table scan, at the cost of slower writes and more disk.",
+            "Reuse database connections with a **connection pool** (**HikariCP**, the default in Spring Boot). Opening a connection for each request is slow. Size the pool carefully: a pool of 10 to 20 connections is usually enough, and a pool that is too large can overload the database.",
+            "**Page** large results (`LIMIT`/`OFFSET` or keyset pagination) instead of loading a million rows. **Batch** inserts and updates (`addBatch`, `saveAll` with batch settings) instead of one round trip per row.",
+            "On the network, set **timeouts**, reuse HTTP connections (a shared `HttpClient`), compress big responses, and call other services in parallel when the calls are independent."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "A tuning checklist",
+      "body": [
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "Is there a real problem and a number that defines \"fast enough\"?",
+            "Can you reproduce it, with a load test or a script?",
+            "Where is the time going: CPU (profile with JFR), waiting (thread dump, database logs), memory (GC log, heap dump)?",
+            "Is it an algorithm or a data structure problem (`O(n²)`)? Fix that first.",
+            "Is it the number of round trips (N+1, chatty services)? Reduce them.",
+            "Is memory growing (leak, unbounded cache)? Bound it and find what holds the objects.",
+            "Only then consider JVM flags and micro-optimisations, one at a time.",
+            "Measure again. Keep a record of what changed and the result, and add a test or a benchmark to protect the gain."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Never copy a long list of \"magic\" JVM flags from the internet. Many of them are outdated, tuned for another Java version or workload, and some make things worse. The defaults of a modern JVM are good. Change one setting, with a measurement, for a reason you can explain."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "lru-cache",
+      "title": "An LRU cache with a hit counter",
+      "description": "A LinkedHashMap in access order evicts the least recently used entry. The program counts slow loads and hits instead of timing anything.",
+      "code": "import java.util.LinkedHashMap;\nimport java.util.Map;\n\npublic class Main {\n    static class LruCache<K, V> extends LinkedHashMap<K, V> {\n        private final int capacity;\n\n        LruCache(int capacity) {\n            super(16, 0.75f, true);\n            this.capacity = capacity;\n        }\n\n        @Override\n        protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {\n            return size() > capacity;\n        }\n    }\n\n    static int slowLoads = 0;\n\n    static String load(String key) {\n        slowLoads++;\n        return key.toUpperCase();\n    }\n\n    static String cached(Map<String, String> cache, String key) {\n        String value = cache.get(key);\n        if (value == null) {\n            value = load(key);\n            cache.put(key, value);\n        }\n        return value;\n    }\n\n    public static void main(String[] args) {\n        LruCache<String, String> cache = new LruCache<>(2);\n        String[] requests = {\"a\", \"b\", \"a\", \"c\", \"a\", \"b\"};\n        for (String request : requests) {\n            cached(cache, request);\n        }\n        int hits = requests.length - slowLoads;\n        System.out.println(\"requests: \" + requests.length + \", slow loads: \" + slowLoads + \", hits: \" + hits);\n        System.out.println(\"cache now: \" + cache.keySet());\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "requests: 6, slow loads: 4, hits: 2\ncache now: [a, b]",
+      "lineByLine": [
+        {
+          "lines": "9",
+          "text": "The third argument turns on access order: every get moves the entry to the end, so the first entry is always the least recently used."
+        },
+        {
+          "lines": "13",
+          "text": "The compiler checks that the method really overrides one from LinkedHashMap."
+        },
+        {
+          "lines": "15",
+          "text": "LinkedHashMap calls this after each put. Returning true removes the eldest entry, so the cache can never grow beyond its capacity."
+        },
+        {
+          "lines": "19",
+          "text": "Counts how often the expensive operation was really done. It stands for a database call or a slow calculation."
+        },
+        {
+          "lines": "27",
+          "text": "A hit returns the stored value at once. A miss returns null."
+        },
+        {
+          "lines": "29",
+          "text": "Only a miss pays the cost of loading."
+        },
+        {
+          "lines": "36",
+          "text": "A tiny capacity of 2, so that evictions are easy to follow."
+        },
+        {
+          "lines": "41",
+          "text": "Six requests, four of them slow loads (a, b, c, and b again after b was evicted), so two hits."
+        },
+        {
+          "lines": "43",
+          "text": "c was evicted when b came back, because a had been used more recently."
+        }
+      ]
+    },
+    {
+      "id": "equals-count",
+      "title": "Why the right data structure matters",
+      "description": "Instead of seconds, the program counts how often equals runs. A list checks every element, a hash set checks one.",
+      "code": "import java.util.ArrayList;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;\n\npublic class Main {\n    static int equalsCalls = 0;\n\n    static final class Id {\n        private final int value;\n\n        Id(int value) {\n            this.value = value;\n        }\n\n        @Override\n        public boolean equals(Object other) {\n            equalsCalls++;\n            return other instanceof Id && ((Id) other).value == value;\n        }\n\n        @Override\n        public int hashCode() {\n            return value;\n        }\n    }\n\n    public static void main(String[] args) {\n        List<Id> list = new ArrayList<>();\n        Set<Id> set = new HashSet<>();\n        for (int i = 0; i < 1000; i++) {\n            Id id = new Id(i);\n            list.add(id);\n            set.add(id);\n        }\n\n        Id probe = new Id(999);\n\n        equalsCalls = 0;\n        System.out.println(\"list found: \" + list.contains(probe) + \", equals calls: \" + equalsCalls);\n\n        equalsCalls = 0;\n        System.out.println(\"set found: \" + set.contains(probe) + \", equals calls: \" + equalsCalls);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "list found: true, equals calls: 1000\nset found: true, equals calls: 1",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "A counter that shows the amount of work done. Counting steps is a stable measure; seconds are not."
+        },
+        {
+          "lines": "18",
+          "text": "Every comparison of two Id objects is counted."
+        },
+        {
+          "lines": "19",
+          "text": "Two Ids are equal when their numbers are equal."
+        },
+        {
+          "lines": "23",
+          "text": "The set uses the hash code to jump to the right bucket. Equal objects must have equal hash codes."
+        },
+        {
+          "lines": "33",
+          "text": "The same 1000 objects go into a list and into a set."
+        },
+        {
+          "lines": "37",
+          "text": "A different object that equals the last element, so == cannot short-circuit the comparison."
+        },
+        {
+          "lines": "7",
+          "text": "Resets the counter, so that only the lookup is counted and not the building."
+        },
+        {
+          "lines": "40",
+          "text": "The list compares the probe with the elements one after the other until it reaches the last one: 1000 calls, which is O(n)."
+        },
+        {
+          "lines": "43",
+          "text": "The set jumps to the bucket of hash code 999 and compares once: O(1) on average."
+        }
+      ]
+    },
+    {
+      "id": "boxing-identity",
+      "title": "Boxing and the Integer cache",
+      "description": "Boxed numbers are objects. Small values are shared from a cache, bigger ones are not, so == gives surprising answers and equals must be used.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        Integer small1 = 100;\n        Integer small2 = 100;\n        Integer big1 = 1000;\n        Integer big2 = 1000;\n\n        System.out.println(\"100 == 100: \" + (small1 == small2));\n        System.out.println(\"1000 == 1000: \" + (big1 == big2));\n        System.out.println(\"1000 equals 1000: \" + big1.equals(big2));\n        System.out.println(\"valueOf(127): \" + (Integer.valueOf(127) == Integer.valueOf(127)));\n        System.out.println(\"valueOf(128): \" + (Integer.valueOf(128) == Integer.valueOf(128)));\n\n        long primitiveSum = 0;\n        Long boxedSum = 0L;\n        for (int i = 0; i < 1000; i++) {\n            primitiveSum += i;\n            boxedSum += i;\n        }\n        System.out.println(\"same sum: \" + (primitiveSum == boxedSum) + \" \" + primitiveSum);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "100 == 100: true\n1000 == 1000: false\n1000 equals 1000: true\nvalueOf(127): true\nvalueOf(128): false\nsame sum: true 499500",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "Autoboxing calls Integer.valueOf(100), which returns a shared object for values from -128 to 127."
+        },
+        {
+          "lines": "5",
+          "text": "Outside the cache range, every boxing creates a new object."
+        },
+        {
+          "lines": "8",
+          "text": "The two variables refer to the same cached object, so == is true. This is an implementation detail, and you must not rely on it."
+        },
+        {
+          "lines": "9",
+          "text": "Two different objects with the same value, so == compares the identity and gives false."
+        },
+        {
+          "lines": "10",
+          "text": "equals compares the values. This is the correct way to compare boxed numbers."
+        },
+        {
+          "lines": "12",
+          "text": "The first value outside the cache: two new objects."
+        },
+        {
+          "lines": "15",
+          "text": "A boxed accumulator: boxedSum += i unboxes, adds and boxes again in every pass, creating many short-lived objects in a hot loop."
+        },
+        {
+          "lines": "20",
+          "text": "The result is identical. The boxed loop only does more work and creates garbage, which is why hot numeric loops use primitives."
+        }
+      ]
+    },
+    {
+      "id": "n-plus-one",
+      "title": "The N+1 query problem, counted",
+      "description": "A simulated repository counts its queries. Loading each customer separately costs N+1 queries, while one batch query costs 2.",
+      "code": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Set;\nimport java.util.TreeMap;\nimport java.util.TreeSet;\n\npublic class Main {\n    record Order(int id, int customerId) { }\n\n    static int queries = 0;\n\n    static List<Order> findOrders() {\n        queries++;\n        return List.of(new Order(1, 10), new Order(2, 11), new Order(3, 10), new Order(4, 12), new Order(5, 11));\n    }\n\n    static String findCustomerName(int customerId) {\n        queries++;\n        return \"customer-\" + customerId;\n    }\n\n    static Map<Integer, String> findCustomerNames(Set<Integer> customerIds) {\n        queries++;\n        Map<Integer, String> names = new TreeMap<>();\n        for (int id : customerIds) {\n            names.put(id, \"customer-\" + id);\n        }\n        return names;\n    }\n\n    public static void main(String[] args) {\n        queries = 0;\n        List<String> slow = new ArrayList<>();\n        for (Order order : findOrders()) {\n            slow.add(order.id() + \":\" + findCustomerName(order.customerId()));\n        }\n        System.out.println(\"N+1 style: \" + queries + \" queries\");\n\n        queries = 0;\n        List<Order> orders = findOrders();\n        Set<Integer> ids = new TreeSet<>();\n        for (Order order : orders) {\n            ids.add(order.customerId());\n        }\n        Map<Integer, String> names = findCustomerNames(ids);\n        List<String> fast = new ArrayList<>();\n        for (Order order : orders) {\n            fast.add(order.id() + \":\" + names.get(order.customerId()));\n        }\n        System.out.println(\"batch style: \" + queries + \" queries\");\n        System.out.println(\"same result: \" + slow.equals(fast));\n        System.out.println(fast);\n    }\n}",
+      "runnable": true,
+      "expectedOutput": "N+1 style: 6 queries\nbatch style: 2 queries\nsame result: true\n[1:customer-10, 2:customer-11, 3:customer-10, 4:customer-12, 5:customer-11]",
+      "lineByLine": [
+        {
+          "lines": "11",
+          "text": "Counts the simulated round trips to the database. In real life every one costs milliseconds of network and database time."
+        },
+        {
+          "lines": "13",
+          "text": "One query that returns the list of orders: the \"1\" in N+1."
+        },
+        {
+          "lines": "18",
+          "text": "One query for one customer. Calling it inside a loop is the \"N\"."
+        },
+        {
+          "lines": "23",
+          "text": "One query for many customers at once, like SQL with IN (...) or a join."
+        },
+        {
+          "lines": "36",
+          "text": "A query inside the loop: five orders cost five more queries. With 10,000 orders it would be 10,001."
+        },
+        {
+          "lines": "42",
+          "text": "Collects the distinct customer ids, so that each one is asked for only once."
+        },
+        {
+          "lines": "46",
+          "text": "The batch query. The number of queries no longer grows with the number of orders."
+        },
+        {
+          "lines": "49",
+          "text": "The answer is looked up in memory."
+        },
+        {
+          "lines": "52",
+          "text": "The result is the same. Only the number of round trips is different."
+        }
+      ]
+    },
+    {
+      "id": "jmh-benchmark",
+      "title": "A JMH micro-benchmark (reference)",
+      "description": "How a correct micro-benchmark looks: JMH handles warm-up, repeated measurement and forks, and the result is returned so that the JIT cannot delete the work.",
+      "code": "import java.util.List;\nimport java.util.concurrent.TimeUnit;\nimport java.util.stream.Collectors;\nimport java.util.stream.IntStream;\nimport org.openjdk.jmh.annotations.*;\n\n@State(Scope.Benchmark)\n@BenchmarkMode(Mode.AverageTime)\n@OutputTimeUnit(TimeUnit.MICROSECONDS)\n@Warmup(iterations = 5, time = 1)\n@Measurement(iterations = 5, time = 1)\n@Fork(2)\npublic class JoinBenchmark {\n    private List<String> parts;\n\n    @Setup\n    public void setup() {\n        parts = IntStream.range(0, 1000).mapToObj(Integer::toString).collect(Collectors.toList());\n    }\n\n    @Benchmark\n    public String concatenateInLoop() {\n        String result = \"\";\n        for (String part : parts) {\n            result += part;\n        }\n        return result;\n    }\n\n    @Benchmark\n    public String stringBuilder() {\n        StringBuilder sb = new StringBuilder();\n        for (String part : parts) {\n            sb.append(part);\n        }\n        return sb.toString();\n    }\n}",
+      "runnable": false,
+      "requires": "Reference example: it needs the JMH library (added with Maven or Gradle), so it cannot run in the online editor. Create a JMH project with the official Maven archetype and run it on your own computer.",
+      "lineByLine": [
+        {
+          "lines": "7",
+          "text": "Declares that the fields of this class are the shared state of the benchmark."
+        },
+        {
+          "lines": "8",
+          "text": "Measures the average time of one call."
+        },
+        {
+          "lines": "10",
+          "text": "Five warm-up rounds of one second that are not counted, so that the JIT compiler can finish its work first."
+        },
+        {
+          "lines": "12",
+          "text": "Runs the whole benchmark in two fresh JVMs, to avoid the effects of one lucky or unlucky run."
+        },
+        {
+          "lines": "16",
+          "text": "Prepares the input once, outside the measured code."
+        },
+        {
+          "lines": "22",
+          "text": "Each method with @Benchmark is measured. It returns its result, so that the JIT cannot remove the work as unused (dead-code elimination)."
+        },
+        {
+          "lines": "25",
+          "text": "Copies the whole text on every pass, which makes the loop O(n²) in the total length."
+        },
+        {
+          "lines": "34",
+          "text": "The StringBuilder grows its buffer, so the loop is O(n). JMH prints the measured times for both so that you can compare them on your own machine."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Benchmarking with a stopwatch around one call",
+      "wrong": "long start = System.nanoTime();\ncompute();                                   // first run: interpreted, not yet optimised\nSystem.out.println(System.nanoTime() - start);",
+      "fix": "// Use JMH (warm-up, many iterations, forks), or at least a profiler\n// on the real application under a realistic load.",
+      "explanation": "A single measurement includes class loading and interpreted code, and the JIT may even remove the call if the result is unused. Use JMH for micro-benchmarks, and a profiler for applications."
+    },
+    {
+      "title": "An unbounded cache",
+      "wrong": "private static final Map<String, Report> CACHE = new HashMap<>();\n\nReport report(String key) {\n    return CACHE.computeIfAbsent(key, this::generate);   // grows forever\n}",
+      "fix": "private final Map<String, Report> cache = new LruCache<>(500);   // bounded, evicts the least recently used\n// or use a cache library such as Caffeine, with a maximum size and an expiry time",
+      "explanation": "A cache that never forgets is a memory leak. Bound its size, decide when entries expire, and watch the hit ratio."
+    },
+    {
+      "title": "A database call inside a loop",
+      "wrong": "for (Order order : orders) {\n    Customer customer = customerRepository.findById(order.customerId());   // N queries\n    print(order, customer);\n}",
+      "fix": "Set<Long> ids = orders.stream().map(Order::customerId).collect(Collectors.toSet());\nMap<Long, Customer> customers = customerRepository.findAllById(ids).stream()\n        .collect(Collectors.toMap(Customer::id, c -> c));              // one query\nfor (Order order : orders) {\n    print(order, customers.get(order.customerId()));\n}",
+      "explanation": "Each call is a network round trip. Fetch everything in one query (or a join), then look the values up in memory."
+    },
+    {
+      "title": "Optimising before measuring",
+      "wrong": "// \"Streams are slow, I will rewrite everything with arrays and manual loops\"\n// ...a week later the code is harder to read and the service is just as slow",
+      "fix": "// 1. profile under load (JFR)\n// 2. the flame graph shows 70 % of the time in one SQL query\n// 3. add an index, measure again",
+      "explanation": "Rewriting the code that happens to look slow is guessing. A profiler shows where the time really goes, and the fix is often in one place that nobody suspected."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ex1",
+      "title": "Replace the quadratic duplicate check",
+      "prompt": "The method `hasDuplicates` compares every pair, which is `O(n²)`. Rewrite it with a `HashSet` so that it makes a single pass. The output must be `true` and then `false`.",
+      "starterCode": "import java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;\n\npublic class Main {\n    static boolean hasDuplicates(List<Integer> values) {\n        // use a Set: add returns false when the value was already there\n        return false;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(hasDuplicates(List.of(4, 8, 15, 16, 23, 8)));\n        System.out.println(hasDuplicates(List.of(4, 8, 15, 16, 23, 42)));\n    }\n}",
+      "solution": "import java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;\n\npublic class Main {\n    static boolean hasDuplicates(List<Integer> values) {\n        Set<Integer> seen = new HashSet<>();\n        for (Integer value : values) {\n            if (!seen.add(value)) {\n                return true;\n            }\n        }\n        return false;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(hasDuplicates(List.of(4, 8, 15, 16, 23, 8)));\n        System.out.println(hasDuplicates(List.of(4, 8, 15, 16, 23, 42)));\n    }\n}",
+      "expectedOutput": "true\nfalse",
+      "hint": "`Set.add` returns `false` when the value is already in the set. Return `true` at that moment, and `false` after the loop."
+    },
+    {
+      "id": "ex2",
+      "title": "Memoize an expensive method",
+      "prompt": "The method `slowSquare` stands for an expensive calculation, and it counts its calls. Complete `square` so that it uses a `HashMap` and calls `slowSquare` only once per number (`computeIfAbsent`). The output must be `25 25 36 calls=2`.",
+      "starterCode": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    static int calls = 0;\n    static final Map<Integer, Integer> CACHE = new HashMap<>();\n\n    static int slowSquare(int n) {\n        calls++;\n        return n * n;\n    }\n\n    static int square(int n) {\n        // look in the cache first\n        return slowSquare(n);\n    }\n\n    public static void main(String[] args) {\n        System.out.println(square(5) + \" \" + square(5) + \" \" + square(6) + \" calls=\" + calls);\n    }\n}",
+      "solution": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    static int calls = 0;\n    static final Map<Integer, Integer> CACHE = new HashMap<>();\n\n    static int slowSquare(int n) {\n        calls++;\n        return n * n;\n    }\n\n    static int square(int n) {\n        return CACHE.computeIfAbsent(n, Main::slowSquare);\n    }\n\n    public static void main(String[] args) {\n        System.out.println(square(5) + \" \" + square(5) + \" \" + square(6) + \" calls=\" + calls);\n    }\n}",
+      "expectedOutput": "25 25 36 calls=2",
+      "hint": "Use `CACHE.computeIfAbsent(n, Main::slowSquare)`. The function runs only when the key is not in the map yet."
+    },
+    {
+      "id": "ex3",
+      "title": "Build a string without quadratic copying",
+      "prompt": "Complete `joinNumbers` so that it returns the numbers from 1 to n separated by commas, using a `StringBuilder`, without a trailing comma. The output must be `1,2,3,4,5` and then an empty line.",
+      "starterCode": "public class Main {\n    static String joinNumbers(int n) {\n        // use a StringBuilder, and add a comma before every number except the first\n        return \"\";\n    }\n\n    public static void main(String[] args) {\n        System.out.println(joinNumbers(5));\n        System.out.println(joinNumbers(0));\n    }\n}",
+      "solution": "public class Main {\n    static String joinNumbers(int n) {\n        StringBuilder sb = new StringBuilder();\n        for (int i = 1; i <= n; i++) {\n            if (i > 1) {\n                sb.append(',');\n            }\n            sb.append(i);\n        }\n        return sb.toString();\n    }\n\n    public static void main(String[] args) {\n        System.out.println(joinNumbers(5));\n        System.out.println(joinNumbers(0));\n    }\n}",
+      "expectedOutput": "1,2,3,4,5",
+      "hint": "Append a comma only when `i > 1`, then append `i`. Return `sb.toString()`."
+    }
+  ],
+  "summaryPoints": [
+    "Work in this order: correct, clear, then fast if needed. Set a goal, measure a baseline, find the bottleneck with a profiler, change one thing, measure again.",
+    "The JVM interprets code first and the JIT compiler optimises the hot parts, so programs warm up and a naive stopwatch benchmark misleads; use JMH for micro-benchmarks and JFR for applications.",
+    "The garbage collector frees unreachable objects; a leak means objects that are still reachable but not needed, often a static collection or an unbounded cache. Use `-Xmx`, GC logs and heap dumps to investigate.",
+    "The usual wins are a better algorithm or data structure, fewer database and network round trips (the N+1 problem), a bounded cache, a `StringBuilder` in loops, and primitives in hot numeric code.",
+    "Waiting dominates most programs: virtual threads help many blocking I/O tasks, not CPU-bound calculations; connection pools, indexes, pagination and batching speed up database access.",
+    "Avoid copied JVM flags, guesses and rewrites without evidence; the simplest code that meets the goal is the best code."
+  ],
+  "nextStep": "The last lesson of the course is the capstone: you will combine everything in three projects, a to-do API, a chat application and a mini banking system.",
+  "quiz": [
+    {
+      "id": "q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the first step before you optimise a slow program?",
+      "options": [
+        "Measure it, to find where the time is really spent.",
+        "Rewrite the whole program in a new style.",
+        "Add more threads to every method.",
+        "Delete all the comments from the code."
+      ],
+      "answer": 0,
+      "explanation": "Without a measurement you are guessing. A profiler usually shows that one small part of the code uses most of the time."
+    },
+    {
+      "id": "q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the JIT compiler do?",
+      "options": [
+        "It translates Java source files into bytecode before the program starts.",
+        "It compiles frequently used bytecode into optimised machine code while the program runs.",
+        "It removes unused imports from the source code.",
+        "It checks the spelling of method names."
+      ],
+      "answer": 1,
+      "explanation": "The JVM starts by interpreting bytecode, and compiles the hot methods to machine code. This is why programs warm up."
+    },
+    {
+      "id": "q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a memory leak in a Java program?",
+      "options": [
+        "Memory that the operating system forgot to give.",
+        "A variable that has been declared twice.",
+        "Objects that are still reachable but no longer needed, so the garbage collector cannot free them.",
+        "A method that is called too rarely."
+      ],
+      "answer": 2,
+      "explanation": "The GC frees only unreachable objects. A static map that only grows keeps everything reachable."
+    },
+    {
+      "id": "q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print? (The numbers are small enough for the shared Integer cache.)",
+      "options": [
+        "false",
+        "100",
+        "null",
+        "true"
+      ],
+      "answer": 3,
+      "explanation": "Autoboxing of values from -128 to 127 returns shared objects, so both variables point to the same object. Still, always compare boxed numbers with equals.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        Integer a = 100;\n        Integer b = 100;\n        System.out.println(a == b);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which tool, built into the JDK, records low-overhead performance data of a running Java program?",
+      "options": [
+        "Java Flight Recorder (JFR).",
+        "The javadoc tool.",
+        "The jar tool.",
+        "The javap command only."
+      ],
+      "answer": 0,
+      "explanation": "JFR records CPU, memory, locks and events with very low overhead, and its files can be opened in JDK Mission Control."
+    },
+    {
+      "id": "q6",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "After some days the service dies with OutOfMemoryError. What is the most likely cause in this code?",
+      "options": [
+        "The method name handle is too short.",
+        "The static list only grows and is never cleared, so the data stays reachable: a memory leak.",
+        "Lists cannot hold byte arrays.",
+        "The Request type must be a record."
+      ],
+      "answer": 1,
+      "explanation": "Everything that is added to a static collection stays reachable for the whole life of the program. Bound the size or remove entries.",
+      "code": "class Handler {\n    private static final List<byte[]> HISTORY = new ArrayList<>();\n\n    void handle(Request request) {\n        HISTORY.add(request.body());\n        // ...\n    }\n}"
+    },
+    {
+      "id": "q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "3",
+        "0 1 2",
+        "012",
+        "[0, 1, 2]"
+      ],
+      "answer": 2,
+      "explanation": "Each += creates a new String with the old text plus the number. The result is correct, but for large loops a StringBuilder is much faster.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        String s = \"\";\n        for (int i = 0; i < 3; i++) {\n            s += i;\n        }\n        System.out.println(s);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why must a benchmark include a warm-up phase?",
+      "options": [
+        "Because the computer needs to heat up.",
+        "Because the first run always prints wrong results.",
+        "Because warm-up makes the JVM use less memory.",
+        "Because the JIT compiler needs time to optimise the code, and the first runs measure slower, unoptimised execution."
+      ],
+      "answer": 3,
+      "explanation": "JMH runs warm-up iterations that are not counted, and measures only afterwards."
+    },
+    {
+      "id": "q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "[a, c]",
+        "[a, b]",
+        "[b, c]",
+        "[c, a]"
+      ],
+      "answer": 0,
+      "explanation": "In access order, getting a moves it to the end. When c is added, the eldest entry b is removed, which leaves a and c.",
+      "code": "import java.util.LinkedHashMap;\nimport java.util.Map;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, Integer> cache = new LinkedHashMap<>(16, 0.75f, true) {\n            @Override\n            protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) {\n                return size() > 2;\n            }\n        };\n        cache.put(\"a\", 1);\n        cache.put(\"b\", 2);\n        cache.get(\"a\");\n        cache.put(\"c\", 3);\n        System.out.println(cache.keySet());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A method builds a report string by adding one line at a time with += inside a loop of 100,000 lines. What is the best fix?",
+      "options": [
+        "Use a bigger monitor.",
+        "Use a StringBuilder and append each line.",
+        "Convert the String to an int array first.",
+        "Call System.gc() after every line."
+      ],
+      "answer": 1,
+      "explanation": "Each += copies the whole text so far, which makes the loop quadratic. A StringBuilder appends into a growing buffer."
+    },
+    {
+      "id": "q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "options": [
+        "true true",
+        "false false",
+        "false true",
+        "true false"
+      ],
+      "answer": 2,
+      "explanation": "The value 1000 is outside the Integer cache, so boxing creates two different objects. == compares identity, and equals compares values.",
+      "code": "public class Main {\n    public static void main(String[] args) {\n        Integer a = 1000;\n        Integer b = 1000;\n        System.out.println((a == b) + \" \" + a.equals(b));\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q12",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is a GC pause?",
+      "options": [
+        "A break that the programmer takes during debugging.",
+        "A pause between two lines of the source code.",
+        "The time that the compiler needs for the build.",
+        "A short time in which the application threads are stopped while the garbage collector does part of its work."
+      ],
+      "answer": 3,
+      "explanation": "Modern collectors such as G1 and ZGC keep pauses short, but they cannot always remove them completely."
+    },
+    {
+      "id": "q13",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "options": [
+        "33",
+        "3",
+        "100",
+        "34"
+      ],
+      "answer": 0,
+      "explanation": "Between 1 and 100 there are 33 multiples of 3 (3, 6, ..., 99). Primitive IntStream pipelines avoid boxing.",
+      "code": "import java.util.stream.IntStream;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(IntStream.rangeClosed(1, 100).filter(i -> i % 3 == 0).count());\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The page shows 10,000 orders and is very slow. What is the most likely problem?",
+      "options": [
+        "The loop variable is named order.",
+        "The N+1 problem: one customer query is run for every order, about 10,001 round trips.",
+        "findById can only be called once per program.",
+        "Orders may not be printed."
+      ],
+      "answer": 1,
+      "explanation": "Fetch the customers with a single query or a join, then look them up in memory.",
+      "code": "for (Order order : orderRepository.findAll()) {\n    Customer customer = customerRepository.findById(order.customerId());\n    print(order, customer);\n}"
+    },
+    {
+      "id": "q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print? (It simulates a loop with one query per item.)",
+      "options": [
+        "5",
+        "1",
+        "6",
+        "10"
+      ],
+      "answer": 2,
+      "explanation": "One query loads the list, and the loop adds one more query for each of the five items: 1 + 5 = 6.",
+      "code": "import java.util.List;\n\npublic class Main {\n    static int queries = 0;\n\n    static List<Integer> findIds() {\n        queries++;\n        return List.of(1, 2, 3, 4, 5);\n    }\n\n    static String findName(int id) {\n        queries++;\n        return \"n\" + id;\n    }\n\n    public static void main(String[] args) {\n        for (int id : findIds()) {\n            findName(id);\n        }\n        System.out.println(queries);\n    }\n}",
+      "verified": true
+    },
+    {
+      "id": "q16",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does the JVM option -Xmx2g set?",
+      "options": [
+        "The number of threads: 2000.",
+        "The minimum size of the stack.",
+        "The maximum length of a String.",
+        "The maximum size of the heap: 2 gigabytes."
+      ],
+      "answer": 3,
+      "explanation": "If the program needs more heap than this, it fails with an OutOfMemoryError. -Xms sets the starting size."
+    },
+    {
+      "id": "q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A profiler shows that 80 % of the time of a slow endpoint is spent in one SQL query that scans a big table. What is a sensible next step?",
+      "options": [
+        "Check the query plan and add a suitable index, then measure again.",
+        "Add -Xmx64g to the JVM and hope.",
+        "Rewrite the controller in assembly.",
+        "Replace the HashMaps by arrays."
+      ],
+      "answer": 0,
+      "explanation": "The evidence points to the database. An index on the filter column often changes a full table scan into a fast lookup."
+    },
+    {
+      "id": "q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why should exceptions not be used for normal control flow, such as to end a loop?",
+      "options": [
+        "Because the compiler forbids it.",
+        "Creating an exception captures a stack trace, which is expensive, and it hides the intent of the code.",
+        "Because exceptions are removed by the JIT.",
+        "Because a loop cannot contain a try block."
+      ],
+      "answer": 1,
+      "explanation": "A normal if check is cheaper and clearer. Exceptions are for exceptional situations."
+    },
+    {
+      "id": "q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A teammate wants to add .parallel() to every stream \"to make it faster\". What do you answer?",
+      "options": [
+        "Always do it, because more threads are always faster.",
+        "Never use streams at all.",
+        "Parallel streams only help for large, CPU-bound, independent work; for small data or I/O they can be slower, so measure first.",
+        "Use .parallel() only on Sundays."
+      ],
+      "answer": 2,
+      "explanation": "Parallel streams have an overhead and use the shared common pool, so they can slow down small tasks and block other work."
+    },
+    {
+      "id": "q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "In which situation do virtual threads (Java 21) help most?",
+      "options": [
+        "In a loop that only does arithmetic on an array.",
+        "In a program that has exactly one task.",
+        "In reducing the size of the JAR file.",
+        "In programs with very many tasks that mostly wait for blocking I/O, such as network and database calls."
+      ],
+      "answer": 3,
+      "explanation": "Virtual threads make waiting cheap, so many tasks can wait at the same time. They do not make CPU calculations faster."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "performance tuning",
+      "definition": "The process of measuring a program and changing it so that it meets a speed or memory goal.",
+      "category": "JVM",
+      "example": "measure, change one thing, measure again",
+      "related": [
+        "profiler"
+      ]
+    },
+    {
+      "term": "premature optimization",
+      "definition": "Optimising code before measuring, which adds complexity for no proven gain.",
+      "category": "Design",
+      "example": "rewriting loops that are not a bottleneck",
+      "related": [
+        "bottleneck"
+      ]
+    },
+    {
+      "term": "bottleneck",
+      "definition": "The part of a system that limits the overall speed.",
+      "category": "JVM",
+      "example": "one slow SQL query",
+      "related": [
+        "Amdahl's law"
+      ]
+    },
+    {
+      "term": "Amdahl's law",
+      "definition": "The rule that speeding up one part of a program is limited by the share of time that part takes.",
+      "category": "Algorithms",
+      "example": "a part that is 10 % of the time can gain at most 10 %",
+      "related": [
+        "bottleneck"
+      ]
+    },
+    {
+      "term": "latency",
+      "definition": "The time that one request or operation takes from start to finish.",
+      "category": "JVM",
+      "example": "120 ms per request",
+      "related": [
+        "throughput"
+      ]
+    },
+    {
+      "term": "throughput",
+      "definition": "The number of operations that a system completes per unit of time.",
+      "category": "JVM",
+      "example": "2000 requests per second",
+      "related": [
+        "latency"
+      ]
+    },
+    {
+      "term": "percentile latency",
+      "definition": "The time below which a given share of requests finish, such as p95 or p99.",
+      "category": "JVM",
+      "example": "p99 = 800 ms",
+      "related": [
+        "latency"
+      ]
+    },
+    {
+      "term": "profiler",
+      "definition": "A tool that shows where a running program spends CPU time and allocates memory.",
+      "category": "Tooling",
+      "example": "JFR, VisualVM",
+      "related": [
+        "flame graph"
+      ]
+    },
+    {
+      "term": "flame graph",
+      "definition": "A chart of sampled call stacks where wide bars show the code that uses the most time.",
+      "category": "Tooling",
+      "example": "the widest bar is the bottleneck",
+      "related": [
+        "profiler"
+      ]
+    },
+    {
+      "term": "JMH",
+      "definition": "The Java Microbenchmark Harness: a library for writing reliable micro-benchmarks.",
+      "category": "Tooling",
+      "example": "@Benchmark",
+      "related": [
+        "warm-up"
+      ]
+    },
+    {
+      "term": "dead-code elimination",
+      "definition": "The compiler removing work whose result is never used, which can ruin a naive benchmark.",
+      "category": "JVM",
+      "example": "a benchmark that discards its result",
+      "related": [
+        "JMH"
+      ]
+    },
+    {
+      "term": "escape analysis",
+      "definition": "A JIT analysis that detects objects that never leave a method, so they need no heap allocation.",
+      "category": "JVM",
+      "example": "a temporary Point in a loop",
+      "related": [
+        "tiered compilation"
+      ]
+    },
+    {
+      "term": "garbage collection pause",
+      "definition": "A short time in which application threads are stopped by the collector.",
+      "category": "JVM",
+      "example": "a pause of 5 ms",
+      "related": [
+        "G1 collector"
+      ]
+    },
+    {
+      "term": "boxing",
+      "definition": "Wrapping a primitive value in its wrapper object, such as int in Integer.",
+      "category": "Types",
+      "example": "Integer x = 5;",
+      "related": [
+        "Integer cache"
+      ]
+    },
+    {
+      "term": "Integer cache",
+      "definition": "The shared Integer objects for the values -128 to 127 that boxing reuses.",
+      "category": "Types",
+      "example": "Integer.valueOf(100) == Integer.valueOf(100)",
+      "related": [
+        "boxing"
+      ]
+    },
+    {
+      "term": "LRU cache",
+      "definition": "A cache that removes the least recently used entry when it is full.",
+      "category": "Collections",
+      "example": "LinkedHashMap with access order",
+      "related": [
+        "cache hit ratio"
+      ]
+    },
+    {
+      "term": "cache hit ratio",
+      "definition": "The share of requests that are answered from the cache.",
+      "category": "Design",
+      "example": "90 % hits",
+      "related": [
+        "LRU cache"
+      ]
+    },
+    {
+      "term": "N+1 query problem",
+      "definition": "Running one query for a list and then one more query for each item, instead of one batch query.",
+      "category": "Data access",
+      "example": "findById in a loop",
+      "related": [
+        "connection pool"
+      ]
+    },
+    {
+      "term": "query plan",
+      "definition": "The description of how a database will execute a query, shown by EXPLAIN.",
+      "category": "Data access",
+      "example": "EXPLAIN SELECT ...",
+      "related": [
+        "database index"
+      ]
+    },
+    {
+      "term": "HikariCP",
+      "definition": "A fast JDBC connection pool, the default in Spring Boot.",
+      "category": "Data access",
+      "example": "spring.datasource.hikari.maximum-pool-size",
+      "related": [
+        "connection pool"
+      ]
+    },
+    {
+      "term": "I/O-bound",
+      "definition": "Describes work that spends most of its time waiting for disk, network or database.",
+      "category": "Concurrency",
+      "example": "an HTTP call",
+      "related": [
+        "CPU-bound"
+      ]
+    },
+    {
+      "term": "CPU-bound",
+      "definition": "Describes work that is limited by calculation speed rather than waiting.",
+      "category": "Concurrency",
+      "example": "image processing",
+      "related": [
+        "I/O-bound"
+      ]
+    },
+    {
+      "term": "lock contention",
+      "definition": "Threads waiting for each other because they need the same lock.",
+      "category": "Concurrency",
+      "example": "many threads in one synchronized method",
+      "related": [
+        "I/O-bound"
+      ]
+    },
+    {
+      "term": "class data sharing",
+      "definition": "A JVM feature that stores loaded class data in an archive to start faster and use less memory.",
+      "category": "JVM",
+      "example": "-XX:SharedArchiveFile",
+      "related": [
+        "warm-up"
+      ]
+    }
+  ]
+}
