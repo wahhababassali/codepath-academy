@@ -1,1 +1,850 @@
 
+rules_version = '2';
+
+// CodePath Academy security rules.
+// User data is private to its owner. Live matches are found by their 8-character code.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function activeAccount(uid) {
+      let profile = /databases/$(database)/documents/users/$(uid);
+      return !exists(profile)
+        || get(profile).data.get('accountStatus', 'active') in ['active', 'warned'];
+    }
+
+    function signedIn() {
+      return verified()
+        && (request.auth.token.owner == true || activeAccount(request.auth.uid));
+    }
+
+    function isUser(uid) {
+      return verified() && request.auth.uid == uid;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isPlatformOwner() {
+      return verified() && request.auth.token.owner == true;
+    }
+
+    function validCourseTopic(courseId, topicId) {
+      return (courseId == 'java' && topicId.matches('^l[1-6]-t[1-9][0-9]?$'))
+        || (courseId == 'python' && topicId.matches('^py[1-6]-t[1-9][0-9]?$'))
+        || (courseId == 'javascript' && topicId.matches('^js[1-6]-t[1-9][0-9]?$'))
+        || (courseId == 'cpp' && topicId.matches('^cpp[1-3]-t[1-9][0-9]?$'))
+        || (courseId == 'mysql' && topicId.matches('^mysql[1-3]-t[1-9][0-9]?$'))
+        || (courseId == 'csharp' && topicId.matches('^cs[1-3]-t[1-9][0-9]?$'))
+        || (courseId == 'kotlin' && topicId.matches('^kt[1-3]-t[1-9][0-9]?$'))
+        || (courseId == 'go' && topicId.matches('^go[1-3]-t[1-9][0-9]?$'));
+    }
+
+    function recentActivity(at) {
+      return at is int
+        && at <= request.time.toMillis()
+        && request.time.toMillis() - at <= 300000;
+    }
+
+    function validStreakDay(uid, data) {
+      return data.keys().hasOnly(['day', 'sourceType', 'sourceId', 'at'])
+        && data.day is int
+        && data.day == request.time.date().toMillis()
+        && data.at == request.time
+        && (
+          (data.sourceType == 'lesson'
+            && data.sourceId is string
+            && data.sourceId.matches('^(l[1-6]|py[1-6]|js[1-6]|cpp[1-3]|mysql[1-3]|cs[1-3]|kt[1-3]|go[1-3])-t[1-9][0-9]?$')
+            && existsAfter(/databases/$(database)/documents/users/$(uid)/completed/$(data.sourceId))
+            && recentActivity(getAfter(/databases/$(database)/documents/users/$(uid)/completed/$(data.sourceId)).data.at))
+          || (data.sourceType == 'quiz'
+            && data.sourceId is string
+            && data.sourceId.matches('^[a-zA-Z0-9_-]{1,160}$')
+            && existsAfter(/databases/$(database)/documents/users/$(uid)/attempts/$(data.sourceId))
+            && recentActivity(getAfter(/databases/$(database)/documents/users/$(uid)/attempts/$(data.sourceId)).data.at))
+          || (data.sourceType == 'project'
+            && data.sourceId is string
+            && data.sourceId.matches('^[a-zA-Z0-9_-]{1,100}$')
+            && existsAfter(/databases/$(database)/documents/users/$(uid)/projects/$(data.sourceId))
+            && recentActivity(getAfter(/databases/$(database)/documents/users/$(uid)/projects/$(data.sourceId)).data.at))
+          || (data.sourceType == 'exercise'
+            && data.sourceId is string
+            && data.sourceId.matches('^[a-zA-Z0-9_-]{1,100}$')
+            && existsAfter(/databases/$(database)/documents/users/$(uid)/exercises/$(data.sourceId))
+            && recentActivity(getAfter(/databases/$(database)/documents/users/$(uid)/exercises/$(data.sourceId)).data.at))
+        );
+    }
+
+    function validStreakState(uid, data) {
+      return data.keys().hasOnly(['count', 'lastDay', 'at'])
+        && data.count is int
+        && data.count > 0
+        && data.lastDay is int
+        && data.lastDay == request.time.date().toMillis()
+        && data.at == request.time
+        && existsAfter(/databases/$(database)/documents/users/$(uid)/streakDays/$(data.lastDay));
+    }
+
+    function validProfile(data) {
+      return (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 60))
+        && (!('username' in data) || (data.username is string && data.username.size() <= 30))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && (!('profilePictureDataUrl' in data) || data.profilePictureDataUrl == null
+          || (data.profilePictureDataUrl is string
+            && data.profilePictureDataUrl.size() <= 137000
+            && data.profilePictureDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$')))
+        && (!('lastTopicId' in data) || data.lastTopicId.matches('^(l[1-6]|py[1-6]|js[1-6]|cpp[1-3]|mysql[1-3]|cs[1-3]|kt[1-3]|go[1-3])-t[1-9][0-9]?$'))
+        && (!('lastVisitedAt' in data) || data.lastVisitedAt is int)
+        && (!('activeDays' in data) || (data.activeDays is list && data.activeDays.size() <= 500))
+        && (!('achievements' in data) || data.achievements is map);
+    }
+
+    // users/{uid}: profile and summary fields
+    match /users/{uid} {
+      allow read: if isUser(uid) || isPlatformOwner();
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'username', 'bio', 'photoUrl', 'profilePictureDataUrl', 'activityVisibility', 'notificationPreferences', 'createdAt', 'updatedAt', 'lastTopicId', 'lastVisitedAt', 'lastActiveDay', 'activeDays', 'achievements'])
+        && validProfile(request.resource.data);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'username', 'bio', 'photoUrl', 'profilePictureDataUrl', 'activityVisibility', 'notificationPreferences', 'createdAt', 'updatedAt', 'lastTopicId', 'lastVisitedAt', 'lastActiveDay', 'activeDays', 'achievements'])
+        && validProfile(request.resource.data);
+      allow update: if isPlatformOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accountStatus', 'suspensionReason', 'suspensionUntil', 'statusUpdatedAt'])
+        && request.resource.data.accountStatus in ['active', 'warned', 'suspended', 'disabled']
+        && (!('suspensionReason' in request.resource.data) || request.resource.data.suspensionReason == null || (request.resource.data.suspensionReason is string && request.resource.data.suspensionReason.size() <= 1000))
+        && (!('suspensionUntil' in request.resource.data) || request.resource.data.suspensionUntil == null || (request.resource.data.suspensionUntil is string && request.resource.data.suspensionUntil.size() <= 40))
+        && request.resource.data.statusUpdatedAt == request.time;
+      allow delete: if false;
+
+      // users/{uid}/completed/{topicId}: one document per completed lesson
+      // Reading must NOT depend on the document id: the app loads the whole collection with one query,
+      // and a rule that checks {topicId} makes that query fail with "permission-denied".
+      match /completed/{topicId} {
+        allow read: if isOwner(uid) || isPlatformOwner();
+        allow create, update: if isOwner(uid)
+          && topicId.matches('^(l[1-6]|py[1-6]|js[1-6]|cpp[1-3]|mysql[1-3]|cs[1-3]|kt[1-3]|go[1-3])-t[1-9][0-9]?$')
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at is int
+          && request.resource.data.at > 0;
+        allow delete: if false;
+      }
+
+      // users/{uid}/attempts/{attemptId}: one document per finished quiz
+      match /attempts/{attemptId} {
+        allow read: if isOwner(uid) || isPlatformOwner();
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['id', 'topicId', 'score', 'total', 'at', 'missed', 'byKind'])
+          && attemptId.matches('^[a-zA-Z0-9_-]{1,160}$')
+          && request.resource.data.id == attemptId
+          && request.resource.data.topicId.matches('^(l[1-6]|py[1-6]|js[1-6]|cpp[1-3]|mysql[1-3]|cs[1-3]|kt[1-3]|go[1-3])-t[1-9][0-9]?$')
+          && request.resource.data.score is int
+          && request.resource.data.total is int
+          && request.resource.data.score >= 0
+          && request.resource.data.total > 0
+          && request.resource.data.score <= request.resource.data.total
+          && request.resource.data.total <= 100
+          && request.resource.data.at is int
+          && request.resource.data.at > 0
+          && request.resource.data.missed is list
+          && request.resource.data.byKind is map;
+        allow update, delete: if false;
+      }
+
+      // users/{uid}/projects/{projectId}: finished practical projects
+      match /projects/{projectId} {
+        allow read: if isOwner(uid) || isPlatformOwner();
+        allow create, update: if isOwner(uid)
+          && projectId in ['receipt', 'time-converter', 'grade-average', 'banner']
+          && request.resource.data.keys().hasOnly(['at', 'courseId', 'topicId'])
+          && request.resource.data.at is int
+          && request.resource.data.at > 0
+          && request.resource.data.courseId == 'java'
+          && validCourseTopic(request.resource.data.courseId, request.resource.data.topicId);
+        allow delete: if false;
+      }
+      match /exercises/{exerciseId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && exerciseId.matches('^[a-zA-Z0-9_-]{1,100}$')
+          && request.resource.data.keys().hasOnly(['at', 'courseId', 'topicId', 'activityId'])
+          && request.resource.data.at is int
+          && request.resource.data.at > 0
+          && validCourseTopic(request.resource.data.courseId, request.resource.data.topicId)
+          && request.resource.data.activityId is string
+          && request.resource.data.activityId.matches('^[a-zA-Z0-9_-]{1,64}$')
+          && exerciseId == request.resource.data.courseId + '-' + request.resource.data.topicId + '-' + request.resource.data.activityId;
+        allow delete: if false;
+      }
+
+      match /streakDays/{dayId} {
+        allow read: if isOwner(uid) || isPlatformOwner();
+        allow create: if isOwner(uid)
+          && dayId.matches('^[0-9]{13}$')
+          && validStreakDay(uid, request.resource.data);
+        allow update, delete: if false;
+      }
+
+      match /streakState/{stateId} {
+        allow read: if isOwner(uid) || isPlatformOwner();
+        allow create: if isOwner(uid)
+          && stateId == 'current'
+          && validStreakState(uid, request.resource.data)
+          && request.resource.data.count == 1;
+        allow update: if isOwner(uid)
+          && stateId == 'current'
+          && validStreakState(uid, request.resource.data)
+          && resource.data.lastDay < request.resource.data.lastDay
+          && request.resource.data.count == (
+            resource.data.lastDay == request.resource.data.lastDay - 86400000
+              ? resource.data.count + 1
+              : 1
+          );
+        allow delete: if false;
+      }
+
+      match /streakMilestones/{milestoneDay} {
+        allow read: if isOwner(uid) || isPlatformOwner();
+        allow create: if isOwner(uid)
+          && milestoneDay.matches('^[0-9]{13}$')
+          && request.resource.data.keys().hasOnly(['activityId', 'milestone', 'at'])
+          && request.resource.data.activityId is string
+          && request.resource.data.activityId.matches('^day-[0-9]{13}$')
+          && request.resource.data.milestone is int
+          && request.resource.data.milestone >= 7
+          && request.resource.data.milestone % 7 == 0
+          && request.resource.data.at == request.time
+          && get(/databases/$(database)/documents/users/$(uid)/streakState/current).data.count == request.resource.data.milestone
+          && get(/databases/$(database)/documents/users/$(uid)/streakState/current).data.lastDay == request.time.date().toMillis()
+          && existsAfter(/databases/$(database)/documents/xpTransactions/$(request.auth.uid + '-streak-platform-streak-' + request.resource.data.activityId));
+        allow update, delete: if false;
+      }
+      // users/{uid}/rooms/{roomId}: the live matches this user created or joined (a private list)
+      match /rooms/{roomId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['title', 'role', 'startAt', 'kind', 'at'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 120
+          && request.resource.data.role in ['host', 'player']
+          && request.resource.data.startAt is int
+          && request.resource.data.at is int;
+      }
+
+      // users/{uid}/invites/{roomId}: match invitations other players sent to this user.
+      // Anyone signed in can leave an invite, but only the host of that room, and only this user can read or clear them.
+      match /invites/{roomId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if signedIn()
+          && request.auth.uid != uid
+          && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'title', 'startAt', 'kind', 'at'])
+          && request.resource.data.fromUid == request.auth.uid
+          && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 40
+          && request.resource.data.title is string && request.resource.data.title.size() <= 120
+          && request.resource.data.startAt is int
+          && request.resource.data.kind in ['quiz', 'code']
+          && request.resource.data.at is int
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid;
+      }
+    }
+
+    // Live matches: any number of signed-in players (2 to 10) share one room, found by its 8-character code.
+    //   rooms/{code}            the match: questions (spec), schedule (startAt), host, state
+    //   rooms/{code}/players/*  one document per player: name and live progress
+    // Players can read a room when they know its code. Rooms cannot be listed or deleted.
+    match /rooms/{roomId} {
+      function roomData() {
+        return get(/databases/$(database)/documents/rooms/$(roomId)).data;
+      }
+
+      function validRoomSpec(spec) {
+        return spec is map
+          && spec.keys().hasOnly(['v', 'id', 'kind', 'courseId', 'difficulty', 'host', 'seed', 'n', 'scope', 'ex', 'pool', 'at'])
+          && spec.v == 1
+          && spec.id == roomId
+          && (spec.kind == 'quiz' || spec.kind == 'code')
+          && (!('courseId' in spec) || spec.courseId in ['java', 'python', 'javascript', 'cpp', 'mysql', 'csharp', 'kotlin', 'go'])
+          && (!('difficulty' in spec) || spec.difficulty in [1, 2, 3])
+          && spec.host is string && spec.host.size() > 0 && spec.host.size() <= 40
+          && spec.seed is int
+          && spec.n is int && spec.n >= 1 && spec.n <= 30
+          && spec.scope is string
+          && spec.ex is string
+          && spec.pool is int
+          && spec.at is int;
+      }
+
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && roomId.size() >= 6 && roomId.size() <= 12
+        && request.resource.data.keys().hasOnly(['spec', 'hostUid', 'hostName', 'title', 'startAt', 'maxPlayers', 'state', 'createdAt'])
+        && validRoomSpec(request.resource.data.spec)
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.hostName == request.resource.data.spec.host
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.startAt is int
+        && request.resource.data.maxPlayers is int
+        && request.resource.data.maxPlayers >= 2 && request.resource.data.maxPlayers <= 10
+        && request.resource.data.state == 'lobby'
+        && request.resource.data.createdAt == request.time;
+      // Only the host can reschedule or end the match.
+      allow update: if signedIn()
+        && resource.data.hostUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['startAt', 'state'])
+        && request.resource.data.startAt is int
+        && request.resource.data.state in ['lobby', 'finished'];
+      allow delete: if false;
+
+      match /players/{uid} {
+        allow read: if signedIn();
+
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && roomData().state == 'lobby'
+          && request.resource.data.keys().hasOnly(['name', 'joinedAt', 'answered', 'correct', 'answers', 'finished', 'score', 'total', 'ms'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+          && request.resource.data.joinedAt == request.time
+          && request.resource.data.answered == 0
+          && request.resource.data.correct == 0
+          && request.resource.data.answers == []
+          && request.resource.data.finished == false
+          && request.resource.data.score == 0
+          && request.resource.data.total == 0
+          && request.resource.data.ms == 0;
+
+        // A player updates only their own progress, and cannot change anything after finishing.
+        allow update: if signedIn()
+          && request.auth.uid == uid
+          && roomData().state == 'lobby'
+          && resource.data.finished == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answered', 'correct', 'answers', 'finished', 'score', 'total', 'ms'])
+          && request.resource.data.answered is int
+          && request.resource.data.answered >= resource.data.answered
+          && request.resource.data.answered <= 30
+          && request.resource.data.correct is int
+          && request.resource.data.correct >= 0
+          && request.resource.data.correct <= request.resource.data.answered
+          && request.resource.data.answers is list
+          && request.resource.data.answers.toSet().hasOnly([0, 1, 2, 3])
+          && request.resource.data.answers.size() >= resource.data.answers.size()
+          && request.resource.data.finished is bool
+          && request.resource.data.score is int
+          && request.resource.data.total is int
+          && request.resource.data.ms is int
+          && request.resource.data.ms >= 0
+          && ((request.resource.data.finished == false
+                && request.resource.data.score == 0
+                && request.resource.data.total == 0
+                && request.resource.data.ms == 0)
+              || (request.resource.data.finished == true
+                && request.resource.data.score == request.resource.data.correct
+                && request.resource.data.answered == request.resource.data.total
+                && ((roomData().spec.kind == 'quiz' && request.resource.data.total == roomData().spec.n)
+                    || (roomData().spec.kind == 'code' && request.resource.data.total == 1))))
+          && ((roomData().spec.kind == 'quiz'
+                && request.resource.data.answers.size() == request.resource.data.answered
+                && request.resource.data.answers.size() <= roomData().spec.n)
+              || (roomData().spec.kind == 'code' && request.resource.data.answers == []));
+
+        // Leaving the lobby before finishing.
+        allow delete: if signedIn()
+          && request.auth.uid == uid
+          && resource.data.finished == false
+          && roomData().state == 'lobby';
+      }
+    }
+
+    // Site feedback: any signed-in user can send one message (rating 1-5). Nobody can read, change or delete
+    // it from the app; the owner reads it in the Firebase console.
+    match /feedback/{id} {
+      allow read, update, delete: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['rating', 'category', 'message', 'uid', 'name', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.category in ['General', 'Lessons', 'Quizzes', 'Code Editor', 'Design and look', 'Resources', 'Bug report', 'Support request', 'Feature suggestion']
+        && request.resource.data.message is string && request.resource.data.message.size() <= 1000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // Friend codes: lets a player find a friend to invite. A code is looked up one at a time and cannot be listed.
+    match /friendCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40;
+      allow delete: if false;
+    }
+
+    // publicProfiles/{uid}: the only profile data other learners can see (display name + 64px thumbnail).
+    // Private fields (email, bio, username, full picture, activity) stay in users/{uid}.
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['displayName', 'thumb', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 60
+        && (request.resource.data.thumb == null
+          || (request.resource.data.thumb is string
+            && request.resource.data.thumb.size() <= 10000
+            && request.resource.data.thumb.matches('^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$')))
+        && request.resource.data.updatedAt is int;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // ---- Community ---------------------------------------------------------------------------------
+    // Counts (likeCount) are never free-form: a client may only change them by exactly +1 / -1 in the SAME batch that
+    // creates / deletes its own like document (checked with existsAfter / getAfter). Comment totals are read with
+    // count() queries, so there is no stored comment counter to tamper with.
+    function courseOk(d) {
+      return !('courseId' in d) || d.courseId in ['java', 'python', 'javascript', 'cpp', 'mysql', 'csharp', 'kotlin', 'go'];
+    }
+
+    function communityNotificationOk(uid, id, d) {
+      return (d.type == 'like'
+          && d.postId is string
+          && id == 'like-' + request.auth.uid + '-' + d.postId
+          && get(/databases/$(database)/documents/communityPosts/$(d.postId)).data.uid == uid
+          && exists(/databases/$(database)/documents/communityPosts/$(d.postId)/likes/$(request.auth.uid)))
+        || (d.type == 'comment'
+          && d.postId is string && d.commentId is string
+          && id == 'comment-' + d.commentId
+          && get(/databases/$(database)/documents/communityPosts/$(d.postId)).data.uid == uid
+          && get(/databases/$(database)/documents/communityPosts/$(d.postId)/comments/$(d.commentId)).data.uid == request.auth.uid)
+        || (d.type == 'reply'
+          && d.postId is string && d.commentId is string && d.parentId is string
+          && id == 'reply-' + d.commentId
+          && get(/databases/$(database)/documents/communityPosts/$(d.postId)/comments/$(d.parentId)).data.uid == uid
+          && get(/databases/$(database)/documents/communityPosts/$(d.postId)/comments/$(d.commentId)).data.uid == request.auth.uid
+          && get(/databases/$(database)/documents/communityPosts/$(d.postId)/comments/$(d.commentId)).data.parentId == d.parentId)
+        || (d.type == 'commentLike'
+          && d.postId is string && d.commentId is string
+          && id == 'clike-' + request.auth.uid + '-' + d.commentId
+          && get(/databases/$(database)/documents/communityPosts/$(d.postId)/comments/$(d.commentId)).data.uid == uid
+          && exists(/databases/$(database)/documents/communityPosts/$(d.postId)/comments/$(d.commentId)/likes/$(request.auth.uid)))
+        || (d.type == 'follow'
+          && id == 'follow-' + request.auth.uid
+          && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + uid)));
+    }
+
+    // Public student-facing community. Only verified users may publish or report content.
+    match /communityPosts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'authorName', 'body', 'kind', 'courseId', 'createdAt', 'likeCount'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 60
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 2000
+        && request.resource.data.kind in ['question', 'achievement', 'resource', 'project', 'text']
+        && courseOk(request.resource.data)
+        && request.resource.data.likeCount == 0
+        && request.resource.data.createdAt == request.time;
+      // The author edits the text only.
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'updatedAt'])
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 2000
+        && request.resource.data.updatedAt == request.time;
+      // Anyone signed in may move likeCount by exactly one, but only together with their own like document.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+        && ((request.resource.data.likeCount == resource.data.likeCount + 1
+            && !exists(/databases/$(database)/documents/communityPosts/$(postId)/likes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/communityPosts/$(postId)/likes/$(request.auth.uid)))
+          || (request.resource.data.likeCount == resource.data.likeCount - 1
+            && request.resource.data.likeCount >= 0
+            && exists(/databases/$(database)/documents/communityPosts/$(postId)/likes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/communityPosts/$(postId)/likes/$(request.auth.uid))));
+      allow delete: if signedIn()
+        && (resource.data.uid == request.auth.uid || isPlatformOwner());
+
+      // Comments and one level of replies (a reply has parentId = a top-level comment's id).
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid', 'authorName', 'body', 'createdAt', 'parentId', 'likeCount'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() > 0
+          && request.resource.data.authorName.size() <= 60
+          && request.resource.data.body is string
+          && request.resource.data.body.size() > 0
+          && request.resource.data.body.size() <= 1000
+          && (!('likeCount' in request.resource.data) || request.resource.data.likeCount == 0)
+          && (!('parentId' in request.resource.data)
+            || (request.resource.data.parentId is string
+              && exists(/databases/$(database)/documents/communityPosts/$(postId)/comments/$(request.resource.data.parentId))
+              && !('parentId' in get(/databases/$(database)/documents/communityPosts/$(postId)/comments/$(request.resource.data.parentId)).data)))
+          && request.resource.data.createdAt == request.time;
+        allow update: if signedIn()
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'updatedAt'])
+          && request.resource.data.body is string
+          && request.resource.data.body.size() > 0
+          && request.resource.data.body.size() <= 1000
+          && request.resource.data.updatedAt == request.time;
+        allow update: if signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+          && ((request.resource.data.likeCount == resource.data.get('likeCount', 0) + 1
+              && !exists(/databases/$(database)/documents/communityPosts/$(postId)/comments/$(commentId)/likes/$(request.auth.uid))
+              && existsAfter(/databases/$(database)/documents/communityPosts/$(postId)/comments/$(commentId)/likes/$(request.auth.uid)))
+            || (request.resource.data.likeCount == resource.data.get('likeCount', 0) - 1
+              && request.resource.data.likeCount >= 0
+              && exists(/databases/$(database)/documents/communityPosts/$(postId)/comments/$(commentId)/likes/$(request.auth.uid))
+              && !existsAfter(/databases/$(database)/documents/communityPosts/$(postId)/comments/$(commentId)/likes/$(request.auth.uid))));
+        allow delete: if signedIn()
+          && (resource.data.uid == request.auth.uid || isPlatformOwner());
+
+        match /likes/{likeUid} {
+          allow read: if signedIn();
+          allow create: if signedIn() && request.auth.uid == likeUid
+            && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.createdAt == request.time
+            && getAfter(/databases/$(database)/documents/communityPosts/$(postId)/comments/$(commentId)).data.likeCount
+              == get(/databases/$(database)/documents/communityPosts/$(postId)/comments/$(commentId)).data.get('likeCount', 0) + 1;
+          allow delete: if signedIn() && request.auth.uid == likeUid
+            && (getAfter(/databases/$(database)/documents/communityPosts/$(postId)/comments/$(commentId)).data.likeCount
+                == get(/databases/$(database)/documents/communityPosts/$(postId)/comments/$(commentId)).data.get('likeCount', 0) - 1
+              || (get(/databases/$(database)/documents/communityPosts/$(postId)/comments/$(commentId)).data.get('likeCount', 0) == 0
+                && getAfter(/databases/$(database)/documents/communityPosts/$(postId)/comments/$(commentId)).data.get('likeCount', 0) == 0));
+        }
+      }
+
+      match /likes/{likeUid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.auth.uid == likeUid
+          && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/communityPosts/$(postId)).data.likeCount
+            == get(/databases/$(database)/documents/communityPosts/$(postId)).data.likeCount + 1;
+        // A post that predates like counting may still hold 0 while liked: allow removal without a decrement there.
+        allow delete: if signedIn() && request.auth.uid == likeUid
+          && (getAfter(/databases/$(database)/documents/communityPosts/$(postId)).data.likeCount
+              == get(/databases/$(database)/documents/communityPosts/$(postId)).data.likeCount - 1
+            || (get(/databases/$(database)/documents/communityPosts/$(postId)).data.likeCount == 0
+              && getAfter(/databases/$(database)/documents/communityPosts/$(postId)).data.likeCount == 0));
+      }
+    }
+
+    // users/{uid}/savedPosts/{postId}: bookmarks. Only the owner can read or change them; they hold a reference, not a copy.
+    match /users/{uid}/savedPosts/{postId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['postId', 'createdAt'])
+        && request.resource.data.postId == postId
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+
+    // follows/{followerUid}_{targetUid}: one document per follow relationship (ids make duplicates impossible).
+    // Only user ids are stored; names and pictures come from publicProfiles.
+    match /follows/{followId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['followerUid', 'targetUid', 'createdAt'])
+        && request.resource.data.followerUid == request.auth.uid
+        && request.auth.uid.matches('^[A-Za-z0-9]+$')
+        && request.resource.data.targetUid.matches('^[A-Za-z0-9]+$')
+        && request.resource.data.targetUid is string
+        && request.resource.data.targetUid.size() > 0
+        && request.resource.data.targetUid.size() <= 128
+        && request.resource.data.targetUid != request.auth.uid
+        && followId == request.auth.uid + '_' + request.resource.data.targetUid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.followerUid == request.auth.uid;
+    }
+
+    match /communityReports/{reportId} {
+      allow read: if isPlatformOwner();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['targetType', 'targetId', 'postId', 'category', 'reason', 'uid', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.targetType in ['post', 'comment', 'reply']
+        && request.resource.data.targetId is string
+        && request.resource.data.targetId.size() > 0
+        && request.resource.data.targetId.size() <= 150
+        && (!('postId' in request.resource.data) || (request.resource.data.postId is string && request.resource.data.postId.size() <= 150))
+        && (!('category' in request.resource.data) || request.resource.data.category in ['spam', 'harassment', 'inappropriate', 'misleading', 'other'])
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 500
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if isPlatformOwner();
+    }
+
+    match /communityGroups/{groupId} {
+      allow read: if signedIn();
+      allow create: if isPlatformOwner()
+        && request.resource.data.keys().hasOnly(['name', 'description', 'ownerUid', 'memberCount', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 500
+        && request.resource.data.memberCount == 0
+        && request.resource.data.createdAt == request.time;
+      allow update: if isPlatformOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description']);
+      allow delete: if isPlatformOwner();
+      match /members/{uid} {
+        allow read: if signedIn();
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['uid', 'joinedAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.joinedAt == request.time;
+        allow delete: if isOwner(uid);
+        allow update: if false;
+      }
+    }
+
+    // Certificates. There is no public read: strangers verify through /api/certificates (Firebase Admin SDK, server side),
+    // which needs the certificate id AND its verification code. Certificates are created only by that API (Admin SDK bypasses
+    // rules), so no browser can create one, with or without the owner claim. The verification hash lives in the separate,
+    // server-only certificateSecrets collection, so it is never in a document a browser can read.
+    match /certificates/{certificateId} {
+      allow get: if isPlatformOwner() || (signedIn() && resource.data.uid == request.auth.uid);
+      // A student can only run a query filtered to their own uid; nobody but the owner can list everything.
+      allow list: if isPlatformOwner() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if false;
+      allow update: if isPlatformOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revoked', 'revokedAt'])
+        && request.resource.data.revoked == true
+        && request.resource.data.revokedAt == request.time;
+      allow delete: if isPlatformOwner();
+    }
+    match /certificateSecrets/{certificateId} {
+      allow read, write: if false;
+    }
+    match /certificateSlots/{slotId} {
+      allow read, write: if false;
+    }
+
+    match /notifications/{uid}/items/{notificationId} {
+      allow read: if isOwner(uid) || isPlatformOwner();
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool;
+      allow create: if (isOwner(uid) || isPlatformOwner())
+        && request.resource.data.keys().hasOnly(['type', 'title', 'body', 'read', 'createdAt'])
+        && request.resource.data.type is string
+        && request.resource.data.type.size() <= 40
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string
+        && request.resource.data.body.size() <= 1000
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time;
+      // Community notifications: sent by the person who acted (like, comment, reply, comment like, follow) to the person
+      // affected. The id is deterministic (so a repeat is rejected as an update), the title is fixed per type and the rule
+      // checks that the like / comment / follow it announces really exists and concerns the recipient.
+      allow create: if signedIn()
+        && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['type', 'title', 'body', 'read', 'createdAt', 'fromUid', 'postId', 'commentId', 'parentId'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.type in ['like', 'comment', 'reply', 'commentLike', 'follow']
+        && request.resource.data.title == (request.resource.data.type == 'like' ? 'New like'
+          : request.resource.data.type == 'comment' ? 'New comment'
+          : request.resource.data.type == 'reply' ? 'New reply'
+          : request.resource.data.type == 'commentLike' ? 'New like on your comment'
+          : 'New follower')
+        // The text is fixed per type (nothing a sender writes reaches the recipient); the sender is identified by fromUid.
+        && request.resource.data.body == (request.resource.data.type == 'like' ? 'Someone liked your post.'
+          : request.resource.data.type == 'comment' ? 'Someone commented on your post.'
+          : request.resource.data.type == 'reply' ? 'Someone replied to your comment.'
+          : request.resource.data.type == 'commentLike' ? 'Someone liked your comment.'
+          : 'Someone started following you.')
+        && (!('postId' in request.resource.data) || (request.resource.data.postId is string && request.resource.data.postId.size() <= 150))
+        && (!('commentId' in request.resource.data) || (request.resource.data.commentId is string && request.resource.data.commentId.size() <= 150))
+        && (!('parentId' in request.resource.data) || (request.resource.data.parentId is string && request.resource.data.parentId.size() <= 150))
+        && (request.resource.data.type != 'follow' || request.resource.data.keys().hasOnly(['type', 'title', 'body', 'read', 'createdAt', 'fromUid']))
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time
+        && communityNotificationOk(uid, notificationId, request.resource.data);
+      allow delete: if isOwner(uid) || isPlatformOwner();
+    }
+
+    match /announcements/{announcementId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isPlatformOwner();
+    }
+
+    match /moderationActions/{actionId} {
+      allow read: if isPlatformOwner();
+      allow create: if isPlatformOwner()
+        && request.resource.data.keys().hasOnly(['uid', 'action', 'reason', 'at'])
+        && request.resource.data.uid is string
+        && request.resource.data.action in ['warn', 'suspend', 'disable', 'restore']
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 1000
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+
+    match /appeals/{appealId} {
+      allow create: if isUser(request.auth.uid)
+        && request.resource.data.keys().hasOnly(['uid', 'explanation', 'status', 'submittedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.explanation is string
+        && request.resource.data.explanation.size() > 0
+        && request.resource.data.explanation.size() <= 3000
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.submittedAt == request.time;
+      allow read: if isPlatformOwner()
+        || (isUser(request.auth.uid) && resource.data.uid == request.auth.uid);
+      allow update: if isPlatformOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decision', 'decisionReason', 'decidedAt'])
+        && request.resource.data.status in ['Resolved - reversed', 'Resolved - upheld']
+        && request.resource.data.decision in ['reverse', 'uphold']
+        && request.resource.data.decisionReason is string
+        && request.resource.data.decisionReason.size() <= 1000
+        && request.resource.data.decidedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /supportRequests/{requestId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'category', 'message', 'rating', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.category in ['Bug report', 'Support request', 'Feature suggestion']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 1000
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.createdAt == request.time;
+      allow read: if isPlatformOwner()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update: if isPlatformOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['In Progress', 'Resolved', 'Rejected']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /adminActivityLogs/{logId} {
+      allow read: if isPlatformOwner();
+      allow create: if isPlatformOwner()
+        && request.resource.data.keys().hasOnly(['action', 'studentUid', 'certificateId', 'reason', 'at'])
+        && request.resource.data.action is string
+        && request.resource.data.action.size() > 0
+        && request.resource.data.action.size() <= 80
+        && (!('studentUid' in request.resource.data) || request.resource.data.studentUid is string)
+        && (!('certificateId' in request.resource.data) || request.resource.data.certificateId is string)
+        && (!('reason' in request.resource.data) || (request.resource.data.reason is string && request.resource.data.reason.size() <= 1000))
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+
+    match /xpTransactions/{transactionId} {
+      allow get: if signedIn()
+        && (isPlatformOwner() || transactionId.matches('^' + request.auth.uid + '-'));
+      allow list: if signedIn()
+        && (isPlatformOwner() || resource.data.uid == request.auth.uid);
+      allow create: if isPlatformOwner()
+        && request.resource.data.keys().hasOnly(['uid', 'activity', 'courseId', 'topicId', 'activityId', 'supportId', 'amount', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.activity in ['lesson', 'quiz', 'exercise', 'project', 'streak']
+        && request.resource.data.courseId is string
+        && request.resource.data.topicId is string
+        && request.resource.data.activityId is string
+        && request.resource.data.activityId.matches('^[a-zA-Z0-9_-]{1,100}$')
+        && request.resource.data.supportId is string
+        && request.resource.data.supportId.matches('^[a-zA-Z0-9_-]{1,160}$')
+        && request.resource.data.amount is int
+        && request.resource.data.amount == (
+          request.resource.data.activity == 'lesson' ? 10
+            : request.resource.data.activity == 'quiz' ? 20
+            : request.resource.data.activity == 'exercise' ? 15
+            : request.resource.data.activity == 'streak' ? 50
+            : 100
+        )
+        && request.resource.data.at == request.time
+        && transactionId == request.auth.uid + '-' + request.resource.data.activity + '-' + request.resource.data.courseId + '-' + request.resource.data.topicId + '-' + request.resource.data.activityId
+        && (
+          (request.resource.data.activity == 'lesson'
+            && validCourseTopic(request.resource.data.courseId, request.resource.data.topicId)
+            && request.resource.data.activityId == request.resource.data.topicId
+            && request.resource.data.supportId == request.resource.data.topicId
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid)/completed/$(request.resource.data.topicId)))
+          || (request.resource.data.activity == 'quiz'
+            && validCourseTopic(request.resource.data.courseId, request.resource.data.topicId)
+            && request.resource.data.activityId == request.resource.data.topicId
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid)/attempts/$(request.resource.data.supportId))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)/attempts/$(request.resource.data.supportId)).data.topicId == request.resource.data.topicId
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)/attempts/$(request.resource.data.supportId)).data.total > 0
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)/attempts/$(request.resource.data.supportId)).data.score * 10 >= get(/databases/$(database)/documents/users/$(request.auth.uid)/attempts/$(request.resource.data.supportId)).data.total * 7)
+          || (request.resource.data.activity == 'exercise'
+            && validCourseTopic(request.resource.data.courseId, request.resource.data.topicId)
+            && request.resource.data.supportId == request.resource.data.courseId + '-' + request.resource.data.topicId + '-' + request.resource.data.activityId
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid)/exercises/$(request.resource.data.supportId))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)/exercises/$(request.resource.data.supportId)).data.courseId == request.resource.data.courseId
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)/exercises/$(request.resource.data.supportId)).data.topicId == request.resource.data.topicId
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)/exercises/$(request.resource.data.supportId)).data.activityId == request.resource.data.activityId)
+          || (request.resource.data.activity == 'project'
+            && validCourseTopic(request.resource.data.courseId, request.resource.data.topicId)
+            && request.resource.data.supportId == request.resource.data.activityId
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid)/projects/$(request.resource.data.activityId))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)/projects/$(request.resource.data.activityId)).data.courseId == request.resource.data.courseId
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)/projects/$(request.resource.data.activityId)).data.topicId == request.resource.data.topicId)
+          || (request.resource.data.activity == 'streak'
+            && request.resource.data.courseId == 'platform'
+            && request.resource.data.topicId == 'streak'
+            && request.resource.data.supportId == request.resource.data.activityId
+            && request.resource.data.activityId.matches('^day-[0-9]{13}$')
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid)/streakState/current)
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)/streakState/current).data.lastDay == request.time.date().toMillis()
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)/streakState/current).data.count >= 7
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)/streakState/current).data.count % 7 == 0
+            && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/streakMilestones/$(request.time.date().toMillis()))
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/streakMilestones/$(request.time.date().toMillis())).data.activityId == request.resource.data.activityId
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/streakMilestones/$(request.time.date().toMillis())).data.milestone == get(/databases/$(database)/documents/users/$(request.auth.uid)/streakState/current).data.count)
+        );
+      allow update, delete: if false;
+    }
+
+    match /badges/{badgeId} {
+      allow read: if signedIn();
+      allow create, update, delete: if false;
+    }
+
+    match /leaderboards/{period}/users/{uid} {
+      allow read: if signedIn();
+      allow create, update, delete: if isPlatformOwner();
+    }
+
+    // Deny all access to documents not explicitly covered above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
