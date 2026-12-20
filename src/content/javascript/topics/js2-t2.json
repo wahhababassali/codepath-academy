@@ -1,0 +1,901 @@
+{
+  "id": "js2-t2",
+  "language": "javascript",
+  "level": 2,
+  "order": 2,
+  "title": "Array methods: map, filter and reduce",
+  "summary": "Transform, select and summarise arrays with map, filter, reduce and friends, instead of writing loops by hand.",
+  "minutes": 50,
+  "objectives": [
+    "Use map to turn every item of an array into something new.",
+    "Use filter to keep only the items that pass a test.",
+    "Use reduce, with and without an initial value, to boil an array down to one value.",
+    "Use find, some and every to ask questions about an array.",
+    "Chain methods together, and explain the difference between forEach and map.",
+    "Build summaries such as totals, averages and groups, and choose readable code over clever code."
+  ],
+  "intro": [
+    "In the last lesson you passed a small function to find and sort. That idea is the key to this lesson. A function you hand to another function is called a **callback**.",
+    "Three array methods, **map**, **filter** and **reduce**, replace most of the loops you wrote in Level 1. They are shorter, and once you know them, easier to read. None of them changes the original array."
+  ],
+  "sections": [
+    {
+      "heading": "Callbacks and arrow functions",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **callback** is a function you give to another function, so that it can call it for you. Array methods call your callback once for each item."
+        },
+        {
+          "type": "p",
+          "text": "Callbacks are usually written as **arrow functions**: parameters, then `=>`, then the result. With one parameter and a single expression, you can leave out the brackets and the word `return`."
+        },
+        {
+          "type": "code",
+          "code": "const double = n => n * 2;\nconst add = (a, b) => a + b;\nconsole.log(double(4));\nconsole.log(add(2, 3));",
+          "caption": "Output:\n8\n5"
+        },
+        {
+          "type": "p",
+          "text": "When the body needs several lines, use curly braces and `return`."
+        },
+        {
+          "type": "code",
+          "code": "const describe = n => {\n  const kind = n % 2 === 0 ? \"even\" : \"odd\";\n  return n + \" is \" + kind;\n};\nconsole.log(describe(7));",
+          "caption": "Output: 7 is odd"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Read `n => n * 2` aloud as \"n goes to n times 2\"."
+        }
+      ]
+    },
+    {
+      "heading": "map: change every item",
+      "body": [
+        {
+          "type": "p",
+          "text": "`map(fn)` calls your function on each item and collects the results in a **new array of the same length**. The original is untouched."
+        },
+        {
+          "type": "code",
+          "code": "const nums = [1, 2, 3];\nconst doubled = nums.map(n => n * 2);\nconsole.log(doubled);\nconsole.log(nums);",
+          "caption": "Output:\n[ 2, 4, 6 ]\n[ 1, 2, 3 ]"
+        },
+        {
+          "type": "p",
+          "text": "map is perfect for pulling one property out of a list of objects, or for building new objects."
+        },
+        {
+          "type": "code",
+          "code": "const users = [{ name: \"Mia\", age: 12 }, { name: \"Leo\", age: 15 }];\nconst names = users.map(u => u.name);\nconsole.log(names);\nconst labels = users.map(u => u.name + \" (\" + u.age + \")\");\nconsole.log(labels);",
+          "caption": "Output:\n[ 'Mia', 'Leo' ]\n[ 'Mia (12)', 'Leo (15)' ]"
+        },
+        {
+          "type": "p",
+          "text": "Your callback can also receive the **index** as a second parameter."
+        },
+        {
+          "type": "code",
+          "code": "const letters = [\"a\", \"b\", \"c\"];\nconsole.log(letters.map((x, i) => i + x));",
+          "caption": "Output: [ '0a', '1b', '2c' ]"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "map always returns an array with exactly as many items as the original. If you need fewer, use filter."
+        }
+      ]
+    },
+    {
+      "heading": "filter: keep what passes",
+      "body": [
+        {
+          "type": "p",
+          "text": "`filter(fn)` keeps only the items for which your function returns a **truthy** value (usually true). The result is a new array, which may be shorter or even empty."
+        },
+        {
+          "type": "code",
+          "code": "const nums = [5, 12, 8, 130, 44];\nconsole.log(nums.filter(n => n > 10));\nconsole.log(nums.filter(n => n > 1000));",
+          "caption": "Output:\n[ 12, 130, 44 ]\n[]"
+        },
+        {
+          "type": "code",
+          "code": "const words = [\"sun\", \"moon\", \"star\", \"sky\"];\nconst short = words.filter(w => w.length === 3);\nconsole.log(short);",
+          "caption": "Output: [ 'sun', 'sky' ]"
+        },
+        {
+          "type": "p",
+          "text": "The callback for filter is a **test**: it answers yes or no for each item. Do not use it to change items. That is the job of map."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "filter never changes the items, only decides which ones stay."
+        }
+      ]
+    },
+    {
+      "heading": "reduce: many values into one",
+      "body": [
+        {
+          "type": "p",
+          "text": "`reduce` walks through the array and carries a running result, called the **accumulator**. Your callback receives the accumulator and the current item, and returns the new accumulator. You give reduce a starting value as its second argument."
+        },
+        {
+          "type": "code",
+          "code": "const nums = [4, 7, 2];\nconst total = nums.reduce((sum, n) => sum + n, 0);\nconsole.log(total);",
+          "caption": "Output: 13"
+        },
+        {
+          "type": "p",
+          "text": "Here is what happens step by step. The accumulator `sum` starts at 0. Then it becomes 0 + 4, then 4 + 7, then 11 + 2. The last value, 13, is returned. It is the same as the loop with `let total = 0` that you wrote in Level 1."
+        },
+        {
+          "type": "p",
+          "text": "The result does not have to be a number. It can be any value, such as the biggest item."
+        },
+        {
+          "type": "code",
+          "code": "const scores = [40, 95, 7, 60];\nconst best = scores.reduce((max, n) => (n > max ? n : max), scores[0]);\nconsole.log(best);",
+          "caption": "Output: 95"
+        },
+        {
+          "type": "p",
+          "text": "The starting value is optional. Without it, reduce uses the **first item** as the starting accumulator and begins with the second item. That works, but an empty array then crashes with a TypeError."
+        },
+        {
+          "type": "code",
+          "code": "console.log([1, 2, 3].reduce((a, b) => a + b));\nconsole.log([].reduce((a, b) => a + b, 0));",
+          "caption": "Output:\n6\n0"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Always give reduce an initial value unless you are sure the array is never empty."
+        }
+      ]
+    },
+    {
+      "heading": "find, some and every",
+      "body": [
+        {
+          "type": "p",
+          "text": "Three more methods ask questions about an array. Each takes a test function like filter does."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "Question it answers",
+            "Returns"
+          ],
+          "rows": [
+            [
+              "`find(fn)`",
+              "Which item is the first match?",
+              "The item or undefined"
+            ],
+            [
+              "`some(fn)`",
+              "Does at least one item pass?",
+              "true or false"
+            ],
+            [
+              "`every(fn)`",
+              "Do all items pass?",
+              "true or false"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "const ages = [12, 15, 9, 20];\nconsole.log(ages.some(a => a >= 18));\nconsole.log(ages.every(a => a >= 18));\nconsole.log(ages.find(a => a < 10));",
+          "caption": "Output:\ntrue\nfalse\n9"
+        },
+        {
+          "type": "p",
+          "text": "They stop as soon as the answer is known, which makes them quick. On an empty array, `some` gives false and `every` gives true."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use `some` or `includes` for yes/no questions. Using filter and then checking the length does more work than needed."
+        }
+      ]
+    },
+    {
+      "heading": "Chaining, forEach versus map, and flatMap",
+      "body": [
+        {
+          "type": "p",
+          "text": "Because map and filter return arrays, you can call another method straight on the result. This is called **chaining**. Read it from top to bottom like a recipe."
+        },
+        {
+          "type": "code",
+          "code": "const prices = [5, 20, 8, 50, 12];\nconst result = prices\n  .filter(p => p > 10)\n  .map(p => p * 2);\nconsole.log(result);",
+          "caption": "Output: [ 40, 100, 24 ]"
+        },
+        {
+          "type": "p",
+          "text": "Be careful to pick the right tool. **forEach** runs a function for each item, but it returns nothing. Use it when you want a side effect, such as printing. **map** is for building a new array from the old one."
+        },
+        {
+          "type": "code",
+          "code": "const nums = [1, 2, 3];\nconst a = nums.forEach(n => n * 2);\nconst b = nums.map(n => n * 2);\nconsole.log(a);\nconsole.log(b);",
+          "caption": "Output:\nundefined\n[ 2, 4, 6 ]"
+        },
+        {
+          "type": "p",
+          "text": "`flatMap(fn)` is map followed by flattening one level. It is handy when each item produces a list of results."
+        },
+        {
+          "type": "code",
+          "code": "const sentences = [\"hi there\", \"good day\"];\nconsole.log(sentences.map(s => s.split(\" \")));\nconsole.log(sentences.flatMap(s => s.split(\" \")));",
+          "caption": "Output:\n[ [ 'hi', 'there' ], [ 'good', 'day' ] ]\n[ 'hi', 'there', 'good', 'day' ]"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A map that you never store or use is a sign you wanted forEach, or a for...of loop."
+        }
+      ]
+    },
+    {
+      "heading": "Building summaries: totals, averages and groups",
+      "body": [
+        {
+          "type": "p",
+          "text": "Real programs often take a list of records and boil it down. Here is a small order list. We will total it, average it and group it."
+        },
+        {
+          "type": "code",
+          "code": "const orders = [\n  { item: \"pen\", price: 2, qty: 3 },\n  { item: \"book\", price: 10, qty: 1 },\n  { item: \"pen\", price: 2, qty: 5 }\n];\nconst total = orders.reduce((sum, o) => sum + o.price * o.qty, 0);\nconsole.log(total);\nconst prices = orders.map(o => o.price);\nconst avg = prices.reduce((s, n) => s + n, 0) / prices.length;\nconsole.log(avg.toFixed(2));",
+          "caption": "Output:\n26\n4.67"
+        },
+        {
+          "type": "p",
+          "text": "To **group** items, make reduce build an **object** as its accumulator. Start with an empty object `{}`, and for each item add to the entry for its key. The `||` gives 0 the first time a key is seen."
+        },
+        {
+          "type": "code",
+          "code": "const orders = [\n  { item: \"pen\", qty: 3 },\n  { item: \"book\", qty: 1 },\n  { item: \"pen\", qty: 5 }\n];\nconst byItem = orders.reduce((acc, o) => {\n  acc[o.item] = (acc[o.item] || 0) + o.qty;\n  return acc;\n}, {});\nconsole.log(byItem);",
+          "caption": "Output: { pen: 8, book: 1 }"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "The callback must return the accumulator every time. Forgetting `return acc;` is the most common reduce bug."
+        }
+      ]
+    },
+    {
+      "heading": "Readable beats clever",
+      "body": [
+        {
+          "type": "p",
+          "text": "These methods let you write a lot in one line. That does not mean you should. Code is read many more times than it is written."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Give callback parameters meaningful names: `user => user.age`, not `x => x.a`.",
+            "Break a long chain into several steps with named variables.",
+            "If a reduce is hard to explain, a for...of loop is a perfectly good choice.",
+            "Do not use map, filter or reduce just to look advanced. Pick the one that says what you mean."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Compare the same job written two ways. Both print the same answer, but the second one tells a story."
+        },
+        {
+          "type": "code",
+          "code": "const nums = [1, 2, 3, 4, 5, 6];\n// clever\nconsole.log(nums.reduce((a, n) => (n % 2 ? a : a + n * n), 0));\n// readable\nconst evens = nums.filter(n => n % 2 === 0);\nconst squares = evens.map(n => n * n);\nconst sum = squares.reduce((total, n) => total + n, 0);\nconsole.log(sum);",
+          "caption": "Output:\n56\n56"
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js2-t2-e1",
+      "title": "map and filter",
+      "description": "Double every number, then keep the ones that are large.",
+      "code": "const nums = [3, 8, 1, 6];\nconst doubled = nums.map(n => n * 2);\nconst big = doubled.filter(n => n > 5);\nconsole.log(doubled);\nconsole.log(big);\nconsole.log(nums);",
+      "runnable": true,
+      "expectedOutput": "[ 6, 16, 2, 12 ]\n[ 6, 16, 12 ]\n[ 3, 8, 1, 6 ]",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "map builds a new array with every number doubled."
+        },
+        {
+          "lines": "3",
+          "text": "filter keeps only the doubled numbers above 5."
+        },
+        {
+          "lines": "4-5",
+          "text": "Print both new arrays."
+        },
+        {
+          "lines": "6",
+          "text": "The original array was never changed."
+        }
+      ]
+    },
+    {
+      "id": "js2-t2-e2",
+      "title": "reduce to a total",
+      "description": "Add up the prices and find the most expensive one.",
+      "code": "const prices = [4, 15, 9, 2];\nconst total = prices.reduce((sum, p) => sum + p, 0);\nconst max = prices.reduce((m, p) => (p > m ? p : m), prices[0]);\nconsole.log(\"Total:\", total);\nconsole.log(\"Max:\", max);",
+      "runnable": true,
+      "expectedOutput": "Total: 30\nMax: 15",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "The accumulator sum starts at 0 and grows by each price."
+        },
+        {
+          "lines": "3",
+          "text": "Here the accumulator is the biggest price seen so far, starting with the first price."
+        },
+        {
+          "lines": "4-5",
+          "text": "Print both results."
+        }
+      ]
+    },
+    {
+      "id": "js2-t2-e3",
+      "title": "Questions about an array",
+      "description": "Use find, some and every on a list of people.",
+      "code": "const people = [\n  { name: \"Mia\", age: 12 },\n  { name: \"Leo\", age: 17 },\n  { name: \"Zoe\", age: 20 }\n];\nconsole.log(people.find(p => p.age > 15).name);\nconsole.log(people.some(p => p.age > 18));\nconsole.log(people.every(p => p.age > 18));",
+      "runnable": true,
+      "expectedOutput": "Leo\ntrue\nfalse",
+      "lineByLine": [
+        {
+          "lines": "1-5",
+          "text": "A list of three objects."
+        },
+        {
+          "lines": "6",
+          "text": "find gives the first person older than 15, and we read the name."
+        },
+        {
+          "lines": "7",
+          "text": "some is true because Zoe is older than 18."
+        },
+        {
+          "lines": "8",
+          "text": "every is false because Mia and Leo are not."
+        }
+      ]
+    },
+    {
+      "id": "js2-t2-e4",
+      "title": "A chain",
+      "description": "Filter, transform and join in one readable chain.",
+      "code": "const words = [\"apple\", \"fig\", \"banana\", \"kiwi\", \"plum\"];\nconst result = words\n  .filter(w => w.length > 3)\n  .map(w => w.toUpperCase())\n  .join(\", \");\nconsole.log(result);",
+      "runnable": true,
+      "expectedOutput": "APPLE, BANANA, KIWI, PLUM",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "Keep only words longer than 3 letters."
+        },
+        {
+          "lines": "4",
+          "text": "Turn each remaining word into capitals."
+        },
+        {
+          "lines": "5",
+          "text": "join glues the array into one string."
+        },
+        {
+          "lines": "6",
+          "text": "Print the final string."
+        }
+      ]
+    },
+    {
+      "id": "js2-t2-e5",
+      "title": "Group and count",
+      "description": "Count how many times each word appears, using reduce and an object.",
+      "code": "const votes = [\"cat\", \"dog\", \"cat\", \"bird\", \"cat\", \"dog\"];\nconst counts = votes.reduce((acc, v) => {\n  acc[v] = (acc[v] || 0) + 1;\n  return acc;\n}, {});\nconsole.log(counts);\nconsole.log(Object.entries(counts).map(([k, n]) => k + \"=\" + n).join(\" \"));",
+      "runnable": true,
+      "expectedOutput": "{ cat: 3, dog: 2, bird: 1 }\ncat=3 dog=2 bird=1",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "The accumulator starts as an empty object, passed as the second argument on line 5."
+        },
+        {
+          "lines": "3",
+          "text": "If the word has no count yet, use 0, then add 1."
+        },
+        {
+          "lines": "4",
+          "text": "Return the object so the next step can use it."
+        },
+        {
+          "lines": "6-7",
+          "text": "Print the object, then turn its entries into a short text with map and join."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting to return in a callback with braces",
+      "wrong": "const nums = [1, 2, 3];\nconst doubled = nums.map(n => {\n  n * 2;\n});\nconsole.log(doubled);   // [ undefined, undefined, undefined ]",
+      "fix": "const nums = [1, 2, 3];\nconst doubled = nums.map(n => {\n  return n * 2;\n});\nconsole.log(doubled);   // [ 2, 4, 6 ]",
+      "explanation": "With curly braces an arrow function needs an explicit return. Without braces, `n => n * 2` returns the value for you."
+    },
+    {
+      "title": "Using map when you want forEach",
+      "wrong": "const names = [\"Mia\", \"Leo\"];\nnames.map(n => console.log(n));   // builds a useless array",
+      "fix": "const names = [\"Mia\", \"Leo\"];\nnames.forEach(n => console.log(n));",
+      "explanation": "map is for building a new array. forEach is for doing something with each item, such as printing."
+    },
+    {
+      "title": "Using reduce on an empty array without a starting value",
+      "wrong": "const nums = [];\nconst total = nums.reduce((a, b) => a + b);   // TypeError",
+      "fix": "const nums = [];\nconst total = nums.reduce((a, b) => a + b, 0);\nconsole.log(total);   // 0",
+      "explanation": "Without an initial value, reduce needs at least one item. Give it 0 (or another start value) to be safe."
+    },
+    {
+      "title": "Forgetting to return the accumulator",
+      "wrong": "const total = [1, 2, 3].reduce((sum, n) => {\n  sum + n;\n}, 0);   // undefined after the first step",
+      "fix": "const total = [1, 2, 3].reduce((sum, n) => {\n  return sum + n;\n}, 0);\nconsole.log(total);   // 6",
+      "explanation": "Whatever the callback returns becomes the accumulator for the next item. Returning nothing gives undefined."
+    },
+    {
+      "title": "Expecting filter to change the items",
+      "wrong": "const nums = [1, 2, 3];\nconst r = nums.filter(n => n * 2);\nconsole.log(r);   // [ 1, 2, 3 ]",
+      "fix": "const nums = [1, 2, 3];\nconst r = nums.map(n => n * 2);\nconsole.log(r);   // [ 2, 4, 6 ]",
+      "explanation": "filter only keeps or drops items, based on whether the callback result is truthy. To change items, use map."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js2-t2-x1",
+      "title": "Short names in capitals",
+      "prompt": "From `names`, keep only the names with at most 3 letters, turn them into capitals, and print the resulting array.",
+      "starterCode": "const names = [\"Mia\", \"Leo\", \"Zoe\", \"Oliver\", \"Ed\"];\n// filter, map and print\n",
+      "expectedOutput": "[ 'MIA', 'LEO', 'ZOE', 'ED' ]",
+      "hint": "Chain filter(n => n.length <= 3) and map(n => n.toUpperCase()), then print the result.",
+      "solution": "const names = [\"Mia\", \"Leo\", \"Zoe\", \"Oliver\", \"Ed\"];\nconst result = names\n  .filter(n => n.length <= 3)\n  .map(n => n.toUpperCase());\nconsole.log(result);"
+    },
+    {
+      "id": "js2-t2-x2",
+      "title": "Average score",
+      "prompt": "Use reduce to add up the scores, divide by the number of scores, and print `Average: 80`.",
+      "starterCode": "const scores = [70, 85, 90, 75];\n// total with reduce, then print the average\n",
+      "expectedOutput": "Average: 80",
+      "hint": "Use scores.reduce((sum, s) => sum + s, 0), then divide by scores.length.",
+      "solution": "const scores = [70, 85, 90, 75];\nconst total = scores.reduce((sum, s) => sum + s, 0);\nconsole.log(\"Average:\", total / scores.length);"
+    },
+    {
+      "id": "js2-t2-x3",
+      "title": "Count by first letter",
+      "prompt": "Use reduce to count how many words start with each letter, and print the resulting object.",
+      "starterCode": "const words = [\"apple\", \"avocado\", \"banana\", \"blueberry\", \"cherry\", \"apricot\"];\n// build and print an object like { a: 3, ... }\n",
+      "expectedOutput": "{ a: 3, b: 2, c: 1 }",
+      "hint": "Start reduce with {}. Use w[0] as the key, add 1 to (acc[key] || 0), and return acc.",
+      "solution": "const words = [\"apple\", \"avocado\", \"banana\", \"blueberry\", \"cherry\", \"apricot\"];\nconst counts = words.reduce((acc, w) => {\n  const letter = w[0];\n  acc[letter] = (acc[letter] || 0) + 1;\n  return acc;\n}, {});\nconsole.log(counts);"
+    }
+  ],
+  "summaryPoints": [
+    "A callback is a function passed to another function. Arrow functions such as n => n * 2 are the usual way to write one.",
+    "map returns a new array of the same length with every item transformed. filter returns a new array with only the items that pass the test.",
+    "reduce combines all items into one value using an accumulator. Give it a starting value, so that empty arrays work.",
+    "find returns the first match. some asks if any item passes, and every asks if all do.",
+    "Chain methods to build pipelines. Use forEach for side effects such as printing, and map to build new arrays. flatMap maps and then flattens one level.",
+    "To group or count, make reduce build an object, and always return the accumulator. Prefer clear names and small steps over clever one-liners."
+  ],
+  "nextStep": "You can now process lists of data with little code. Next, you will look at objects in more depth, including copying them, destructuring and the spread syntax for objects.",
+  "quiz": [
+    {
+      "id": "js2-t2-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does map return?",
+      "options": [
+        "A new array with one result for each item",
+        "Only the items that pass a test",
+        "A single combined value",
+        "Nothing"
+      ],
+      "answer": 0,
+      "explanation": "map builds a new array of the same length."
+    },
+    {
+      "id": "js2-t2-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log([1, 2, 3].map(n => n + 10));",
+      "options": [
+        "[ 1, 2, 3 ]",
+        "[ 11, 12, 13 ]",
+        "[ 10, 20, 30 ]",
+        "[ 11, 2, 3 ]"
+      ],
+      "answer": 1,
+      "explanation": "Each item has 10 added to it.",
+      "verified": true
+    },
+    {
+      "id": "js2-t2-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log([1, 5, 10].filter(n => n > 3));",
+      "options": [
+        "[ 5, 10 ]",
+        "[ 1 ]",
+        "[ 10 ]",
+        "[ 1, 5 ]"
+      ],
+      "answer": 0,
+      "explanation": "Only 5 and 10 are greater than 3.",
+      "verified": true
+    },
+    {
+      "id": "js2-t2-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log([2, 4, 6].reduce((a, b) => a + b, 0));",
+      "options": [
+        "6",
+        "24",
+        "12",
+        "[ 12 ]"
+      ],
+      "answer": 2,
+      "explanation": "Adding 2, 4 and 6 from a start of 0 gives 12.",
+      "verified": true
+    },
+    {
+      "id": "js2-t2-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const a = [1, 2, 3, 4];\nconsole.log(a.filter(n => n % 2 === 0).map(n => n * n));",
+      "options": [
+        "[ 1, 9 ]",
+        "[ 2, 4 ]",
+        "[ 1, 4, 9, 16 ]",
+        "[ 4, 16 ]"
+      ],
+      "answer": 3,
+      "explanation": "Filter keeps 2 and 4, then map squares them.",
+      "verified": true
+    },
+    {
+      "id": "js2-t2-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log([\"a\", \"b\", \"c\"].map((x, i) => x + i));",
+      "options": [
+        "[ 'a0', 'b1', 'c2' ]",
+        "[ 'a', 'b', 'c' ]",
+        "[ '0a', '1b', '2c' ]",
+        "[ 'a0', 'a1', 'a2' ]"
+      ],
+      "answer": 0,
+      "explanation": "The second parameter is the index, which is added after each letter.",
+      "verified": true
+    },
+    {
+      "id": "js2-t2-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log([1, 2, 3].reduce((a, b) => a * b));",
+      "options": [
+        "5",
+        "0",
+        "6",
+        "3"
+      ],
+      "answer": 2,
+      "explanation": "With no starting value, a starts as 1 and the steps are 1*2 and 2*3, giving 6.",
+      "verified": true
+    },
+    {
+      "id": "js2-t2-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log([3, 9, 12].some(n => n > 10), [3, 9, 12].every(n => n > 10));",
+      "options": [
+        "true true",
+        "true false",
+        "false false",
+        "false true"
+      ],
+      "answer": 1,
+      "explanation": "Only 12 is above 10, so some is true and every is false.",
+      "verified": true
+    },
+    {
+      "id": "js2-t2-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const r = [1, 2, 3].forEach(n => n * 2);\nconsole.log(r);",
+      "options": [
+        "[ 2, 4, 6 ]",
+        "undefined",
+        "[ 1, 2, 3 ]",
+        "[]"
+      ],
+      "answer": 1,
+      "explanation": "forEach always returns undefined.",
+      "verified": true
+    },
+    {
+      "id": "js2-t2-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log([[1, 2], [3]].flatMap(a => a.map(n => n * 2)));",
+      "options": [
+        "[ 2, 4, 6 ]",
+        "[ [ 2, 4 ], [ 6 ] ]",
+        "[ 1, 2, 3 ]",
+        "[ 2, 4 ]"
+      ],
+      "answer": 0,
+      "explanation": "The inner map doubles each number, and flatMap flattens the two small arrays into one.",
+      "verified": true
+    },
+    {
+      "id": "js2-t2-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const o = [\"x\", \"y\", \"x\"].reduce((acc, k) => {\n  acc[k] = (acc[k] || 0) + 1;\n  return acc;\n}, {});\nconsole.log(o);",
+      "options": [
+        "{ x: 1, y: 1 }",
+        "{ x: 1, y: 2 }",
+        "{ x: 3 }",
+        "{ x: 2, y: 1 }"
+      ],
+      "answer": 3,
+      "explanation": "x is counted twice and y once.",
+      "verified": true
+    },
+    {
+      "id": "js2-t2-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const n = [1, 2, 3];\nconst m = n.map(x => { x * 2; });\nconsole.log(m);",
+      "options": [
+        "[ 2, 4, 6 ]",
+        "[ undefined, undefined, undefined ]",
+        "[ 1, 2, 3 ]",
+        "[]"
+      ],
+      "answer": 1,
+      "explanation": "The braces mean the callback needs return. Without it each result is undefined.",
+      "verified": true
+    },
+    {
+      "id": "js2-t2-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log([].some(x => x > 0), [].every(x => x > 0));",
+      "options": [
+        "false false",
+        "true true",
+        "false true",
+        "true false"
+      ],
+      "answer": 2,
+      "explanation": "With no items, some has nothing that passes, and every has nothing that fails.",
+      "verified": true
+    },
+    {
+      "id": "js2-t2-q14",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "For [4, 7, 2].reduce((sum, n) => sum + n, 0), what is sum when the callback runs for the item 2?",
+      "options": [
+        "0",
+        "11",
+        "4",
+        "13"
+      ],
+      "answer": 1,
+      "explanation": "Before the last step, sum has collected 4 + 7 = 11."
+    },
+    {
+      "id": "js2-t2-q15",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "How many items does [1, 2, 3, 4].filter(n => n > 2).map(n => n * 10) have?",
+      "options": [
+        "4",
+        "3",
+        "1",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "filter leaves 3 and 4, and map keeps that count."
+    },
+    {
+      "id": "js2-t2-q16",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this print undefined?",
+      "code": "const total = [1, 2, 3].reduce((sum, n) => {\n  sum + n;\n}, 0);\nconsole.log(total);",
+      "options": [
+        "The callback does not return the new accumulator",
+        "reduce cannot start at 0",
+        "sum is a reserved word",
+        "The array is too short"
+      ],
+      "answer": 0,
+      "explanation": "Add return, or remove the braces: (sum, n) => sum + n."
+    },
+    {
+      "id": "js2-t2-q17",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This crashes with a TypeError. What is the fix?",
+      "code": "const items = [];\nconst total = items.reduce((a, b) => a + b);",
+      "options": [
+        "Use map instead of reduce",
+        "Give reduce a starting value, such as 0",
+        "Declare items with let",
+        "Add a second callback"
+      ],
+      "answer": 1,
+      "explanation": "Without an initial value, reduce on an empty array has nothing to start with."
+    },
+    {
+      "id": "js2-t2-q18",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "You want to print every name in a list. Which method fits best?",
+      "options": [
+        "reduce",
+        "filter",
+        "forEach",
+        "every"
+      ],
+      "answer": 2,
+      "explanation": "forEach is for doing something with each item. It does not build a new array."
+    },
+    {
+      "id": "js2-t2-q19",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line gives the names of all users who are adults, as an array of strings?",
+      "options": [
+        "users.filter(u => u.age >= 18).map(u => u.name)",
+        "users.map(u => u.age >= 18).filter(u => u.name)",
+        "users.reduce(u => u.name)",
+        "users.find(u => u.age >= 18).name"
+      ],
+      "answer": 0,
+      "explanation": "First keep the adults with filter, then pull out the names with map."
+    },
+    {
+      "id": "js2-t2-q20",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You need the average of an array nums that is never empty. Which is correct?",
+      "options": [
+        "nums.reduce((s, n) => s + n) * nums.length",
+        "nums.map(n => n) / nums.length",
+        "nums.filter(n => n).length",
+        "nums.reduce((s, n) => s + n, 0) / nums.length"
+      ],
+      "answer": 3,
+      "explanation": "Add everything up with reduce, then divide by how many items there are."
+    },
+    {
+      "id": "js2-t2-q21",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which statement about map, filter and reduce is true?",
+      "options": [
+        "They all return an array of the same length",
+        "They do not change the original array",
+        "They can only be used on numbers",
+        "They stop at the first match"
+      ],
+      "answer": 1,
+      "explanation": "These methods build new values and leave the original array as it was."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "callback",
+      "definition": "A function passed to another function so that it can be called later, for example once per item.",
+      "example": "nums.map(n => n * 2)",
+      "category": "Language features"
+    },
+    {
+      "term": "arrow function",
+      "definition": "A short way to write a function using =>.",
+      "example": "const add = (a, b) => a + b;",
+      "category": "Syntax"
+    },
+    {
+      "term": "map",
+      "definition": "Returns a new array by applying a function to every item.",
+      "example": "a.map(n => n * 2)",
+      "category": "Methods"
+    },
+    {
+      "term": "filter",
+      "definition": "Returns a new array with only the items that pass a test.",
+      "example": "a.filter(n => n > 2)",
+      "category": "Methods"
+    },
+    {
+      "term": "reduce",
+      "definition": "Combines all items of an array into one value using an accumulator.",
+      "example": "a.reduce((s, n) => s + n, 0)",
+      "category": "Methods"
+    },
+    {
+      "term": "accumulator",
+      "definition": "The running result that reduce carries from one item to the next.",
+      "example": "sum in (sum, n) => sum + n",
+      "category": "Language features"
+    },
+    {
+      "term": "initial value",
+      "definition": "The starting accumulator given as the second argument of reduce.",
+      "example": "a.reduce(fn, 0)",
+      "category": "Methods"
+    },
+    {
+      "term": "some",
+      "definition": "Returns true if at least one item passes a test.",
+      "example": "a.some(n => n > 5)",
+      "category": "Methods"
+    },
+    {
+      "term": "every",
+      "definition": "Returns true if all items pass a test.",
+      "example": "a.every(n => n > 5)",
+      "category": "Methods"
+    },
+    {
+      "term": "chaining",
+      "definition": "Calling another method directly on the result of the previous one.",
+      "example": "a.filter(f).map(g)",
+      "category": "Syntax"
+    },
+    {
+      "term": "flatMap",
+      "definition": "Maps each item and then flattens the result by one level.",
+      "example": "a.flatMap(s => s.split(\" \"))",
+      "category": "Methods"
+    },
+    {
+      "term": "predicate",
+      "definition": "A function that answers yes or no (true or false) for an item.",
+      "example": "n => n > 5",
+      "category": "Language features"
+    },
+    {
+      "term": "truthy",
+      "definition": "A value that counts as true in a test, such as a non-empty string or a non-zero number.",
+      "example": "Boolean(\"hi\")",
+      "category": "Types"
+    }
+  ]
+}

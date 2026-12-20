@@ -1,14 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { GithubAuthProvider, GoogleAuthProvider, createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut as fbSignOut, updateProfile } from 'firebase/auth';
 import { firebase, friendlyAuthError, modeInfo, type ModeInfo } from './firebase';
-import { FirestoreStore, LocalStore, localSession, localSignIn, localSignOut, type Store } from './stores';
-import { emptyProgress, withActiveDay, type Attempt, type Progress } from './progress';
+import { FirestoreStore, LocalStore, localSession, localSignIn, localSignUp, localSignOut, type Store } from './stores';
+import { dayKey, emptyProgress, withActiveDay, type Attempt, type Progress } from './progress';
 import { newlyEarned } from './achievements';
+import { awardCurrentStreakXp, awardGamificationXp, awardVerifiedProgress, exerciseCompletionId } from './gamification';
+import { doc, getDoc } from 'firebase/firestore';
+import type { Lang } from '../types';
 
 export interface User {
   uid: string;
   name: string;
   email: string;
+  profilePictureDataUrl?: string;
+  restricted?: boolean;
 }
 
 interface AppState {
@@ -16,6 +21,7 @@ interface AppState {
   /** False until we know whether someone is signed in (matters for cloud sign-in, which answers asynchronously). */
   authReady: boolean;
   user: User | null;
+  updateProfilePicture: (dataUrl: string | null) => void;
   progress: Progress;
   mode: ModeInfo;
   /** A message when the last attempt to save progress failed. */
@@ -32,11 +38,17 @@ interface AppState {
   signOut: () => Promise<void>;
   completeTopic: (topicId: string) => void;
   recordAttempt: (a: Attempt) => void;
-  completeProject: (projectId: string) => void;
+  completeProject: (projectId: string, topicId: string) => void;
+  completeExercise: (courseId: Lang, topicId: string, exerciseId: string, awardXp: boolean) => Promise<boolean>;
   visitTopic: (topicId: string) => void;
 }
 
 const Ctx = createContext<AppState | null>(null);
+
+export const DEMO_EMAIL = 'demo@codepath.test';
+export const DEMO_PASSWORD = 'preview123';
+declare const __STANDALONE__: boolean;
+export const isPreviewBuild = typeof __STANDALONE__ !== 'undefined' && __STANDALONE__;
 
 export function useApp(): AppState {
   const v = useContext(Ctx);
@@ -47,6 +59,36 @@ export function useApp(): AppState {
 function storeFor(user: User | null): Store {
   if (user && modeInfo.mode === 'firebase') return new FirestoreStore(user.uid);
   return new LocalStore(user ? user.uid : 'guest');
+}
+
+async function initializeCloudUser(user: {
+  uid: string;
+  displayName: string | null;
+  email: string | null;
+  getIdToken(forceRefresh?: boolean): Promise<string>;
+}): Promise<User> {
+  await user.getIdToken(true);
+  const name = user.displayName || (user.email ?? 'Learner').split('@')[0];
+  const profile = await getDoc(doc(firebase().db, 'users', user.uid));
+  const stored = profile.data() ?? {};
+  const status = stored.accountStatus;
+  const restricted = status === 'suspended' || status === 'disabled';
+  if (!restricted) {
+    await new FirestoreStore(user.uid).saveMeta({
+      lastTopicId: typeof stored.lastTopicId === 'string' ? stored.lastTopicId : undefined,
+      activeDays: Array.isArray(stored.activeDays) ? stored.activeDays.filter((day): day is string => typeof day === 'string') : [],
+      achievements: stored.achievements && typeof stored.achievements === 'object' && !Array.isArray(stored.achievements)
+        ? stored.achievements as Record<string, number>
+        : {},
+    }, name);
+  }
+  return {
+    uid: user.uid,
+    name,
+    email: user.email ?? '',
+    profilePictureDataUrl: typeof stored.profilePictureDataUrl === 'string' ? stored.profilePictureDataUrl : undefined,
+    restricted,
+  };
 }
 
 export function validateSignUp(name: string, email: string, password: string): string | null {
@@ -78,8 +120,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (modeInfo.mode === 'firebase') {
       const { auth } = firebase();
-      return onAuthStateChanged(auth, (u) => {
-        setUser(u?.emailVerified ? { uid: u.uid, name: u.displayName || (u.email ?? 'Learner').split('@')[0], email: u.email ?? '' } : null);
+      return onAuthStateChanged(auth, async (u) => {
+        if (!u?.emailVerified) {
+          setUser(null);
+          setAuthReady(true);
+          return;
+        }
+        try {
+          await u.getIdToken(true);
+          const profile = await getDoc(doc(firebase().db, 'users', u.uid));
+          const status = profile.data()?.accountStatus;
+          setUser({
+            uid: u.uid,
+            name: u.displayName || (u.email ?? 'Learner').split('@')[0],
+            email: u.email ?? '',
+            profilePictureDataUrl: typeof profile.data()?.profilePictureDataUrl === 'string' ? profile.data()?.profilePictureDataUrl as string : undefined,
+            restricted: status === 'suspended' || status === 'disabled',
+          });
+        } catch (error) {
+          if (import.meta.env.DEV) {
+            const code = (error as { code?: unknown })?.code;
+            console.error('[Auth] Account profile lookup failed', {
+              code: typeof code === 'string' ? code : 'unknown',
+            });
+          }
+          reportError(error);
+          setUser({ uid: u.uid, name: u.displayName || (u.email ?? 'Learner').split('@')[0], email: u.email ?? '' });
+        }
         setAuthReady(true);
       }, () => { setUser(null); setAuthReady(true); });
     }
@@ -87,12 +154,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setUser(s ? { uid: s.uid, name: s.name, email: s.email } : null);
     setAuthReady(true);
     return undefined;
-  }, []);
+  }, [reportError]);
 
   // Load progress whenever the user (or guest) changes.
   useEffect(() => {
     let cancelled = false;
     setStatus('loading');
+    if (user?.restricted) {
+      setProgress(emptyProgress());
+      setSaveError(null);
+      setStatus('ready');
+      return () => {
+        cancelled = true;
+      };
+    }
     storeFor(user)
       .load()
       .then((p) => {
@@ -115,20 +190,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   /** Apply a change: update the screen, persist it, award achievements, and report failures honestly. */
   const apply = useCallback(
-    (change: (p: Progress, at: number) => Progress, persist: (s: Store, at: number) => Promise<void>) => {
+    (
+      change: (p: Progress, at: number) => Progress,
+      persist: (s: Store, at: number) => Promise<number | null | void>,
+      trackActivity = true,
+    ): Promise<Progress | null> => {
       const at = Date.now();
       const store = storeFor(userRef.current);
       let next = change(progressRef.current, at);
-      next = { ...next, activeDays: withActiveDay(next.activeDays, at) };
+      if (trackActivity) next = { ...next, activeDays: withActiveDay(next.activeDays, at) };
       const earned = newlyEarned(next);
       if (earned.length) next = { ...next, achievements: { ...next.achievements, ...Object.fromEntries(earned.map((id) => [id, at])) } };
       progressRef.current = next;
       setProgress(next);
       if (earned.length) setJustEarned(earned);
-      persist(store, at)
-        .then(() => store.saveMeta({ lastTopicId: next.lastTopicId, activeDays: next.activeDays, achievements: next.achievements }))
-        .then(() => setSaveError(null))
-        .catch(reportError);
+      return persist(store, at)
+        .then((streakCount) => {
+          if (typeof streakCount === 'number') {
+            const streakLastDay = Date.parse(`${dayKey(at)}T00:00:00.000Z`);
+            next = { ...next, streakCount, streakLastDay };
+            progressRef.current = { ...progressRef.current, streakCount, streakLastDay };
+            setProgress(progressRef.current);
+          }
+          setSaveError(null);
+          void store.saveMeta({ lastTopicId: next.lastTopicId, activeDays: next.activeDays, achievements: next.achievements })
+            .then(() => setSaveError(null))
+            .catch(reportError);
+          return next;
+        })
+        .catch((error) => {
+          reportError(error);
+          return null;
+        });
     },
     [reportError],
   );
@@ -138,6 +231,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       status,
       authReady,
       user,
+      updateProfilePicture(dataUrl) {
+        setUser((current) => current
+          ? { ...current, profilePictureDataUrl: dataUrl ?? undefined }
+          : current);
+      },
       progress,
       mode: modeInfo,
       saveError,
@@ -182,11 +280,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
               }
               return 'verification-required';
             }
-            const u = { uid: credential.user.uid, name: credential.user.displayName || (credential.user.email ?? 'Learner').split('@')[0], email: credential.user.email ?? '' };
-            new FirestoreStore(u.uid).saveMeta({ activeDays: [], achievements: {} }, u.name).catch(reportError);
-            setUser(u);
+            setUser(await initializeCloudUser(credential.user));
           } else {
-            const a = await localSignIn(email.trim().toLowerCase(), password);
+            const cleanEmail = email.trim().toLowerCase();
+            // Preview file only: the single-HTML build has no email service, so it ships one demo login.
+            if (isPreviewBuild && cleanEmail === DEMO_EMAIL && password === DEMO_PASSWORD) {
+              await localSignUp('Demo Learner', cleanEmail, password).catch(() => undefined);
+            }
+            const a = await localSignIn(cleanEmail, password);
             setUser({ uid: a.uid, name: a.name, email: a.email });
           }
           return 'signed-in';
@@ -207,13 +308,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             await fbSignOut(auth);
             throw new Error('Please use a Google account with a verified email address.');
           }
-          const u = {
-            uid: credential.user.uid,
-            name: credential.user.displayName || (credential.user.email ?? 'Learner').split('@')[0],
-            email: credential.user.email ?? '',
-          };
-          new FirestoreStore(u.uid).saveMeta({ activeDays: [], achievements: {} }, u.name).catch(reportError);
-          setUser(u);
+          setUser(await initializeCloudUser(credential.user));
         } catch (e) {
           const code = (e as { code?: string }).code;
           throw new Error(code ? friendlyAuthError(code) : (e as Error).message);
@@ -233,13 +328,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             await fbSignOut(auth);
             throw new Error('Please use a GitHub account with a verified email address.');
           }
-          const u = {
-            uid: credential.user.uid,
-            name: credential.user.displayName || (credential.user.email ?? 'Learner').split('@')[0],
-            email: credential.user.email ?? '',
-          };
-          new FirestoreStore(u.uid).saveMeta({ activeDays: [], achievements: {} }, u.name).catch(reportError);
-          setUser(u);
+          setUser(await initializeCloudUser(credential.user));
         } catch (e) {
           const code = (e as { code?: string }).code;
           throw new Error(code ? friendlyAuthError(code) : (e as Error).message);
@@ -253,9 +342,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         try {
           const credential = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
           if (credential.user.emailVerified) {
-            const u = { uid: credential.user.uid, name: credential.user.displayName || (credential.user.email ?? 'Learner').split('@')[0], email: credential.user.email ?? '' };
-            new FirestoreStore(u.uid).saveMeta({ activeDays: [], achievements: {} }, u.name).catch(reportError);
-            setUser(u);
+            setUser(await initializeCloudUser(credential.user));
             return true;
           }
           try {
@@ -291,25 +378,56 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       completeTopic(topicId) {
         if (progressRef.current.completed[topicId]) return;
-        apply(
+        void apply(
           (p, at) => ({ ...p, completed: { ...p.completed, [topicId]: at }, lastTopicId: topicId }),
           (s, at) => s.completeTopic(topicId, at),
-        );
+        ).then((saved) => {
+          if (saved) return awardVerifiedProgress(userRef.current?.uid ?? '', 'lesson', topicId, saved);
+        }).catch(reportError);
       },
 
       recordAttempt(a) {
-        apply(
+        void apply(
           (p) => ({ ...p, attempts: [...p.attempts, a], lastTopicId: a.topicId }),
           (s) => s.addAttempt(a),
-        );
+        ).then((saved) => {
+          if (saved) return awardVerifiedProgress(userRef.current?.uid ?? '', 'quiz', a.topicId, saved);
+        }).catch(reportError);
       },
 
-      completeProject(projectId) {
+      completeProject(projectId, topicId) {
         if (progressRef.current.projects[projectId]) return;
-        apply(
+        void apply(
           (p, at) => ({ ...p, projects: { ...p.projects, [projectId]: at } }),
-          (s, at) => s.completeProject(projectId, at),
+          (s, at) => s.completeProject(projectId, at, topicId),
+        ).then((saved) => {
+          if (saved) return awardVerifiedProgress(userRef.current?.uid ?? '', 'project', projectId, saved);
+        }).catch(reportError);
+      },
+
+      async completeExercise(courseId, topicId, exerciseId, awardXp) {
+        const currentUser = userRef.current;
+        if (currentUser?.restricted) return false;
+        const saved = await apply(
+          (p) => ({ ...p, lastTopicId: topicId }),
+          (s, at) => s.completeExercise(courseId, topicId, exerciseId, at),
         );
+        if (!saved) return false;
+        if (currentUser && modeInfo.mode === 'firebase') {
+          const awards: Promise<number>[] = [awardCurrentStreakXp(currentUser.uid)];
+          if (awardXp) {
+            awards.push(awardGamificationXp(currentUser.uid, 'exercise', {
+              courseId,
+              topicId,
+              activityId: exerciseId,
+              supportId: exerciseCompletionId(courseId, topicId, exerciseId),
+            }));
+          }
+          const results = await Promise.allSettled(awards);
+          const failed = results.find((result) => result.status === 'rejected');
+          if (failed?.status === 'rejected') reportError(failed.reason);
+        }
+        return true;
       },
 
       visitTopic(topicId) {
@@ -317,6 +435,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         apply(
           (p) => ({ ...p, lastTopicId: topicId }),
           async () => undefined,
+          false,
         );
       },
     }),

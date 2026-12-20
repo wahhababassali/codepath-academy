@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { computeAnalytics, heatGrid } from './analytics';
 import {
-  buildQuiz, codeChoices, decide, decodeResult, decodeSpec, encodeResult, encodeSpec, challengeRecord, questionPool,
+  buildQuiz, codeChoices, compatibleChallengeSpec, decide, decodeResult, decodeSpec, encodeResult, encodeSpec, challengeRecord, questionCountOptions, questionPool,
   newChallengeId, type ChallengeResult, type ChallengeSpec,
 } from './challenge';
+import { ALL_TOPICS } from '../content';
+import { LANG_IDS } from './langs';
 import {
   allFinished, canJoin, formatCountdown, friendCodeFor, makeIcs, makeRoomCode, normalizeCode, normalizeFriendCode, phaseOf, rankPlayers, startFromPreset, winners,
   type PlayerDoc, type RoomDoc,
@@ -35,6 +37,13 @@ describe('analytics', () => {
     expect(a.bestPercent).toBe(90);
     expect(a.trend.map((t) => t.value)).toEqual([50, 90]);
   });
+  it('includes manual-course progress in level analytics and study time', () => {
+    const p = emptyProgress();
+    p.completed['cpp1-t1'] = 1;
+    const a = computeAnalytics(p);
+    expect(a.levels.find((level) => level.courseId === 'cpp' && level.level === 1)?.done).toBe(1);
+    expect(a.studyMinutes).toBeGreaterThan(0);
+  });
   it('builds a Monday-first heat grid of 7-day columns', () => {
     const g = heatGrid({}, 4, new Date('2026-11-16T12:00:00').getTime());
     expect(g).toHaveLength(4);
@@ -45,8 +54,15 @@ describe('analytics', () => {
 describe('friend challenge', () => {
   it('round-trips a challenge code and accepts it inside a link', () => {
     const code = encodeSpec(spec);
-    expect(decodeSpec(code)).toEqual(spec);
-    expect(decodeSpec(`https://example.com/#/challenge?c=${code}`)).toEqual(spec);
+    const decoded = { ...spec, courseId: 'java' };
+    expect(decodeSpec(code)).toEqual(decoded);
+    expect(decodeSpec(`https://example.com/#/challenge?c=${code}`)).toEqual(decoded);
+  });
+  it('round-trips the selected course in challenge codes', () => {
+    for (const courseId of LANG_IDS) {
+      const courseSpec = { ...spec, courseId };
+      expect(decodeSpec(encodeSpec(courseSpec))).toEqual(courseSpec);
+    }
   });
   it('rejects tampered or unrelated text', () => {
     expect(decodeSpec('hello')).toBeNull();
@@ -65,6 +81,57 @@ describe('friend challenge', () => {
     expect(a.map((s) => s.question.id + s.options.join('|'))).toEqual(b.map((s) => s.question.id + s.options.join('|')));
     a.forEach((s) => expect(s.options[s.correct]).toBe(s.question.options[s.question.answer]));
     expect(buildQuiz({ ...spec, seed: 999 }).shown.map((s) => s.question.id)).not.toEqual(a.map((s) => s.question.id));
+  });
+  it('uses only questions from each selected course and keeps matches reproducible', () => {
+    for (const courseId of LANG_IDS) {
+      const pool = questionPool('all', courseId);
+      expect(pool.length, `${courseId} question pool`).toBeGreaterThan(0);
+      expect(pool.every(({ topicId }) => {
+        const topic = ALL_TOPICS.find((item) => item.id === topicId);
+        return (topic?.language ?? 'java') === courseId;
+      })).toBe(true);
+      expect(pool.every(({ question }) => question.options.length === 4
+        && Number.isInteger(question.answer)
+        && question.answer >= 0
+        && question.answer < question.options.length)).toBe(true);
+
+      const courseSpec: ChallengeSpec = {
+        ...spec, courseId, n: Math.min(5, pool.length), pool: pool.length,
+      };
+      expect(compatibleChallengeSpec(courseSpec)).toBe(true);
+      const first = buildQuiz(courseSpec);
+      const second = buildQuiz({ ...courseSpec });
+      expect(first.topicIds).toEqual(second.topicIds);
+      expect(first.shown.map((item) => item.question.id)).toEqual(second.shown.map((item) => item.question.id));
+      expect(new Set(first.topicIds.map((topicId, index) => `${topicId}:${first.shown[index].question.id}`)).size).toBe(first.shown.length);
+      expect(first.topicIds.every((topicId) => pool.some((item) => item.topicId === topicId))).toBe(true);
+    }
+  });
+  it('filters course questions by level and topic', () => {
+    for (const courseId of LANG_IDS) {
+      const levelQuestions = questionPool('L1', courseId);
+      expect(levelQuestions.every(({ topicId }) =>
+        ALL_TOPICS.some((topic) => topic.id === topicId
+          && (topic.language ?? 'java') === courseId
+          && topic.level === 1))).toBe(true);
+      if (levelQuestions.length) {
+        const topicId = levelQuestions[0].topicId;
+        expect(questionPool(topicId, courseId).every((item) => item.topicId === topicId)).toBe(true);
+      }
+    }
+  });
+  it('rejects a course match if its question pool has changed or is underfilled', () => {
+    const courseId = LANG_IDS.find((id) => id !== 'java')!;
+    const pool = questionPool('all', courseId);
+    const courseSpec: ChallengeSpec = { ...spec, courseId, n: pool.length + 1, pool: pool.length };
+    expect(compatibleChallengeSpec(courseSpec)).toBe(false);
+    expect(compatibleChallengeSpec({ ...courseSpec, n: 1, pool: pool.length + 1 })).toBe(false);
+  });
+  it('offers only question counts available in the selected pool', () => {
+    expect(questionCountOptions(0)).toEqual([]);
+    expect(questionCountOptions(3)).toEqual([3]);
+    expect(questionCountOptions(12)).toEqual([5, 10]);
+    expect(questionCountOptions(100)).toEqual([5, 10, 15, 20]);
   });
   it('decides by score, then time, and ties when nothing separates them', () => {
     expect(decide(res({ score: 8 }), res({ score: 6 }))).toBe('mine');
@@ -89,7 +156,7 @@ describe('friend challenge', () => {
   });
 });
 
-const pl = (o: Partial<PlayerDoc> & { uid: string }): PlayerDoc => ({ name: o.uid, joinedAt: 1, answered: 0, correct: 0, finished: false, score: 0, total: 0, ms: 0, ...o });
+const pl = (o: Partial<PlayerDoc> & { uid: string }): PlayerDoc => ({ name: o.uid, joinedAt: 1, answered: 0, correct: 0, answers: [], finished: false, score: 0, total: 0, ms: 0, ...o });
 const room = (o: Partial<RoomDoc> = {}): RoomDoc => ({ id: 'K7M2QX9P', spec, hostUid: 'h', hostName: 'Ada', title: 'T', startAt: 100_000, maxPlayers: 3, state: 'lobby', createdAt: 1, ...o });
 
 describe('live matches', () => {

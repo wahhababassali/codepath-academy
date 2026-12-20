@@ -1,0 +1,789 @@
+{
+  "id": "js4-t1",
+  "language": "javascript",
+  "level": 4,
+  "order": 1,
+  "title": "Classes and objects",
+  "summary": "Build your own object types with class, constructor, methods and static members, and learn how instances differ from plain objects.",
+  "minutes": 45,
+  "objectives": [
+    "Explain why classes help and what a class, a constructor and an instance are.",
+    "Write a class with a constructor and methods, and create objects with new.",
+    "Use static methods and static properties, and know when to call them on the class.",
+    "Use toString and template literals to show an object as text.",
+    "Compare instances with plain objects, and explain that class is syntax over prototypes.",
+    "Store arrays inside objects and avoid the error of forgetting new."
+  ],
+  "intro": [
+    "So far you made objects by hand with curly braces. That works for one or two objects. It gets tiring when you need fifty players or a hundred bank accounts that all have the same shape and the same abilities.",
+    "A class is a blueprint. You write it once, and then you create as many objects from it as you like. In this lesson you build classes step by step, with a Pet, a BankAccount and a Player."
+  ],
+  "sections": [
+    {
+      "heading": "Why classes?",
+      "body": [
+        {
+          "type": "p",
+          "text": "Imagine a game with many players. Each player has a name, a score and a way to add points. With plain objects you would copy the same code again and again."
+        },
+        {
+          "type": "code",
+          "code": "const p1 = { name: \"Ana\", score: 0 };\nconst p2 = { name: \"Leo\", score: 0 };\n// the same shape, written twice",
+          "caption": "Not complete. It works, but it does not scale"
+        },
+        {
+          "type": "p",
+          "text": "A **class** describes the shape and the behavior once. Data goes in **fields**. Behavior goes in **methods**. Then you build objects from the blueprint."
+        },
+        {
+          "type": "p",
+          "text": "An object built from a class is called an **instance**. We say `rex` is an instance of `Pet`."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**class**: the blueprint.",
+            "**instance**: one object made from the blueprint.",
+            "**field**: a piece of data stored on an instance.",
+            "**method**: a function that belongs to the class."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Names of classes start with a capital letter, like Pet or BankAccount. Names of instances start with a small letter, like rex."
+        }
+      ]
+    },
+    {
+      "heading": "Writing a class",
+      "body": [
+        {
+          "type": "p",
+          "text": "A class has a name, and a body in curly braces. Inside the body you write the `constructor` and the methods. You do not write the word `function` in front of methods."
+        },
+        {
+          "type": "code",
+          "code": "class Pet {\n  constructor(name, age) {\n    this.name = name;\n    this.age = age;\n  }\n\n  speak() {\n    return `${this.name} makes a sound.`;\n  }\n}\n\nconst rex = new Pet(\"Rex\", 3);",
+          "caption": "Not complete. The full program is in the first example"
+        },
+        {
+          "type": "p",
+          "text": "The **constructor** is a special method. It runs once, automatically, when you write `new Pet(...)`. Its job is to set up the new object."
+        },
+        {
+          "type": "p",
+          "text": "Inside the constructor and the methods, `this` means the instance being worked on. `this.name = name` stores the argument on the object."
+        },
+        {
+          "type": "p",
+          "text": "The `new` keyword does four small things for you: it creates an empty object, connects it to the class, runs the constructor with `this` pointing at the new object, and gives the object back."
+        },
+        {
+          "type": "p",
+          "text": "Each instance has its own fields. Changing `rex.age` does not change the age of any other pet."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A class can have only one constructor. If you write none, JavaScript uses an empty one."
+        }
+      ]
+    },
+    {
+      "heading": "Methods and this",
+      "body": [
+        {
+          "type": "p",
+          "text": "Methods are functions that live in the class. You call them on an instance with a dot: `rex.speak()`. Inside the method, `this` is `rex`."
+        },
+        {
+          "type": "p",
+          "text": "Methods can read and change the fields with `this`. They can also call other methods with `this.otherMethod()`."
+        },
+        {
+          "type": "code",
+          "code": "class Player {\n  constructor(name) {\n    this.name = name;\n    this.score = 0;\n  }\n\n  addScore(points) {\n    this.score += points;\n    return this;   // lets you chain calls\n  }\n}",
+          "caption": "Not complete. Returning this allows ana.addScore(5).addScore(10)"
+        },
+        {
+          "type": "p",
+          "text": "Methods are shared. All instances use the same method code, and `this` tells the method which instance to work on."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "If you copy a method out of an object, such as `const f = rex.speak`, then `this` is lost. Call methods with the dot, on the instance."
+        },
+        {
+          "type": "p",
+          "text": "Objects can hold arrays and other objects as fields. Create the array in the constructor, so that every instance gets its own. The BankAccount example below keeps a `history` array this way."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Never share one array between instances by accident. Write `this.items = []` inside the constructor, not outside the class."
+        }
+      ]
+    },
+    {
+      "heading": "Static methods and properties",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sometimes a value or a function belongs to the **class itself**, not to one instance. Put the word `static` in front."
+        },
+        {
+          "type": "code",
+          "code": "class BankAccount {\n  static count = 0;               // one value for the whole class\n\n  static compare(a, b) {          // a helper that needs no this\n    return a.balance - b.balance;\n  }\n}\n\nconsole.log(BankAccount.count);",
+          "caption": "Not complete. Static members are used on the class name"
+        },
+        {
+          "type": "p",
+          "text": "You call a static member on the class name: `BankAccount.count`. You cannot call it on an instance. `account.count` is `undefined`."
+        },
+        {
+          "type": "p",
+          "text": "Use static for counters that track all instances, for helper functions that compare or create instances, and for constants such as `Player.MAX_SCORE`."
+        },
+        {
+          "type": "p",
+          "text": "Inside a constructor you can update a static property by using the class name, like `BankAccount.count++`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "If a method never uses `this`, ask yourself if it should be static."
+        }
+      ]
+    },
+    {
+      "heading": "Showing objects as text",
+      "body": [
+        {
+          "type": "p",
+          "text": "If you print an instance with `console.log`, Node shows the class name and the fields, such as `Dog { name: 'Ada' }`. That is great for debugging."
+        },
+        {
+          "type": "p",
+          "text": "If you put an instance in a template literal or use `String(obj)`, JavaScript calls its `toString()` method. The default gives the unhelpful text `[object Object]`."
+        },
+        {
+          "type": "p",
+          "text": "Write your own `toString()` to control the text."
+        },
+        {
+          "type": "code",
+          "code": "class Pet {\n  constructor(name) {\n    this.name = name;\n  }\n\n  toString() {\n    return `Pet(${this.name})`;\n  }\n}\n\nconsole.log(`${new Pet(\"Rex\")}`);   // Pet(Rex)",
+          "caption": "Not complete. Template literals call toString for you"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Prefer printing fields or a string from toString. Printing a whole instance is for quick debugging."
+        }
+      ]
+    },
+    {
+      "heading": "Instances, plain objects and prototypes",
+      "body": [
+        {
+          "type": "p",
+          "text": "A plain object `{ name: \"Plain\" }` and an instance of a class are both objects. The difference is the **blueprint** they are connected to."
+        },
+        {
+          "type": "p",
+          "text": "You can check the connection with `instanceof`. `d1 instanceof Dog` is `true` when `d1` was made by `new Dog`."
+        },
+        {
+          "type": "p",
+          "text": "Behind the scenes, JavaScript uses **prototypes**. Each instance has a hidden link to `Dog.prototype`, and methods are stored there. When you call `d1.speak()`, JavaScript does not find `speak` on `d1` itself, so it looks at the prototype."
+        },
+        {
+          "type": "p",
+          "text": "This means the **class keyword is syntax over prototypes**. It is a cleaner way to write what JavaScript always did. It makes the code easier to read, but the mechanism underneath is the same."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`typeof Dog` is `\"function\"`. A class is a special function.",
+            "Methods live once on the prototype, so every instance shares them.",
+            "Fields set with `this.x = ...` live on each instance."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Unlike regular functions, a class declaration cannot be used before the line where it is written."
+        }
+      ]
+    },
+    {
+      "heading": "Forgetting new",
+      "body": [
+        {
+          "type": "p",
+          "text": "A class must be called with `new`. If you forget it, JavaScript throws a TypeError."
+        },
+        {
+          "type": "code",
+          "code": "class Player {}\nconst p = Player(\"Ana\");   // TypeError: Class constructor Player cannot be invoked without 'new'",
+          "caption": "Not complete. It throws on purpose"
+        },
+        {
+          "type": "p",
+          "text": "The error message is helpful. When you see \"cannot be invoked without 'new'\", add the word `new`."
+        },
+        {
+          "type": "p",
+          "text": "It is also a sign that you want a class and not a function. A function that returns an object does not need `new`. A class always does."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Read error messages slowly. They usually name the exact problem and the class involved."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js4-t1-e1",
+      "title": "A Pet class",
+      "description": "Create two pets with their own fields and a shared method.",
+      "code": "class Pet {\n  constructor(name, age) {\n    this.name = name;\n    this.age = age;\n  }\n\n  speak() {\n    return `${this.name} makes a sound.`;\n  }\n\n  birthday() {\n    this.age += 1;\n  }\n}\n\nconst rex = new Pet(\"Rex\", 3);\nconst tia = new Pet(\"Tia\", 1);\nrex.birthday();\nconsole.log(rex.speak());\nconsole.log(rex.age, tia.age);",
+      "runnable": true,
+      "expectedOutput": "Rex makes a sound.\n4 1",
+      "lineByLine": [
+        {
+          "lines": "1-5",
+          "text": "The class Pet has a constructor. It stores name and age on the new object with this."
+        },
+        {
+          "lines": "7-9",
+          "text": "speak is a method. It builds a sentence with a template literal and this.name."
+        },
+        {
+          "lines": "11-13",
+          "text": "birthday changes the age of the instance it is called on."
+        },
+        {
+          "lines": "16-17",
+          "text": "new Pet creates two separate objects."
+        },
+        {
+          "lines": "18",
+          "text": "Only rex gets older."
+        },
+        {
+          "lines": "19-20",
+          "text": "We print the sentence, then both ages: 4 for rex and 1 for tia."
+        }
+      ]
+    },
+    {
+      "id": "js4-t1-e2",
+      "title": "A BankAccount class",
+      "description": "Use an array field, a static counter, a static helper and toString.",
+      "code": "class BankAccount {\n  static count = 0;\n\n  constructor(owner, balance = 0) {\n    this.owner = owner;\n    this.balance = balance;\n    this.history = [];\n    BankAccount.count++;\n  }\n\n  deposit(amount) {\n    if (amount <= 0) {\n      throw new Error(\"Amount must be positive\");\n    }\n    this.balance += amount;\n    this.history.push(`deposit ${amount}`);\n  }\n\n  withdraw(amount) {\n    if (amount > this.balance) {\n      throw new Error(\"Not enough money\");\n    }\n    this.balance -= amount;\n    this.history.push(`withdraw ${amount}`);\n  }\n\n  static compare(a, b) {\n    return a.balance - b.balance;\n  }\n\n  toString() {\n    return `${this.owner}: ${this.balance} (${this.history.length} moves)`;\n  }\n}\n\nconst a = new BankAccount(\"Mia\", 100);\nconst b = new BankAccount(\"Leo\");\na.deposit(50);\na.withdraw(30);\nb.deposit(500);\nconsole.log(`${a}`);\nconsole.log(String(b));\nconsole.log(BankAccount.count);\nconsole.log(BankAccount.compare(a, b));\nconsole.log(a.history.join(\", \"));\ntry {\n  b.withdraw(1000);\n} catch (error) {\n  console.log(error.message);\n}",
+      "runnable": true,
+      "expectedOutput": "Mia: 120 (2 moves)\nLeo: 500 (1 moves)\n2\n-380\ndeposit 50, withdraw 30\nNot enough money",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "A static property. One shared counter for the whole class."
+        },
+        {
+          "lines": "4-9",
+          "text": "The constructor sets the fields. history is a fresh array for each account. The default value 0 is used when no balance is given."
+        },
+        {
+          "lines": "11-24",
+          "text": "deposit and withdraw check the input, throw an Error for bad values, change the balance and record the move."
+        },
+        {
+          "lines": "26-28",
+          "text": "A static method. It is called on the class and compares two accounts."
+        },
+        {
+          "lines": "30-32",
+          "text": "toString makes the account readable as text."
+        },
+        {
+          "lines": "35-39",
+          "text": "Create two accounts and make some moves. Mia: 100 + 50 - 30 = 120."
+        },
+        {
+          "lines": "40-41",
+          "text": "The template literal and String() both call toString."
+        },
+        {
+          "lines": "42-43",
+          "text": "count is 2. compare gives 120 - 500 = -380."
+        },
+        {
+          "lines": "44-49",
+          "text": "We join the history array, then catch the error from a withdraw that is too large."
+        }
+      ]
+    },
+    {
+      "id": "js4-t1-e3",
+      "title": "Instances and prototypes",
+      "description": "See that methods are shared and that instances know their class.",
+      "code": "class Dog {\n  constructor(name) {\n    this.name = name;\n  }\n\n  speak() {\n    return \"Woof\";\n  }\n}\n\nconst plain = { name: \"Plain\" };\nconst d1 = new Dog(\"Ada\");\nconst d2 = new Dog(\"Bo\");\n\nconsole.log(typeof Dog);\nconsole.log(d1 instanceof Dog);\nconsole.log(plain instanceof Dog);\nconsole.log(d1.speak === d2.speak);\nconsole.log(Object.getPrototypeOf(d1) === Dog.prototype);\nconsole.log(d1.hasOwnProperty(\"speak\"));\nconsole.log(Object.keys(d1).join());",
+      "runnable": true,
+      "expectedOutput": "function\ntrue\nfalse\ntrue\ntrue\nfalse\nname",
+      "lineByLine": [
+        {
+          "lines": "12",
+          "text": "A class is a function, so typeof gives function."
+        },
+        {
+          "lines": "13-14",
+          "text": "instanceof checks the link to the class. The plain object has none."
+        },
+        {
+          "lines": "15",
+          "text": "Both dogs share the very same speak function."
+        },
+        {
+          "lines": "16",
+          "text": "The hidden prototype of d1 is Dog.prototype."
+        },
+        {
+          "lines": "17",
+          "text": "speak is not an own property of d1. It lives on the prototype."
+        },
+        {
+          "lines": "18",
+          "text": "Object.keys lists the own fields of d1. Only name is there, and speak is not."
+        }
+      ]
+    },
+    {
+      "id": "js4-t1-e4",
+      "title": "Forgetting new",
+      "description": "Catch the error, then chain method calls on a correct instance.",
+      "code": "class Player {\n  constructor(name) {\n    this.name = name;\n    this.score = 0;\n  }\n\n  addScore(points) {\n    this.score += points;\n    return this;\n  }\n}\n\ntry {\n  const broken = Player(\"Ana\");\n} catch (error) {\n  console.log(error.name);\n  console.log(error.message);\n}\n\nconst ana = new Player(\"Ana\");\nana.addScore(5).addScore(10);\nconsole.log(ana.name, ana.score);",
+      "runnable": true,
+      "expectedOutput": "TypeError\nClass constructor Player cannot be invoked without 'new'\nAna 15",
+      "lineByLine": [
+        {
+          "lines": "1-11",
+          "text": "The Player class. addScore returns this so calls can be chained."
+        },
+        {
+          "lines": "13-18",
+          "text": "Calling Player without new throws a TypeError. We print its name and message."
+        },
+        {
+          "lines": "20-21",
+          "text": "With new it works. Chaining adds 5 and then 10."
+        },
+        {
+          "lines": "22",
+          "text": "Prints Ana 15."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting this in the constructor",
+      "wrong": "constructor(name) {\n  name = name;   // changes the parameter only\n}",
+      "fix": "constructor(name) {\n  this.name = name;\n}",
+      "explanation": "Without this, the value is stored in a local variable that disappears. The instance never gets the field, so reading it gives undefined."
+    },
+    {
+      "title": "Forgetting new",
+      "wrong": "const p = Player(\"Ana\");",
+      "fix": "const p = new Player(\"Ana\");",
+      "explanation": "A class must be called with new. Without it JavaScript throws a TypeError."
+    },
+    {
+      "title": "Calling an instance method on the class",
+      "wrong": "BankAccount.deposit(50);   // TypeError: not a function",
+      "fix": "const acc = new BankAccount(\"Mia\");\nacc.deposit(50);",
+      "explanation": "Normal methods belong to instances. Only methods marked static are called on the class name."
+    },
+    {
+      "title": "Sharing one array between all instances",
+      "wrong": "const shared = [];\nclass Box {\n  add(x) { shared.push(x); }\n}",
+      "fix": "class Box {\n  constructor() {\n    this.items = [];\n  }\n  add(x) { this.items.push(x); }\n}",
+      "explanation": "An array created outside the constructor is one array for everyone. Create it in the constructor so each instance owns its array."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js4-t1-x1",
+      "title": "A Player class",
+      "prompt": "Write a class `Player` with a constructor taking `name` and starting `score` at 0. Add a method `addScore(points)` and a `toString()` that returns text like `Ana: 15`. Create one player, add 5 and then 10, and print it with a template literal.",
+      "starterCode": "class Player {\n  // constructor, addScore and toString\n}\n\nconst ana = new Player(\"Ana\");\n// add 5 and then 10, then print\n",
+      "expectedOutput": "Ana: 15",
+      "hint": "In toString return `${this.name}: ${this.score}`. Print with console.log(`${ana}`).",
+      "solution": "class Player {\n  constructor(name) {\n    this.name = name;\n    this.score = 0;\n  }\n\n  addScore(points) {\n    this.score += points;\n  }\n\n  toString() {\n    return `${this.name}: ${this.score}`;\n  }\n}\n\nconst ana = new Player(\"Ana\");\nana.addScore(5);\nana.addScore(10);\nconsole.log(`${ana}`);"
+    },
+    {
+      "id": "js4-t1-x2",
+      "title": "Counting with a static property",
+      "prompt": "Write a class `Task` with a constructor taking `title`. Keep a static property `count` that goes up each time a task is created. Create three tasks and print `Task.count`, then print the title of the second task.",
+      "starterCode": "class Task {\n  // constructor and static count\n}\n\nconst a = new Task(\"Wash\");\nconst b = new Task(\"Cook\");\nconst c = new Task(\"Read\");\n",
+      "expectedOutput": "3\nCook",
+      "hint": "Write static count = 0; at the top of the class and Task.count++ inside the constructor.",
+      "solution": "class Task {\n  static count = 0;\n\n  constructor(title) {\n    this.title = title;\n    Task.count++;\n  }\n}\n\nconst a = new Task(\"Wash\");\nconst b = new Task(\"Cook\");\nconst c = new Task(\"Read\");\nconsole.log(Task.count);\nconsole.log(b.title);"
+    }
+  ],
+  "summaryPoints": [
+    "A class is a blueprint. new creates an instance, and the constructor sets up its fields with this.",
+    "Methods are shared by all instances. Inside them this is the instance the method was called on.",
+    "static members belong to the class and are used on the class name, such as BankAccount.count.",
+    "Write toString() to control text in template literals. Create arrays in the constructor so each instance owns one.",
+    "class is syntax over prototypes. Calling a class without new throws a TypeError."
+  ],
+  "nextStep": "Next you will make classes build on each other with inheritance, and learn how different objects can respond to the same method in their own way.",
+  "quiz": [
+    {
+      "id": "js4-t1-q1",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class Counter {\n  constructor() {\n    this.n = 0;\n  }\n  inc() {\n    this.n++;\n  }\n}\nconst c = new Counter();\nc.inc();\nc.inc();\nconsole.log(c.n);",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "undefined"
+      ],
+      "answer": 2,
+      "explanation": "inc runs twice on the same instance, so n goes from 0 to 2.",
+      "verified": true
+    },
+    {
+      "id": "js4-t1-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class A {\n  static x = 5;\n}\nconsole.log(A.x);",
+      "options": [
+        "5",
+        "undefined",
+        "A { x: 5 }",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "A static property is read from the class name, so A.x is 5.",
+      "verified": true
+    },
+    {
+      "id": "js4-t1-q3",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class P {\n  constructor(n) {\n    this.n = n;\n  }\n  toString() {\n    return `P:${this.n}`;\n  }\n}\nconsole.log(`${new P(\"a\")}`);",
+      "options": [
+        "[object Object]",
+        "P { n: 'a' }",
+        "a",
+        "P:a"
+      ],
+      "answer": 3,
+      "explanation": "The template literal calls toString, which returns P:a.",
+      "verified": true
+    },
+    {
+      "id": "js4-t1-q4",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class Box {\n  constructor() {\n    this.items = [];\n  }\n  add(x) {\n    this.items.push(x);\n  }\n}\nconst a = new Box();\nconst b = new Box();\na.add(1);\na.add(2);\nb.add(3);\nconsole.log(a.items.length, b.items.length);",
+      "options": [
+        "3 3",
+        "2 1",
+        "2 2",
+        "3 1"
+      ],
+      "answer": 1,
+      "explanation": "Each Box has its own items array. a gets two items and b gets one.",
+      "verified": true
+    },
+    {
+      "id": "js4-t1-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class Cat {}\nconst c = new Cat();\nconsole.log(c instanceof Cat, typeof Cat);",
+      "options": [
+        "true object",
+        "false function",
+        "true function",
+        "true class"
+      ],
+      "answer": 2,
+      "explanation": "The instance is an instanceof Cat, and a class has the type function.",
+      "verified": true
+    },
+    {
+      "id": "js4-t1-q6",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class A {\n  static hi() {\n    return \"static\";\n  }\n}\nconst a = new A();\nconsole.log(typeof a.hi, typeof A.hi);",
+      "options": [
+        "function function",
+        "function undefined",
+        "undefined undefined",
+        "undefined function"
+      ],
+      "answer": 3,
+      "explanation": "hi is static, so it exists on the class A but not on the instance a.",
+      "verified": true
+    },
+    {
+      "id": "js4-t1-q7",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class Pt {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n  }\n}\nconsole.log(JSON.stringify(new Pt(1, 2)));",
+      "options": [
+        "{\"x\":1,\"y\":2}",
+        "{\"Pt\":{\"x\":1,\"y\":2}}",
+        "Pt(1,2)",
+        "[object Object]"
+      ],
+      "answer": 0,
+      "explanation": "JSON.stringify writes only the own fields of the instance, not the class name.",
+      "verified": true
+    },
+    {
+      "id": "js4-t1-q8",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class A {\n  constructor() {\n    this.n = 1;\n  }\n  get() {\n    return this.n;\n  }\n}\nconst a = new A();\nconst f = a.get;\ntry {\n  console.log(f());\n} catch (e) {\n  console.log(e.name);\n}",
+      "options": [
+        "1",
+        "TypeError",
+        "undefined",
+        "ReferenceError"
+      ],
+      "answer": 1,
+      "explanation": "Copying the method loses this. Inside a class this is undefined, so reading this.n throws a TypeError.",
+      "verified": true
+    },
+    {
+      "id": "js4-t1-q9",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the job of a constructor?",
+      "options": [
+        "It deletes an object",
+        "It runs every time a method is called",
+        "It creates a static property",
+        "It sets up a new instance when you use new"
+      ],
+      "answer": 3,
+      "explanation": "The constructor runs once for each new instance and usually stores the starting fields."
+    },
+    {
+      "id": "js4-t1-q10",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is an instance?",
+      "options": [
+        "A function with no name",
+        "An object created from a class",
+        "A copy of the whole program",
+        "The name of a class"
+      ],
+      "answer": 1,
+      "explanation": "A class is the blueprint and an instance is one object built from it."
+    },
+    {
+      "id": "js4-t1-q11",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "How do you call a static method?",
+      "options": [
+        "On the class name, such as ClassName.method()",
+        "On every instance with a dot",
+        "Only inside the constructor",
+        "With the word this"
+      ],
+      "answer": 0,
+      "explanation": "Static members belong to the class, so you call them on the class name."
+    },
+    {
+      "id": "js4-t1-q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does it mean that class is syntax over prototypes?",
+      "options": [
+        "JavaScript has no prototypes",
+        "Classes are copied for every object",
+        "It is a cleaner way to write what JavaScript does with prototypes",
+        "Prototypes were removed from the language"
+      ],
+      "answer": 2,
+      "explanation": "The class keyword makes code easier to read, but methods still live on a prototype underneath."
+    },
+    {
+      "id": "js4-t1-q13",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Where is a normal method like speak stored when many instances exist?",
+      "options": [
+        "On every instance separately",
+        "Once on the prototype, shared by all instances",
+        "Only on the first instance",
+        "Inside the constructor arguments"
+      ],
+      "answer": 1,
+      "explanation": "Methods are stored once on the class prototype and every instance finds them there."
+    },
+    {
+      "id": "js4-t1-q14",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "A Pet constructor is written as constructor(name) { name = name; }. Why is pet.name undefined?",
+      "options": [
+        "name is a reserved word",
+        "The class needs static",
+        "new was used twice",
+        "It never wrote this.name = name"
+      ],
+      "answer": 3,
+      "explanation": "Without this, only the parameter is changed. The field is never created on the instance."
+    },
+    {
+      "id": "js4-t1-q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Player(\"Ana\") throws \"cannot be invoked without 'new'\". What is the fix?",
+      "options": [
+        "Write new Player(\"Ana\")",
+        "Rename the class to lowercase",
+        "Add static before the constructor",
+        "Remove the constructor"
+      ],
+      "answer": 0,
+      "explanation": "A class must be called with new."
+    },
+    {
+      "id": "js4-t1-q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "BankAccount.deposit(5) says deposit is not a function, although the class has deposit(). Why?",
+      "options": [
+        "deposit needs the new keyword",
+        "Methods cannot take numbers",
+        "deposit is an instance method, so call it on an instance",
+        "The class has no constructor"
+      ],
+      "answer": 2,
+      "explanation": "Only static methods are called on the class. Create an account first and call deposit on it."
+    },
+    {
+      "id": "js4-t1-q17",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Each Player needs its own list of items. Where do you create the array?",
+      "options": [
+        "Above the class as a shared variable",
+        "In the constructor with this.items = []",
+        "Inside toString",
+        "As a static property"
+      ],
+      "answer": 1,
+      "explanation": "Creating the array in the constructor gives every instance a fresh array."
+    },
+    {
+      "id": "js4-t1-q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You want to count how many accounts were ever created. What is the best tool?",
+      "options": [
+        "A field set to 0 on each instance",
+        "A method that returns this",
+        "A global array of strings",
+        "A static property increased in the constructor"
+      ],
+      "answer": 3,
+      "explanation": "A static property has one value for the whole class, so every constructor call can add one to it."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "class",
+      "definition": "A blueprint that describes the fields and methods of a kind of object.",
+      "example": "class Pet {}",
+      "category": "OOP"
+    },
+    {
+      "term": "instance",
+      "definition": "One object created from a class with new.",
+      "example": "const rex = new Pet(\"Rex\")",
+      "category": "OOP"
+    },
+    {
+      "term": "constructor",
+      "definition": "The special method that runs when an instance is created and sets up its fields.",
+      "example": "constructor(name) { this.name = name; }",
+      "category": "OOP"
+    },
+    {
+      "term": "new",
+      "definition": "The keyword that creates an instance and runs the constructor.",
+      "example": "new Player(\"Ana\")",
+      "category": "OOP"
+    },
+    {
+      "term": "this",
+      "definition": "Inside a method or constructor, the instance being worked on.",
+      "example": "this.score += 1",
+      "category": "OOP"
+    },
+    {
+      "term": "field",
+      "definition": "A piece of data stored on an instance.",
+      "example": "this.age = 3",
+      "category": "OOP"
+    },
+    {
+      "term": "method",
+      "definition": "A function defined inside a class and called on an instance.",
+      "example": "rex.speak()",
+      "category": "OOP"
+    },
+    {
+      "term": "static",
+      "definition": "A keyword that makes a member belong to the class instead of the instances.",
+      "example": "static count = 0",
+      "category": "OOP"
+    },
+    {
+      "term": "toString",
+      "definition": "A method that returns the text form of an object, used by template literals.",
+      "example": "`${account}`",
+      "category": "OOP"
+    },
+    {
+      "term": "prototype",
+      "definition": "The hidden object that holds the shared methods of a class.",
+      "example": "Object.getPrototypeOf(d1) === Dog.prototype",
+      "category": "OOP"
+    },
+    {
+      "term": "instanceof",
+      "definition": "An operator that checks if an object was made by a class.",
+      "example": "rex instanceof Pet",
+      "category": "OOP"
+    },
+    {
+      "term": "blueprint",
+      "definition": "A common way to describe a class: a plan used to build many objects.",
+      "example": "class Dog {}",
+      "category": "OOP"
+    }
+  ]
+}

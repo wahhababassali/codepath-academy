@@ -1,0 +1,778 @@
+{
+  "id": "js3-t4",
+  "language": "javascript",
+  "level": 3,
+  "order": 4,
+  "title": "Errors and exceptions",
+  "summary": "Handle problems calmly with try, catch, finally and throw, and learn the error types, custom errors and habits that make programs robust.",
+  "minutes": 45,
+  "objectives": [
+    "Use try, catch and finally and explain the order they run in.",
+    "Throw errors with throw new Error and read name and message.",
+    "Recognize TypeError, RangeError, SyntaxError and ReferenceError.",
+    "Write custom error classes with extends Error and rethrow errors you cannot handle.",
+    "Handle JSON.parse failures and validate input.",
+    "Use the Error cause option, and apply fail fast and defensive programming."
+  ],
+  "intro": [
+    "Things go wrong in real programs. A user types text where a number should be. A file is not there. A piece of JSON is broken. Without a plan, the program stops with an ugly message.",
+    "JavaScript gives you exceptions: a way to signal a problem and to handle it somewhere else. In this lesson you learn to throw errors, catch them, clean up, and write code that fails in clear and helpful ways."
+  ],
+  "sections": [
+    {
+      "heading": "What happens when code fails",
+      "body": [
+        {
+          "type": "p",
+          "text": "When JavaScript meets a problem it cannot continue with, it **throws** an error. The normal flow stops. The program looks for code that handles the error. If there is none, the program ends and prints the error."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"start\");\nnull.name;\nconsole.log(\"never reached\");",
+          "caption": "Prints start, then stops with: TypeError: Cannot read properties of null"
+        },
+        {
+          "type": "p",
+          "text": "The second line throws a **TypeError**. The third line never runs. This stopping is called an **exception**."
+        },
+        {
+          "type": "p",
+          "text": "Errors are not shameful. They are information. A good program expects some of them and handles them on purpose."
+        }
+      ]
+    },
+    {
+      "heading": "try, catch and finally",
+      "body": [
+        {
+          "type": "p",
+          "text": "Wrap risky code in `try`. If it throws, JavaScript jumps to `catch`, and the error object is available as a variable."
+        },
+        {
+          "type": "code",
+          "code": "try {\n  riskyWork();\n} catch (error) {\n  console.log(\"Something failed:\", error.message);\n}",
+          "caption": "Not complete. riskyWork stands for any function"
+        },
+        {
+          "type": "p",
+          "text": "A `finally` block is optional. It runs at the end **always**: after a normal finish, after a catch, and even after a `return`. Use it for cleanup such as closing a file or hiding a loading message."
+        },
+        {
+          "type": "p",
+          "text": "The order is: try, then catch only if there was an error, then finally."
+        },
+        {
+          "type": "p",
+          "text": "The example below shows all three parts. It also shows that `finally` runs even when the function returns inside `try`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "If you do not need the error object, you can write `catch { ... }` without the parentheses."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A try block catches only errors that happen while it runs. It cannot catch a mistake in the structure of the code itself, such as missing brackets. That is a SyntaxError found before the program starts."
+        }
+      ]
+    },
+    {
+      "heading": "throw and the Error object",
+      "body": [
+        {
+          "type": "p",
+          "text": "You can throw your own errors with `throw`. Always throw an **Error object**, not a plain string. An Error object records a message and where it happened."
+        },
+        {
+          "type": "code",
+          "code": "function divide(a, b) {\n  if (b === 0) {\n    throw new Error(\"Cannot divide by zero\");\n  }\n  return a / b;\n}",
+          "caption": "Not complete. A function that throws"
+        },
+        {
+          "type": "p",
+          "text": "An error object has three useful parts:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`error.name` is the type, such as `\"TypeError\"`.",
+            "`error.message` is the human text you gave it.",
+            "`error.stack` is a long text of the call path. It is useful when you debug, but you do not show it to users, and we will not print it in this course."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "`String(error)` and `error.toString()` combine name and message, like `Error: boom`."
+        }
+      ]
+    },
+    {
+      "heading": "The built-in error types",
+      "body": [
+        {
+          "type": "p",
+          "text": "JavaScript uses several error types so you can tell what kind of problem happened. They all extend `Error`."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Type",
+            "When it happens",
+            "Example"
+          ],
+          "rows": [
+            [
+              "TypeError",
+              "A value is not the type an operation needs",
+              "null.length, or calling something that is not a function"
+            ],
+            [
+              "ReferenceError",
+              "A variable does not exist",
+              "console.log(unknownName)"
+            ],
+            [
+              "RangeError",
+              "A number is outside the allowed range",
+              "new Array(-1)"
+            ],
+            [
+              "SyntaxError",
+              "Text or code has the wrong form",
+              "JSON.parse(\"{\")"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Choose the closest type when you throw. A `RangeError` for a number out of bounds and a `TypeError` for the wrong kind of value make your code easier to understand."
+        },
+        {
+          "type": "p",
+          "text": "Run the second example to trigger all four on purpose."
+        }
+      ]
+    },
+    {
+      "heading": "Custom errors and rethrowing",
+      "body": [
+        {
+          "type": "p",
+          "text": "For your own program you can create error types with `class ... extends Error`. Call `super(message)` first, then set `this.name` so the type prints nicely. You can add extra fields too."
+        },
+        {
+          "type": "p",
+          "text": "Custom errors let `catch` tell problems apart with `instanceof`. A validation error may need a message for the user, while a network error may need a retry."
+        },
+        {
+          "type": "p",
+          "text": "**Rethrowing** means catching an error, seeing that you cannot handle it, and throwing it again with `throw error`. A good catch handles only what it understands."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not swallow errors with an empty catch block. If you hide a problem, the bug does not go away. It just becomes impossible to find."
+        },
+        {
+          "type": "p",
+          "text": "Run the third example to see a custom class, validation and a rethrow in one place."
+        }
+      ]
+    },
+    {
+      "heading": "Order, causes and JSON.parse",
+      "body": [
+        {
+          "type": "p",
+          "text": "**finally with return**: a `return` inside `try` is remembered, then `finally` runs, then the function returns. If `finally` itself returns something, it replaces the earlier return, so avoid that."
+        },
+        {
+          "type": "p",
+          "text": "**JSON.parse** is the classic place for exceptions. The text often comes from outside your program, so you cannot trust it. Always wrap it in try and catch."
+        },
+        {
+          "type": "p",
+          "text": "**Error cause**: when you catch a low-level error and throw a friendlier one, pass the original in the second argument: `new Error(\"message\", { cause: error })`. You keep the full story, and you can read it later as `error.cause`."
+        },
+        {
+          "type": "p",
+          "text": "The fourth example shows both finally ordering and a cause."
+        }
+      ]
+    },
+    {
+      "heading": "Good habits and promises",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Fail fast**: check input at the start of a function and throw at once if it is wrong. A clear error near the cause is much easier to fix than a strange result much later."
+        },
+        {
+          "type": "p",
+          "text": "**Defensive programming**: do not assume the best. Check that values exist and have the right type before you use them. Optional chaining (`user?.name`) and default values help here."
+        },
+        {
+          "type": "code",
+          "code": "function area(width, height) {\n  if (typeof width !== \"number\" || typeof height !== \"number\") {\n    throw new TypeError(\"width and height must be numbers\");\n  }\n  if (width < 0 || height < 0) {\n    throw new RangeError(\"width and height cannot be negative\");\n  }\n  return width * height;\n}",
+          "caption": "Not complete. Checks first, work after"
+        },
+        {
+          "type": "p",
+          "text": "**Promises**: code that waits, such as reading from a server, reports errors in a different way. A promise has a `.catch()` method, and async functions use try and catch with `await`. This is a big topic. You will meet it in Level 5, so for now just remember that errors need handling there too."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Catch errors where you can do something useful about them: show a message, use a default, or retry. If you cannot, let the error continue upward."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js3-t4-e1",
+      "title": "try, catch and finally",
+      "description": "Parse JSON safely and see that finally always runs.",
+      "code": "function parse(text) {\n  try {\n    const data = JSON.parse(text);\n    console.log(\"ok\", data.name);\n    return data;\n  } catch (error) {\n    console.log(\"failed:\", error.name);\n    return null;\n  } finally {\n    console.log(\"done\");\n  }\n}\n\nparse('{\"name\":\"Mia\"}');\nparse(\"{oops\");",
+      "runnable": true,
+      "expectedOutput": "ok Mia\ndone\nfailed: SyntaxError\ndone",
+      "lineByLine": [
+        {
+          "lines": "2-5",
+          "text": "try holds the risky code. JSON.parse turns text into an object."
+        },
+        {
+          "lines": "6-8",
+          "text": "If something inside try throws, JavaScript jumps here. The error object arrives as error. We print its name and return null."
+        },
+        {
+          "lines": "9-11",
+          "text": "finally runs at the end whether or not there was an error."
+        },
+        {
+          "lines": "14",
+          "text": "Good JSON: ok Mia, then done."
+        },
+        {
+          "lines": "15",
+          "text": "Bad JSON throws a SyntaxError. We see failed, then done."
+        }
+      ]
+    },
+    {
+      "id": "js3-t4-e2",
+      "title": "Built-in error types",
+      "description": "Trigger four common errors and read their name and message.",
+      "code": "const tests = [\n  () => null.length,\n  () => missingVariable,\n  () => new Array(-1),\n  () => JSON.parse(\"{\")\n];\n\nfor (const test of tests) {\n  try {\n    test();\n  } catch (error) {\n    console.log(error.name, error instanceof Error);\n  }\n}\n\ntry {\n  throw new Error(\"boom\");\n} catch (error) {\n  console.log(error.name + \": \" + error.message);\n}",
+      "runnable": true,
+      "expectedOutput": "TypeError true\nReferenceError true\nRangeError true\nSyntaxError true\nError: boom",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Four small functions. Each one breaks in a different way."
+        },
+        {
+          "lines": "2",
+          "text": "Reading a property of null is a TypeError."
+        },
+        {
+          "lines": "3",
+          "text": "A name that does not exist is a ReferenceError."
+        },
+        {
+          "lines": "4",
+          "text": "An array with a negative length is a RangeError."
+        },
+        {
+          "lines": "5",
+          "text": "Broken JSON text is a SyntaxError."
+        },
+        {
+          "lines": "8-14",
+          "text": "Run each one inside try. The catch prints the error name. Every error is an instance of Error."
+        },
+        {
+          "lines": "16-20",
+          "text": "throw creates our own error. message is the text we gave it, and name is Error by default."
+        }
+      ]
+    },
+    {
+      "id": "js3-t4-e3",
+      "title": "Custom errors, rethrowing and validation",
+      "description": "Make your own error class, handle what you know and rethrow the rest.",
+      "code": "class ValidationError extends Error {\n  constructor(message, field) {\n    super(message);\n    this.name = \"ValidationError\";\n    this.field = field;\n  }\n}\n\nfunction validateAge(age) {\n  if (typeof age !== \"number\") {\n    throw new ValidationError(\"Age must be a number\", \"age\");\n  }\n  if (age < 0 || age > 120) {\n    throw new RangeError(\"Age out of range\");\n  }\n  return age;\n}\n\nfunction check(value) {\n  try {\n    return validateAge(value);\n  } catch (error) {\n    if (error instanceof ValidationError) {\n      return \"bad \" + error.field;\n    }\n    throw error;\n  }\n}\n\nfor (const value of [30, \"x\", -5]) {\n  try {\n    console.log(check(value));\n  } catch (error) {\n    console.log(\"outer:\", error.name, error.message);\n  }\n}",
+      "runnable": true,
+      "expectedOutput": "30\nbad age\nouter: RangeError Age out of range",
+      "lineByLine": [
+        {
+          "lines": "1-7",
+          "text": "A custom error extends Error. super(message) sets the message. We set a new name and an extra field."
+        },
+        {
+          "lines": "9-17",
+          "text": "validateAge throws early (fail fast) when the input is wrong, with the best error type for each case."
+        },
+        {
+          "lines": "19-28",
+          "text": "check handles only the ValidationError. Any other error is rethrown with throw error."
+        },
+        {
+          "lines": "30-36",
+          "text": "The loop tests three values. The rethrown RangeError is caught by the outer catch."
+        }
+      ]
+    },
+    {
+      "id": "js3-t4-e4",
+      "title": "finally ordering and error cause",
+      "description": "See the order of finally and wrap an error with a cause.",
+      "code": "function demo() {\n  try {\n    console.log(\"try\");\n    return \"value\";\n  } finally {\n    console.log(\"finally\");\n  }\n}\n\nconsole.log(demo());\n\nfunction loadConfig(text) {\n  try {\n    return JSON.parse(text);\n  } catch (error) {\n    throw new Error(\"Could not load config\", { cause: error });\n  }\n}\n\ntry {\n  loadConfig(\"{\");\n} catch (error) {\n  console.log(error.message);\n  console.log(error.cause.name);\n}",
+      "runnable": true,
+      "expectedOutput": "try\nfinally\nvalue\nCould not load config\nSyntaxError",
+      "lineByLine": [
+        {
+          "lines": "2-4",
+          "text": "try runs, prints, and reaches return. The return value is remembered."
+        },
+        {
+          "lines": "5-7",
+          "text": "finally still runs before the function really returns."
+        },
+        {
+          "lines": "10",
+          "text": "So the output is try, finally, and then value from the console.log."
+        },
+        {
+          "lines": "12-18",
+          "text": "loadConfig wraps a low-level error in a friendlier one. The cause option keeps the original error."
+        },
+        {
+          "lines": "20-25",
+          "text": "The outer catch shows the friendly message. error.cause gives the original SyntaxError."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Throwing a string instead of an Error",
+      "wrong": "throw \"Something went wrong\";   // no name, no stack",
+      "fix": "throw new Error(\"Something went wrong\");",
+      "explanation": "An Error object carries a name, a message and a stack. A plain string carries none of that, and tools cannot trace it."
+    },
+    {
+      "title": "An empty catch block",
+      "wrong": "try {\n  saveData();\n} catch (error) {\n  // ignore\n}",
+      "fix": "try {\n  saveData();\n} catch (error) {\n  console.log(\"Save failed:\", error.message);\n  throw error;\n}",
+      "explanation": "Silent failures hide bugs. Report the problem, handle it properly, or rethrow it."
+    },
+    {
+      "title": "Catching everything and treating it the same",
+      "wrong": "try {\n  doWork();\n} catch (error) {\n  console.log(\"Invalid input\");\n}",
+      "fix": "try {\n  doWork();\n} catch (error) {\n  if (error instanceof ValidationError) {\n    console.log(\"Invalid input\");\n  } else {\n    throw error;\n  }\n}",
+      "explanation": "A bug like a TypeError is not bad user input. Handle the errors you expect and rethrow the rest."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js3-t4-x1",
+      "title": "Safe JSON parser",
+      "prompt": "Write `parseOrDefault(text, fallback)`. It returns the parsed JSON, or `fallback` if the text is not valid JSON. Then print the two results.",
+      "starterCode": "function parseOrDefault(text, fallback) {\n  // use try and catch\n}\n\nconsole.log(parseOrDefault('{\"a\":1}', {}));\nconsole.log(parseOrDefault(\"nope\", \"default\"));\n",
+      "expectedOutput": "{ a: 1 }\ndefault",
+      "hint": "return JSON.parse(text) inside try, and return fallback inside catch.",
+      "solution": "function parseOrDefault(text, fallback) {\n  try {\n    return JSON.parse(text);\n  } catch (error) {\n    return fallback;\n  }\n}\n\nconsole.log(parseOrDefault('{\"a\":1}', {}));\nconsole.log(parseOrDefault(\"nope\", \"default\"));"
+    },
+    {
+      "id": "js3-t4-x2",
+      "title": "A custom error",
+      "prompt": "Create `class InsufficientFundsError extends Error` that sets its name. Write `withdraw(balance, amount)` that throws it with the message `Need N more` (N is the missing amount) when the balance is too small, and otherwise returns the new balance. Call withdraw(20, 50) in a try and print `error.name + \": \" + error.message` in the catch.",
+      "starterCode": "// create the error class and withdraw, then call it inside try and catch\n",
+      "expectedOutput": "InsufficientFundsError: Need 30 more",
+      "hint": "In the constructor call super(message) and then set this.name = \"InsufficientFundsError\". Throw with new InsufficientFundsError(\"Need \" + (amount - balance) + \" more\").",
+      "solution": "class InsufficientFundsError extends Error {\n  constructor(message) {\n    super(message);\n    this.name = \"InsufficientFundsError\";\n  }\n}\n\nfunction withdraw(balance, amount) {\n  if (amount > balance) {\n    throw new InsufficientFundsError(\"Need \" + (amount - balance) + \" more\");\n  }\n  return balance - amount;\n}\n\ntry {\n  withdraw(20, 50);\n} catch (error) {\n  console.log(error.name + \": \" + error.message);\n}"
+    }
+  ],
+  "summaryPoints": [
+    "An uncaught error stops the program. try and catch let you handle it, and finally always runs for cleanup.",
+    "throw new Error(message) signals a problem. Read error.name and error.message, and do not show error.stack to users.",
+    "TypeError, ReferenceError, RangeError and SyntaxError describe different kinds of failure. Throw the closest type.",
+    "Custom classes with extends Error let you tell problems apart with instanceof. Handle what you understand and rethrow the rest, and use { cause } to keep the original error.",
+    "Fail fast and be defensive: check input early, never leave an empty catch, and wrap JSON.parse because its text comes from outside."
+  ],
+  "nextStep": "Next you will move on to the more advanced parts of JavaScript. With modules to organize code and errors to handle problems, you are ready to write larger and sturdier programs.",
+  "quiz": [
+    {
+      "id": "js3-t4-q1",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "try {\n  null.x;\n} catch (e) {\n  console.log(e.name);\n}",
+      "options": [
+        "ReferenceError",
+        "RangeError",
+        "TypeError",
+        "Error"
+      ],
+      "answer": 2,
+      "explanation": "Reading a property of null is a TypeError.",
+      "verified": true
+    },
+    {
+      "id": "js3-t4-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "try {\n  console.log(\"a\");\n} catch {\n  console.log(\"b\");\n} finally {\n  console.log(\"c\");\n}",
+      "options": [
+        "a\nc",
+        "a\nb\nc",
+        "a\nb",
+        "b\nc"
+      ],
+      "answer": 0,
+      "explanation": "No error is thrown, so catch is skipped. finally always runs.",
+      "verified": true
+    },
+    {
+      "id": "js3-t4-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "try {\n  throw new Error(\"boom\");\n} catch (e) {\n  console.log(e.message);\n}",
+      "options": [
+        "Error",
+        "Error: boom",
+        "undefined",
+        "boom"
+      ],
+      "answer": 3,
+      "explanation": "error.message is just the text that was given to the Error.",
+      "verified": true
+    },
+    {
+      "id": "js3-t4-q4",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "function f() {\n  try {\n    return 1;\n  } finally {\n    console.log(\"f\");\n  }\n}\nconsole.log(f());",
+      "options": [
+        "1\nf",
+        "f\n1",
+        "1",
+        "f"
+      ],
+      "answer": 1,
+      "explanation": "finally runs before the function finishes returning, so f prints first and then console.log prints 1.",
+      "verified": true
+    },
+    {
+      "id": "js3-t4-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class MyErr extends Error {\n  constructor(m) {\n    super(m);\n    this.name = \"MyErr\";\n  }\n}\ntry {\n  throw new MyErr(\"x\");\n} catch (e) {\n  console.log(e instanceof Error, e.name);\n}",
+      "options": [
+        "false MyErr",
+        "true MyErr",
+        "true Error",
+        "MyErr true"
+      ],
+      "answer": 1,
+      "explanation": "A class that extends Error makes instances of Error, and the constructor set the name to MyErr.",
+      "verified": true
+    },
+    {
+      "id": "js3-t4-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "try {\n  JSON.parse(\"[1,2\");\n} catch (e) {\n  console.log(e.name);\n}",
+      "options": [
+        "TypeError",
+        "RangeError",
+        "null",
+        "SyntaxError"
+      ],
+      "answer": 3,
+      "explanation": "Text that is not valid JSON makes JSON.parse throw a SyntaxError.",
+      "verified": true
+    },
+    {
+      "id": "js3-t4-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "try {\n  console.log(undefinedThing);\n} catch (e) {\n  console.log(e.name);\n}",
+      "options": [
+        "ReferenceError",
+        "TypeError",
+        "undefined",
+        "SyntaxError"
+      ],
+      "answer": 0,
+      "explanation": "Using a name that was never declared throws a ReferenceError.",
+      "verified": true
+    },
+    {
+      "id": "js3-t4-q8",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const e = new Error(\"outer\", { cause: \"inner\" });\nconsole.log(e.cause);",
+      "options": [
+        "outer",
+        "Error: inner",
+        "inner",
+        "undefined"
+      ],
+      "answer": 2,
+      "explanation": "The cause option stores the original value, which you can read as error.cause.",
+      "verified": true
+    },
+    {
+      "id": "js3-t4-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "try {\n  try {\n    throw new Error(\"a\");\n  } catch (e) {\n    throw new Error(\"b\");\n  }\n} catch (e) {\n  console.log(e.message);\n}",
+      "options": [
+        "a",
+        "a\nb",
+        "undefined",
+        "b"
+      ],
+      "answer": 3,
+      "explanation": "The inner catch throws a new error, and the outer catch receives that one. Its message is b.",
+      "verified": true
+    },
+    {
+      "id": "js3-t4-q10",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "When does the finally block run?",
+      "options": [
+        "Always, whether or not an error happened",
+        "Only when there is an error",
+        "Only when there is no error",
+        "Only after a return"
+      ],
+      "answer": 0,
+      "explanation": "finally is for cleanup, so it runs in every case."
+    },
+    {
+      "id": "js3-t4-q11",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What should you throw?",
+      "options": [
+        "A plain string",
+        "A number",
+        "An Error object, such as new Error(\"message\")",
+        "Nothing, you must return it"
+      ],
+      "answer": 2,
+      "explanation": "Error objects carry a name, message and stack. Plain strings do not."
+    },
+    {
+      "id": "js3-t4-q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which error type means a variable name does not exist?",
+      "options": [
+        "TypeError",
+        "ReferenceError",
+        "RangeError",
+        "SyntaxError"
+      ],
+      "answer": 1,
+      "explanation": "ReferenceError is thrown when you use a name that was never declared."
+    },
+    {
+      "id": "js3-t4-q13",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does fail fast mean?",
+      "options": [
+        "Check input early and throw a clear error as soon as something is wrong",
+        "Make the program run quickly",
+        "Ignore errors to save time",
+        "Catch every error at the top"
+      ],
+      "answer": 0,
+      "explanation": "Failing near the cause gives a clear message and makes the bug easy to find."
+    },
+    {
+      "id": "js3-t4-q14",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why do you set this.name in a custom error class?",
+      "options": [
+        "Because Error needs it to run",
+        "To make the error thrown",
+        "So the error prints with your own type name instead of Error",
+        "To skip the message"
+      ],
+      "answer": 2,
+      "explanation": "The name defaults to Error. Setting it gives readable output and lets you tell types apart."
+    },
+    {
+      "id": "js3-t4-q15",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code hides every problem. What is the main bug?",
+      "code": "try {\n  saveData();\n} catch (error) {\n}",
+      "options": [
+        "try cannot hold a function call",
+        "The catch block is empty, so errors are silently swallowed",
+        "finally is missing, so it fails",
+        "Error objects cannot be caught"
+      ],
+      "answer": 1,
+      "explanation": "An empty catch removes all signs of a failure. Report it, handle it, or rethrow it."
+    },
+    {
+      "id": "js3-t4-q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A programmer wants to handle only ValidationError but this catch handles everything and hides bugs. What is the best fix?",
+      "code": "try {\n  doWork();\n} catch (error) {\n  console.log(\"Please fix your input\");\n}",
+      "options": [
+        "Remove the try block",
+        "Print the stack to the user",
+        "Catch the error twice",
+        "Check error instanceof ValidationError, and rethrow other errors with throw error"
+      ],
+      "answer": 3,
+      "explanation": "Handle the type you understand and let other errors continue upward."
+    },
+    {
+      "id": "js3-t4-q17",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line safely turns unknown text into data and falls back to null?",
+      "options": [
+        "data = JSON.parse(text) || null;",
+        "data = JSON.parse(text, null);",
+        "try { data = JSON.parse(text); } catch { data = null; }",
+        "if (JSON.parse(text)) data = text;"
+      ],
+      "answer": 2,
+      "explanation": "JSON.parse throws on bad text. Only try and catch can stop that from ending the program."
+    },
+    {
+      "id": "js3-t4-q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You catch a SyntaxError from JSON.parse and want to throw a friendlier error but keep the original. What do you write?",
+      "options": [
+        "throw new Error(\"Bad config\", { cause: error });",
+        "throw error.cause;",
+        "throw \"Bad config\";",
+        "return new Error(error);"
+      ],
+      "answer": 0,
+      "explanation": "The cause option stores the original error so nothing is lost."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "exception",
+      "definition": "A problem that stops normal flow and is passed to code that can handle it.",
+      "example": "throw new Error(\"x\")",
+      "category": "Exceptions"
+    },
+    {
+      "term": "try",
+      "definition": "A block that holds risky code. If it throws, JavaScript jumps to catch.",
+      "example": "try { risky(); }",
+      "category": "Exceptions"
+    },
+    {
+      "term": "catch",
+      "definition": "A block that receives the thrown error and handles it.",
+      "example": "catch (error) { }",
+      "category": "Exceptions"
+    },
+    {
+      "term": "finally",
+      "definition": "A block that always runs after try and catch, used for cleanup.",
+      "example": "finally { cleanup(); }",
+      "category": "Exceptions"
+    },
+    {
+      "term": "throw",
+      "definition": "A statement that raises an error and stops normal flow.",
+      "example": "throw new Error(\"bad\");",
+      "category": "Exceptions"
+    },
+    {
+      "term": "Error",
+      "definition": "The base object for errors. It has a name, a message and a stack.",
+      "example": "new Error(\"oops\")",
+      "category": "Exceptions"
+    },
+    {
+      "term": "TypeError",
+      "definition": "An error for a value that is the wrong type for an operation.",
+      "example": "null.length",
+      "category": "Exceptions"
+    },
+    {
+      "term": "ReferenceError",
+      "definition": "An error for using a variable name that does not exist.",
+      "example": "console.log(nope)",
+      "category": "Exceptions"
+    },
+    {
+      "term": "RangeError",
+      "definition": "An error for a value outside the range that is allowed.",
+      "example": "new Array(-1)",
+      "category": "Exceptions"
+    },
+    {
+      "term": "SyntaxError",
+      "definition": "An error for code or text that is not in a valid form.",
+      "example": "JSON.parse(\"{\")",
+      "category": "Exceptions"
+    },
+    {
+      "term": "stack trace",
+      "definition": "The text path of function calls that led to an error. Useful for debugging.",
+      "example": "error.stack",
+      "category": "Exceptions"
+    },
+    {
+      "term": "custom error",
+      "definition": "Your own error type made with a class that extends Error.",
+      "example": "class AppError extends Error { }",
+      "category": "Exceptions"
+    },
+    {
+      "term": "rethrow",
+      "definition": "Throwing a caught error again because you cannot handle it here.",
+      "example": "throw error;",
+      "category": "Exceptions"
+    },
+    {
+      "term": "error cause",
+      "definition": "The original error kept inside a new error with the cause option.",
+      "example": "new Error(\"x\", { cause: err })",
+      "category": "Exceptions"
+    },
+    {
+      "term": "fail fast",
+      "definition": "Checking input early and throwing at once when something is wrong.",
+      "example": "if (!ok) throw new Error(\"bad\");",
+      "category": "Design"
+    },
+    {
+      "term": "defensive programming",
+      "definition": "Writing code that checks its assumptions before relying on them.",
+      "example": "user?.name ?? \"guest\"",
+      "category": "Design"
+    }
+  ]
+}

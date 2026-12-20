@@ -11,7 +11,7 @@
 .lv-who { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
 .lv-who strong { overflow-wrap: anywhere; }
 .lv-bar { height: 8px; border-radius: 99px; background: rgba(128, 128, 128, 0.25); overflow: hidden; }
-.lv-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--teal-card, #0b6a5f), #4fd1c5); transition: width 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.lv-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--teal-card, #171e19), #ffe17c); transition: width 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .lv-stat { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
 .lv-resched { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .lv-resched label { font-size: 0.85rem; color: var(--muted); }

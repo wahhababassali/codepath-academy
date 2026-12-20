@@ -1,0 +1,63 @@
+{
+  "id":"mysql1-t3","language":"mysql","level":1,"order":3,
+  "title":"INSERT, SELECT, WHERE, sorting, UPDATE, and DELETE",
+  "summary":"Write safe MySQL CRUD statements with filtering, ordering, transactions, and affected-row checks.",
+  "minutes":40,
+  "objectives":["Insert single and multiple rows.","Read data with SELECT and aliases.","Filter rows using MySQL predicates.","Sort and limit result sets.","Update and delete only verified rows.","Use transactions for safer destructive work."],
+  "intro":["CRUD means create, read, update, and delete. In MySQL, `INSERT` creates rows, `SELECT` reads them, `UPDATE` changes matching rows, and `DELETE` removes matched rows. Explicit column lists make statements easier to maintain as schemas evolve.","Safe CRUD starts with a verified `WHERE` predicate. An omitted filter can affect every row. InnoDB transactions provide a rollback boundary for DML in the active transaction."],
+  "sections":[
+    {"heading":"INSERT and generated keys","body":[{"type":"p","text":"Name columns explicitly in an insert. `VALUES` supplies one or more row tuples. `INSERT ... SELECT` copies derived rows, but the source and destination should be reviewed before execution."},{"type":"code","code":"INSERT INTO student (email)\nVALUES ('ada@example.edu'), ('grace@example.edu');\nSELECT LAST_INSERT_ID();","caption":"Insert rows and inspect a connection-specific generated value"},{"type":"p","text":"`LAST_INSERT_ID()` returns a recent generated key for the current client connection. It is not a global last inserted ID. Applications should use driver-specific insert-key APIs when available."}]},
+    {"heading":"SELECT, WHERE, and predicates","body":[{"type":"p","text":"`SELECT` projects expressions or columns from `FROM` sources. `WHERE` filters source rows. Use `IS NULL` or `IS NOT NULL` for NULL. `IN`, `BETWEEN`, `LIKE`, and boolean operators express common filters."},{"type":"code","code":"SELECT student_id, email\nFROM student\nWHERE email LIKE '%@example.edu'\n  AND student_id BETWEEN 1 AND 100;","caption":"A filtered MySQL SELECT"},{"type":"p","text":"In `LIKE`, `%` matches zero or more characters and `_` matches one character. Aliases created with `AS` improve result names. `DISTINCT` removes duplicate result rows for the selected projection."}]},
+    {"heading":"ORDER BY and LIMIT","body":[{"type":"p","text":"`ORDER BY` sorts result expressions, columns, or aliases. `DESC` reverses an item; `ASC` is the default. `LIMIT` restricts row count. For predictable pagination, order by unique keys and consider keyset pagination for large datasets."},{"type":"code","code":"SELECT student_id, email\nFROM student\nORDER BY student_id DESC\nLIMIT 20;","caption":"Show a limited descending result"},{"type":"p","text":"Offset pagination skips rows and can become expensive with large offsets. `LIMIT 20 OFFSET 40` returns 20 rows after 40; keyset pagination uses a last seen key and often scales better."}]},
+    {"heading":"UPDATE, DELETE, and transactions","body":[{"type":"p","text":"`UPDATE` changes columns in matching rows. `DELETE` removes whole matching rows. Before destructive DML, run the predicate as a `SELECT`, then use `START TRANSACTION` and verify `ROW_COUNT()` or the result."},{"type":"code","code":"START TRANSACTION;\nSELECT student_id, email FROM student WHERE student_id = 12;\nUPDATE student SET email = 'new@example.edu' WHERE student_id = 12;\nSELECT student_id, email FROM student WHERE student_id = 12;\n-- COMMIT or ROLLBACK","caption":"Verify before and after an update"},{"type":"note","kind":"warning","text":"An UPDATE or DELETE without WHERE affects all eligible rows. TRUNCATE TABLE is not ordinary DELETE and has separate engine and transaction caveats."}]}
+  ],
+  "examples":[
+    {"id":"mysql1-t3-e1","title":"Insert rows","description":"Inserts a row with explicit column names.","code":"INSERT INTO student (email)\nVALUES ('ada@example.edu'), ('grace@example.edu');","runnable":false,"requires":"A MySQL development database with a student table and INSERT privilege."},
+    {"id":"mysql1-t3-e2","title":"Filter and sort","description":"Uses WHERE, LIKE, and descending ORDER BY.","code":"SELECT student_id, email\nFROM student\nWHERE email LIKE '%@example.edu'\nORDER BY student_id DESC\nLIMIT 10;","runnable":false,"requires":"A student table containing email and student_id columns."},
+    {"id":"mysql1-t3-e3","title":"Safe update","description":"Uses a transaction and a primary-key filter.","code":"START TRANSACTION;\nUPDATE student SET email='ada@example.edu'\nWHERE student_id=1;\nSELECT student_id,email FROM student WHERE student_id=1;\n-- COMMIT or ROLLBACK","runnable":false,"requires":"An InnoDB student table and UPDATE privilege."}
+  ],
+  "mistakes":[
+    {"title":"Running UPDATE without WHERE","wrong":"UPDATE student SET email='unknown';","fix":"Add a primary-key or verified predicate.","explanation":"Every row matching the omitted WHERE is updated."},
+    {"title":"Testing NULL with equality","wrong":"WHERE email = NULL","fix":"WHERE email IS NULL","explanation":"SQL NULL is unknown and is not equal to itself."}
+  ],
+  "exercises":[
+    {"id":"mysql1-t3-x1","title":"Insert and read","prompt":"Insert Ada's email into student and read it back.","starterCode":"-- INSERT and SELECT","interactive":false,"expectedOutput":"Ada's row appears once in the result.","hint":"Name columns explicitly.","solution":"INSERT INTO student(email) VALUES ('ada@example.edu');\nSELECT * FROM student WHERE email='ada@example.edu';"},
+    {"id":"mysql1-t3-x2","title":"Safely update","prompt":"Change one student email inside a transaction.","starterCode":"START TRANSACTION;\n-- update and verify\n","interactive":false,"expectedOutput":"Only student_id 12 changes.","hint":"Use WHERE student_id=12 and then COMMIT or ROLLBACK.","solution":"START TRANSACTION;\nSELECT * FROM student WHERE student_id=12;\nUPDATE student SET email='new@example.edu' WHERE student_id=12;\nCOMMIT;"}
+  ],
+  "summaryPoints":["INSERT adds explicit rows and may generate keys.","SELECT and WHERE read and filter data.","ORDER BY controls result order and LIMIT caps rows.","UPDATE and DELETE require precise predicates.","Transactions allow verification before COMMIT or ROLLBACK."],
+  "nextStep":"Continue with aggregates, grouping, HAVING, joins, subqueries, and UNION.",
+  "quiz":[
+    {"id":"mysql1-t3-q1","kind":"concept","difficulty":1,"question":"Which statement adds rows?","options":["INSERT","SELECT","ORDER BY","LIMIT"],"answer":0,"explanation":"INSERT creates table rows."},
+    {"id":"mysql1-t3-q2","kind":"concept","difficulty":1,"question":"Which statement reads data?","options":["SELECT","DELETE","UPDATE","TRUNCATE"],"answer":0,"explanation":"SELECT returns result rows."},
+    {"id":"mysql1-t3-q3","kind":"concept","difficulty":1,"question":"Which clause filters rows?","options":["WHERE","ORDER BY","LIMIT","AS"],"answer":0,"explanation":"WHERE applies a row predicate."},
+    {"id":"mysql1-t3-q4","kind":"practical","difficulty":1,"question":"Which sorts by score descending?","options":["ORDER BY score DESC","SORT score DOWN","WHERE score DESC","LIMIT score"],"answer":0,"explanation":"DESC reverses ascending order."},
+    {"id":"mysql1-t3-q5","kind":"practical","difficulty":1,"question":"How many rows can LIMIT 10 return?","options":["At most 10","Exactly 10","At least 10","10 columns"],"answer":0,"explanation":"LIMIT caps a result at 10 rows."},
+    {"id":"mysql1-t3-q6","kind":"concept","difficulty":1,"question":"Which SQL value means unknown or missing?","options":["NULL","0","FALSE","EMPTY"],"answer":0,"explanation":"SQL NULL represents missing or unknown."},
+    {"id":"mysql1-t3-q7","kind":"practical","difficulty":2,"question":"How is NULL tested?","options":["IS NULL","= NULL","LIKE NULL","<> NULL"],"answer":0,"explanation":"IS NULL is the MySQL predicate for NULL."},
+    {"id":"mysql1-t3-q8","kind":"practical","difficulty":2,"question":"What does IN (1,2,3) test?","options":["Membership in the list","The table engine","A column alias","A backup"],"answer":0,"explanation":"IN compares against one of the list values."},
+    {"id":"mysql1-t3-q9","kind":"concept","difficulty":2,"question":"What does DISTINCT do to selected results?","options":["Removes duplicate result rows","Deletes table duplicates","Creates an index","Changes NULL"],"answer":0,"explanation":"DISTINCT removes duplicate projected rows."},
+    {"id":"mysql1-t3-q10","kind":"practical","difficulty":2,"question":"Which removes rows whose ID equals 7?","options":["DELETE FROM t WHERE id=7","DROP FROM t","UPDATE t WHERE id=7","DELETE t=id"],"answer":0,"explanation":"DELETE with a WHERE predicate removes matched rows."},
+    {"id":"mysql1-t3-q11","kind":"practical","difficulty":2,"question":"Which updates the email of ID 12 only?","options":["UPDATE student SET email='a' WHERE id=12","UPDATE student SET email='a'","DELETE FROM student","ALTER TABLE student"],"answer":0,"explanation":"The WHERE clause restricts the update."},
+    {"id":"mysql1-t3-q12","kind":"concept","difficulty":2,"question":"What does LIKE 'A%' mean?","options":["Starts with A","Ends with A","Equals A exactly","Contains no A"],"answer":0,"explanation":"% matches zero or more characters after A."},
+    {"id":"mysql1-t3-q13","kind":"concept","difficulty":2,"question":"What does LAST_INSERT_ID report?","options":["A recent generated key for the connection","The first server key","The table count","The deleted key"],"answer":0,"explanation":"The value is connection-specific."},
+    {"id":"mysql1-t3-q14","kind":"trace","difficulty":3,"question":"START TRANSACTION; UPDATE t SET n=n+1; ROLLBACK; leaves what?","options":["The update uncommitted and discarded","The update committed","The table dropped","A duplicate table"],"answer":0,"explanation":"ROLLBACK discards uncommitted transaction changes."},
+    {"id":"mysql1-t3-q15","kind":"debug","difficulty":3,"question":"Which row set should be checked before DELETE?","options":["SELECT * with the intended WHERE","SHOW DATABASES","DESCRIBE ALL","SELECT VERSION"],"answer":0,"explanation":"A matching SELECT verifies the destructive predicate."},
+    {"id":"mysql1-t3-q16","kind":"concept","difficulty":3,"question":"Which BETWEEN 18 AND 25 includes?","options":["18 and 25","Neither endpoint","Only 18","Only 25"],"answer":0,"explanation":"BETWEEN is inclusive."},
+    {"id":"mysql1-t3-q17","kind":"practical","difficulty":3,"question":"Which expression substitutes 'none' for a NULL email?","options":["COALESCE(email,'none')","email=NULL","IF(email)","ORDER email"],"answer":0,"explanation":"COALESCE returns the first non-NULL argument."},
+    {"id":"mysql1-t3-q18","kind":"concept","difficulty":3,"question":"Why are explicit insert columns safer?","options":["They avoid dependence on column order","They add no permissions","They disable constraints","They create indexes"],"answer":0,"explanation":"Name mapping remains clear as schemas evolve."},
+    {"id":"mysql1-t3-q19","kind":"concept","difficulty":3,"question":"What does OFFSET in LIMIT 20 OFFSET 40 mean?","options":["Skip 40 rows","Skip 20 rows","Add 40 indexes","Return 40 tables"],"answer":0,"explanation":"OFFSET 40 skips the first 40 result rows."},
+    {"id":"mysql1-t3-q20","kind":"debug","difficulty":3,"question":"An update unexpectedly changes all rows. What is most likely?","options":["The WHERE clause was omitted or too broad","The table has no rows","ORDER BY removed rows","DISTINCT locked data"],"answer":0,"explanation":"Without a restrictive predicate, UPDATE affects all matched eligible rows."}
+  ],
+  "glossary":[
+    {"term":"INSERT","definition":"A statement that adds one or more rows.","category":"Syntax"},
+    {"term":"SELECT","definition":"A statement that reads result expressions and rows.","category":"Syntax"},
+    {"term":"WHERE","definition":"A predicate that filters source rows.","category":"Syntax"},
+    {"term":"ORDER BY","definition":"A clause controlling result sorting.","category":"Syntax"},
+    {"term":"LIMIT","definition":"A MySQL clause restricting result row count.","category":"Syntax"},
+    {"term":"UPDATE","definition":"A statement changing columns in matched rows.","category":"Syntax"},
+    {"term":"DELETE","definition":"A statement removing matched rows.","category":"Syntax"},
+    {"term":"NULL","definition":"An unknown or missing SQL value.","category":"Types"},
+    {"term":"LAST_INSERT_ID","definition":"A connection-specific function exposing a recent generated key.","category":"Methods"},
+    {"term":"Transaction","definition":"A unit of DML that can be committed or rolled back.","category":"Concurrency"}
+  ]
+}

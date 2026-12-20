@@ -1,0 +1,796 @@
+{
+  "id": "py4-t5",
+  "language": "python",
+  "level": 4,
+  "order": 5,
+  "title": "Dataclasses and enums",
+  "summary": "Write data-holding classes in a few lines with @dataclass, and name a fixed set of choices with Enum.",
+  "minutes": 35,
+  "objectives": [
+    "Create a dataclass with fields and defaults.",
+    "Use field(default_factory=...) for lists and dictionaries.",
+    "Use frozen and order and explain what they do.",
+    "Explain what __init__, __repr__ and __eq__ a dataclass writes for you.",
+    "Define an Enum, use auto() and loop over its members.",
+    "Read the name and value of an enum member.",
+    "Choose between a dataclass, a plain class, a dictionary and an enum."
+  ],
+  "intro": [
+    "Many classes only exist to carry a few pieces of data. Writing __init__, __repr__ and __eq__ by hand for each one gets boring fast. Python has a shortcut called a dataclass that writes them for you.",
+    "You will also meet the Enum, a neat way to give names to a small set of choices, like the days of the week or the states of a task."
+  ],
+  "sections": [
+    {
+      "heading": "Why dataclasses?",
+      "body": [
+        {
+          "type": "p",
+          "text": "Many classes exist only to hold a few pieces of data, like a point with an x and a y. With a plain class you must write `__init__`, and if you want a nice printout you must also write `__repr__`, and if you want two objects to compare equal you must write `__eq__`. That is a lot of typing for a tiny idea."
+        },
+        {
+          "type": "code",
+          "code": "class Point:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\np = Point(1, 2)\nprint(p.x)\nprint(p == Point(1, 2))",
+          "caption": "Output:\n1\nFalse"
+        },
+        {
+          "type": "p",
+          "text": "Even the printout of a plain object is not helpful: `print(p)` shows something like `<__main__.Point object at 0x7f...>`. A **dataclass** writes all this boilerplate for you. You add the `@dataclass` decorator above the class and list the **fields** with their type hints."
+        },
+        {
+          "type": "code",
+          "code": "from dataclasses import dataclass\n\n@dataclass\nclass Point:\n    x: int\n    y: int\n\np = Point(1, 2)\nprint(p)\nprint(p.x)",
+          "caption": "Output:\nPoint(x=1, y=2)\n1"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "The type hints (x: int) are what tell dataclass which names are fields. Python does not check them while running, but they must be there."
+        }
+      ]
+    },
+    {
+      "heading": "What you get for free",
+      "body": [
+        {
+          "type": "p",
+          "text": "The decorator creates three useful methods from your field list: `__init__` (takes the fields as arguments), `__repr__` (the readable printout) and `__eq__` (two objects are equal when all their fields are equal)."
+        },
+        {
+          "type": "code",
+          "code": "from dataclasses import dataclass\n\n@dataclass\nclass Point:\n    x: int\n    y: int\n\na = Point(1, 2)\nb = Point(1, 2)\nprint(a == b)\nprint(a is b)",
+          "caption": "Output:\nTrue\nFalse"
+        },
+        {
+          "type": "p",
+          "text": "`==` compares the **values** of the fields, while `is` asks whether it is the very same object. With a plain class, `==` would be False here, because by default objects are equal only to themselves."
+        },
+        {
+          "type": "p",
+          "text": "A dataclass is still a normal class, so you can add your own methods."
+        },
+        {
+          "type": "code",
+          "code": "from dataclasses import dataclass\n\n@dataclass\nclass Rect:\n    width: int\n    height: int\n\n    def area(self):\n        return self.width * self.height\n\nprint(Rect(3, 4).area())",
+          "caption": "Output:\n12"
+        }
+      ]
+    },
+    {
+      "heading": "Default values",
+      "body": [
+        {
+          "type": "p",
+          "text": "A field can have a default, written with `=`, just like a default argument. Fields with defaults must come after the ones without."
+        },
+        {
+          "type": "code",
+          "code": "from dataclasses import dataclass\n\n@dataclass\nclass Pet:\n    name: str\n    kind: str = \"cat\"\n    age: int = 1\n\nprint(Pet(\"Tom\"))\nprint(Pet(\"Rex\", \"dog\", 4))\nprint(Pet(\"Kit\", age=2))",
+          "caption": "Output:\nPet(name='Tom', kind='cat', age=1)\nPet(name='Rex', kind='dog', age=4)\nPet(name='Kit', kind='cat', age=2)"
+        },
+        {
+          "type": "p",
+          "text": "The creating of objects works exactly like calling a function with default and keyword arguments, which you met in the lesson on functions."
+        }
+      ]
+    },
+    {
+      "heading": "Lists as fields: field(default_factory=...)",
+      "body": [
+        {
+          "type": "p",
+          "text": "Remember the mutable default trap? The same danger exists here, so dataclass refuses a list, dictionary or set as a plain default and raises an error."
+        },
+        {
+          "type": "code",
+          "code": "from dataclasses import dataclass\n\n@dataclass\nclass Bag:\n    items: list = []",
+          "caption": "Output:\nValueError: mutable default <class 'list'> for field items is not allowed: use default_factory"
+        },
+        {
+          "type": "p",
+          "text": "The fix is `field(default_factory=list)`. It tells dataclass: \"call `list()` to make a fresh empty list for every new object.\""
+        },
+        {
+          "type": "code",
+          "code": "from dataclasses import dataclass, field\n\n@dataclass\nclass Bag:\n    owner: str\n    items: list = field(default_factory=list)\n\na = Bag(\"Mia\")\nb = Bag(\"Sam\")\na.items.append(\"pen\")\nprint(a)\nprint(b)",
+          "caption": "Output:\nBag(owner='Mia', items=['pen'])\nBag(owner='Sam', items=[])"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Use default_factory for every list, dictionary or set field. It gives each object its own copy."
+        }
+      ]
+    },
+    {
+      "heading": "frozen and order",
+      "body": [
+        {
+          "type": "p",
+          "text": "The decorator takes options. With `frozen=True` the objects become **read-only**: changing a field raises an error. That is handy for values that should never change, like a colour or a coordinate. Frozen objects can also be used in sets and as dictionary keys."
+        },
+        {
+          "type": "code",
+          "code": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Color:\n    name: str\n    code: str\n\nc = Color(\"red\", \"#f00\")\ntry:\n    c.name = \"blue\"\nexcept AttributeError:\n    print(\"cannot change\")\nprint(c)",
+          "caption": "Output:\ncannot change\nColor(name='red', code='#f00')"
+        },
+        {
+          "type": "p",
+          "text": "With `order=True` the dataclass also writes `<`, `<=`, `>` and `>=`. Objects are compared field by field, in the order the fields were written, like words in a dictionary. This also makes `sorted` work."
+        },
+        {
+          "type": "code",
+          "code": "from dataclasses import dataclass\n\n@dataclass(order=True)\nclass Version:\n    major: int\n    minor: int\n\nprint(Version(1, 2) < Version(1, 10))\nprint(sorted([Version(2, 0), Version(1, 5)]))",
+          "caption": "Output:\nTrue\n[Version(major=1, minor=5), Version(major=2, minor=0)]"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Options can be combined: @dataclass(frozen=True, order=True)."
+        }
+      ]
+    },
+    {
+      "heading": "Enums: a fixed set of choices",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sometimes a value can only be one of a few named choices: a traffic light is red, yellow or green. Using plain strings like \"red\" is risky, because a typo such as \"rde\" is not noticed. An **Enum** gives each choice a proper name. Each choice is called a **member**."
+        },
+        {
+          "type": "code",
+          "code": "from enum import Enum\n\nclass Color(Enum):\n    RED = 1\n    GREEN = 2\n    BLUE = 3\n\nprint(Color.RED)\nprint(Color.RED.name)\nprint(Color.RED.value)",
+          "caption": "Output:\nColor.RED\nRED\n1"
+        },
+        {
+          "type": "p",
+          "text": "Every member has a `name` (its label as text) and a `value` (the data you gave it). You can look a member up by value with `Color(2)` or by name with `Color[\"BLUE\"]`."
+        },
+        {
+          "type": "code",
+          "code": "from enum import Enum\n\nclass Color(Enum):\n    RED = 1\n    GREEN = 2\n    BLUE = 3\n\nprint(Color(2))\nprint(Color[\"BLUE\"])\nprint(Color.RED == Color.RED)\nprint(Color.RED == 1)",
+          "caption": "Output:\nColor.GREEN\nColor.BLUE\nTrue\nFalse"
+        },
+        {
+          "type": "p",
+          "text": "A member is not equal to its raw value: `Color.RED == 1` is False. Compare members with members."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Write member names in CAPITAL letters. It is the common style, because they act like constants."
+        }
+      ]
+    },
+    {
+      "heading": "auto() and looping over an enum",
+      "body": [
+        {
+          "type": "p",
+          "text": "When you do not care what the values are, let Python number the members for you with `auto()`. It counts 1, 2, 3 and so on. An enum is also **iterable**: a `for` loop visits each member in the order they were written."
+        },
+        {
+          "type": "code",
+          "code": "from enum import Enum, auto\n\nclass Day(Enum):\n    MON = auto()\n    TUE = auto()\n    WED = auto()\n\nfor d in Day:\n    print(d.name, d.value)\nprint(len(Day))\nprint(list(Day))",
+          "caption": "Output:\nMON 1\nTUE 2\nWED 3\n3\n[<Day.MON: 1>, <Day.TUE: 2>, <Day.WED: 3>]"
+        },
+        {
+          "type": "p",
+          "text": "The list shows each member with the form `<Day.MON: 1>`, which means the member MON of Day with value 1."
+        },
+        {
+          "type": "p",
+          "text": "Enums fit nicely inside dataclasses as the type of a field."
+        },
+        {
+          "type": "code",
+          "code": "from dataclasses import dataclass\nfrom enum import Enum, auto\n\nclass Status(Enum):\n    TODO = auto()\n    DONE = auto()\n\n@dataclass\nclass Task:\n    title: str\n    status: Status = Status.TODO\n\nt = Task(\"Wash up\")\nprint(t)\nt.status = Status.DONE\nprint(t.status.name)",
+          "caption": "Output:\nTask(title='Wash up', status=<Status.TODO: 1>)\nDONE"
+        }
+      ]
+    },
+    {
+      "heading": "Dataclass, plain class or dictionary?",
+      "body": [
+        {
+          "type": "p",
+          "text": "Python gives you several ways to hold related data. A simple guide for choosing:"
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            "**Dictionary**: quick and flexible when the keys can vary, or the data comes straight from a file. Typos in keys are only found when the code runs.",
+            "**Dataclass**: the best choice when every object has the same known fields, and the main job is to carry data. You get __init__, __repr__ and __eq__ for free.",
+            "**Plain class**: when the object has real behaviour and rules, such as hiding its data, checking values or doing complex setup in __init__.",
+            "**Enum**: when a value must be one of a small, fixed set of named choices."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "These can be mixed. A dataclass can have an Enum field, and a dataclass can still have methods. When in doubt, start with a dataclass for data and a plain class for behaviour."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A good test: if you find yourself writing an __init__ that only copies arguments into self, a dataclass would do it for you."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py4-t5-e1",
+      "title": "A book dataclass",
+      "description": "Fields, a default and the free __repr__ and __eq__.",
+      "code": "from dataclasses import dataclass\n\n@dataclass\nclass Book:\n    title: str\n    pages: int = 100\n\na = Book(\"Ants\")\nb = Book(\"Bees\", 250)\nprint(a)\nprint(b)\nprint(a == Book(\"Ants\", 100))",
+      "runnable": true,
+      "expectedOutput": "Book(title='Ants', pages=100)\nBook(title='Bees', pages=250)\nTrue",
+      "lineByLine": [
+        {
+          "lines": "1-5",
+          "text": "Import dataclass, then list two fields. pages has a default of 100."
+        },
+        {
+          "lines": "7",
+          "text": "Only the title is given, so pages is 100."
+        },
+        {
+          "lines": "8",
+          "text": "Both fields are given."
+        },
+        {
+          "lines": "9-10",
+          "text": "The free __repr__ shows the class name and every field."
+        },
+        {
+          "lines": "11",
+          "text": "Both objects have equal fields, so == is True."
+        }
+      ]
+    },
+    {
+      "id": "py4-t5-e2",
+      "title": "Safe list field",
+      "description": "default_factory gives each team its own list.",
+      "code": "from dataclasses import dataclass, field\n\n@dataclass\nclass Team:\n    name: str\n    members: list = field(default_factory=list)\n\nred = Team(\"Red\")\nblue = Team(\"Blue\")\nred.members.append(\"Mia\")\nprint(red)\nprint(blue)\nprint(red.members is blue.members)",
+      "runnable": true,
+      "expectedOutput": "Team(name='Red', members=['Mia'])\nTeam(name='Blue', members=[])\nFalse",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Import field as well as dataclass."
+        },
+        {
+          "lines": "6",
+          "text": "Each new Team gets a fresh empty list."
+        },
+        {
+          "lines": "8-9",
+          "text": "Two separate teams."
+        },
+        {
+          "lines": "10",
+          "text": "Only the red team gets Mia."
+        },
+        {
+          "lines": "11-12",
+          "text": "Blue is still empty."
+        },
+        {
+          "lines": "13",
+          "text": "The two lists are different objects, so is gives False."
+        }
+      ]
+    },
+    {
+      "id": "py4-t5-e3",
+      "title": "Frozen and ordered",
+      "description": "Sort scores and try to change a frozen object.",
+      "code": "from dataclasses import dataclass\n\n@dataclass(frozen=True, order=True)\nclass Score:\n    points: int\n    name: str\n\nscores = [Score(30, \"Zoe\"), Score(50, \"Amy\"), Score(30, \"Bob\")]\nfor s in sorted(scores):\n    print(s.points, s.name)\ntry:\n    scores[0].points = 99\nexcept AttributeError:\n    print(\"frozen!\")",
+      "runnable": true,
+      "expectedOutput": "30 Bob\n30 Zoe\n50 Amy\nfrozen!",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "Two options at once: read-only and sortable."
+        },
+        {
+          "lines": "8",
+          "text": "Three scores, not in order."
+        },
+        {
+          "lines": "9-10",
+          "text": "Sorted by points first. The two 30s are then ordered by name."
+        },
+        {
+          "lines": "11-14",
+          "text": "Changing a field of a frozen object raises an error, which we catch."
+        }
+      ]
+    },
+    {
+      "id": "py4-t5-e4",
+      "title": "A small enum",
+      "description": "Loop over members and compare them.",
+      "code": "from enum import Enum, auto\n\nclass Size(Enum):\n    SMALL = auto()\n    MEDIUM = auto()\n    LARGE = auto()\n\nfor size in Size:\n    print(size.value, size.name)\nprint(Size[\"LARGE\"] == Size.LARGE)\nprint(Size.SMALL == 1)",
+      "runnable": true,
+      "expectedOutput": "1 SMALL\n2 MEDIUM\n3 LARGE\nTrue\nFalse",
+      "lineByLine": [
+        {
+          "lines": "3-6",
+          "text": "Three members numbered automatically from 1."
+        },
+        {
+          "lines": "8-9",
+          "text": "The loop visits the members in the order written."
+        },
+        {
+          "lines": "10",
+          "text": "Looking up by name gives the same member."
+        },
+        {
+          "lines": "11",
+          "text": "A member is never equal to a plain number."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A list as a plain default",
+      "wrong": "from dataclasses import dataclass\n\n@dataclass\nclass Bag:\n    items: list = []   # ValueError",
+      "fix": "from dataclasses import dataclass, field\n\n@dataclass\nclass Bag:\n    items: list = field(default_factory=list)",
+      "explanation": "A shared list would be a trap, so dataclass refuses it. default_factory builds a new list for every object."
+    },
+    {
+      "title": "Changing a frozen dataclass",
+      "wrong": "@dataclass(frozen=True)\nclass Point:\n    x: int\n    y: int\n\np = Point(1, 2)\np.x = 5   # FrozenInstanceError",
+      "fix": "p = Point(1, 2)\np = Point(5, p.y)   # make a new object",
+      "explanation": "Frozen objects cannot change. If you need a different value, build a new object."
+    },
+    {
+      "title": "Comparing an enum member with its raw value",
+      "wrong": "class Color(Enum):\n    RED = 1\n\nif Color.RED == 1:   # always False\n    print(\"red\")",
+      "fix": "if Color.RED == Color.RED:\n    print(\"red\")\n# or compare values:\nif Color.RED.value == 1:\n    print(\"red\")",
+      "explanation": "A member is its own kind of object. Compare member with member, or use .value on purpose."
+    },
+    {
+      "title": "Forgetting the type hint",
+      "wrong": "@dataclass\nclass Point:\n    x = 0\n    y = 0\n\nprint(Point(1, 2))   # TypeError",
+      "fix": "@dataclass\nclass Point:\n    x: int = 0\n    y: int = 0",
+      "explanation": "A field only counts when it has a type hint (a colon and a type). Without it, x and y are just ordinary class attributes."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py4-t5-x1",
+      "title": "A student dataclass",
+      "prompt": "Make a dataclass `Student` with a `name` (str) and a `grade` (int) that defaults to 1. Print Student(\"Mia\") and Student(\"Sam\", 5), each on its own line.",
+      "starterCode": "from dataclasses import dataclass\n\n# write Student, then print the two objects\n",
+      "expectedOutput": "Student(name='Mia', grade=1)\nStudent(name='Sam', grade=5)",
+      "hint": "Put @dataclass above the class and write name: str and grade: int = 1.",
+      "solution": "from dataclasses import dataclass\n\n@dataclass\nclass Student:\n    name: str\n    grade: int = 1\n\nprint(Student(\"Mia\"))\nprint(Student(\"Sam\", 5))"
+    },
+    {
+      "id": "py4-t5-x2",
+      "title": "Traffic light enum",
+      "prompt": "Make an Enum `Light` with members RED, YELLOW and GREEN numbered with auto(). Loop over it and print each name and value like `RED 1`.",
+      "starterCode": "from enum import Enum, auto\n\n# write Light, then loop over it\n",
+      "expectedOutput": "RED 1\nYELLOW 2\nGREEN 3",
+      "hint": "Use MEMBER = auto() for each and a for loop printing light.name and light.value.",
+      "solution": "from enum import Enum, auto\n\nclass Light(Enum):\n    RED = auto()\n    YELLOW = auto()\n    GREEN = auto()\n\nfor light in Light:\n    print(light.name, light.value)"
+    },
+    {
+      "id": "py4-t5-x3",
+      "title": "Separate carts",
+      "prompt": "Make a dataclass `Cart` with a list field `items` that uses default_factory. Create carts a and b, append \"pen\" and \"cup\" to a, then print len(a.items) and len(b.items) on separate lines.",
+      "starterCode": "from dataclasses import dataclass, field\n\n# write Cart, then make a and b\n",
+      "expectedOutput": "2\n0",
+      "hint": "Write items: list = field(default_factory=list), then call a.items.append twice.",
+      "solution": "from dataclasses import dataclass, field\n\n@dataclass\nclass Cart:\n    items: list = field(default_factory=list)\n\na = Cart()\nb = Cart()\na.items.append(\"pen\")\na.items.append(\"cup\")\nprint(len(a.items))\nprint(len(b.items))"
+    }
+  ],
+  "summaryPoints": [
+    "@dataclass writes __init__, __repr__ and __eq__ from a list of fields with type hints.",
+    "Fields can have defaults, and those with defaults come last.",
+    "Use field(default_factory=list) for a list, dictionary or set field.",
+    "frozen=True makes objects read-only and order=True adds comparisons.",
+    "An Enum is a fixed set of named members, each with a name and a value.",
+    "auto() numbers members for you, and you can loop over an enum.",
+    "A member is not equal to its raw value, so compare members with members.",
+    "Use a dataclass for plain data, a plain class for behaviour, a dictionary for loose data and an enum for fixed choices."
+  ],
+  "nextStep": "You can now model data neatly with dataclasses and enums. In the next lesson you will learn about iterators, generators and decorators, and see what really happens inside a for loop.",
+  "quiz": [
+    {
+      "id": "py4-t5-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the @dataclass decorator write for you?",
+      "options": [
+        "__init__, __repr__ and __eq__",
+        "Only the loops",
+        "A database table",
+        "Nothing, it is a comment"
+      ],
+      "answer": 0,
+      "explanation": "It builds the boilerplate methods from your list of fields."
+    },
+    {
+      "id": "py4-t5-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "from dataclasses import dataclass\n\n@dataclass\nclass Point:\n    x: int\n    y: int\n\nprint(Point(1, 2))",
+      "options": [
+        "<Point object>",
+        "Point(1, 2)",
+        "Point(x=1, y=2)",
+        "(1, 2)"
+      ],
+      "answer": 2,
+      "explanation": "The generated __repr__ shows the class name and each field as name=value.",
+      "verified": true
+    },
+    {
+      "id": "py4-t5-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "When is an Enum a good choice?",
+      "options": [
+        "For a list that keeps growing",
+        "When a value must be one of a few fixed named choices",
+        "To store thousands of rows",
+        "To repeat code"
+      ],
+      "answer": 1,
+      "explanation": "An enum names a small fixed set of options."
+    },
+    {
+      "id": "py4-t5-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "from enum import Enum\n\nclass Color(Enum):\n    RED = 1\n    GREEN = 2\n    BLUE = 3\n\nprint(Color.GREEN.value)",
+      "options": [
+        "GREEN",
+        "1",
+        "Color.GREEN",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "value is the data given to the member, here 2.",
+      "verified": true
+    },
+    {
+      "id": "py4-t5-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from dataclasses import dataclass\n\n@dataclass\nclass Book:\n    title: str\n    pages: int = 100\n\nprint(Book(\"Ants\"))",
+      "options": [
+        "Book(title='Ants')",
+        "Book(title='Ants', pages=100)",
+        "Book('Ants', 100)",
+        "Book(title=Ants, pages=100)"
+      ],
+      "answer": 1,
+      "explanation": "The default fills in pages, and strings are shown with quotes.",
+      "verified": true
+    },
+    {
+      "id": "py4-t5-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from dataclasses import dataclass\n\n@dataclass\nclass Point:\n    x: int\n    y: int\n\na = Point(1, 2)\nb = Point(1, 2)\nprint(a == b, a is b)",
+      "options": [
+        "True False",
+        "True True",
+        "False False",
+        "False True"
+      ],
+      "answer": 0,
+      "explanation": "== compares fields (True) but a and b are two different objects (is gives False).",
+      "verified": true
+    },
+    {
+      "id": "py4-t5-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from enum import Enum, auto\n\nclass Dir(Enum):\n    NORTH = auto()\n    SOUTH = auto()\n\nfor d in Dir:\n    print(d.name)",
+      "options": [
+        "north\nsouth",
+        "1\n2",
+        "Dir.NORTH\nDir.SOUTH",
+        "NORTH\nSOUTH"
+      ],
+      "answer": 3,
+      "explanation": "Looping gives members in order, and .name is the label as text.",
+      "verified": true
+    },
+    {
+      "id": "py4-t5-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from enum import Enum\n\nclass Color(Enum):\n    RED = 1\n    GREEN = 2\n    BLUE = 3\n\nprint(Color(2))",
+      "options": [
+        "GREEN",
+        "2",
+        "Color.GREEN",
+        "Color(2)"
+      ],
+      "answer": 2,
+      "explanation": "Calling the enum with a value looks the member up. Printing it shows Color.GREEN.",
+      "verified": true
+    },
+    {
+      "id": "py4-t5-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass P:\n    x: int\n\np = P(1)\ntry:\n    p.x = 5\nexcept AttributeError:\n    print(\"blocked\")\nelse:\n    print(\"changed\")",
+      "options": [
+        "blocked",
+        "changed",
+        "5",
+        "1"
+      ],
+      "answer": 0,
+      "explanation": "A frozen dataclass raises FrozenInstanceError, which is a kind of AttributeError.",
+      "verified": true
+    },
+    {
+      "id": "py4-t5-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "from dataclasses import dataclass\n\n@dataclass(order=True)\nclass V:\n    major: int\n    minor: int\n\nprint(V(1, 9) < V(1, 10))",
+      "options": [
+        "False",
+        "True",
+        "None",
+        "TypeError"
+      ],
+      "answer": 1,
+      "explanation": "Fields are compared in order: major is equal, then 9 is less than 10, so the result is True.",
+      "verified": true
+    },
+    {
+      "id": "py4-t5-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "from dataclasses import dataclass, field\n\n@dataclass\nclass Bag:\n    items: list = field(default_factory=list)\n\na = Bag()\nb = Bag()\na.items.append(1)\nprint(len(a.items), len(b.items))",
+      "options": [
+        "1 1",
+        "0 0",
+        "0 1",
+        "1 0"
+      ],
+      "answer": 3,
+      "explanation": "Each Bag has its own list because of default_factory.",
+      "verified": true
+    },
+    {
+      "id": "py4-t5-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "from enum import Enum\n\nclass Color(Enum):\n    RED = 1\n    GREEN = 2\n    BLUE = 3\n\nprint(Color.RED == 1, len(Color))",
+      "options": [
+        "False 3",
+        "True 3",
+        "False 1",
+        "True 1"
+      ],
+      "answer": 0,
+      "explanation": "A member does not equal a raw number, and the enum has three members.",
+      "verified": true
+    },
+    {
+      "id": "py4-t5-q13",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is the last line printed?",
+      "code": "from dataclasses import dataclass\n\n@dataclass\nclass Task:\n    title: str\n    done: bool = False\n\nt = Task(\"Wash\")\nprint(t)\nt.done = True\nprint(t)",
+      "options": [
+        "Task(title='Wash', done=True)",
+        "Task(title='Wash', done=False)",
+        "Task('Wash')",
+        "TypeError"
+      ],
+      "answer": 0,
+      "explanation": "The field is changed to True before the final print."
+    },
+    {
+      "id": "py4-t5-q14",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "How many members does Level have, and what is Level.HIGH.value?",
+      "code": "from enum import Enum, auto\n\nclass Level(Enum):\n    LOW = auto()\n    MID = auto()\n    HIGH = auto()",
+      "options": [
+        "2 members, value 3",
+        "3 members, value 3",
+        "3 members, value 2",
+        "2 members, value 2"
+      ],
+      "answer": 1,
+      "explanation": "auto() numbers 1, 2, 3, so HIGH is 3 and there are three members."
+    },
+    {
+      "id": "py4-t5-q15",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code raise an error?",
+      "code": "from dataclasses import dataclass\n\n@dataclass\nclass Bag:\n    items: list = []",
+      "options": [
+        "Lists are not allowed in classes",
+        "A mutable default needs field(default_factory=list)",
+        "The class has no methods",
+        "The name Bag is reserved"
+      ],
+      "answer": 1,
+      "explanation": "Dataclass refuses a shared mutable default. Use default_factory."
+    },
+    {
+      "id": "py4-t5-q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does this if never run its body?",
+      "code": "class Color(Enum):\n    RED = 1\n\nif Color.RED == 1:\n    print(\"red\")",
+      "options": [
+        "print is missing",
+        "A member is not equal to the number 1",
+        "RED is not defined",
+        "Enums cannot be compared"
+      ],
+      "answer": 1,
+      "explanation": "Color.RED == 1 is False. Compare with Color.RED or Color.RED.value."
+    },
+    {
+      "id": "py4-t5-q17",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which is the best fit for a point with fixed fields x and y that mostly just carries data?",
+      "options": [
+        "A dataclass",
+        "A global variable",
+        "An Enum",
+        "A lambda"
+      ],
+      "answer": 0,
+      "explanation": "Same known fields and mostly data: a dataclass."
+    },
+    {
+      "id": "py4-t5-q18",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which is best for the days of the week?",
+      "options": [
+        "A dictionary with random keys",
+        "An Enum",
+        "A dataclass with 7 fields",
+        "A recursive function"
+      ],
+      "answer": 1,
+      "explanation": "A small fixed set of named choices is what Enum is for."
+    },
+    {
+      "id": "py4-t5-q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You need a record that must never change and can be a dictionary key. What do you write?",
+      "options": [
+        "@dataclass(order=True)",
+        "@dataclass(frozen=True)",
+        "@dataclass(default=True)",
+        "@dataclass(keys=True)"
+      ],
+      "answer": 1,
+      "explanation": "frozen=True makes it read-only and usable as a key."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "dataclass",
+      "definition": "A class whose boilerplate methods are written for you from a list of fields.",
+      "example": "@dataclass\nclass P:\n    x: int",
+      "category": "OOP"
+    },
+    {
+      "term": "@dataclass",
+      "definition": "The decorator that turns a class into a dataclass.",
+      "example": "from dataclasses import dataclass",
+      "category": "OOP"
+    },
+    {
+      "term": "field",
+      "definition": "A named piece of data in a dataclass, written with a type hint.",
+      "example": "name: str",
+      "category": "OOP"
+    },
+    {
+      "term": "default_factory",
+      "definition": "A function a dataclass calls to make a fresh default, used for lists and dictionaries.",
+      "example": "field(default_factory=list)",
+      "category": "OOP"
+    },
+    {
+      "term": "frozen",
+      "definition": "A dataclass option that makes objects read-only.",
+      "example": "@dataclass(frozen=True)",
+      "category": "OOP"
+    },
+    {
+      "term": "order",
+      "definition": "A dataclass option that adds <, >, <= and >= comparing fields in order.",
+      "example": "@dataclass(order=True)",
+      "category": "OOP"
+    },
+    {
+      "term": "__repr__",
+      "definition": "The special method that gives an object its readable printout.",
+      "example": "Point(x=1, y=2)",
+      "category": "OOP"
+    },
+    {
+      "term": "__eq__",
+      "definition": "The special method behind ==. A dataclass compares all fields.",
+      "example": "Point(1, 2) == Point(1, 2)",
+      "category": "OOP"
+    },
+    {
+      "term": "type hint",
+      "definition": "A note after a colon that says what kind of value a name should hold.",
+      "example": "age: int",
+      "category": "OOP"
+    },
+    {
+      "term": "Enum",
+      "definition": "A class that defines a fixed set of named choices.",
+      "example": "class Color(Enum):\n    RED = 1",
+      "category": "OOP"
+    },
+    {
+      "term": "member",
+      "definition": "One named choice inside an Enum.",
+      "example": "Color.RED",
+      "category": "OOP"
+    },
+    {
+      "term": "auto()",
+      "definition": "Gives enum members automatic numbers 1, 2, 3 and so on.",
+      "example": "RED = auto()",
+      "category": "OOP"
+    },
+    {
+      "term": ".name and .value",
+      "definition": "The label (as text) and the data of an enum member.",
+      "example": "Color.RED.name",
+      "category": "OOP"
+    }
+  ]
+}

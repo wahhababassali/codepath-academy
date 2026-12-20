@@ -1,0 +1,707 @@
+{
+  "id": "py3-t6",
+  "language": "python",
+  "level": 3,
+  "order": 6,
+  "title": "Style, typing and clean code",
+  "summary": "Write readable Python with PEP 8 naming and spacing, docstrings, type hints, small functions and refactoring.",
+  "minutes": 35,
+  "objectives": [
+    "Follow PEP 8 naming and spacing.",
+    "Choose readable names and write a docstring.",
+    "Add type hints and explain that they are not enforced.",
+    "Write small functions and avoid repeating code (DRY).",
+    "Write comments that explain why.",
+    "Refactor messy code into clean code with the same output."
+  ],
+  "intro": [
+    "Two programs can do exactly the same thing, and one of them can be a joy to read while the other is a puzzle. The difference is style. Clean code saves time for everyone who reads it, including you in a month.",
+    "In this lesson you will learn the habits that make Python code easy to read: good names, consistent spacing, docstrings, type hints, small functions and helpful comments. You will finish by cleaning up a messy program."
+  ],
+  "sections": [
+    {
+      "heading": "Why style matters",
+      "body": [
+        {
+          "type": "p",
+          "text": "Code is read far more often than it is written. You will come back to your own program next week and wonder what it does. Other people will read it too. **Clean code** is code that is easy to read, easy to understand and easy to change."
+        },
+        {
+          "type": "p",
+          "text": "Python has an official style guide called **PEP 8**. It is a set of agreed habits, so that Python code looks familiar everywhere. Following it is not about being strict. It is about making life easy for the next reader, who is often you."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "The computer does not care about names, spacing or comments. They are all written for people."
+        }
+      ]
+    },
+    {
+      "heading": "PEP 8: naming and spacing",
+      "body": [
+        {
+          "type": "p",
+          "text": "The most visible part of PEP 8 is how things are named and laid out."
+        },
+        {
+          "type": "table",
+          "head": [
+            "What",
+            "Style",
+            "Example"
+          ],
+          "rows": [
+            [
+              "Variables and functions",
+              "snake_case",
+              "total_price"
+            ],
+            [
+              "Classes",
+              "CapWords",
+              "ShoppingCart"
+            ],
+            [
+              "Constants",
+              "UPPER_SNAKE_CASE",
+              "MAX_SPEED"
+            ],
+            [
+              "Indentation",
+              "4 spaces",
+              "    return x"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Spacing rules are simple: a space on each side of operators such as `=` and `+`, a space after a comma, no space just inside brackets, and two blank lines between top-level functions."
+        },
+        {
+          "type": "code",
+          "code": "# harder to read\nprice=10\nitems=[1,2,3]\ntotal=price*len( items )+1\nprint(total)\n\n# easier to read\nprice = 10\nitems = [1, 2, 3]\ntotal = price * len(items) + 1\nprint(total)",
+          "caption": "Output:\n31\n31"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Keep lines under about 79 characters. Tools called formatters and linters, such as black and flake8, check and fix style for you."
+        }
+      ]
+    },
+    {
+      "heading": "Readable names and docstrings",
+      "body": [
+        {
+          "type": "p",
+          "text": "A good name tells the reader what a thing is without a comment. Prefer `average_mark` to `am`, and `is_valid` to `flag`. Functions are actions, so they are often verbs: `calculate_total`. True or false values read well as questions: `is_empty`, `has_discount`."
+        },
+        {
+          "type": "p",
+          "text": "Avoid single letters like `l` or `O`, which look like digits, and avoid names that are too vague such as `data` or `stuff`. Replace **magic numbers** (unexplained values like `1.2`) with a named constant."
+        },
+        {
+          "type": "p",
+          "text": "A **docstring** is a string in triple quotes right under the `def` line. It says what the function does. Python keeps it, so tools and the `help()` function can show it."
+        },
+        {
+          "type": "code",
+          "code": "def average(numbers):\n    \"\"\"Return the mean of a list of numbers.\"\"\"\n    return sum(numbers) / len(numbers)\n\nprint(average.__doc__)\nprint(average([2, 4, 9]))",
+          "caption": "Output:\nReturn the mean of a list of numbers.\n5.0"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Start a docstring with a short sentence in the imperative: Return, Check, Convert, Count."
+        }
+      ]
+    },
+    {
+      "heading": "Type hints",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Type hints** (also called annotations) say which types a function expects and returns. You write `name: type` for each parameter and `-> type` for the result."
+        },
+        {
+          "type": "code",
+          "code": "def greet(name: str, times: int = 1) -> str:\n    return (\"Hello, \" + name + \"! \") * times\n\nprint(greet(\"Mia\", 2))"
+        },
+        {
+          "type": "p",
+          "text": "They help readers and editors, and external tools such as mypy can use them to find mistakes before running. But Python itself does **not enforce** them. If you pass the wrong type, Python carries on anyway."
+        },
+        {
+          "type": "code",
+          "code": "def double(n: int) -> int:\n    return n * 2\n\nprint(double(4))\nprint(double(\"ab\"))   # a str, not an int, and Python does not complain",
+          "caption": "Output:\n8\nabab"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A type hint is a promise to the reader, not a lock. Python will not stop a wrong type, so do not rely on hints for checking user input."
+        },
+        {
+          "type": "p",
+          "text": "Common hints: `int`, `float`, `str`, `bool`, `list[int]`, `dict[str, int]`, and `None` for a function that returns nothing."
+        }
+      ]
+    },
+    {
+      "heading": "Small functions, DRY and good comments",
+      "body": [
+        {
+          "type": "p",
+          "text": "A function should do one thing. If you cannot describe it without the word and (reads the file and counts the words and prints the report), split it into smaller functions. Small functions are easier to name, test and reuse."
+        },
+        {
+          "type": "p",
+          "text": "**DRY** stands for Don't Repeat Yourself. If the same lines appear in several places, put them in one function. Then a fix or a change happens in one place only."
+        },
+        {
+          "type": "p",
+          "text": "Comments are the last tool, not the first. A comment that repeats the code is noise. A good comment explains **why**, something the code cannot say by itself."
+        },
+        {
+          "type": "code",
+          "code": "# bad: says what the code already says\nx = x + 1   # add 1 to x\n\n# good: says why\nretries = retries + 1   # the first try does not count as a retry"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "An old comment that no longer matches the code is worse than no comment. Update comments whenever you change the code."
+        }
+      ]
+    },
+    {
+      "heading": "Refactoring a messy snippet",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Refactoring** means changing how code is written without changing what it does. Here is a messy program. It works, but nobody can tell what f, a, b, c or 1.2 mean."
+        },
+        {
+          "type": "code",
+          "code": "def f(a,b,c):\n    x=a*b\n    if c==\"y\":\n        x=x*1.2\n    return round(x,2)\n\nprint(f(10,3,\"y\"))\nprint(f(4,5,\"n\"))\nprint(f(2,7,\"y\"))",
+          "caption": "Output:\n36.0\n20\n16.8"
+        },
+        {
+          "type": "p",
+          "text": "We rename things, name the constant, make the flag a clear True or False, and add a docstring. The result prints exactly the same."
+        },
+        {
+          "type": "code",
+          "code": "VAT_RATE = 1.2\n\n\ndef total_price(unit_price, quantity, with_vat):\n    \"\"\"Return the price of an order, with VAT added if with_vat is True.\"\"\"\n    price = unit_price * quantity\n    if with_vat:\n        price = price * VAT_RATE\n    return round(price, 2)\n\n\nprint(total_price(10, 3, True))\nprint(total_price(4, 5, False))\nprint(total_price(2, 7, True))",
+          "caption": "Output:\n36.0\n20\n16.8"
+        },
+        {
+          "type": "p",
+          "text": "Refactor in small steps and run the code (or the tests from the last lesson) after each one. If the output stays the same, you did not break anything."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py3-t6-e1",
+      "title": "Naming, spacing and a docstring",
+      "description": "A small function in PEP 8 style with a docstring you can read at run time.",
+      "code": "def average(numbers):\n    \"\"\"Return the mean of a list of numbers.\"\"\"\n    return sum(numbers) / len(numbers)\n\n\nmarks = [6, 8, 10]\nprint(average.__doc__)\nprint(average(marks))",
+      "runnable": true,
+      "expectedOutput": "Return the mean of a list of numbers.\n8.0",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "snake_case name, a clear parameter name and a docstring directly under def."
+        },
+        {
+          "lines": "6",
+          "text": "Two blank lines after a function, then a well named variable."
+        },
+        {
+          "lines": "7",
+          "text": "__doc__ holds the docstring text."
+        },
+        {
+          "lines": "8",
+          "text": "The function result: 8.0."
+        }
+      ]
+    },
+    {
+      "id": "py3-t6-e2",
+      "title": "Type hints are not enforced",
+      "description": "The hint says int, but Python still runs with a string.",
+      "code": "def double(n: int) -> int:\n    return n * 2\n\nprint(double(4))\nprint(double(\"ab\"))\nprint(double.__annotations__)",
+      "runnable": true,
+      "expectedOutput": "8\nabab\n{'n': <class 'int'>, 'return': <class 'int'>}",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "n: int and -> int are hints only."
+        },
+        {
+          "lines": "4",
+          "text": "With an int the result is 8."
+        },
+        {
+          "lines": "5",
+          "text": "A string is repeated twice. No error, because Python does not check hints."
+        },
+        {
+          "lines": "6",
+          "text": "The hints are stored in __annotations__, so tools can read them."
+        }
+      ]
+    },
+    {
+      "id": "py3-t6-e3",
+      "title": "Before: messy code",
+      "description": "A working but hard to read program.",
+      "code": "def f(a,b,c):\n    x=a*b\n    if c==\"y\":\n        x=x*1.2\n    return round(x,2)\n\nprint(f(10,3,\"y\"))\nprint(f(4,5,\"n\"))\nprint(f(2,7,\"y\"))",
+      "runnable": true,
+      "expectedOutput": "36.0\n20\n16.8",
+      "lineByLine": [
+        {
+          "lines": "1-5",
+          "text": "Names like f, a, b, c and x tell us nothing. What is 1.2? What does c mean?"
+        },
+        {
+          "lines": "7-9",
+          "text": "The calls pass a string flag. We must read the function to know what it does."
+        }
+      ]
+    },
+    {
+      "id": "py3-t6-e4",
+      "title": "After: clean code, same output",
+      "description": "The same program with clear names, a constant, a boolean flag and a docstring.",
+      "code": "VAT_RATE = 1.2\n\n\ndef total_price(unit_price, quantity, with_vat):\n    \"\"\"Return the price of an order, with VAT added if with_vat is True.\"\"\"\n    price = unit_price * quantity\n    if with_vat:\n        price = price * VAT_RATE\n    return round(price, 2)\n\n\nprint(total_price(10, 3, True))\nprint(total_price(4, 5, False))\nprint(total_price(2, 7, True))",
+      "runnable": true,
+      "expectedOutput": "36.0\n20\n16.8",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The magic number 1.2 gets a name."
+        },
+        {
+          "lines": "4-10",
+          "text": "A descriptive function name and parameters, a docstring, and a True or False flag."
+        },
+        {
+          "lines": "13-14",
+          "text": "The calls now read almost like English, and the output matches the messy version."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Unclear, tiny names",
+      "wrong": "def f(a, b):\n    return a * b\n\nprint(f(3, 4))",
+      "fix": "def rectangle_area(width, height):\n    return width * height\n\nprint(rectangle_area(3, 4))",
+      "explanation": "Names are the cheapest documentation. A reader should understand the call without opening the function."
+    },
+    {
+      "title": "Trusting type hints to stop wrong values",
+      "wrong": "def double(n: int) -> int:\n    return n * 2\n\nprint(double(\"ab\"))   # abab, no error",
+      "fix": "def double(n: int) -> int:\n    if not isinstance(n, int):\n        raise TypeError(\"n must be an int\")\n    return n * 2",
+      "explanation": "Python ignores hints when it runs. If a wrong type would be dangerous, check it yourself, or use a tool like mypy."
+    },
+    {
+      "title": "Repeating the same code",
+      "wrong": "print(round(10 * 1.2, 2))\nprint(round(4 * 1.2, 2))\nprint(round(7 * 1.2, 2))",
+      "fix": "VAT_RATE = 1.2\n\ndef with_vat(price):\n    return round(price * VAT_RATE, 2)\n\nprint(with_vat(10))\nprint(with_vat(4))\nprint(with_vat(7))",
+      "explanation": "If the rate changes, the repeated version needs three edits and one is easy to miss. The DRY version needs one."
+    },
+    {
+      "title": "Comments that repeat the code",
+      "wrong": "count = count + 1   # add 1 to count",
+      "fix": "count = count + 1   # the header line is not a data row",
+      "explanation": "A comment should add something the code cannot say: the reason. Repeating the code only adds noise and can go out of date."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py3-t6-x1",
+      "title": "A clean function",
+      "prompt": "Write a function `rectangle_area(width, height)` with a one line docstring that returns width times height. Print the area of a 3 by 4 rectangle.",
+      "starterCode": "# write rectangle_area with a docstring, then print rectangle_area(3, 4)\n",
+      "expectedOutput": "12",
+      "hint": "Use def, put a triple quoted string on the next line, then return width * height.",
+      "solution": "def rectangle_area(width, height):\n    \"\"\"Return the area of a rectangle.\"\"\"\n    return width * height\n\n\nprint(rectangle_area(3, 4))"
+    },
+    {
+      "id": "py3-t6-x2",
+      "title": "Remove the repetition",
+      "prompt": "Three lines repeat the same idea. Finish the function `shout(word)` so it returns the word in upper case followed by an exclamation mark, then print shout(\"hi\"), shout(\"go\") and shout(\"run\").",
+      "starterCode": "def shout(word):\n    pass\n\nprint(shout(\"hi\"))\nprint(shout(\"go\"))\nprint(shout(\"run\"))\n",
+      "expectedOutput": "HI!\nGO!\nRUN!",
+      "hint": "Return word.upper() + \"!\".",
+      "solution": "def shout(word):\n    return word.upper() + \"!\"\n\nprint(shout(\"hi\"))\nprint(shout(\"go\"))\nprint(shout(\"run\"))"
+    },
+    {
+      "id": "py3-t6-x3",
+      "title": "Add type hints",
+      "prompt": "Add type hints so that `average` takes a `list[float]` and returns a `float`. Then print average([2.0, 4.0, 6.0]).",
+      "starterCode": "def average(numbers):\n    return sum(numbers) / len(numbers)\n\n# print the average of [2.0, 4.0, 6.0]\n",
+      "expectedOutput": "4.0",
+      "hint": "Write numbers: list[float] and -> float in the def line.",
+      "solution": "def average(numbers: list[float]) -> float:\n    return sum(numbers) / len(numbers)\n\nprint(average([2.0, 4.0, 6.0]))"
+    }
+  ],
+  "summaryPoints": [
+    "PEP 8 is the Python style guide: snake_case for variables and functions, CapWords for classes, UPPER_CASE for constants, 4 spaces per indent.",
+    "Use descriptive names and replace magic numbers with named constants.",
+    "A docstring under def says what a function does and is stored in __doc__.",
+    "Type hints (n: int, -> str) help readers and tools, but Python does not enforce them.",
+    "Keep functions small, avoid repeating yourself (DRY) and write comments that explain why.",
+    "Refactor in small steps, and check that the output stays the same."
+  ],
+  "nextStep": "You can now write code that is tested and easy to read. In the next lesson you will learn how to organise code into modules and use the standard library.",
+  "quiz": [
+    {
+      "id": "py3-t6-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which naming style does PEP 8 recommend for variables and functions?",
+      "options": [
+        "CapWords",
+        "snake_case",
+        "UPPER_CASE",
+        "camelCase"
+      ],
+      "answer": 1,
+      "explanation": "Variables and functions use lowercase words joined by underscores, like total_price."
+    },
+    {
+      "id": "py3-t6-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which style is used for class names?",
+      "options": [
+        "snake_case",
+        "UPPER_SNAKE_CASE",
+        "CapWords",
+        "kebab-case"
+      ],
+      "answer": 2,
+      "explanation": "Classes use CapWords, such as ShoppingCart."
+    },
+    {
+      "id": "py3-t6-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a docstring?",
+      "options": [
+        "A comment that starts with #",
+        "A string right under def that describes the function",
+        "A type hint",
+        "A kind of error message"
+      ],
+      "answer": 1,
+      "explanation": "A docstring is a triple quoted string at the start of a function. Python stores it in __doc__."
+    },
+    {
+      "id": "py3-t6-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "def greet(name: str) -> str:\n    return \"Hi \" + name\n\nprint(greet(\"Mia\"))",
+      "options": [
+        "Hi",
+        "Mia",
+        "Hi Mia",
+        "TypeError"
+      ],
+      "answer": 2,
+      "explanation": "The hints only describe the types. The function returns Hi Mia.",
+      "verified": true
+    },
+    {
+      "id": "py3-t6-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def double(n: int) -> int:\n    return n * 2\n\nprint(double(\"ab\"))",
+      "options": [
+        "TypeError",
+        "abab",
+        "ab2",
+        "4"
+      ],
+      "answer": 1,
+      "explanation": "Type hints are not enforced. The string is repeated twice.",
+      "verified": true
+    },
+    {
+      "id": "py3-t6-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def f():\n    \"\"\"Say hi.\"\"\"\n    return 1\n\nprint(f.__doc__)",
+      "options": [
+        "1",
+        "None",
+        "f",
+        "Say hi."
+      ],
+      "answer": 3,
+      "explanation": "__doc__ holds the docstring text, Say hi.",
+      "verified": true
+    },
+    {
+      "id": "py3-t6-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def tax(price):\n    return round(price * 1.2, 2)\n\nprint(tax(10), tax(5))",
+      "options": [
+        "12.0 6.0",
+        "12 6",
+        "10 5",
+        "12.0 6"
+      ],
+      "answer": 0,
+      "explanation": "Both calls use the same function, so the same formula is applied: 10 * 1.2 is 12.0 and 5 * 1.2 is 6.0.",
+      "verified": true
+    },
+    {
+      "id": "py3-t6-q8",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What is wrong with this line?",
+      "code": "x = 5   # set x to 10",
+      "options": [
+        "The comment disagrees with the code",
+        "The variable name is too long",
+        "There should be no spaces around =",
+        "Nothing, it is fine"
+      ],
+      "answer": 0,
+      "explanation": "The code sets x to 5 but the comment says 10. A wrong comment misleads the reader."
+    },
+    {
+      "id": "py3-t6-q9",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What should a good comment explain?",
+      "options": [
+        "Why the code does something",
+        "What each word means",
+        "The name of the file",
+        "How to type the code"
+      ],
+      "answer": 0,
+      "explanation": "The code shows what happens. A comment is most useful for the reason behind it."
+    },
+    {
+      "id": "py3-t6-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "def area(w: int, h: int) -> int:\n    return w * h\n\nprint(area(2.5, 2))",
+      "options": [
+        "5",
+        "TypeError",
+        "2.5",
+        "5.0"
+      ],
+      "answer": 3,
+      "explanation": "Python ignores the hints, so 2.5 * 2 is 5.0, a float.",
+      "verified": true
+    },
+    {
+      "id": "py3-t6-q11",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A function reads a file, counts the words and prints a report. What is the best improvement?",
+      "options": [
+        "Add more comments",
+        "Rename it to f",
+        "Split it into smaller functions that each do one thing",
+        "Delete the report"
+      ],
+      "answer": 2,
+      "explanation": "Small functions with one job are easier to name, test and reuse."
+    },
+    {
+      "id": "py3-t6-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "def total(prices: list[float]) -> float:\n    return sum(prices)\n\nprint(total.__annotations__)",
+      "options": [
+        "{}",
+        "{'prices': list[float], 'return': <class 'float'>}",
+        "{'prices': list, 'return': float}",
+        "[list[float], float]"
+      ],
+      "answer": 1,
+      "explanation": "Hints are stored in the __annotations__ dictionary. This one prints it in its own format.",
+      "verified": true
+    },
+    {
+      "id": "py3-t6-q13",
+      "kind": "trace",
+      "difficulty": 1,
+      "question": "What does label(50) return?",
+      "code": "def label(score):\n    if score >= 50:\n        return \"pass\"\n    return \"fail\"",
+      "options": [
+        "pass",
+        "fail",
+        "None",
+        "An error"
+      ],
+      "answer": 0,
+      "explanation": "50 >= 50 is True, so the function returns pass."
+    },
+    {
+      "id": "py3-t6-q14",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "How many spaces does PEP 8 recommend for one level of indentation?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answer": 3,
+      "explanation": "Four spaces per level is the Python standard."
+    },
+    {
+      "id": "py3-t6-q15",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which is the best name for a function that checks whether a number is prime?",
+      "options": [
+        "p",
+        "check",
+        "is_prime",
+        "Prime_Number_Thing"
+      ],
+      "answer": 2,
+      "explanation": "is_prime is lowercase, descriptive and reads like a yes or no question."
+    },
+    {
+      "id": "py3-t6-q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What can a tool such as mypy do with type hints that Python itself does not?",
+      "options": [
+        "Run the code faster",
+        "Find type mistakes before the program runs",
+        "Turn hints into comments",
+        "Change the wrong types automatically"
+      ],
+      "answer": 1,
+      "explanation": "Python ignores hints at run time, while mypy reads them and warns about mismatches."
+    },
+    {
+      "id": "py3-t6-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "The expression price * 1.2 appears in five places, and the rate is about to change. What is the best fix?",
+      "options": [
+        "Add a comment to each place",
+        "Change all five places by hand each time",
+        "Put the rate in a named constant and the formula in one function",
+        "Delete four of them"
+      ],
+      "answer": 2,
+      "explanation": "A named constant and one function means the change happens in one place (DRY)."
+    },
+    {
+      "id": "py3-t6-q18",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def greet(name, punctuation=\"!\"):\n    return \"Hello, \" + name + punctuation\n\nprint(greet(\"Zoe\"))",
+      "options": [
+        "Hello, Zoe!",
+        "Hello, Zoe",
+        "Hello, Zoe.",
+        "Hello Zoe!"
+      ],
+      "answer": 0,
+      "explanation": "The default punctuation is an exclamation mark, so the result is Hello, Zoe!",
+      "verified": true
+    }
+  ],
+  "glossary": [
+    {
+      "term": "PEP 8",
+      "definition": "The official style guide for Python code.",
+      "example": "Use 4 spaces and snake_case",
+      "category": "Tooling"
+    },
+    {
+      "term": "snake_case",
+      "definition": "A naming style with lowercase words joined by underscores, used for variables and functions.",
+      "example": "total_price",
+      "category": "Syntax"
+    },
+    {
+      "term": "CapWords",
+      "definition": "A naming style where each word starts with a capital letter, used for classes.",
+      "example": "ShoppingCart",
+      "category": "Syntax"
+    },
+    {
+      "term": "constant",
+      "definition": "A name for a value that should not change, written in capital letters by convention.",
+      "example": "MAX_SPEED = 120",
+      "category": "Syntax"
+    },
+    {
+      "term": "magic number",
+      "definition": "An unexplained value in code that is better replaced by a named constant.",
+      "example": "price * 1.2",
+      "category": "Design"
+    },
+    {
+      "term": "docstring",
+      "definition": "A triple quoted string under def that describes what a function does.",
+      "example": "\"\"\"Return the mean.\"\"\"",
+      "category": "Syntax"
+    },
+    {
+      "term": "type hint",
+      "definition": "A note in the code about the expected type of a value. Python does not enforce it.",
+      "example": "def f(n: int) -> int:",
+      "category": "Language features"
+    },
+    {
+      "term": "annotation",
+      "definition": "Another word for a type hint, stored by Python in __annotations__.",
+      "example": "n: int",
+      "category": "Language features"
+    },
+    {
+      "term": "refactoring",
+      "definition": "Improving how code is written without changing what it does.",
+      "example": "Renaming f to total_price",
+      "category": "Design"
+    },
+    {
+      "term": "DRY",
+      "definition": "Don't Repeat Yourself: put repeated code in one place such as a function.",
+      "example": "One tax() function instead of copies",
+      "category": "Design"
+    },
+    {
+      "term": "linter",
+      "definition": "A tool that reads code and warns about style problems and likely mistakes.",
+      "example": "flake8",
+      "category": "Tooling"
+    },
+    {
+      "term": "formatter",
+      "definition": "A tool that rewrites code automatically to follow a consistent style.",
+      "example": "black",
+      "category": "Tooling"
+    }
+  ]
+}

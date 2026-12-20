@@ -1,0 +1,922 @@
+{
+  "id": "js1-t3",
+  "language": "javascript",
+  "level": 1,
+  "order": 3,
+  "title": "Strings and template literals",
+  "summary": "Create, join, slice and tidy up text with strings, template literals and handy string methods.",
+  "minutes": 30,
+  "objectives": [
+    "Write strings with single quotes, double quotes and backticks.",
+    "Build text with template literals and ${} instead of gluing pieces together.",
+    "Read single characters and parts of a string with length, [i], at() and slice().",
+    "Explain why strings are immutable and use methods that return a new string.",
+    "Use common methods such as toUpperCase(), trim(), includes(), replaceAll() and padStart().",
+    "Convert between strings and numbers with Number() and String()."
+  ],
+  "intro": [
+    "Almost every program works with text: names, messages, passwords, search words. In JavaScript, a piece of text is called a string.",
+    "In this lesson you will learn to write strings in three ways, to mix values into text, to look inside a string, and to clean it up with ready-made tools called methods. At the end you will read a name from the user and greet them."
+  ],
+  "sections": [
+    {
+      "heading": "Three ways to write a string",
+      "body": [
+        {
+          "type": "p",
+          "text": "A string is text between quotes. JavaScript accepts three kinds of quotes, and they all make the same type of value."
+        },
+        {
+          "type": "code",
+          "code": "const a = 'single quotes';\nconst b = \"double quotes\";\nconst c = `backticks`;\nconsole.log(a, b, c);",
+          "caption": "Output:\nsingle quotes double quotes backticks"
+        },
+        {
+          "type": "p",
+          "text": "Single and double quotes are interchangeable. Pick one style and stick to it. The trick is that the quote you open with is the quote that ends the string, so you can use the other kind inside without any fuss."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"It's a sunny day\");\nconsole.log('She said \"hi\"');"
+        },
+        {
+          "type": "p",
+          "text": "Backticks are special. They are used for **template literals**, which you will meet in the next section."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "The backtick key is usually at the top left of the keyboard, next to the number 1. It is not the same as the apostrophe."
+        }
+      ]
+    },
+    {
+      "heading": "Template literals: text with values inside",
+      "body": [
+        {
+          "type": "p",
+          "text": "You can join strings with `+`, but it gets messy fast. A template literal is much nicer. Write the text between backticks, and put any value or calculation inside `${ }`."
+        },
+        {
+          "type": "code",
+          "code": "const name = \"Mia\";\nconst age = 12;\nconsole.log(\"Hi \" + name + \", you are \" + age + \".\");   // the old, messy way\nconsole.log(`Hi ${name}, you are ${age}.`);              // the tidy way",
+          "caption": "Both lines print: Hi Mia, you are 12."
+        },
+        {
+          "type": "p",
+          "text": "Inside `${ }` you can put any expression, not just a variable name. JavaScript works it out and drops the result into the text. This is called **interpolation**."
+        },
+        {
+          "type": "code",
+          "code": "console.log(`Next year: ${age + 1}`);   // Next year: 13\nconsole.log(`2 + 3 = ${2 + 3}`);        // 2 + 3 = 5"
+        },
+        {
+          "type": "p",
+          "text": "Template literals can also run over several lines. Every new line you type stays in the text."
+        },
+        {
+          "type": "code",
+          "code": "const poem = `Roses are red,\nViolets are blue.`;\nconsole.log(poem);",
+          "caption": "Output:\nRoses are red,\nViolets are blue."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Reach for backticks whenever your text contains a variable. Reach for plain quotes when it does not."
+        }
+      ]
+    },
+    {
+      "heading": "Escapes: special characters",
+      "body": [
+        {
+          "type": "p",
+          "text": "Some characters are hard to type inside a string, such as a new line. JavaScript lets you write them with a backslash followed by a letter. This is called an **escape sequence**."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Escape",
+            "Meaning",
+            "Example",
+            "Result"
+          ],
+          "rows": [
+            [
+              "`\\n`",
+              "New line",
+              "`\"a\\nb\"`",
+              "`a` then `b` on the next line"
+            ],
+            [
+              "`\\\"`",
+              "A double quote",
+              "`\"say \\\"hi\\\"\"`",
+              "`say \"hi\"`"
+            ],
+            [
+              "`\\'`",
+              "A single quote",
+              "`'it\\'s'`",
+              "`it's`"
+            ],
+            [
+              "`\\\\`",
+              "A backslash",
+              "`\"C:\\\\games\"`",
+              "`C:\\games`"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "The backslash is the escape character, so to show a real backslash you must write two of them: `\\\\`."
+        }
+      ]
+    },
+    {
+      "heading": "Looking inside a string",
+      "body": [
+        {
+          "type": "p",
+          "text": "Every string knows how many characters it holds. That number is its `length`. Notice there are no brackets after it, because `length` is a property, not a method."
+        },
+        {
+          "type": "p",
+          "text": "Each character has a position called an **index**. The first character is at index 0, not 1. This surprises almost every beginner."
+        },
+        {
+          "type": "code",
+          "code": "const word = \"Hello\";\nconsole.log(word.length);    // 5\nconsole.log(word[0]);        // H\nconsole.log(word[4]);        // o\nconsole.log(word.charAt(1)); // e\nconsole.log(word.at(-1));    // o  (the last character)\nconsole.log(word[10]);       // undefined"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`word[i]` gives the character at index `i`. Asking for an index that does not exist gives `undefined`.",
+            "`word.charAt(i)` does the same, but gives an empty string for a missing index.",
+            "`word.at(-1)` counts from the end. `-1` is the last character, `-2` the one before it."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "To get a piece of a string, use `slice(start, end)`. It includes the character at `start` but stops just before `end`. Leave out `end` to go to the finish."
+        },
+        {
+          "type": "code",
+          "code": "const s = \"JavaScript\";\nconsole.log(s.slice(0, 4));   // Java\nconsole.log(s.slice(4));      // Script\nconsole.log(s.slice(-6));     // Script"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Think of the numbers in slice as lines between the letters. slice(0, 4) cuts at line 0 and line 4, so you get the first four letters."
+        },
+        {
+          "type": "p",
+          "text": "There is also `substring(start, end)`. It works like `slice` for everyday use, but it cannot count from the end. Most people simply use `slice`."
+        }
+      ]
+    },
+    {
+      "heading": "Strings never change",
+      "body": [
+        {
+          "type": "p",
+          "text": "Strings are **immutable**. That is a fancy word meaning that once a string exists, its characters cannot be changed. Every string method gives you a brand new string and leaves the original alone."
+        },
+        {
+          "type": "code",
+          "code": "let text = \"hello\";\ntext.toUpperCase();          // makes \"HELLO\" but throws it away\nconsole.log(text);           // hello\n\ntext = text.toUpperCase();   // keep the new string\nconsole.log(text);           // HELLO"
+        },
+        {
+          "type": "p",
+          "text": "Writing `text[0] = \"J\"` does nothing at all, because you cannot edit one character. To change a string, build a new one and store it in a variable."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Calling a method without saving the result is a classic bug. If you do not store the new string (or print it), it is lost."
+        }
+      ]
+    },
+    {
+      "heading": "Handy string methods",
+      "body": [
+        {
+          "type": "p",
+          "text": "Methods are built-in tools you call with a dot. Here are the ones you will use most. Each one returns something new."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "What it does",
+            "Example",
+            "Result"
+          ],
+          "rows": [
+            [
+              "`toUpperCase()`",
+              "All capitals",
+              "`\"hi\".toUpperCase()`",
+              "`\"HI\"`"
+            ],
+            [
+              "`toLowerCase()`",
+              "All small letters",
+              "`\"Hi\".toLowerCase()`",
+              "`\"hi\"`"
+            ],
+            [
+              "`trim()`",
+              "Removes spaces at both ends",
+              "`\"  hi  \".trim()`",
+              "`\"hi\"`"
+            ],
+            [
+              "`includes(x)`",
+              "Is x somewhere inside?",
+              "`\"banana\".includes(\"nan\")`",
+              "`true`"
+            ],
+            [
+              "`indexOf(x)`",
+              "Position of x, or -1",
+              "`\"banana\".indexOf(\"n\")`",
+              "`2`"
+            ],
+            [
+              "`startsWith(x)`",
+              "Does it begin with x?",
+              "`\"banana\".startsWith(\"ba\")`",
+              "`true`"
+            ],
+            [
+              "`endsWith(x)`",
+              "Does it finish with x?",
+              "`\"banana\".endsWith(\"na\")`",
+              "`true`"
+            ],
+            [
+              "`replace(a, b)`",
+              "Swaps the first a for b",
+              "`\"a-b-c\".replace(\"-\", \"+\")`",
+              "`\"a+b-c\"`"
+            ],
+            [
+              "`replaceAll(a, b)`",
+              "Swaps every a for b",
+              "`\"a-b-c\".replaceAll(\"-\", \"+\")`",
+              "`\"a+b+c\"`"
+            ],
+            [
+              "`repeat(n)`",
+              "Repeats the text n times",
+              "`\"ab\".repeat(3)`",
+              "`\"ababab\"`"
+            ],
+            [
+              "`padStart(n, x)`",
+              "Pads the front until the length is n",
+              "`\"7\".padStart(3, \"0\")`",
+              "`\"007\"`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Methods can be chained, because each one returns a string that the next one can work on."
+        },
+        {
+          "type": "code",
+          "code": "const input = \"  mIA  \";\nconst clean = input.trim().toLowerCase();\nconsole.log(clean);   // mia"
+        },
+        {
+          "type": "p",
+          "text": "Two more are useful right away. `split(separator)` cuts a string into a list of pieces, and `join(glue)` puts a list back together. You will learn about lists properly in a later lesson, so just watch how they behave."
+        },
+        {
+          "type": "code",
+          "code": "const parts = \"red,green,blue\".split(\",\");\nconsole.log(parts);              // [ 'red', 'green', 'blue' ]\nconsole.log(parts.join(\" - \"));  // red - green - blue"
+        }
+      ]
+    },
+    {
+      "heading": "Comparing strings",
+      "body": [
+        {
+          "type": "p",
+          "text": "Use `===` to check whether two strings are exactly the same. Capital letters matter, so `\"Yes\"` and `\"yes\"` are different."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"yes\" === \"yes\");   // true\nconsole.log(\"yes\" === \"Yes\");   // false\nconsole.log(\"yes\" === \"yes \");  // false (a hidden space!)"
+        },
+        {
+          "type": "p",
+          "text": "To ignore capitals and stray spaces, tidy both sides first. This is why `trim()` and `toLowerCase()` are so popular for user input."
+        },
+        {
+          "type": "code",
+          "code": "const answer = \"  YES \";\nconsole.log(answer.trim().toLowerCase() === \"yes\");   // true"
+        },
+        {
+          "type": "p",
+          "text": "You can also use `<` and `>`. Strings are compared letter by letter in dictionary-like order, but every capital letter comes before every small letter."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"apple\" < \"banana\");   // true\nconsole.log(\"Zebra\" < \"apple\");    // true (capitals come first)"
+        }
+      ]
+    },
+    {
+      "heading": "Strings and numbers",
+      "body": [
+        {
+          "type": "p",
+          "text": "The text `\"5\"` and the number `5` are different things. This matters because `+` joins strings but adds numbers."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"5\" + 3);           // 53   (joined as text)\nconsole.log(5 + 3);             // 8\nconsole.log(Number(\"5\") + 3);   // 8"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`Number(\"42\")` turns text into a number. `Number(\"3.5\")` gives `3.5`.",
+            "`Number(\"hello\")` does not crash. It gives `NaN`, which stands for \"Not a Number\".",
+            "`parseInt(\"42px\")` reads the whole number at the start of a string and ignores the rest, giving `42`.",
+            "`String(99)` turns a number into the text `\"99\"`."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The other maths symbols, such as `-`, `*` and `/`, always try to turn text into numbers first. Only `+` is torn between adding and joining, so it picks joining whenever one side is a string."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"10\" - 4);   // 6\nconsole.log(\"10\" * 2);   // 20\nconsole.log(\"10\" + 2);   // 102"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Text typed by a user always arrives as a string, even if it looks like a number. Convert it with Number() before doing maths."
+        }
+      ]
+    },
+    {
+      "heading": "Asking the user a question",
+      "body": [
+        {
+          "type": "p",
+          "text": "In this course, `prompt(\"question\")` shows the question, waits for the user to type a line, and hands that line back to you as a string. If there is nothing left to read, you get `null`."
+        },
+        {
+          "type": "code",
+          "code": "const name = prompt(\"What is your name? \");\nconsole.log(`Nice to meet you, ${name}!`);"
+        },
+        {
+          "type": "p",
+          "text": "Because the answer is a string, everything from this lesson applies to it. Tidy it with `trim()`, change its case, or convert it with `Number()`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "End your question with a space, like \"Name: \", so the typed answer does not touch the question text."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js1-t3-e1",
+      "title": "Quotes, templates and escapes",
+      "description": "Three kinds of quotes, a template literal and some escape sequences.",
+      "code": "const name = \"Mia\";\nconst age = 12;\nconsole.log('Single quotes');\nconsole.log(`Hi ${name}, next year you will be ${age + 1}.`);\nconsole.log(\"She said \\\"hello\\\"\");\nconsole.log(\"Line one\\nLine two\");\nconsole.log(\"C:\\\\games\");",
+      "runnable": true,
+      "expectedOutput": "Single quotes\nHi Mia, next year you will be 13.\nShe said \"hello\"\nLine one\nLine two\nC:\\games",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "Two variables we will mix into text."
+        },
+        {
+          "lines": "4",
+          "text": "`${age + 1}` is worked out first, then dropped into the text."
+        },
+        {
+          "lines": "5",
+          "text": "`\\\"` puts a double quote inside a double-quoted string."
+        },
+        {
+          "lines": "6-7",
+          "text": "`\\n` starts a new line, and `\\\\` prints one backslash."
+        }
+      ]
+    },
+    {
+      "id": "js1-t3-e2",
+      "title": "Exploring a string",
+      "description": "Length, indexes, slices and a few methods on one word.",
+      "code": "const word = \"JavaScript\";\nconsole.log(word.length);\nconsole.log(word[0]);\nconsole.log(word.at(-1));\nconsole.log(word.slice(0, 4));\nconsole.log(word.slice(4));\nconsole.log(word.toUpperCase());\nconsole.log(word.indexOf(\"Script\"));\nconsole.log(word.includes(\"Java\"));\nconsole.log(word);",
+      "runnable": true,
+      "expectedOutput": "10\nJ\nt\nJava\nScript\nJAVASCRIPT\n4\ntrue\nJavaScript",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "`length` counts the characters: 10."
+        },
+        {
+          "lines": "3-4",
+          "text": "Index 0 is the first letter. `at(-1)` is the last."
+        },
+        {
+          "lines": "5-6",
+          "text": "`slice(0, 4)` stops before index 4. `slice(4)` runs to the end."
+        },
+        {
+          "lines": "10",
+          "text": "The original is unchanged, because strings are immutable."
+        }
+      ]
+    },
+    {
+      "id": "js1-t3-e3",
+      "title": "A friendly greeting",
+      "description": "Read a name and an age, tidy the name and greet the user. The stdin box stands in for what the user types.",
+      "code": "const raw = prompt(\"Your name: \");\nconst name = raw.trim();\nconst first = name[0].toUpperCase() + name.slice(1).toLowerCase();\nconst age = Number(prompt(\"Your age: \"));\nconsole.log(`Hello, ${first}!`);\nconsole.log(`Your name has ${name.length} letters.`);\nconsole.log(`Next year you will be ${age + 1}.`);",
+      "runnable": true,
+      "expectedOutput": "Your name: Your age: Hello, Mia!\nYour name has 3 letters.\nNext year you will be 13.",
+      "stdin": "  mIA \n12\n",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "`trim()` removes the stray spaces around the typed name."
+        },
+        {
+          "lines": "3",
+          "text": "Capital first letter, then the rest in small letters."
+        },
+        {
+          "lines": "4",
+          "text": "`Number()` turns the typed text into a real number."
+        },
+        {
+          "lines": "7",
+          "text": "Because `age` is a number, `age + 1` adds."
+        }
+      ]
+    },
+    {
+      "id": "js1-t3-e4",
+      "title": "Split, join, replace and pad",
+      "description": "A tour of some everyday string tools.",
+      "code": "const colors = \"red,green,blue\".split(\",\");\nconsole.log(colors);\nconsole.log(colors.join(\" - \"));\nconsole.log(\"ha\".repeat(3));\nconsole.log(\"7\".padStart(3, \"0\"));\nconsole.log(\"a-b-c\".replaceAll(\"-\", \"+\"));\nconsole.log(\"a-b-c\".replace(\"-\", \"+\"));",
+      "runnable": true,
+      "expectedOutput": "[ 'red', 'green', 'blue' ]\nred - green - blue\nhahaha\n007\na+b+c\na+b-c",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "`split(\",\")` cuts at every comma and gives a list of three strings."
+        },
+        {
+          "lines": "3",
+          "text": "`join` glues the pieces back together with ` - ` between them."
+        },
+        {
+          "lines": "6-7",
+          "text": "`replaceAll` swaps every dash, `replace` only the first."
+        }
+      ]
+    },
+    {
+      "id": "js1-t3-e5",
+      "title": "Comparing and converting",
+      "description": "Strict equality on strings and converting between text and numbers.",
+      "code": "console.log(\"apple\" === \"apple\");\nconsole.log(\"apple\" === \"Apple\");\nconsole.log(\"a\" < \"b\");\nconsole.log(\"10\" + 5);\nconsole.log(Number(\"10\") + 5);\nconsole.log(Number(\"abc\"));\nconsole.log(parseInt(\"42px\"));\nconsole.log(String(99) + \"!\");",
+      "runnable": true,
+      "expectedOutput": "true\nfalse\ntrue\n105\n15\nNaN\n42\n99!",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "Capital letters count, so these two words are different."
+        },
+        {
+          "lines": "4-5",
+          "text": "`+` joins when one side is text, and adds once both are numbers."
+        },
+        {
+          "lines": "6-7",
+          "text": "Bad text becomes `NaN`. `parseInt` reads the digits at the start."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting that methods return a new string",
+      "wrong": "let name = \"mia\";\nname.toUpperCase();\nconsole.log(name);   // still mia",
+      "fix": "let name = \"mia\";\nname = name.toUpperCase();\nconsole.log(name);   // MIA",
+      "explanation": "Strings are immutable. A method gives you a new string, so save it in a variable or print it straight away."
+    },
+    {
+      "title": "Adding typed text without converting",
+      "wrong": "const a = prompt(\"First: \");\nconst b = prompt(\"Second: \");\nconsole.log(a + b);   // 3 and 4 give 34",
+      "fix": "const a = Number(prompt(\"First: \"));\nconst b = Number(prompt(\"Second: \"));\nconsole.log(a + b);   // 7",
+      "explanation": "prompt() always gives a string, and + on strings joins them. Convert with Number() first."
+    },
+    {
+      "title": "Using quotes instead of backticks for ${}",
+      "wrong": "const name = \"Mia\";\nconsole.log(\"Hello ${name}\");   // prints Hello ${name}",
+      "fix": "const name = \"Mia\";\nconsole.log(`Hello ${name}`);   // prints Hello Mia",
+      "explanation": "Only template literals, written with backticks, understand ${}. Normal quotes treat it as plain text."
+    },
+    {
+      "title": "Counting positions from 1",
+      "wrong": "const word = \"cat\";\nconsole.log(word[3]);   // undefined",
+      "fix": "const word = \"cat\";\nconsole.log(word[2]);          // t\nconsole.log(word[word.length - 1]);   // t",
+      "explanation": "Indexes start at 0, so the last index is length - 1. You can also use word.at(-1)."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js1-t3-x1",
+      "title": "Initials",
+      "prompt": "Read a first name and a last name. Print the initials in capitals with dots, in the form `Initials: M.K.`",
+      "starterCode": "const first = prompt(\"First: \");\nconst last = prompt(\"Last: \");\n// print the initials here\n",
+      "expectedOutput": "First: Last: Initials: M.K.",
+      "hint": "Take the first character of each name with [0], then use toUpperCase().",
+      "solution": "const first = prompt(\"First: \");\nconst last = prompt(\"Last: \");\nconsole.log(`Initials: ${first[0].toUpperCase()}.${last[0].toUpperCase()}.`);",
+      "stdin": "mia\nkhan\n"
+    },
+    {
+      "id": "js1-t3-x2",
+      "title": "Receipt line",
+      "prompt": "Use a template literal to print the line `3 x tea = 12` from the three variables.",
+      "starterCode": "const item = \"tea\";\nconst price = 4;\nconst qty = 3;\n// print the receipt line\n",
+      "expectedOutput": "3 x tea = 12",
+      "hint": "Put ${qty}, ${item} and ${price * qty} inside backticks.",
+      "solution": "const item = \"tea\";\nconst price = 4;\nconst qty = 3;\nconsole.log(`${qty} x ${item} = ${price * qty}`);"
+    },
+    {
+      "id": "js1-t3-x3",
+      "title": "Zero-padded number",
+      "prompt": "Print the number 42 as a five-digit string with leading zeros: `00042`.",
+      "starterCode": "const n = 42;\nconsole.log(n);\n",
+      "expectedOutput": "00042",
+      "hint": "padStart works on strings, so turn the number into a string first with String(n).",
+      "solution": "const n = 42;\nconsole.log(String(n).padStart(5, \"0\"));"
+    }
+  ],
+  "summaryPoints": [
+    "Strings can be written with 'single', \"double\" or `backtick` quotes.",
+    "Template literals use backticks and ${} to put values and calculations inside text.",
+    "Indexes start at 0. Use [i], at() and slice(start, end) to read parts of a string.",
+    "Strings are immutable: methods return a new string, so save the result.",
+    "trim(), toLowerCase(), includes(), replaceAll() and padStart() are everyday tools.",
+    "Use === to compare strings, and Number() to turn text into a number.",
+    "prompt() always returns a string, or null if there is no more input."
+  ],
+  "nextStep": "Now your programs can work with text. In the next lesson you will teach them to make decisions with if, else and switch.",
+  "quiz": [
+    {
+      "id": "js1-t3-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which kind of quotes lets you put ${} inside the text?",
+      "options": [
+        "Single quotes",
+        "Double quotes",
+        "Backticks",
+        "Parentheses"
+      ],
+      "answer": 2,
+      "explanation": "Only template literals, written with backticks, understand ${}."
+    },
+    {
+      "id": "js1-t3-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(\"Hi\".length);",
+      "options": [
+        "1",
+        "2",
+        "Hi",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "length counts the characters. \"Hi\" has two.",
+      "verified": true
+    },
+    {
+      "id": "js1-t3-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(\"cat\"[0]);",
+      "options": [
+        "c",
+        "cat",
+        "t",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "Indexes start at 0, so [0] is the first character.",
+      "verified": true
+    },
+    {
+      "id": "js1-t3-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const n = \"Sam\";\nconsole.log(`Hi ${n}!`);",
+      "options": [
+        "Hi ${n}!",
+        "Hi n!",
+        "Hi, Sam",
+        "Hi Sam!"
+      ],
+      "answer": 3,
+      "explanation": "Inside backticks, ${n} is replaced by the value of n.",
+      "verified": true
+    },
+    {
+      "id": "js1-t3-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"JavaScript\".slice(0, 4));",
+      "options": [
+        "Jav",
+        "Java",
+        "avaS",
+        "JavaS"
+      ],
+      "answer": 1,
+      "explanation": "slice(0, 4) takes indexes 0 to 3 and stops before index 4.",
+      "verified": true
+    },
+    {
+      "id": "js1-t3-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"a-b-c\".replace(\"-\", \"+\"));",
+      "options": [
+        "a+b+c",
+        "a-b-c",
+        "a+b-c",
+        "a b c"
+      ],
+      "answer": 2,
+      "explanation": "replace changes only the first match. replaceAll would change every dash.",
+      "verified": true
+    },
+    {
+      "id": "js1-t3-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"5\" + 3);",
+      "options": [
+        "53",
+        "8",
+        "5 3",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "When one side of + is a string, JavaScript joins instead of adding.",
+      "verified": true
+    },
+    {
+      "id": "js1-t3-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"5\" * 3);",
+      "options": [
+        "53",
+        "555",
+        "Error",
+        "15"
+      ],
+      "answer": 3,
+      "explanation": "The * symbol turns the text \"5\" into a number first, so the result is 15.",
+      "verified": true
+    },
+    {
+      "id": "js1-t3-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const s = \"hello\";\ns.toUpperCase();\nconsole.log(s);",
+      "options": [
+        "HELLO",
+        "hello",
+        "Hello",
+        "undefined"
+      ],
+      "answer": 1,
+      "explanation": "Strings are immutable. toUpperCase() returned a new string that was never saved, so s is unchanged.",
+      "verified": true
+    },
+    {
+      "id": "js1-t3-q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "A learner wants to turn cat into bat, but s stays cat. Why?",
+      "code": "let s = \"cat\";\ns[0] = \"b\";\nconsole.log(s);",
+      "options": [
+        "const is not allowed here",
+        "Strings must use double quotes",
+        "Strings are immutable, so build a new string instead",
+        "Indexes start at 1"
+      ],
+      "answer": 2,
+      "explanation": "You cannot change one character of a string. Build a new one, for example \"b\" + s.slice(1)."
+    },
+    {
+      "id": "js1-t3-q11",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is the value of result.length after the last line?",
+      "code": "const text = \"  hi  \";\nconst result = text.trim().toUpperCase();",
+      "options": [
+        "2",
+        "4",
+        "6",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "trim() removes the spaces, leaving \"hi\". After toUpperCase() it is \"HI\", which has 2 characters."
+    },
+    {
+      "id": "js1-t3-q12",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which expression gives the last character of the string word?",
+      "options": [
+        "word[word.length]",
+        "word.last()",
+        "word[-1]",
+        "word.at(-1)"
+      ],
+      "answer": 3,
+      "explanation": "at(-1) counts from the end. word[word.length - 1] also works, but word[word.length] is one past the end."
+    },
+    {
+      "id": "js1-t3-q13",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does Number(\"abc\") give?",
+      "options": [
+        "0",
+        "NaN",
+        "An error that stops the program",
+        "undefined"
+      ],
+      "answer": 1,
+      "explanation": "The text cannot become a number, so JavaScript gives NaN (Not a Number) and keeps going."
+    },
+    {
+      "id": "js1-t3-q14",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line turns the number 7 into the text 007?",
+      "options": [
+        "7.padStart(3, \"0\")",
+        "\"7\".pad(3)",
+        "String(7).padStart(3, \"0\")",
+        "\"7\" + \"00\""
+      ],
+      "answer": 2,
+      "explanation": "padStart belongs to strings, so convert the number with String() first. Then it adds zeros at the front until the length is 3."
+    },
+    {
+      "id": "js1-t3-q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(\"abc\" < \"abd\", \"B\" < \"a\");",
+      "options": [
+        "true false",
+        "false true",
+        "false false",
+        "true true"
+      ],
+      "answer": 3,
+      "explanation": "Strings are compared letter by letter, and every capital letter sorts before every small letter.",
+      "verified": true
+    },
+    {
+      "id": "js1-t3-q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(\"ha\".repeat(2).toUpperCase().indexOf(\"A\"));",
+      "options": [
+        "1",
+        "0",
+        "2",
+        "-1"
+      ],
+      "answer": 0,
+      "explanation": "The chain builds \"hahaha\"'s smaller cousin \"haha\", then \"HAHA\". The first \"A\" is at index 1.",
+      "verified": true
+    }
+  ],
+  "glossary": [
+    {
+      "term": "string",
+      "definition": "Text in a program, written between quotes.",
+      "example": "\"hello\"",
+      "category": "Types"
+    },
+    {
+      "term": "template literal",
+      "definition": "A string written with backticks that can hold values in ${} and run over several lines.",
+      "example": "`Hi ${name}`",
+      "category": "Syntax"
+    },
+    {
+      "term": "interpolation",
+      "definition": "Putting the result of an expression inside a string with ${}.",
+      "example": "`2 + 3 = ${2 + 3}`",
+      "category": "Syntax"
+    },
+    {
+      "term": "escape sequence",
+      "definition": "A backslash plus a character that stands for something hard to type, such as a new line.",
+      "example": "\"a\\nb\"",
+      "category": "Syntax"
+    },
+    {
+      "term": "length",
+      "definition": "A property that tells how many characters a string holds.",
+      "example": "\"cat\".length",
+      "category": "Types"
+    },
+    {
+      "term": "index",
+      "definition": "The position of a character in a string. The first one is 0.",
+      "example": "\"cat\"[1]",
+      "category": "Types"
+    },
+    {
+      "term": "immutable",
+      "definition": "Cannot be changed after it is created. Strings are immutable, so methods return new strings.",
+      "example": "s.toUpperCase()",
+      "category": "Types"
+    },
+    {
+      "term": "slice()",
+      "definition": "Returns a piece of a string from a start index up to, but not including, an end index.",
+      "example": "\"Hello\".slice(1, 3)",
+      "category": "Methods"
+    },
+    {
+      "term": "trim()",
+      "definition": "Returns a copy of the string without spaces at the start and end.",
+      "example": "\"  hi \".trim()",
+      "category": "Methods"
+    },
+    {
+      "term": "includes()",
+      "definition": "Tells whether a string contains some text, as true or false.",
+      "example": "\"banana\".includes(\"nan\")",
+      "category": "Methods"
+    },
+    {
+      "term": "replaceAll()",
+      "definition": "Returns a copy of the string with every match of some text swapped for other text.",
+      "example": "\"a-b\".replaceAll(\"-\", \"+\")",
+      "category": "Methods"
+    },
+    {
+      "term": "split()",
+      "definition": "Cuts a string into a list of pieces at a separator.",
+      "example": "\"a,b\".split(\",\")",
+      "category": "Methods"
+    },
+    {
+      "term": "Number()",
+      "definition": "Converts a value, such as typed text, into a number. Text that is not a number becomes NaN.",
+      "example": "Number(\"42\")",
+      "category": "Types"
+    },
+    {
+      "term": "NaN",
+      "definition": "A special value meaning Not a Number, produced by failed number conversions.",
+      "example": "Number(\"abc\")",
+      "category": "Types"
+    },
+    {
+      "term": "prompt()",
+      "definition": "Shows a question and returns the typed line as a string, or null when there is no more input.",
+      "example": "prompt(\"Name: \")",
+      "category": "I/O"
+    }
+  ]
+}

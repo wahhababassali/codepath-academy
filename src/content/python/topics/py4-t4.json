@@ -1,0 +1,849 @@
+{
+  "id": "py4-t4",
+  "language": "python",
+  "level": 4,
+  "order": 4,
+  "title": "Special methods",
+  "summary": "Teach your own classes to print, compare, sort, count, add and behave like Python's built-in types.",
+  "minutes": 40,
+  "objectives": [
+    "Explain what special (dunder) methods are and when Python calls them.",
+    "Write __str__ and __repr__ and know the difference.",
+    "Use __eq__ and __lt__ to compare and sort objects.",
+    "Make a class behave like a container with __len__, __getitem__ and __contains__.",
+    "Control truthiness with __bool__.",
+    "Overload + with __add__, and know when to hold back."
+  ],
+  "intro": [
+    "In the last lesson you built families of classes. Now you will make your own objects feel like Python's own: they can print nicely, be compared, sorted, counted and even added together.",
+    "The trick is a set of special methods with double underscores, like __str__ and __add__. You write them once, and Python calls them whenever someone uses print, ==, len or +."
+  ],
+  "sections": [
+    {
+      "heading": "Special methods: how objects join in",
+      "body": [
+        {
+          "type": "p",
+          "text": "Some Python code looks magic. `len(items)` works on a list, `a + b` works on numbers, `print(x)` knows how to show things, and `sorted(...)` knows which item comes first. Behind each of these is a **special method**: a method with a name that starts and ends with two underscores, like `__len__` or `__add__`. They are also called **dunder methods** (short for \"double underscore\") or **magic methods**."
+        },
+        {
+          "type": "p",
+          "text": "You almost never call them yourself. You write them inside your class, and Python calls them when you use the matching tool or operator. Writing `len(p)` makes Python run `p.__len__()` for you. You have already used one: `__init__` runs when you create an object."
+        },
+        {
+          "type": "code",
+          "code": "class Point:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\np = Point(2, 3)\nprint(type(p).__name__, hasattr(p, \"x\"))\nprint(\"<__main__.Point object at 0x...>\")  # what print(p) shows by default",
+          "caption": "Output:\nPoint True\n<__main__.Point object at 0x...>"
+        },
+        {
+          "type": "p",
+          "text": "Without special methods, your own objects feel foreign. They print as an ugly `<__main__.Point object at 0x...>`, cannot be compared sensibly and cannot be added. With a few special methods they feel as natural as Python's own lists and numbers."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You do not call `p.__len__()` directly. Write `len(p)` and let Python do it. The dunder name is for defining, not for calling."
+        }
+      ]
+    },
+    {
+      "heading": "__str__ and __repr__: how an object looks",
+      "body": [
+        {
+          "type": "p",
+          "text": "Python has two ways to turn an object into text. **`__str__`** is for people: it is used by `print()` and `str()`. **`__repr__`** is for programmers: it should show clearly what the object is, ideally something that looks like the code that created it. The `repr` is what you see inside lists and in the debugger."
+        },
+        {
+          "type": "code",
+          "code": "class Point:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __str__(self):\n        return f\"({self.x}, {self.y})\"\n\n    def __repr__(self):\n        return f\"Point({self.x}, {self.y})\"\n\np = Point(2, 3)\nprint(p)\nprint(repr(p))\nprint([p])",
+          "caption": "Output:\n(2, 3)\nPoint(2, 3)\n[Point(2, 3)]"
+        },
+        {
+          "type": "p",
+          "text": "Both methods must **return** a string. They do not print it. If you define only one, define `__repr__`: when `__str__` is missing, Python falls back to `__repr__`, so you still get a useful result everywhere."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A good habit: always write `__repr__`. Add `__str__` only when you want a friendlier text for users."
+        }
+      ]
+    },
+    {
+      "heading": "__eq__, __lt__ and sorting",
+      "body": [
+        {
+          "type": "p",
+          "text": "By default two different objects are never equal, even when they hold the same data. `Money(100) == Money(100)` is False, because `==` only asks whether it is the very same object. The method **`__eq__`** lets you decide what \"equal\" means for your class."
+        },
+        {
+          "type": "p",
+          "text": "To put objects in order, Python needs to know which one is smaller. **`__lt__`** means \"less than\" and is called for `a < b`. The function `sorted()` and the method `.sort()` only need `__lt__`, so once you write it, lists of your objects sort normally. `min()` and `max()` work too."
+        },
+        {
+          "type": "code",
+          "code": "class Money:\n    def __init__(self, cents):\n        self.cents = cents\n\n    def __repr__(self):\n        return f\"Money({self.cents})\"\n\n    def __eq__(self, other):\n        if not isinstance(other, Money):\n            return NotImplemented\n        return self.cents == other.cents\n\n    def __lt__(self, other):\n        return self.cents < other.cents\n\nprint(Money(100) == Money(100))\nprint(sorted([Money(500), Money(150), Money(990)]))",
+          "caption": "Output:\nTrue\n[Money(150), Money(500), Money(990)]"
+        },
+        {
+          "type": "p",
+          "text": "The check `isinstance(other, Money)` makes sure we only compare with other Money objects. Returning `NotImplemented` (not an error!) tells Python \"I do not know how to compare with that\", and Python reacts sensibly."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "When you define `__eq__`, Python makes the class unhashable by default, so its objects cannot be dictionary keys or set members. That is fine for beginners, but remember it if you meet a `TypeError: unhashable type`."
+        }
+      ]
+    },
+    {
+      "heading": "__len__, __getitem__, __contains__ and __bool__",
+      "body": [
+        {
+          "type": "p",
+          "text": "A few special methods make your class behave like a container. **`__len__`** powers `len(obj)`. **`__getitem__`** powers square brackets, `obj[i]`, including negative numbers and slices if you pass the index on to a list. **`__contains__`** powers the `in` operator."
+        },
+        {
+          "type": "code",
+          "code": "class Playlist:\n    def __init__(self, songs):\n        self.songs = songs\n\n    def __len__(self):\n        return len(self.songs)\n\n    def __getitem__(self, index):\n        return self.songs[index]\n\n    def __contains__(self, song):\n        return song in self.songs\n\np = Playlist([\"Intro\", \"Rain\", \"Sun\"])\nprint(len(p))\nprint(p[1])\nprint(\"Sun\" in p)",
+          "caption": "Output:\n3\nRain\nTrue"
+        },
+        {
+          "type": "p",
+          "text": "Once a class has `__getitem__`, you can even use it in a `for` loop. Python simply asks for item 0, then 1, then 2, and stops when an `IndexError` happens."
+        },
+        {
+          "type": "p",
+          "text": "**`__bool__`** decides whether an object counts as True or False in an `if`. If you do not write it but you do have `__len__`, Python treats a length of 0 as False. If you have neither, the object is always True."
+        },
+        {
+          "type": "code",
+          "code": "class Account:\n    def __init__(self, balance):\n        self.balance = balance\n\n    def __bool__(self):\n        return self.balance > 0\n\nif Account(0):\n    print(\"has money\")\nelse:\n    print(\"empty\")",
+          "caption": "Output:\nempty"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Empty containers are falsy in Python. When your class has `__len__`, `if playlist:` reads naturally as \"if the playlist has songs\"."
+        }
+      ]
+    },
+    {
+      "heading": "__add__ and operator overloading",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Operator overloading** means giving `+`, `-`, `*` and friends a meaning for your own class. `a + b` calls `a.__add__(b)`. Other examples are `__sub__` for `-`, `__mul__` for `*` and `__truediv__` for `/`."
+        },
+        {
+          "type": "code",
+          "code": "class Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __repr__(self):\n        return f\"Vector({self.x}, {self.y})\"\n\n    def __add__(self, other):\n        return Vector(self.x + other.x, self.y + other.y)\n\nprint(Vector(1, 2) + Vector(3, 4))",
+          "caption": "Output:\nVector(4, 6)"
+        },
+        {
+          "type": "p",
+          "text": "Notice that `__add__` **returns a new object** and does not change the two it was given. That is how `+` works on numbers and strings too, so your class stays predictable."
+        },
+        {
+          "type": "p",
+          "text": "If `other` is something you cannot handle, return `NotImplemented`. Python then raises a clear `TypeError` such as \"unsupported operand type(s) for +\" instead of a confusing crash inside your method."
+        }
+      ]
+    },
+    {
+      "heading": "Use operators with restraint",
+      "body": [
+        {
+          "type": "p",
+          "text": "Just because you can overload an operator does not mean you should. The rule is simple: the operator must do what a reader **expects**. Adding two vectors or two amounts of money with `+` is obvious. Using `+` to \"send a message\" or `*` to \"delete a file\" would make code a puzzle."
+        },
+        {
+          "type": "p",
+          "text": "Good uses are things that are really numbers, amounts, points or collections: Vector, Money, Fraction, Playlist. For anything else, a normal method with a clear name, like `account.deposit(50)`, is easier to read than a clever symbol."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Think of the person reading your code next month. If `a + b` could mean three different things, use a method name instead."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py4-t4-e1",
+      "title": "A Point that prints nicely",
+      "description": "__str__ is for print(), __repr__ shows up in lists.",
+      "code": "class Point:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __str__(self):\n        return f\"({self.x}, {self.y})\"\n\n    def __repr__(self):\n        return f\"Point({self.x}, {self.y})\"\n\np = Point(2, 3)\nprint(p)\nprint(repr(p))\nprint([p])",
+      "runnable": true,
+      "expectedOutput": "(2, 3)\nPoint(2, 3)\n[Point(2, 3)]",
+      "lineByLine": [
+        {
+          "lines": "1-4",
+          "text": "The constructor stores x and y."
+        },
+        {
+          "lines": "6-7",
+          "text": "`__str__` returns friendly text for `print`."
+        },
+        {
+          "lines": "9-10",
+          "text": "`__repr__` returns text that looks like the code that created it."
+        },
+        {
+          "lines": "12",
+          "text": "Create a point."
+        },
+        {
+          "lines": "13",
+          "text": "`print` uses `__str__`."
+        },
+        {
+          "lines": "14",
+          "text": "`repr()` uses `__repr__`."
+        },
+        {
+          "lines": "15",
+          "text": "Inside a list, Python uses `__repr__` for each item."
+        }
+      ]
+    },
+    {
+      "id": "py4-t4-e2",
+      "title": "Money: equal and sortable",
+      "description": "__eq__ and __lt__ let objects be compared, sorted and maximised.",
+      "code": "class Money:\n    def __init__(self, cents):\n        self.cents = cents\n\n    def __repr__(self):\n        return f\"Money({self.cents})\"\n\n    def __eq__(self, other):\n        if not isinstance(other, Money):\n            return NotImplemented\n        return self.cents == other.cents\n\n    def __lt__(self, other):\n        return self.cents < other.cents\n\nprices = [Money(500), Money(150), Money(990)]\nprint(Money(100) == Money(100))\nprint(Money(100) == Money(200))\nprint(Money(100) < Money(200))\nprint(sorted(prices))\nprint(max(prices))",
+      "runnable": true,
+      "expectedOutput": "True\nFalse\nTrue\n[Money(150), Money(500), Money(990)]\nMoney(990)",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Money stores whole cents to avoid decimal problems."
+        },
+        {
+          "lines": "5-6",
+          "text": "A readable `repr` so lists show nicely."
+        },
+        {
+          "lines": "8-11",
+          "text": "Two Money objects are equal when their cents match."
+        },
+        {
+          "lines": "13-14",
+          "text": "`<` compares the cents. This is all `sorted` needs."
+        },
+        {
+          "lines": "16",
+          "text": "A list of three amounts."
+        },
+        {
+          "lines": "17-19",
+          "text": "`==` and `<` call our special methods."
+        },
+        {
+          "lines": "20-21",
+          "text": "`sorted` and `max` use `__lt__` to order the objects."
+        }
+      ]
+    },
+    {
+      "id": "py4-t4-e3",
+      "title": "A Playlist that acts like a list",
+      "description": "__len__, __getitem__ and __contains__ give len(), [] and in.",
+      "code": "class Playlist:\n    def __init__(self, songs):\n        self.songs = songs\n\n    def __len__(self):\n        return len(self.songs)\n\n    def __getitem__(self, index):\n        return self.songs[index]\n\n    def __contains__(self, song):\n        return song in self.songs\n\np = Playlist([\"Intro\", \"Rain\", \"Sun\"])\nprint(len(p))\nprint(p[1])\nprint(p[-1])\nprint(\"Sun\" in p)\nprint(\"Moon\" in p)\nfor s in p:\n    print(s)",
+      "runnable": true,
+      "expectedOutput": "3\nRain\nSun\nTrue\nFalse\nIntro\nRain\nSun",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "The playlist keeps a list of songs inside."
+        },
+        {
+          "lines": "5-6",
+          "text": "`len(p)` calls this."
+        },
+        {
+          "lines": "8-9",
+          "text": "`p[i]` calls this; negative numbers work because the list handles them."
+        },
+        {
+          "lines": "11-12",
+          "text": "`in` calls this."
+        },
+        {
+          "lines": "14",
+          "text": "Create a playlist."
+        },
+        {
+          "lines": "15-16",
+          "text": "Length and a single item."
+        },
+        {
+          "lines": "17",
+          "text": "A negative index counts from the end."
+        },
+        {
+          "lines": "18-19",
+          "text": "Membership with `in`."
+        },
+        {
+          "lines": "20-21",
+          "text": "Because of `__getitem__`, a `for` loop works too."
+        }
+      ]
+    },
+    {
+      "id": "py4-t4-e4",
+      "title": "Truthiness with __bool__ and __len__",
+      "description": "Objects can be True or False in an if statement.",
+      "code": "class Basket:\n    def __init__(self, items):\n        self.items = items\n\n    def __len__(self):\n        return len(self.items)\n\nclass Account:\n    def __init__(self, balance):\n        self.balance = balance\n\n    def __bool__(self):\n        return self.balance > 0\n\nfor b in [Basket([]), Basket([\"milk\"])]:\n    print(\"basket full\" if b else \"basket empty\")\nfor a in [Account(0), Account(50)]:\n    print(\"account active\" if a else \"account empty\")",
+      "runnable": true,
+      "expectedOutput": "basket empty\nbasket full\naccount empty\naccount active",
+      "lineByLine": [
+        {
+          "lines": "1-6",
+          "text": "Basket only has `__len__`, so a length of 0 counts as False."
+        },
+        {
+          "lines": "8-13",
+          "text": "Account defines `__bool__`: True only if there is money."
+        },
+        {
+          "lines": "15-16",
+          "text": "An empty basket is falsy, a basket with an item is truthy."
+        },
+        {
+          "lines": "17-18",
+          "text": "The same idea for accounts, using `__bool__`."
+        }
+      ]
+    },
+    {
+      "id": "py4-t4-e5",
+      "title": "A Vector you can add and multiply",
+      "description": "__add__ and __mul__ return new Vector objects.",
+      "code": "class Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __repr__(self):\n        return f\"Vector({self.x}, {self.y})\"\n\n    def __add__(self, other):\n        if not isinstance(other, Vector):\n            return NotImplemented\n        return Vector(self.x + other.x, self.y + other.y)\n\n    def __mul__(self, number):\n        return Vector(self.x * number, self.y * number)\n\n    def __eq__(self, other):\n        return self.x == other.x and self.y == other.y\n\na = Vector(1, 2)\nb = Vector(3, 4)\nprint(a + b)\nprint(a * 3)\nprint(a + b == Vector(4, 6))\nprint(a)\ntry:\n    print(a + 5)\nexcept TypeError:\n    print(\"cannot add a number to a vector\")",
+      "runnable": true,
+      "expectedOutput": "Vector(4, 6)\nVector(3, 6)\nTrue\nVector(1, 2)\ncannot add a number to a vector",
+      "lineByLine": [
+        {
+          "lines": "1-7",
+          "text": "A vector stores x and y and has a readable repr."
+        },
+        {
+          "lines": "9-12",
+          "text": "`+` returns a new Vector, and refuses other types."
+        },
+        {
+          "lines": "14-15",
+          "text": "`*` scales both parts by a number."
+        },
+        {
+          "lines": "17-18",
+          "text": "Two vectors are equal when both parts match."
+        },
+        {
+          "lines": "20-21",
+          "text": "Two example vectors."
+        },
+        {
+          "lines": "22-24",
+          "text": "The results are new objects, and `==` uses `__eq__`."
+        },
+        {
+          "lines": "25",
+          "text": "`a` itself did not change."
+        },
+        {
+          "lines": "26-29",
+          "text": "Adding a number returns NotImplemented, so Python raises TypeError."
+        }
+      ]
+    },
+    {
+      "id": "py4-t4-e6",
+      "title": "Money with several special methods",
+      "description": "One small class that prints, adds, sorts, compares and tests for empty.",
+      "code": "class Money:\n    def __init__(self, cents):\n        self.cents = cents\n\n    def __str__(self):\n        return f\"${self.cents // 100}.{self.cents % 100:02d}\"\n\n    def __add__(self, other):\n        return Money(self.cents + other.cents)\n\n    def __eq__(self, other):\n        return self.cents == other.cents\n\n    def __lt__(self, other):\n        return self.cents < other.cents\n\n    def __bool__(self):\n        return self.cents != 0\n\nwallet = [Money(250), Money(1999), Money(5)]\ntotal = sum(wallet, Money(0))\nprint(total)\nprint(sorted(wallet)[0])\nprint(Money(250) in wallet)\nprint(\"zero\" if not Money(0) else \"has money\")",
+      "runnable": true,
+      "expectedOutput": "$22.54\n$0.05\nTrue\nzero",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Store the amount in cents."
+        },
+        {
+          "lines": "5-6",
+          "text": "Show dollars and two-digit cents."
+        },
+        {
+          "lines": "8-9",
+          "text": "Adding gives a new Money."
+        },
+        {
+          "lines": "11-15",
+          "text": "Equality and ordering use the cents."
+        },
+        {
+          "lines": "17-18",
+          "text": "Zero money counts as False."
+        },
+        {
+          "lines": "20",
+          "text": "Three amounts."
+        },
+        {
+          "lines": "21-22",
+          "text": "`sum` starts from `Money(0)` and uses `__add__`."
+        },
+        {
+          "lines": "23",
+          "text": "The smallest amount after sorting."
+        },
+        {
+          "lines": "24",
+          "text": "`in` uses `__eq__` to compare each item."
+        },
+        {
+          "lines": "25",
+          "text": "`not Money(0)` uses `__bool__`."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Printing inside __str__ instead of returning",
+      "wrong": "class Dog:\n    def __str__(self):\n        print(\"Rex\")   # prints, returns None\n\nprint(Dog())   # TypeError",
+      "fix": "class Dog:\n    def __str__(self):\n        return \"Rex\"\n\nprint(Dog())   # Rex",
+      "explanation": "`__str__` and `__repr__` must return a string. Python does the printing itself, so a method that returns nothing causes a TypeError."
+    },
+    {
+      "title": "Sorting objects that have no __lt__",
+      "wrong": "class Item:\n    def __init__(self, n):\n        self.n = n\n\nsorted([Item(2), Item(1)])   # TypeError",
+      "fix": "class Item:\n    def __init__(self, n):\n        self.n = n\n    def __lt__(self, other):\n        return self.n < other.n\n\nsorted([Item(2), Item(1)])",
+      "explanation": "Python cannot guess which object comes first. Write `__lt__`, or pass `key=lambda i: i.n` to `sorted`."
+    },
+    {
+      "title": "Making __add__ change the object and return nothing",
+      "wrong": "class Vector:\n    def __init__(self, x):\n        self.x = x\n    def __add__(self, other):\n        self.x += other.x   # changes self, returns None\n\nprint(Vector(1) + Vector(2))   # None",
+      "fix": "class Vector:\n    def __init__(self, x):\n        self.x = x\n    def __add__(self, other):\n        return Vector(self.x + other.x)",
+      "explanation": "`a + b` should give a **new** object and leave `a` and `b` alone, just like adding numbers."
+    },
+    {
+      "title": "Forgetting __repr__ and getting an unreadable list",
+      "wrong": "class Point:\n    pass\n\nprint([Point()])   # [<__main__.Point object at 0x...>]",
+      "fix": "class Point:\n    def __repr__(self):\n        return \"Point()\"\n\nprint([Point()])   # [Point()]",
+      "explanation": "Lists show items with `__repr__`. Without one you get a memory address that tells you nothing."
+    },
+    {
+      "title": "Giving an operator a surprising meaning",
+      "wrong": "class Folder:\n    def __add__(self, other):\n        delete_everything()   # what?!\n        return self",
+      "fix": "class Folder:\n    def clear(self):\n        ...   # a clear name tells the reader what happens",
+      "explanation": "Operators should do what readers expect. Use `+` for real addition and normal named methods for everything else."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py4-t4-x1",
+      "title": "Print a Book nicely",
+      "prompt": "Class `Book` stores a title. Add a `__str__` method that returns `Book: ` followed by the title. Then create Book(\"Dune\") and print it.",
+      "starterCode": "class Book:\n    def __init__(self, title):\n        self.title = title\n\n# add __str__ above, then create and print a Book\n",
+      "expectedOutput": "Book: Dune",
+      "hint": "Inside the class write def __str__(self): and return \"Book: \" + self.title. Do not print inside it.",
+      "solution": "class Book:\n    def __init__(self, title):\n        self.title = title\n\n    def __str__(self):\n        return \"Book: \" + self.title\n\nprint(Book(\"Dune\"))"
+    },
+    {
+      "id": "py4-t4-x2",
+      "title": "A team that knows its size",
+      "prompt": "Class `Team` keeps a list of names in `self.members`. Add `__len__` and `__contains__`. Create Team([\"Ann\", \"Bo\"]) and print its length, then print whether \"Ann\" is in it.",
+      "starterCode": "class Team:\n    def __init__(self, members):\n        self.members = members\n\n# add the special methods, then print len(team) and \"Ann\" in team\n",
+      "expectedOutput": "2\nTrue",
+      "hint": "__len__ returns len(self.members); __contains__(self, name) returns name in self.members.",
+      "solution": "class Team:\n    def __init__(self, members):\n        self.members = members\n\n    def __len__(self):\n        return len(self.members)\n\n    def __contains__(self, name):\n        return name in self.members\n\nteam = Team([\"Ann\", \"Bo\"])\nprint(len(team))\nprint(\"Ann\" in team)"
+    },
+    {
+      "id": "py4-t4-x3",
+      "title": "Add two vectors",
+      "prompt": "Class `Vector` has x and y and a `__repr__` that gives `Vector(x, y)`. Add `__add__` that returns a new Vector with the parts added. Print Vector(1, 2) + Vector(3, 4).",
+      "starterCode": "class Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __repr__(self):\n        return f\"Vector({self.x}, {self.y})\"\n\n# add __add__ above, then print the sum\n",
+      "expectedOutput": "Vector(4, 6)",
+      "hint": "Return Vector(self.x + other.x, self.y + other.y).",
+      "solution": "class Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __repr__(self):\n        return f\"Vector({self.x}, {self.y})\"\n\n    def __add__(self, other):\n        return Vector(self.x + other.x, self.y + other.y)\n\nprint(Vector(1, 2) + Vector(3, 4))"
+    },
+    {
+      "id": "py4-t4-x4",
+      "title": "Sort by price",
+      "prompt": "Class `Item` has `name` and `price`. Add `__lt__` so items compare by price. Sort the three items given and print the names in order, one per line.",
+      "starterCode": "class Item:\n    def __init__(self, name, price):\n        self.name = name\n        self.price = price\n\nitems = [Item(\"cake\", 9), Item(\"tea\", 3), Item(\"jam\", 5)]\n# add __lt__ to the class, then sort and print the names\n",
+      "expectedOutput": "tea\njam\ncake",
+      "hint": "def __lt__(self, other): return self.price < other.price. Then loop over sorted(items).",
+      "solution": "class Item:\n    def __init__(self, name, price):\n        self.name = name\n        self.price = price\n\n    def __lt__(self, other):\n        return self.price < other.price\n\nitems = [Item(\"cake\", 9), Item(\"tea\", 3), Item(\"jam\", 5)]\nfor item in sorted(items):\n    print(item.name)"
+    }
+  ],
+  "summaryPoints": [
+    "Special (dunder) methods have double underscores; Python calls them for you when you use print, len, ==, + and more.",
+    "`__str__` is friendly text for `print`; `__repr__` is clear text for programmers and lists. Both must return a string.",
+    "`__eq__` defines `==`, and `__lt__` is all `sorted()`, `min()` and `max()` need.",
+    "`__len__`, `__getitem__` and `__contains__` make a class work with `len()`, `[]`, `for` and `in`.",
+    "`__bool__` (or `__len__`) decides whether an object is True or False in an `if`.",
+    "`__add__` should return a new object and return `NotImplemented` for types it cannot handle.",
+    "Overload operators only when the meaning is obvious, such as Vector or Money; otherwise use a named method."
+  ],
+  "nextStep": "You can now make your own classes behave like built-in types. In the next lesson you will look at how to organise code into modules and packages so bigger programs stay tidy.",
+  "quiz": [
+    {
+      "id": "py4-t4-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a special (dunder) method?",
+      "options": [
+        "A method with double underscores in its name that Python calls for you",
+        "A method that can only be called once",
+        "A method that runs faster than others",
+        "A method that must be private"
+      ],
+      "answer": 0,
+      "explanation": "Names like __len__ and __add__ are called by Python when you use len() or +."
+    },
+    {
+      "id": "py4-t4-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which special method does print(obj) use to get friendly text?",
+      "options": [
+        "__len__",
+        "__str__",
+        "__add__",
+        "__bool__"
+      ],
+      "answer": 1,
+      "explanation": "print() asks the object for its __str__ text."
+    },
+    {
+      "id": "py4-t4-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class A:\n    def __str__(self):\n        return \"Hi\"\nprint(A())",
+      "options": [
+        "A",
+        "None",
+        "Hi",
+        "An error"
+      ],
+      "answer": 2,
+      "explanation": "print() uses __str__, which returns the text.",
+      "verified": true
+    },
+    {
+      "id": "py4-t4-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class Box:\n    def __len__(self):\n        return 4\nprint(len(Box()))",
+      "options": [
+        "0",
+        "1",
+        "An error",
+        "4"
+      ],
+      "answer": 3,
+      "explanation": "len(obj) calls __len__, which returns 4.",
+      "verified": true
+    },
+    {
+      "id": "py4-t4-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class P:\n    def __repr__(self):\n        return \"P!\"\nprint([P()])",
+      "options": [
+        "[P]",
+        "[P!]",
+        "P!",
+        "[<P>]"
+      ],
+      "answer": 1,
+      "explanation": "Items inside a list are shown with __repr__.",
+      "verified": true
+    },
+    {
+      "id": "py4-t4-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class N:\n    def __init__(self, n):\n        self.n = n\n    def __eq__(self, other):\n        return self.n == other.n\nprint(N(1) == N(1), N(1) == N(2))",
+      "options": [
+        "False False",
+        "True True",
+        "True False",
+        "False True"
+      ],
+      "answer": 2,
+      "explanation": "Equal values give True; different values give False.",
+      "verified": true
+    },
+    {
+      "id": "py4-t4-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class N:\n    def __init__(self, n):\n        self.n = n\n    def __add__(self, other):\n        return N(self.n + other.n)\n    def __repr__(self):\n        return f\"N({self.n})\"\nprint(N(2) + N(3))",
+      "options": [
+        "N(23)",
+        "5",
+        "N(2)N(3)",
+        "N(5)"
+      ],
+      "answer": 3,
+      "explanation": "__add__ builds a new N with 2 + 3 = 5 and repr shows it.",
+      "verified": true
+    },
+    {
+      "id": "py4-t4-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class Z:\n    def __bool__(self):\n        return False\nprint(\"full\" if Z() else \"empty\")",
+      "options": [
+        "empty",
+        "full",
+        "True",
+        "False"
+      ],
+      "answer": 0,
+      "explanation": "__bool__ returns False, so the else part of the conditional runs.",
+      "verified": true
+    },
+    {
+      "id": "py4-t4-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class C:\n    def __init__(self, n):\n        self.n = n\n    def __lt__(self, other):\n        return self.n < other.n\n    def __repr__(self):\n        return str(self.n)\nprint(sorted([C(3), C(1), C(2)]))",
+      "options": [
+        "[3, 2, 1]",
+        "[3, 1, 2]",
+        "[1, 2, 3]",
+        "[1, 3, 2]"
+      ],
+      "answer": 2,
+      "explanation": "sorted uses __lt__ to order by n, and repr shows the numbers.",
+      "verified": true
+    },
+    {
+      "id": "py4-t4-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class T:\n    def __str__(self):\n        return \"s\"\n    def __repr__(self):\n        return \"r\"\nprint(T(), [T()])",
+      "options": [
+        "r [r]",
+        "s [r]",
+        "s [s]",
+        "r [s]"
+      ],
+      "answer": 1,
+      "explanation": "print uses __str__ for the object, but the list shows its items with __repr__.",
+      "verified": true
+    },
+    {
+      "id": "py4-t4-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class Row:\n    def __getitem__(self, i):\n        return i * i\nprint(Row()[3] + Row()[2])",
+      "options": [
+        "25",
+        "10",
+        "5",
+        "13"
+      ],
+      "answer": 3,
+      "explanation": "Row()[3] is 9 and Row()[2] is 4, so 9 + 4 = 13.",
+      "verified": true
+    },
+    {
+      "id": "py4-t4-q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does print(Dog()) raise a TypeError?",
+      "code": "class Dog:\n    def __str__(self):\n        print(\"Rex\")\nprint(Dog())",
+      "options": [
+        "__str__ prints instead of returning a string",
+        "print cannot show objects",
+        "The class needs __init__ first",
+        "__str__ must be a static method"
+      ],
+      "answer": 0,
+      "explanation": "__str__ must return a string. This one returns None, so Python complains."
+    },
+    {
+      "id": "py4-t4-q13",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does sorted(items) fail with a TypeError?",
+      "code": "class Item:\n    def __init__(self, n):\n        self.n = n\nitems = [Item(2), Item(1)]\nprint(sorted(items))",
+      "options": [
+        "Lists cannot hold objects",
+        "Item has no __lt__, so Python cannot tell which object is smaller",
+        "Item needs a __len__ method",
+        "sorted only works on numbers"
+      ],
+      "answer": 1,
+      "explanation": "Sorting needs __lt__ (or a key function) to compare items."
+    },
+    {
+      "id": "py4-t4-q14",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is true after c = a + b in the code below?",
+      "code": "class V:\n    def __init__(self, n):\n        self.n = n\n    def __add__(self, other):\n        return V(self.n + other.n)\na = V(1)\nb = V(2)\nc = a + b",
+      "options": [
+        "Both a and b are now (3, 3)",
+        "a is changed and c is None",
+        "a and b are unchanged and c is a new object",
+        "The code raises an error"
+      ],
+      "answer": 2,
+      "explanation": "__add__ returns a new V and does not modify self or other."
+    },
+    {
+      "id": "py4-t4-q15",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What does Python do when it evaluates \"x in team\" for a class that defines __contains__?",
+      "options": [
+        "It calls team.__contains__(\"x\")",
+        "It loops over the object with __iter__ only",
+        "It calls __len__ and compares",
+        "It always returns False"
+      ],
+      "answer": 0,
+      "explanation": "The `in` operator is handled by __contains__ when you define it."
+    },
+    {
+      "id": "py4-t4-q16",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You made a Money class. Which operator choice is best?",
+      "options": [
+        "Use + to print a Money amount",
+        "Use * to delete a Money object",
+        "Use < to save to a file",
+        "Use + to add two Money amounts"
+      ],
+      "answer": 3,
+      "explanation": "Operators should mean what readers expect; + for adding amounts is natural."
+    },
+    {
+      "id": "py4-t4-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You want to see Item objects clearly in lists while debugging. What should you add?",
+      "options": [
+        "__len__",
+        "__repr__ returning clear text",
+        "__bool__",
+        "__add__"
+      ],
+      "answer": 1,
+      "explanation": "Lists and debuggers show objects with __repr__."
+    },
+    {
+      "id": "py4-t4-q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "If a class defines __len__ but not __bool__, when is an object False?",
+      "options": [
+        "Never",
+        "When it has no __init__",
+        "When its length is 0",
+        "When its length is 1"
+      ],
+      "answer": 2,
+      "explanation": "Without __bool__, Python uses __len__, and a length of 0 means False."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "special method",
+      "definition": "A method with double underscores around its name that Python calls for you.",
+      "example": "__len__",
+      "category": "OOP"
+    },
+    {
+      "term": "dunder",
+      "definition": "Short for double underscore; another name for a special method.",
+      "example": "__init__",
+      "category": "OOP"
+    },
+    {
+      "term": "__str__",
+      "definition": "Returns friendly text for people; used by print() and str().",
+      "example": "print(obj)",
+      "category": "OOP"
+    },
+    {
+      "term": "__repr__",
+      "definition": "Returns clear, programmer-friendly text; used inside lists and the debugger.",
+      "example": "[obj]",
+      "category": "OOP"
+    },
+    {
+      "term": "__eq__",
+      "definition": "Decides whether two objects are equal when you use ==.",
+      "example": "a == b",
+      "category": "OOP"
+    },
+    {
+      "term": "__lt__",
+      "definition": "Decides whether one object is less than another; enough for sorting.",
+      "example": "sorted(items)",
+      "category": "OOP"
+    },
+    {
+      "term": "__len__",
+      "definition": "Gives the size of the object for len().",
+      "example": "len(playlist)",
+      "category": "OOP"
+    },
+    {
+      "term": "__getitem__",
+      "definition": "Lets you use square brackets to get an item by index.",
+      "example": "playlist[0]",
+      "category": "OOP"
+    },
+    {
+      "term": "__contains__",
+      "definition": "Powers the in operator for your class.",
+      "example": "\"Sun\" in playlist",
+      "category": "OOP"
+    },
+    {
+      "term": "__bool__",
+      "definition": "Decides whether the object counts as True or False in a condition.",
+      "example": "if account:",
+      "category": "OOP"
+    },
+    {
+      "term": "__add__",
+      "definition": "Defines what + does for your objects; should return a new object.",
+      "example": "a + b",
+      "category": "OOP"
+    },
+    {
+      "term": "operator overloading",
+      "definition": "Giving operators like + or < a meaning for your own class.",
+      "example": "Vector(1, 2) + Vector(3, 4)",
+      "category": "OOP"
+    },
+    {
+      "term": "NotImplemented",
+      "definition": "A value a special method returns to say it cannot handle the other type.",
+      "example": "return NotImplemented",
+      "category": "OOP"
+    }
+  ]
+}

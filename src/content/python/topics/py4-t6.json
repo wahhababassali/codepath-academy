@@ -1,0 +1,876 @@
+{
+  "id": "py4-t6",
+  "language": "python",
+  "level": 4,
+  "order": 6,
+  "title": "Iterators, generators and decorators",
+  "summary": "See how a for loop really works, make lazy generators with yield, and wrap functions with decorators.",
+  "minutes": 45,
+  "objectives": [
+    "Tell an iterable from an iterator.",
+    "Explain how a for loop uses iter() and next() and ends on StopIteration.",
+    "Write a generator function with yield.",
+    "Use generator expressions and explain laziness.",
+    "Use count and islice from itertools.",
+    "Explain that functions are values and what a closure is.",
+    "Write a decorator with *args, **kwargs and functools.wraps and apply it with @."
+  ],
+  "intro": [
+    "You have written hundreds of for loops. In this lesson we look under the bonnet and see what a for loop does, and how you can make your own sources of values that are produced one at a time.",
+    "Then we use the same ideas about functions as values to build decorators: a neat way to add extra behaviour, such as logging, to a function without changing its code."
+  ],
+  "sections": [
+    {
+      "heading": "Iterable and iterator",
+      "body": [
+        {
+          "type": "p",
+          "text": "You have used `for` loops on lists, strings and ranges. Anything a `for` loop can walk through is called an **iterable**. An **iterator** is the object that does the walking: it remembers where you are and hands out the next item each time you ask."
+        },
+        {
+          "type": "p",
+          "text": "`iter()` turns an iterable into an iterator, and `next()` asks the iterator for the next item."
+        },
+        {
+          "type": "code",
+          "code": "numbers = [10, 20, 30]\nit = iter(numbers)\nprint(next(it))\nprint(next(it))\nprint(next(it))\ntry:\n    print(next(it))\nexcept StopIteration:\n    print(\"no more items\")",
+          "caption": "Output:\n10\n20\n30\nno more items"
+        },
+        {
+          "type": "p",
+          "text": "When the items run out, `next()` raises a **StopIteration** error. It is not a real problem. It is simply the iterator's way of saying \"I am finished\"."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A list is iterable but is not itself an iterator. Each call to iter(list) gives you a new, fresh iterator."
+        }
+      ]
+    },
+    {
+      "heading": "What a for loop really does",
+      "body": [
+        {
+          "type": "p",
+          "text": "A `for` loop is a friendly way to write three steps: call `iter()` on the thing, call `next()` again and again, and stop quietly when StopIteration appears. These two pieces of code do the same job."
+        },
+        {
+          "type": "code",
+          "code": "letters = [\"a\", \"b\", \"c\"]\n\nfor ch in letters:\n    print(ch)\n\nit = iter(letters)\nwhile True:\n    try:\n        ch = next(it)\n    except StopIteration:\n        break\n    print(ch)",
+          "caption": "Output:\na\nb\nc\na\nb\nc"
+        },
+        {
+          "type": "p",
+          "text": "You can even build your own iterator with a class. It needs `__iter__` (which returns itself) and `__next__` (which returns the next value or raises StopIteration). These are special methods, like the ones you met earlier."
+        },
+        {
+          "type": "code",
+          "code": "class Countdown:\n    def __init__(self, start):\n        self.current = start\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.current <= 0:\n            raise StopIteration\n        value = self.current\n        self.current -= 1\n        return value\n\nfor n in Countdown(3):\n    print(n)",
+          "caption": "Output:\n3\n2\n1"
+        },
+        {
+          "type": "p",
+          "text": "That works, but it is a lot of code. Generators give the same result with far less."
+        }
+      ]
+    },
+    {
+      "heading": "Generator functions with yield",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **generator function** looks like a normal function, but it uses `yield` instead of `return`. Calling it does not run the body. It gives you a **generator**, which is a ready-made iterator."
+        },
+        {
+          "type": "code",
+          "code": "def countdown(n):\n    while n > 0:\n        yield n\n        n -= 1\n\nfor x in countdown(3):\n    print(x)",
+          "caption": "Output:\n3\n2\n1"
+        },
+        {
+          "type": "p",
+          "text": "Each `yield` hands one value to the caller and **pauses** the function right there. The next time a value is wanted, the function wakes up exactly where it stopped, with all its variables still in place. When the function ends, StopIteration is raised for you."
+        },
+        {
+          "type": "p",
+          "text": "The best way to see the pausing is to put prints in the body."
+        },
+        {
+          "type": "code",
+          "code": "def three():\n    print(\"start\")\n    yield 1\n    print(\"middle\")\n    yield 2\n    print(\"end\")\n\ng = three()\nprint(\"created\")\nprint(next(g))\nprint(next(g))\nprint(list(g))",
+          "caption": "Output:\ncreated\nstart\n1\nmiddle\n2\nend\n[]"
+        },
+        {
+          "type": "p",
+          "text": "Nothing printed when the generator was created. \"start\" appeared only at the first `next`. The last call, `list(g)`, ran the rest of the body, which printed \"end\" and had nothing more to yield."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "return and yield are different. return ends the function and gives one answer. yield gives one value and pauses, so it can give many."
+        }
+      ]
+    },
+    {
+      "heading": "Laziness: values on demand",
+      "body": [
+        {
+          "type": "p",
+          "text": "A generator is **lazy**. It makes each value only when someone asks for it and then forgets it. That saves memory, because you never need the whole list at once, and it lets you describe endless sequences."
+        },
+        {
+          "type": "code",
+          "code": "def noisy():\n    for i in range(3):\n        print(\"making\", i)\n        yield i\n\nfor v in noisy():\n    print(\"got\", v)",
+          "caption": "Output:\nmaking 0\ngot 0\nmaking 1\ngot 1\nmaking 2\ngot 2"
+        },
+        {
+          "type": "p",
+          "text": "Each value is made, used, and only then is the next one made. This generator never stores a list."
+        },
+        {
+          "type": "code",
+          "code": "from itertools import islice\n\ndef naturals():\n    n = 1\n    while True:\n        yield n\n        n += 1\n\nprint(list(islice(naturals(), 5)))",
+          "caption": "Output:\n[1, 2, 3, 4, 5]"
+        },
+        {
+          "type": "p",
+          "text": "`naturals()` goes on for ever, which would be impossible with a list. `islice(source, 5)` takes just the first 5 values and stops. Never call `list()` on an endless generator by itself, because it would never finish."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A generator can be used only once. After it is exhausted it gives nothing more. To loop again, call the generator function again."
+        }
+      ]
+    },
+    {
+      "heading": "Generator expressions",
+      "body": [
+        {
+          "type": "p",
+          "text": "You know list comprehensions like `[n * n for n in range(5)]`. Swap the square brackets for round ones and you get a **generator expression**: the same idea, but lazy."
+        },
+        {
+          "type": "code",
+          "code": "squares = (n * n for n in range(5))\nprint(next(squares))\nprint(next(squares))\nprint(sum(squares))\nprint(list(squares))",
+          "caption": "Output:\n0\n1\n29\n[]"
+        },
+        {
+          "type": "p",
+          "text": "The first two values, 0 and 1, were taken by `next`. `sum` added the rest (4 + 9 + 16 = 29), and then nothing was left. When a generator expression is the only argument of a function, the extra round brackets can be left out: `sum(n * n for n in range(5))`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use a list when you need to look at the items several times. Use a generator expression when you just pass the items on once, such as to sum, max or any."
+        }
+      ]
+    },
+    {
+      "heading": "A little itertools",
+      "body": [
+        {
+          "type": "p",
+          "text": "The built-in `itertools` module has handy tools for iterators. Two are enough to start with. `count(start, step)` counts for ever. `islice(iterable, stop)` (or `islice(iterable, start, stop)`) takes a slice of any iterable, even an endless one, without making a list."
+        },
+        {
+          "type": "code",
+          "code": "from itertools import count, islice\n\nprint(list(islice(count(1), 5)))\nprint(list(islice(count(10, 5), 3)))\nprint(list(islice(\"abcdef\", 2, 4)))",
+          "caption": "Output:\n[1, 2, 3, 4, 5]\n[10, 15, 20]\n['c', 'd']"
+        },
+        {
+          "type": "p",
+          "text": "`count(1)` gives 1, 2, 3, ... and `count(10, 5)` gives 10, 15, 20, ... Notice that `islice` also works on a string, because a string is iterable."
+        }
+      ]
+    },
+    {
+      "heading": "Functions are values",
+      "body": [
+        {
+          "type": "p",
+          "text": "To understand decorators you first need one big idea: in Python a function is just a value. You can store it in a variable, put it in a list, and pass it to another function. Writing the name **without brackets** refers to the function. Adding brackets **calls** it."
+        },
+        {
+          "type": "code",
+          "code": "def shout(text):\n    return text.upper() + \"!\"\n\nspeak = shout\nprint(speak(\"hi\"))\n\ndef apply(func, value):\n    return func(value)\n\nprint(apply(shout, \"yo\"))\nprint(apply(len, \"hello\"))",
+          "caption": "Output:\nHI!\nYO!\n5"
+        },
+        {
+          "type": "p",
+          "text": "A function can also be created inside another function and returned. The inner function remembers the variables of the outer one. This is called a **closure**."
+        },
+        {
+          "type": "code",
+          "code": "def make_multiplier(n):\n    def multiply(x):\n        return x * n\n    return multiply\n\ndouble = make_multiplier(2)\ntriple = make_multiplier(3)\nprint(double(5))\nprint(triple(5))",
+          "caption": "Output:\n10\n15"
+        },
+        {
+          "type": "p",
+          "text": "Even after make_multiplier has finished, `double` still remembers that n is 2, and `triple` remembers 3."
+        }
+      ]
+    },
+    {
+      "heading": "Decorators from scratch",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **decorator** is a function that takes a function, wraps it inside a new function that adds some extra behaviour, and returns the new one. The new function is often called the **wrapper**."
+        },
+        {
+          "type": "code",
+          "code": "def shout_result(func):\n    def wrapper():\n        result = func()\n        return result.upper()\n    return wrapper\n\ndef greet():\n    return \"hello\"\n\ngreet = shout_result(greet)\nprint(greet())",
+          "caption": "Output:\nHELLO"
+        },
+        {
+          "type": "p",
+          "text": "The line `greet = shout_result(greet)` swaps the original function for the wrapped one. Python gives a shortcut for exactly this: write `@shout_result` on the line above the def."
+        },
+        {
+          "type": "code",
+          "code": "def shout_result(func):\n    def wrapper():\n        result = func()\n        return result.upper()\n    return wrapper\n\n@shout_result\ndef greet():\n    return \"hello\"\n\nprint(greet())",
+          "caption": "Output:\nHELLO"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "@name above a function means: after defining it, replace it with name(function)."
+        }
+      ]
+    },
+    {
+      "heading": "Wrappers that take any arguments, and functools.wraps",
+      "body": [
+        {
+          "type": "p",
+          "text": "Real functions take arguments, so the wrapper must accept and pass on whatever it gets. The trick is `*args, **kwargs`, which you met in the lesson on functions."
+        },
+        {
+          "type": "p",
+          "text": "There is one more detail. The wrapper replaces the original function, so the original's name and docstring disappear. `functools.wraps(func)` copies them to the wrapper. Add it above the wrapper every time."
+        },
+        {
+          "type": "code",
+          "code": "import functools\n\ndef shout_result(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs).upper()\n    return wrapper\n\n@shout_result\ndef greet(name):\n    \"\"\"Say hello.\"\"\"\n    return \"hello \" + name\n\nprint(greet(\"mia\"))\nprint(greet.__name__)\nprint(greet.__doc__)",
+          "caption": "Output:\nHELLO MIA\ngreet\nSay hello."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Without @functools.wraps, greet.__name__ would say wrapper, which is confusing in error messages and tools."
+        }
+      ]
+    },
+    {
+      "heading": "A logging decorator",
+      "body": [
+        {
+          "type": "p",
+          "text": "A very common use of decorators is **logging**: printing what a function was called with and what it returned, without touching the function's own code. Here we print messages only, with no clock involved, so the output is always the same."
+        },
+        {
+          "type": "code",
+          "code": "import functools\n\ndef log_calls(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        print(\"calling\", func.__name__, args, kwargs)\n        result = func(*args, **kwargs)\n        print(\"returned\", result)\n        return result\n    return wrapper\n\n@log_calls\ndef add(a, b):\n    \"\"\"Add two numbers.\"\"\"\n    return a + b\n\nadd(2, 3)\nprint(add.__name__)\nprint(add.__doc__)",
+          "caption": "Output:\ncalling add (2, 3) {}\nreturned 5\nadd\nAdd two numbers."
+        },
+        {
+          "type": "p",
+          "text": "Now any function can get logging with one extra line, and the logging code lives in just one place. That is the real power of decorators: you add the same extra behaviour to many functions without repeating yourself."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Typical decorator jobs are logging, checking inputs, counting calls and remembering past results."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py4-t6-e1",
+      "title": "Iterating by hand",
+      "description": "Use iter and next, then let a for loop do the same.",
+      "code": "letters = [\"a\", \"b\"]\nit = iter(letters)\nprint(next(it))\nprint(next(it))\ntry:\n    next(it)\nexcept StopIteration:\n    print(\"empty\")\nfor ch in letters:\n    print(ch.upper())",
+      "runnable": true,
+      "expectedOutput": "a\nb\nempty\nA\nB",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "iter makes an iterator that remembers its place."
+        },
+        {
+          "lines": "3-4",
+          "text": "Each next gives the next item."
+        },
+        {
+          "lines": "5-8",
+          "text": "A third next has nothing left and raises StopIteration, which we catch."
+        },
+        {
+          "lines": "9-10",
+          "text": "A for loop does all of this behind the scenes."
+        }
+      ]
+    },
+    {
+      "id": "py4-t6-e2",
+      "title": "An endless generator",
+      "description": "Fibonacci numbers, taken lazily with islice.",
+      "code": "from itertools import islice\n\ndef fibonacci():\n    a, b = 0, 1\n    while True:\n        yield a\n        a, b = b, a + b\n\nprint(list(islice(fibonacci(), 8)))\nevens = (n for n in fibonacci() if n % 2 == 0)\nprint(list(islice(evens, 4)))",
+      "runnable": true,
+      "expectedOutput": "[0, 1, 1, 2, 3, 5, 8, 13]\n[0, 2, 8, 34]",
+      "lineByLine": [
+        {
+          "lines": "3-7",
+          "text": "The loop never ends, but it pauses at every yield, so that is fine."
+        },
+        {
+          "lines": "6",
+          "text": "Hand out a, then carry on from here when asked again."
+        },
+        {
+          "lines": "9",
+          "text": "islice takes only the first 8 values."
+        },
+        {
+          "lines": "10",
+          "text": "A generator expression that filters another generator, still lazy."
+        },
+        {
+          "lines": "11",
+          "text": "Take the first 4 even Fibonacci numbers."
+        }
+      ]
+    },
+    {
+      "id": "py4-t6-e3",
+      "title": "Generator expressions are used up",
+      "description": "A generator expression gives its items only once.",
+      "code": "words = [\"apple\", \"kiwi\", \"banana\", \"fig\"]\nlengths = (len(w) for w in words)\nprint(next(lengths))\nprint(sum(lengths))\nprint(sum(lengths))",
+      "runnable": true,
+      "expectedOutput": "5\n13\n0",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Nothing is calculated yet. This only sets things up."
+        },
+        {
+          "lines": "3",
+          "text": "Takes the first length, 5."
+        },
+        {
+          "lines": "4",
+          "text": "sum takes the rest: 4 + 6 + 3 = 13."
+        },
+        {
+          "lines": "5",
+          "text": "The generator is used up, so the sum is 0."
+        }
+      ]
+    },
+    {
+      "id": "py4-t6-e4",
+      "title": "A logging decorator",
+      "description": "Log every call to a function without changing it.",
+      "code": "import functools\n\ndef log_calls(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        print(\"calling\", func.__name__, args, kwargs)\n        result = func(*args, **kwargs)\n        print(\"returned\", result)\n        return result\n    return wrapper\n\n@log_calls\ndef add(a, b):\n    return a + b\n\nadd(2, 3)\nprint(add(b=10, a=1))",
+      "runnable": true,
+      "expectedOutput": "calling add (2, 3) {}\nreturned 5\ncalling add () {'b': 10, 'a': 1}\nreturned 11\n11",
+      "lineByLine": [
+        {
+          "lines": "3-10",
+          "text": "The decorator: it takes a function and returns a wrapper."
+        },
+        {
+          "lines": "5-9",
+          "text": "The wrapper prints, calls the original with the same arguments, prints the result and passes it on."
+        },
+        {
+          "lines": "12-14",
+          "text": "The @ line wraps add."
+        },
+        {
+          "lines": "16",
+          "text": "Positional arguments arrive in args."
+        },
+        {
+          "lines": "17",
+          "text": "Keyword arguments arrive in kwargs."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using a generator twice",
+      "wrong": "squares = (n * n for n in range(3))\nprint(list(squares))\nprint(list(squares))   # [] - already used up",
+      "fix": "def squares():\n    for n in range(3):\n        yield n * n\n\nprint(list(squares()))\nprint(list(squares()))",
+      "explanation": "A generator can be run through only once. Call the generator function again, or use a list if you need the data several times."
+    },
+    {
+      "title": "return instead of yield in a loop",
+      "wrong": "def numbers():\n    for n in range(3):\n        return n   # stops after the first value",
+      "fix": "def numbers():\n    for n in range(3):\n        yield n",
+      "explanation": "return ends the function at once. yield hands over a value and carries on later."
+    },
+    {
+      "title": "A decorator that calls the function",
+      "wrong": "def log(func):\n    print(\"wrapped\")\n    return func()   # runs func now and returns its result",
+      "fix": "def log(func):\n    def wrapper(*args, **kwargs):\n        print(\"wrapped\")\n        return func(*args, **kwargs)\n    return wrapper",
+      "explanation": "A decorator must return a function, not the answer of calling one. Return the wrapper without brackets."
+    },
+    {
+      "title": "Forgetting functools.wraps",
+      "wrong": "def log(func):\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs)\n    return wrapper\n\n@log\ndef hi():\n    pass\n\nprint(hi.__name__)   # wrapper",
+      "fix": "import functools\n\ndef log(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs)\n    return wrapper",
+      "explanation": "Without wraps the decorated function loses its own name and docstring. Add @functools.wraps(func) above the wrapper."
+    },
+    {
+      "title": "Turning an endless generator into a list",
+      "wrong": "from itertools import count\n\nprint(list(count(1)))   # never finishes",
+      "fix": "from itertools import count, islice\n\nprint(list(islice(count(1), 5)))",
+      "explanation": "list() waits for the end, but an endless generator has none. Use islice to take only some values."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py4-t6-x1",
+      "title": "Squares generator",
+      "prompt": "Write a generator function `squares_upto(n)` that yields 1, 4, 9, and so on, for the numbers 1 to n. Print list(squares_upto(4)).",
+      "starterCode": "# write squares_upto, then print the list\n",
+      "expectedOutput": "[1, 4, 9, 16]",
+      "hint": "Loop over range(1, n + 1) and yield i * i.",
+      "solution": "def squares_upto(n):\n    for i in range(1, n + 1):\n        yield i * i\n\nprint(list(squares_upto(4)))"
+    },
+    {
+      "id": "py4-t6-x2",
+      "title": "A shout decorator",
+      "prompt": "Write a decorator `shout` that makes the result of the wrapped function upper case, and use it with @ on `def greet(name)` that returns \"hello, \" + name. Print greet(\"mia\").",
+      "starterCode": "import functools\n\n# write shout and greet\n",
+      "expectedOutput": "HELLO, MIA",
+      "hint": "Define wrapper(*args, **kwargs) inside shout, return func(*args, **kwargs).upper(), and return wrapper.",
+      "solution": "import functools\n\ndef shout(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs).upper()\n    return wrapper\n\n@shout\ndef greet(name):\n    return \"hello, \" + name\n\nprint(greet(\"mia\"))"
+    },
+    {
+      "id": "py4-t6-x3",
+      "title": "Even squares, lazily",
+      "prompt": "Use a generator expression with sum to add up the squares of the even numbers from 1 to 10. Print the result.",
+      "starterCode": "# one generator expression inside sum\n",
+      "expectedOutput": "220",
+      "hint": "Write sum(n * n for n in range(1, 11) if n % 2 == 0).",
+      "solution": "print(sum(n * n for n in range(1, 11) if n % 2 == 0))"
+    },
+    {
+      "id": "py4-t6-x4",
+      "title": "Multiples of three",
+      "prompt": "Use count and islice from itertools to print a list of the first five multiples of 3 starting at 3.",
+      "starterCode": "from itertools import count, islice\n\n# print the list\n",
+      "expectedOutput": "[3, 6, 9, 12, 15]",
+      "hint": "count(3, 3) counts 3, 6, 9, ... and islice(..., 5) takes five.",
+      "solution": "from itertools import count, islice\n\nprint(list(islice(count(3, 3), 5)))"
+    }
+  ],
+  "summaryPoints": [
+    "An iterable can be looped over, and iter() gives an iterator that next() reads from.",
+    "A for loop calls iter() once, then next() until StopIteration is raised.",
+    "A generator function uses yield to hand out a value and pause, then carry on later.",
+    "Generators are lazy and can be used only once.",
+    "A generator expression looks like a list comprehension but in round brackets.",
+    "itertools.count and islice let you work with endless sequences safely.",
+    "A function is a value, and an inner function can remember outer variables (closure).",
+    "A decorator wraps a function, @name is shorthand for f = name(f), and functools.wraps keeps the original name."
+  ],
+  "nextStep": "You now understand the machinery behind for loops and decorators. Next you can use these tools to process data in a streaming way and to write cleaner, reusable code.",
+  "quiz": [
+    {
+      "id": "py4-t6-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is an iterator?",
+      "options": [
+        "An object that hands out items one at a time with next()",
+        "Any list",
+        "A function with no arguments",
+        "A kind of loop keyword"
+      ],
+      "answer": 0,
+      "explanation": "An iterator remembers its place and returns the next item each time."
+    },
+    {
+      "id": "py4-t6-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "it = iter([1, 2])\nprint(next(it))\nprint(next(it))",
+      "options": [
+        "[1, 2]",
+        "1 2",
+        "1\n1",
+        "1\n2"
+      ],
+      "answer": 3,
+      "explanation": "Each next gives the following item: 1, then 2.",
+      "verified": true
+    },
+    {
+      "id": "py4-t6-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does next() raise when an iterator has no more items?",
+      "options": [
+        "StopIteration",
+        "IndexError",
+        "ValueError",
+        "EndError"
+      ],
+      "answer": 0,
+      "explanation": "StopIteration is the signal that the iterator is finished, and a for loop catches it quietly."
+    },
+    {
+      "id": "py4-t6-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "def gen():\n    yield 1\n    yield 2\n\nprint(list(gen()))",
+      "options": [
+        "[1]",
+        "(1, 2)",
+        "[2]",
+        "[1, 2]"
+      ],
+      "answer": 3,
+      "explanation": "list() collects every yielded value: [1, 2].",
+      "verified": true
+    },
+    {
+      "id": "py4-t6-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "g = (n * 2 for n in range(3))\nprint(list(g))\nprint(list(g))",
+      "options": [
+        "[0, 2, 4]\n[]",
+        "[0, 2, 4]\n[0, 2, 4]",
+        "[]\n[]",
+        "[0, 2, 4]\n0"
+      ],
+      "answer": 0,
+      "explanation": "A generator expression is used up after the first pass, so the second list is empty.",
+      "verified": true
+    },
+    {
+      "id": "py4-t6-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from itertools import count, islice\n\nprint(list(islice(count(5), 3)))",
+      "options": [
+        "[5, 6, 7, 8]",
+        "[0, 1, 2]",
+        "[5, 6, 7]",
+        "[6, 7, 8]"
+      ],
+      "answer": 2,
+      "explanation": "count(5) gives 5, 6, 7, ... and islice takes the first three.",
+      "verified": true
+    },
+    {
+      "id": "py4-t6-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def make_adder(n):\n    def add(x):\n        return x + n\n    return add\n\nf = make_adder(10)\nprint(f(1), f(2))",
+      "options": [
+        "1 2",
+        "11 11",
+        "10 10",
+        "11 12"
+      ],
+      "answer": 3,
+      "explanation": "The inner function remembers n = 10 (a closure), so it gives 11 and 12.",
+      "verified": true
+    },
+    {
+      "id": "py4-t6-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def hi():\n    return \"hi\"\n\nf = hi\nprint(f())",
+      "options": [
+        "f",
+        "None",
+        "hi",
+        "<function hi>"
+      ],
+      "answer": 2,
+      "explanation": "f refers to the same function as hi, and f() calls it.",
+      "verified": true
+    },
+    {
+      "id": "py4-t6-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "def g():\n    print(\"a\")\n    yield 1\n    print(\"b\")\n\nx = g()\nprint(\"made\")\nprint(next(x))",
+      "options": [
+        "made\na\n1",
+        "a\nmade\n1",
+        "made\n1",
+        "a\n1\nmade"
+      ],
+      "answer": 0,
+      "explanation": "Creating the generator runs nothing. a prints at the first next, just before 1 is yielded.",
+      "verified": true
+    },
+    {
+      "id": "py4-t6-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "def loud(f):\n    def w():\n        return f() + \"!\"\n    return w\n\n@loud\ndef hi():\n    return \"hi\"\n\nprint(hi())",
+      "options": [
+        "hi",
+        "None",
+        "w!",
+        "hi!"
+      ],
+      "answer": 3,
+      "explanation": "hi is replaced by the wrapper, which adds an exclamation mark.",
+      "verified": true
+    },
+    {
+      "id": "py4-t6-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import functools\n\ndef loud(f):\n    @functools.wraps(f)\n    def w():\n        return f()\n    return w\n\n@loud\ndef hi():\n    return \"hi\"\n\nprint(hi.__name__)",
+      "options": [
+        "w",
+        "loud",
+        "hi",
+        "f"
+      ],
+      "answer": 2,
+      "explanation": "functools.wraps copies the original name to the wrapper.",
+      "verified": true
+    },
+    {
+      "id": "py4-t6-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "def loud(f):\n    def w():\n        return f() + \"!\"\n    return w\n\n@loud\ndef hi():\n    return \"hi\"\n\nprint(hi.__name__)",
+      "options": [
+        "hi",
+        "loud",
+        "f",
+        "w"
+      ],
+      "answer": 3,
+      "explanation": "Without wraps the name of the function is the wrapper's name, w.",
+      "verified": true
+    },
+    {
+      "id": "py4-t6-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "g = (n for n in range(4))\nnext(g)\nprint(sum(g))",
+      "options": [
+        "6",
+        "0",
+        "3",
+        "10"
+      ],
+      "answer": 0,
+      "explanation": "next consumed 0, so sum adds 1 + 2 + 3 = 6.",
+      "verified": true
+    },
+    {
+      "id": "py4-t6-q14",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "How many times is make printed?",
+      "code": "def noisy():\n    for i in range(5):\n        print(\"make\")\n        yield i\n\nfor v in noisy():\n    if v == 1:\n        break",
+      "options": [
+        "1",
+        "2",
+        "5",
+        "3"
+      ],
+      "answer": 1,
+      "explanation": "i = 0 prints make, then i = 1 prints make and the loop breaks. The generator never makes the rest."
+    },
+    {
+      "id": "py4-t6-q15",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does yield do inside a function?",
+      "options": [
+        "Ends the function for good",
+        "Hands out a value and pauses the function until the next request",
+        "Prints a value",
+        "Imports a module"
+      ],
+      "answer": 1,
+      "explanation": "yield produces one value and remembers where it stopped."
+    },
+    {
+      "id": "py4-t6-q16",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this function return only one value?",
+      "code": "def numbers():\n    for n in range(3):\n        return n",
+      "options": [
+        "range is wrong",
+        "return ends the function at the first number",
+        "n is a string",
+        "The loop has no colon"
+      ],
+      "answer": 1,
+      "explanation": "Use yield to produce one value after another."
+    },
+    {
+      "id": "py4-t6-q17",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "What is wrong with this decorator?",
+      "code": "def log(func):\n    print(\"wrapped\")\n    return func()",
+      "options": [
+        "It must be called log()",
+        "It calls the function and returns its result instead of returning a wrapper",
+        "It has a parameter",
+        "It uses print"
+      ],
+      "answer": 1,
+      "explanation": "A decorator must return a function. Here it returns the result of func()."
+    },
+    {
+      "id": "py4-t6-q18",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line creates a generator expression?",
+      "options": [
+        "[n * n for n in range(3)]",
+        "{n * n for n in range(3)}",
+        "(n * n for n in range(3))",
+        "<n * n for n in range(3)>"
+      ],
+      "answer": 2,
+      "explanation": "Round brackets make a lazy generator expression."
+    },
+    {
+      "id": "py4-t6-q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You need only the first 10 values of an endless generator called ids(). What do you write?",
+      "options": [
+        "list(ids())",
+        "list(islice(ids(), 10))",
+        "ids()[10]",
+        "sum(ids())"
+      ],
+      "answer": 1,
+      "explanation": "islice takes just the first 10 without waiting for an end that never comes."
+    },
+    {
+      "id": "py4-t6-q20",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "What does writing @log above def f() mean?",
+      "options": [
+        "Print f",
+        "After defining f, replace it with log(f)",
+        "Delete f",
+        "Call f twice"
+      ],
+      "answer": 1,
+      "explanation": "The @ line is shorthand for f = log(f)."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "iterable",
+      "definition": "Anything a for loop can go through, like a list, string or range.",
+      "example": "for x in [1, 2, 3]:",
+      "category": "Language features"
+    },
+    {
+      "term": "iterator",
+      "definition": "An object that gives out one item at a time with next().",
+      "example": "it = iter([1, 2])",
+      "category": "Language features"
+    },
+    {
+      "term": "iter()",
+      "definition": "Turns an iterable into an iterator.",
+      "example": "it = iter(\"abc\")",
+      "category": "Language features"
+    },
+    {
+      "term": "next()",
+      "definition": "Asks an iterator for its next item.",
+      "example": "next(it)",
+      "category": "Language features"
+    },
+    {
+      "term": "StopIteration",
+      "definition": "The error an iterator raises when it has no more items.",
+      "example": "except StopIteration:",
+      "category": "Language features"
+    },
+    {
+      "term": "generator",
+      "definition": "An iterator made by a generator function or a generator expression.",
+      "example": "g = (n for n in range(3))",
+      "category": "Language features"
+    },
+    {
+      "term": "yield",
+      "definition": "Hands out a value from a generator function and pauses it.",
+      "example": "yield n",
+      "category": "Language features"
+    },
+    {
+      "term": "generator expression",
+      "definition": "A lazy version of a list comprehension written in round brackets.",
+      "example": "(n * n for n in range(5))",
+      "category": "Language features"
+    },
+    {
+      "term": "lazy evaluation",
+      "definition": "Making values only when they are needed.",
+      "example": "islice(count(1), 3)",
+      "category": "Language features"
+    },
+    {
+      "term": "itertools",
+      "definition": "A standard module with tools for working with iterators.",
+      "example": "from itertools import count, islice",
+      "category": "Language features"
+    },
+    {
+      "term": "closure",
+      "definition": "An inner function that remembers variables of the function around it.",
+      "example": "def outer(n):\n    def inner():\n        return n",
+      "category": "Language features"
+    },
+    {
+      "term": "decorator",
+      "definition": "A function that wraps another function to add behaviour.",
+      "example": "@log_calls\ndef add(a, b):",
+      "category": "Language features"
+    },
+    {
+      "term": "wrapper",
+      "definition": "The inner function a decorator returns to replace the original.",
+      "example": "def wrapper(*args, **kwargs):",
+      "category": "Language features"
+    },
+    {
+      "term": "functools.wraps",
+      "definition": "Copies the name and docstring of the original function onto the wrapper.",
+      "example": "@functools.wraps(func)",
+      "category": "Language features"
+    }
+  ]
+}

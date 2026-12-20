@@ -1,0 +1,911 @@
+{
+  "id": "js3-t6",
+  "language": "javascript",
+  "level": 3,
+  "order": 6,
+  "title": "Regular expressions and clean code",
+  "summary": "Find, check and reshape text with regular expressions, then learn the naming, structure and tooling habits that make code easy to read.",
+  "minutes": 50,
+  "objectives": [
+    "Write regex literals and use test, match, matchAll, replace, replaceAll and split.",
+    "Use character classes, quantifiers, anchors, groups and named groups.",
+    "Use the g, i and m flags and tell greedy from lazy matching.",
+    "Build practical patterns for digits, numbers, dates and a rough email shape, and know their limits.",
+    "Apply clean-code habits: good names, small functions, early returns, named constants and const by default.",
+    "Explain what ESLint and Prettier do, and refactor code without changing its output."
+  ],
+  "intro": [
+    "Text is everywhere: phone numbers, dates, log lines, user input. Regular expressions are a compact language for describing patterns in text, so you can find, check and change it in one line.",
+    "The second half of the lesson is about something just as important: writing code that people can read. You will learn simple habits and tools that turn working code into clean code."
+  ],
+  "sections": [
+    {
+      "heading": "What is a regular expression?",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **regular expression** (regex) is a pattern that describes text. You use it to ask questions like: does this text contain a number? Where is the date? Remove everything that is not a digit."
+        },
+        {
+          "type": "p",
+          "text": "In JavaScript you write a regex between slashes. This is a **regex literal**."
+        },
+        {
+          "type": "code",
+          "code": "const pattern = /cat/;\nconsole.log(pattern.test(\"concatenate\"));   // true",
+          "caption": "Not complete. The pattern /cat/ looks for the letters c, a, t in a row"
+        },
+        {
+          "type": "p",
+          "text": "Most letters just match themselves. Special characters, called **metacharacters**, give the pattern power. You can also build a regex with `new RegExp(\"cat\")`, which helps when the pattern comes from a variable."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Regex is hard to read at first. Build patterns in small steps, and test each step with real examples."
+        }
+      ]
+    },
+    {
+      "heading": "Methods that use regex",
+      "body": [
+        {
+          "type": "p",
+          "text": "Regex works together with string methods and with the regex method `test`."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "What it gives you"
+          ],
+          "rows": [
+            [
+              "regex.test(text)",
+              "true or false"
+            ],
+            [
+              "text.match(regex)",
+              "First match with details, or null. With g: array of all matches"
+            ],
+            [
+              "text.matchAll(regex)",
+              "Every match with index and groups (regex needs g)"
+            ],
+            [
+              "text.replace(regex, new)",
+              "A new string with the match replaced. Only the first, unless g"
+            ],
+            [
+              "text.replaceAll(regex, new)",
+              "Replaces all. A regex must have g"
+            ],
+            [
+              "text.split(regex)",
+              "An array cut at each match"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Strings are never changed. Every method returns a new value."
+        },
+        {
+          "type": "p",
+          "text": "The first example runs most of these methods."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "match returns null when nothing is found. Reading null[0] throws a TypeError, so check the result or use ?. and ??."
+        }
+      ]
+    },
+    {
+      "heading": "Character classes, quantifiers and anchors",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **character class** matches one character from a set. Square brackets list the set: `[abc]` matches a, b or c, and `[a-z]` matches any lowercase letter. `[^abc]` means anything except those."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Pattern",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "\\d",
+              "a digit; \\D is a non-digit"
+            ],
+            [
+              "\\w",
+              "a letter, digit or underscore; \\W is the opposite"
+            ],
+            [
+              "\\s",
+              "whitespace; \\S is non-whitespace"
+            ],
+            [
+              ".",
+              "any character except a newline"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A **quantifier** says how many times. `+` is one or more, `*` is zero or more, `?` is zero or one, and `{3}` or `{2,4}` give exact counts."
+        },
+        {
+          "type": "p",
+          "text": "**Anchors** pin the pattern to a position. `^` is the start and `$` is the end. To test a whole string, put ^ at the start and $ at the end."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "To match a special character literally, put a backslash before it: \\. matches a real dot, and \\( a real parenthesis."
+        }
+      ]
+    },
+    {
+      "heading": "Groups, named groups and flags",
+      "body": [
+        {
+          "type": "p",
+          "text": "Parentheses make a **group**. A group works as one unit for quantifiers, and it **captures** the text it matched. Captured parts are numbered from 1. In `replace`, you can use them as `$1`, `$2`."
+        },
+        {
+          "type": "p",
+          "text": "A **named group** looks like `(?<year>\\d{4})`. You read it as `match.groups.year`. Names make patterns self-explaining."
+        },
+        {
+          "type": "p",
+          "text": "**Flags** go after the closing slash:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`g` (global): find all matches, not only the first.",
+            "`i` (ignore case): a matches A.",
+            "`m` (multiline): ^ and $ work on each line."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The second example shows groups, named groups, matchAll and flags together."
+        }
+      ]
+    },
+    {
+      "heading": "Greedy versus lazy",
+      "body": [
+        {
+          "type": "p",
+          "text": "Quantifiers are **greedy** by default. They take as many characters as they can, and give some back only if the rest of the pattern needs it."
+        },
+        {
+          "type": "p",
+          "text": "Add `?` after a quantifier to make it **lazy**. It takes as few characters as it can."
+        },
+        {
+          "type": "p",
+          "text": "The classic trap is matching between two markers. With `<.+>` on `<b>bold</b>`, greedy matching takes everything from the first < to the last >. With `<.+?>` you get just `<b>`."
+        },
+        {
+          "type": "p",
+          "text": "The third example compares both."
+        }
+      ]
+    },
+    {
+      "heading": "Practical patterns and their limits",
+      "body": [
+        {
+          "type": "p",
+          "text": "Here are patterns you will really use."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Digits from a phone number: `text.replace(/\\D/g, \"\")`.",
+            "All numbers in a text: `text.match(/\\d+/g)`.",
+            "A date shape: `/^\\d{4}-\\d{2}-\\d{2}$/`.",
+            "A rough email shape: `/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/`."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Be careful with what a pattern proves. The date pattern accepts `2025-13-99`, because it only checks the shape. To check the meaning, convert the pieces to numbers and test the ranges, or use the `Date` object."
+        },
+        {
+          "type": "p",
+          "text": "Email is the famous case. The real rules for addresses are very large, so a short regex either rejects real addresses or accepts fake ones. Use a simple shape check to catch typos, then send a confirmation message. That is the only real proof."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Some patterns with nested quantifiers, such as (a+)+$, can become extremely slow on certain input. Keep patterns simple, and be careful with regex on text that users control."
+        }
+      ]
+    },
+    {
+      "heading": "Clean code: names, functions and comments",
+      "body": [
+        {
+          "type": "p",
+          "text": "Code is read far more often than it is written. **Clean code** means code that another person (or you in six months) can understand quickly."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Names**: say what a thing is. `customerType` beats `c`. Functions are verbs (`calculateTotal`), booleans read like questions (`isValid`).",
+            "**Small functions**: one function, one job. If you need the word \"and\" to describe it, split it.",
+            "**Comments explain why**, not what. The code already shows what happens. A good comment records a reason, a trap or a decision.",
+            "**Early returns**: handle the bad cases first and return. The main logic then stays flat, not buried in nested ifs.",
+            "**No magic numbers**: give a number a name, such as `const BULK_LIMIT = 100`.",
+            "**const by default**: use `const`; switch to `let` only when you must reassign. Avoid `var`."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Linting, formatting and refactoring",
+      "body": [
+        {
+          "type": "p",
+          "text": "Tools help you keep code clean. **ESLint** is a linter: it reads your code and warns about likely mistakes, such as unused variables or `==` where `===` was meant. **Prettier** is a formatter: it rewrites spacing, quotes and line breaks into one consistent style, so nobody argues about layout."
+        },
+        {
+          "type": "p",
+          "text": "Most editors run both on save. You will meet them in nearly every real project."
+        },
+        {
+          "type": "p",
+          "text": "**Refactoring** means changing the structure of code without changing what it does. Make a small change, check the result is the same, repeat. The fourth example shows a before and after that print identical results."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Before you refactor, have a way to check behavior, even just a few printed examples. That is how you know nothing broke."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js3-t6-e1",
+      "title": "Test, match, replace and split",
+      "description": "Use the everyday regex methods on one small text.",
+      "code": "const text = \"Call 555-1234 or 555-9876 today\";\nconst pattern = /\\d{3}-\\d{4}/;\nconsole.log(pattern.test(text));\nconsole.log(text.match(pattern)[0]);\nconsole.log(text.match(/\\d{3}-\\d{4}/g));\nconsole.log(text.replace(/\\d/g, \"#\"));\nconsole.log(\"a1b22c333\".split(/\\d+/));\nconsole.log(\"Hello\".replaceAll(/l/g, \"L\"));",
+      "runnable": true,
+      "expectedOutput": "true\n555-1234\n[ '555-1234', '555-9876' ]\nCall ###-#### or ###-#### today\n[ 'a', 'b', 'c', '' ]\nHeLLo",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "A string with two phone-like numbers."
+        },
+        {
+          "lines": "2",
+          "text": "A regex literal sits between slashes. \\d means a digit and {3} means exactly three of them."
+        },
+        {
+          "lines": "3",
+          "text": "test returns true or false. It is the simplest question: is there a match?"
+        },
+        {
+          "lines": "4",
+          "text": "Without g, match returns the first match with extra details. Index 0 is the matched text."
+        },
+        {
+          "lines": "5",
+          "text": "With the g flag, match returns an array of all matches."
+        },
+        {
+          "lines": "6",
+          "text": "replace swaps each match. Because of g, every digit becomes #."
+        },
+        {
+          "lines": "7",
+          "text": "split can cut at a pattern. The trailing empty string appears because the text ends with digits."
+        },
+        {
+          "lines": "8",
+          "text": "replaceAll with a regex needs the g flag. Plain \"l\" would work as well."
+        }
+      ]
+    },
+    {
+      "id": "js3-t6-e2",
+      "title": "Groups, named groups and flags",
+      "description": "Capture parts of a match and use the g, i and m flags.",
+      "code": "const log = \"2025-03-14 ERROR disk full\";\nconst m = log.match(/(\\d{4})-(\\d{2})-(\\d{2})/);\nconsole.log(m[0], m[1], m[3]);\nconst named = log.match(/(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})/);\nconsole.log(named.groups.year, named.groups.month);\nconst text = \"I have 3 cats and 12 fish\";\nfor (const hit of text.matchAll(/\\d+/g)) {\n  console.log(hit[0], hit.index);\n}\nconsole.log(\"Cat cat CAT\".match(/cat/gi).length);\nconsole.log(\"one\\ntwo\".match(/^t\\w+/m)[0]);\nconsole.log(\"2025-03-14\".replace(/(\\d+)-(\\d+)-(\\d+)/, \"$3/$2/$1\"));",
+      "runnable": true,
+      "expectedOutput": "2025-03-14 2025 14\n2025 03\n3 7\n12 18\n3\ntwo\n14/03/2025",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Parentheses make capture groups. Each group saves part of the match."
+        },
+        {
+          "lines": "3",
+          "text": "m[0] is the whole match. m[1] and m[3] are the first and third groups."
+        },
+        {
+          "lines": "4",
+          "text": "(?<name>...) gives a group a name, which reads much better than a number."
+        },
+        {
+          "lines": "5",
+          "text": "Named groups live in the groups object."
+        },
+        {
+          "lines": "7-8",
+          "text": "matchAll returns every match with its details. Each hit has the text and its index in the string."
+        },
+        {
+          "lines": "10",
+          "text": "The i flag ignores case, so all three words match."
+        },
+        {
+          "lines": "11",
+          "text": "The m flag lets ^ match at the start of every line, not only the start of the text."
+        },
+        {
+          "lines": "12",
+          "text": "In replace, $1, $2 and $3 insert the groups. This turns year-month-day into day/month/year."
+        }
+      ]
+    },
+    {
+      "id": "js3-t6-e3",
+      "title": "Greedy, lazy and practical patterns",
+      "description": "Compare greedy and lazy matching, then try everyday checks.",
+      "code": "const html = \"<b>bold</b> and <i>italic</i>\";\nconsole.log(html.match(/<.+>/)[0]);\nconsole.log(html.match(/<.+?>/)[0]);\n\nconst isEmailish = (s) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(s);\nconsole.log(isEmailish(\"mia@example.com\"), isEmailish(\"mia@@x\"), isEmailish(\"a b@c.d\"));\n\nconst digits = \"(555) 123-4567\".replace(/\\D/g, \"\");\nconsole.log(digits, digits.length);\n\nconst isDate = (s) => /^\\d{4}-\\d{2}-\\d{2}$/.test(s);\nconsole.log(isDate(\"2025-03-14\"), isDate(\"2025-3-14\"), isDate(\"2025-13-99\"));\n\nconsole.log(\"a1b22c333\".match(/\\d+/g).map(Number));",
+      "runnable": true,
+      "expectedOutput": "<b>bold</b> and <i>italic</i>\n<b>\ntrue false false\n5551234567 10\ntrue false true\n[ 1, 22, 333 ]",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "A text with two tags."
+        },
+        {
+          "lines": "2",
+          "text": "Greedy: .+ takes as much as it can, so the match runs to the last > in the text."
+        },
+        {
+          "lines": "3",
+          "text": "Lazy: the ? after + makes it take as little as possible, so it stops at the first >."
+        },
+        {
+          "lines": "5",
+          "text": "Anchors ^ and $ force the whole string to fit. The pattern is: some characters, an @, some characters, a dot, some characters."
+        },
+        {
+          "lines": "6",
+          "text": "Only the first is accepted. This check is a rough filter, not proof that an address exists."
+        },
+        {
+          "lines": "8",
+          "text": "\\D means a non-digit. Removing all of them leaves only the digits."
+        },
+        {
+          "lines": "9",
+          "text": "Print the cleaned number and its length."
+        },
+        {
+          "lines": "11",
+          "text": "Four digits, a dash, two digits, a dash, two digits, all anchored."
+        },
+        {
+          "lines": "12",
+          "text": "The shape is checked, not the meaning. 2025-13-99 passes, though it is not a real date."
+        },
+        {
+          "lines": "14",
+          "text": "Find every run of digits, then convert the text pieces to real numbers."
+        }
+      ]
+    },
+    {
+      "id": "js3-t6-e4",
+      "title": "Before and after a refactor",
+      "description": "Two versions of one function that behave exactly the same.",
+      "code": "// Before: unclear names, deep nesting, magic numbers\nfunction p(a, c) {\n  var t = 0;\n  if (a > 0) {\n    if (c === \"VIP\") { t = a * 0.8; } else { t = a; }\n    if (t > 100) { t = t - 5; }\n  } else { t = 0; }\n  return t;\n}\n\n// After: same behavior, easier to read\nconst VIP_RATE = 0.8;\nconst BULK_LIMIT = 100;\nconst BULK_BONUS = 5;\n\nfunction finalPrice(amount, customerType) {\n  if (amount <= 0) return 0;\n  const base = customerType === \"VIP\" ? amount * VIP_RATE : amount;\n  return base > BULK_LIMIT ? base - BULK_BONUS : base;\n}\n\nconst cases = [[200, \"VIP\"], [50, \"std\"], [-3, \"VIP\"], [150, \"std\"]];\nfor (const [amount, type] of cases) {\n  console.log(p(amount, type), finalPrice(amount, type));\n}",
+      "runnable": true,
+      "expectedOutput": "155 155\n50 50\n0 0\n145 145",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The old version. Names like p, a and c say nothing, and the ifs are nested."
+        },
+        {
+          "lines": "2-8",
+          "text": "It works, but you must read every branch to learn the rules."
+        },
+        {
+          "lines": "11",
+          "text": "The new version starts by naming the numbers."
+        },
+        {
+          "lines": "12-14",
+          "text": "Named constants replace magic numbers 0.8, 100 and 5."
+        },
+        {
+          "lines": "16-5",
+          "text": "A clear name, clear parameters, an early return for the invalid case, and const for the results."
+        },
+        {
+          "lines": "22",
+          "text": "Four test cases."
+        },
+        {
+          "lines": "23-5",
+          "text": "Each line prints the old result and the new result. They are always the same."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting anchors when validating",
+      "wrong": "/\\d{4}/.test(\"abc12345xyz\")   // true, but not a year",
+      "fix": "/^\\d{4}$/.test(\"abc12345xyz\")  // false",
+      "explanation": "Without ^ and $ a pattern matches anywhere inside the text. To check the whole string, anchor both ends."
+    },
+    {
+      "title": "Reusing a regex with the g flag and test",
+      "wrong": "const re = /a/g;\nconsole.log(re.test(\"a\"));\nconsole.log(re.test(\"a\"));   // false!",
+      "fix": "console.log(/a/.test(\"a\"));\n// or create the regex fresh each time",
+      "explanation": "A regex with g remembers where it stopped (lastIndex). The second test starts after the first match. Skip g when you only use test."
+    },
+    {
+      "title": "Trusting a regex to validate email addresses",
+      "wrong": "if (/^\\S+@\\S+$/.test(email)) {\n  // the address is valid\n}",
+      "fix": "// Use the regex as a quick shape check,\n// then send a confirmation email to prove it works.",
+      "explanation": "Real address rules are huge. A short pattern either blocks real addresses or lets fake ones through. Only a message to the address proves it exists."
+    },
+    {
+      "title": "Using match with g and expecting details",
+      "wrong": "const hits = text.match(/\\d+/g);\nconsole.log(hits[0].index);   // undefined",
+      "fix": "for (const hit of text.matchAll(/\\d+/g)) {\n  console.log(hit.index);\n}",
+      "explanation": "match with g returns plain strings only. matchAll returns full match objects with index and groups."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js3-t6-x1",
+      "title": "Digits only",
+      "prompt": "Write `getDigits(text)` that returns only the digit characters of a string. Print the result for `\"+1 (555) 010-9999\"` and for `\"no digits\"` (an empty line is printed for the second).",
+      "starterCode": "function getDigits(text) {\n  // remove everything that is not a digit\n}\n\nconsole.log(getDigits(\"+1 (555) 010-9999\"));\nconsole.log(getDigits(\"no digits\"));\n",
+      "solution": "function getDigits(text) {\n  return text.replace(/\\D/g, \"\");\n}\n\nconsole.log(getDigits(\"+1 (555) 010-9999\"));\nconsole.log(getDigits(\"no digits\"));",
+      "hint": "\\D matches a non-digit. Use replace with the g flag and an empty string.",
+      "expectedOutput": "15550109999"
+    },
+    {
+      "id": "js3-t6-x2",
+      "title": "Sum the numbers",
+      "prompt": "Write `sumNumbers(text)` that finds every whole number in the text and returns their sum. If there are none, return 0. Print the results for `\"3 apples, 12 pears and 5 plums\"` and `\"none\"`.",
+      "starterCode": "function sumNumbers(text) {\n  // find the numbers, then add them up\n}\n\nconsole.log(sumNumbers(\"3 apples, 12 pears and 5 plums\"));\nconsole.log(sumNumbers(\"none\"));\n",
+      "solution": "function sumNumbers(text) {\n  const found = text.match(/\\d+/g) ?? [];\n  let total = 0;\n  for (const piece of found) {\n    total += Number(piece);\n  }\n  return total;\n}\n\nconsole.log(sumNumbers(\"3 apples, 12 pears and 5 plums\"));\nconsole.log(sumNumbers(\"none\"));",
+      "hint": "text.match(/\\d+/g) returns an array of strings, or null if nothing matches. Use ?? [] and Number() before adding.",
+      "expectedOutput": "20\n0"
+    },
+    {
+      "id": "js3-t6-x3",
+      "title": "Reformat a date",
+      "prompt": "Write `parseDate(text)`. If the text has the exact shape yyyy-mm-dd, return it as `dd.mm.yyyy`. Otherwise return null. Use named groups. Print the results for `\"2025-03-14\"` and `\"14/03/2025\"`.",
+      "starterCode": "function parseDate(text) {\n  // match with named groups, return null when there is no match\n}\n\nconsole.log(parseDate(\"2025-03-14\"));\nconsole.log(parseDate(\"14/03/2025\"));\n",
+      "solution": "const isDate = (text) => /^\\d{4}-\\d{2}-\\d{2}$/.test(text);\n\nfunction parseDate(text) {\n  const match = text.match(/^(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})$/);\n  if (!match) return null;\n  const { year, month, day } = match.groups;\n  return day + \".\" + month + \".\" + year;\n}\n\nconsole.log(parseDate(\"2025-03-14\"));\nconsole.log(parseDate(\"14/03/2025\"));",
+      "hint": "Use /^(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})$/ and read match.groups. Return null early when match is null.",
+      "expectedOutput": "14.03.2025\nnull"
+    }
+  ],
+  "summaryPoints": [
+    "A regex literal lives between slashes: /pattern/flags. Metacharacters such as \\d, \\w, \\s, . give it power.",
+    "test returns true or false, match finds matches, matchAll gives details, replace and replaceAll change text, split cuts text.",
+    "Quantifiers (+ * ? {n}) set counts, anchors ^ and $ fix the position, and groups capture parts. Named groups read best.",
+    "Flags: g for all matches, i to ignore case, m for line anchors. Add ? to make a quantifier lazy.",
+    "A regex checks shape, not truth. Never rely on it alone for emails or dates.",
+    "Clean code: clear names, small functions, comments that explain why, early returns, named constants, const by default.",
+    "ESLint finds problems, Prettier formats, and refactoring changes structure but never behavior."
+  ],
+  "nextStep": "You now handle text patterns and write readable code. Next you move on to Level 4, \"Objects and Classes\", where you will bundle data and behavior together into your own types.",
+  "quiz": [
+    {
+      "id": "js3-t6-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the pattern /\\d+/ match?",
+      "options": [
+        "Exactly one letter",
+        "A backslash followed by d",
+        "One or more digits in a row",
+        "Any text at all"
+      ],
+      "answer": 2,
+      "explanation": "\\d is a digit and + means one or more, so it matches a run of digits such as 2025."
+    },
+    {
+      "id": "js3-t6-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(/cat/.test(\"concatenate\"));",
+      "options": [
+        "true",
+        "false",
+        "null",
+        "undefined"
+      ],
+      "answer": 0,
+      "explanation": "The text \"concatenate\" contains \"cat\", and test only asks whether a match exists anywhere.",
+      "verified": true
+    },
+    {
+      "id": "js3-t6-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(\"a-b-c\".replaceAll(\"-\", \"+\"));",
+      "options": [
+        "a-b-c",
+        "a+b-c",
+        "+",
+        "a+b+c"
+      ],
+      "answer": 3,
+      "explanation": "replaceAll replaces every occurrence of the dash, not just the first.",
+      "verified": true
+    },
+    {
+      "id": "js3-t6-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which flag makes a regex ignore upper and lower case?",
+      "options": [
+        "g",
+        "i",
+        "m",
+        "x"
+      ],
+      "answer": 1,
+      "explanation": "The i flag means case-insensitive. g means global and m means multiline."
+    },
+    {
+      "id": "js3-t6-q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which declaration should you use by default for a variable you never reassign?",
+      "options": [
+        "const",
+        "var",
+        "let",
+        "global"
+      ],
+      "answer": 0,
+      "explanation": "const tells readers the name will not be pointed at a new value. Use let only when you must reassign."
+    },
+    {
+      "id": "js3-t6-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"abc123\".match(/\\d+/)[0]);",
+      "options": [
+        "1",
+        "[ '123' ]",
+        "123",
+        "null"
+      ],
+      "answer": 2,
+      "explanation": "Without g, match returns the first match; index 0 is the matched text \"123\".",
+      "verified": true
+    },
+    {
+      "id": "js3-t6-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"a1b2c3\".match(/\\d/g).join(\"\"));",
+      "options": [
+        "a1b2c3",
+        "123",
+        "1,2,3",
+        "3"
+      ],
+      "answer": 1,
+      "explanation": "match with g returns an array of every digit, and join(\"\") glues them together.",
+      "verified": true
+    },
+    {
+      "id": "js3-t6-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"<a><b>\".match(/<.+?>/)[0]);",
+      "options": [
+        "<a><b>",
+        "<b>",
+        "null",
+        "<a>"
+      ],
+      "answer": 3,
+      "explanation": "The lazy +? takes as little as possible, so the match stops at the first >.",
+      "verified": true
+    },
+    {
+      "id": "js3-t6-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"2025-03\".match(/(?<y>\\d{4})-(?<m>\\d{2})/).groups.m);",
+      "options": [
+        "03",
+        "2025",
+        "undefined",
+        "[ '03' ]"
+      ],
+      "answer": 0,
+      "explanation": "The named group m captured the two digits after the dash. They stay text, so 03 keeps its zero.",
+      "verified": true
+    },
+    {
+      "id": "js3-t6-q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "A check uses /\\d+/.test(input) to see if the input is only digits, but \"12ab\" passes. What is the fix?",
+      "options": [
+        "Add the g flag: /\\d+/g",
+        "Use \\D instead of \\d",
+        "Add a ? after the +",
+        "Anchor the pattern: /^\\d+$/"
+      ],
+      "answer": 3,
+      "explanation": "Without ^ and $ the pattern matches digits anywhere. Anchors make the whole string fit."
+    },
+    {
+      "id": "js3-t6-q11",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why should a regex not be your only email validation?",
+      "options": [
+        "Regex cannot match the @ sign",
+        "Real address rules are very complex, and only a message proves an address works",
+        "Regex always runs too slowly for email",
+        "JavaScript forbids regex on user input"
+      ],
+      "answer": 1,
+      "explanation": "A short pattern checks shape only. A confirmation email is the real test."
+    },
+    {
+      "id": "js3-t6-q12",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which pattern matches the exact shape yyyy-mm-dd and nothing more?",
+      "options": [
+        "/\\d{4}-\\d{2}-\\d{2}/",
+        "/^\\d+-\\d+-\\d+/",
+        "/^\\d{4}-\\d{2}-\\d{2}$/",
+        "/[0-9]{8}/"
+      ],
+      "answer": 2,
+      "explanation": "Four, two and two digits with dashes between, anchored at both ends."
+    },
+    {
+      "id": "js3-t6-q13",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the best use of a code comment?",
+      "options": [
+        "To explain why the code does something unusual",
+        "To repeat exactly what each line does",
+        "To keep old code for later",
+        "To mark every variable"
+      ],
+      "answer": 0,
+      "explanation": "Good code shows what it does through names. Comments are for the reason behind a choice."
+    },
+    {
+      "id": "js3-t6-q14",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "let total = 0;\nfor (const m of \"4 and 5 and 6\".matchAll(/\\d/g)) {\n  total += Number(m[0]);\n}\nconsole.log(total);",
+      "options": [
+        "456",
+        "15",
+        "6",
+        "0"
+      ],
+      "answer": 1,
+      "explanation": "matchAll yields the digits 4, 5 and 6 one by one. Each is converted with Number and added to total."
+    },
+    {
+      "id": "js3-t6-q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(\"hello\".match(/z/g)?.length ?? 0);",
+      "options": [
+        "null",
+        "undefined",
+        "0",
+        "[]"
+      ],
+      "answer": 2,
+      "explanation": "match with g returns null when nothing matches. ?. stops the chain and ?? turns undefined into 0.",
+      "verified": true
+    },
+    {
+      "id": "js3-t6-q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(\"a,b;c d\".split(/[,; ]/));",
+      "options": [
+        "[ 'a', 'b', 'c', 'd' ]",
+        "[ 'a,b', 'c d' ]",
+        "[ 'a', 'b;c d' ]",
+        "[ 'a', 'b', 'c d' ]"
+      ],
+      "answer": 0,
+      "explanation": "The character class [,; ] splits at a comma, a semicolon or a space.",
+      "verified": true
+    },
+    {
+      "id": "js3-t6-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why use matchAll instead of match with the g flag?",
+      "options": [
+        "matchAll is the only method that accepts g",
+        "match with g throws an error",
+        "matchAll returns a single string",
+        "matchAll gives each match with its index and groups"
+      ],
+      "answer": 3,
+      "explanation": "match with g returns plain strings only. matchAll keeps the details of each match."
+    },
+    {
+      "id": "js3-t6-q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which version of this function is cleaner?",
+      "options": [
+        "One big if that wraps all the logic",
+        "Short names like a and b to save space",
+        "An early return for the invalid case, then the main logic with no extra nesting",
+        "A comment on every line"
+      ],
+      "answer": 2,
+      "explanation": "Early returns keep the main path flat and easy to follow."
+    },
+    {
+      "id": "js3-t6-q19",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A function says `return price * 0.8;` and nobody knows what 0.8 means. What is the best change?",
+      "options": [
+        "Delete the 0.8",
+        "Move it to a named constant such as VIP_RATE",
+        "Write a comment on the next line only",
+        "Change it to 8 / 10"
+      ],
+      "answer": 1,
+      "explanation": "A named constant explains the number and gives one place to change it."
+    },
+    {
+      "id": "js3-t6-q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is the usual job of ESLint and Prettier?",
+      "options": [
+        "Both run the program faster",
+        "Prettier finds bugs; ESLint adds colors",
+        "ESLint finds likely mistakes and style problems; Prettier formats the code",
+        "Both replace the need for tests"
+      ],
+      "answer": 2,
+      "explanation": "A linter checks quality rules. A formatter rewrites layout to one consistent style."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "regular expression",
+      "definition": "A pattern, written between slashes, that describes text to find or check.",
+      "example": "/\\d+/",
+      "category": "Syntax"
+    },
+    {
+      "term": "metacharacter",
+      "definition": "A character with a special meaning in a pattern, such as . or ^ or $.",
+      "example": "^ means start of text",
+      "category": "Syntax"
+    },
+    {
+      "term": "character class",
+      "definition": "Square brackets that match one character from a set.",
+      "example": "[a-z]",
+      "category": "Syntax"
+    },
+    {
+      "term": "quantifier",
+      "definition": "A symbol that says how many times the previous part may repeat.",
+      "example": "\\d{3}",
+      "category": "Syntax"
+    },
+    {
+      "term": "anchor",
+      "definition": "A symbol that matches a position, not a character. ^ is the start and $ is the end.",
+      "example": "/^abc$/",
+      "category": "Syntax"
+    },
+    {
+      "term": "capture group",
+      "definition": "Parentheses that group part of a pattern and save the text it matched.",
+      "example": "/(\\d+)-(\\d+)/",
+      "category": "Syntax"
+    },
+    {
+      "term": "named group",
+      "definition": "A capture group with a name, read from match.groups.",
+      "example": "(?<year>\\d{4})",
+      "category": "Syntax"
+    },
+    {
+      "term": "flag",
+      "definition": "A letter after the closing slash that changes how the regex works, such as g, i or m.",
+      "example": "/cat/gi",
+      "category": "Syntax"
+    },
+    {
+      "term": "greedy",
+      "definition": "A quantifier that takes as much text as possible. It is the default.",
+      "example": ".+",
+      "category": "Syntax"
+    },
+    {
+      "term": "lazy",
+      "definition": "A quantifier followed by ? that takes as little text as possible.",
+      "example": ".+?",
+      "category": "Syntax"
+    },
+    {
+      "term": "clean code",
+      "definition": "Code that is easy for other people to read, understand and change.",
+      "example": "isValid(user)",
+      "category": "Design"
+    },
+    {
+      "term": "magic number",
+      "definition": "A number in code with no name, so readers cannot tell what it means.",
+      "example": "price * 0.8",
+      "category": "Design"
+    },
+    {
+      "term": "early return",
+      "definition": "Returning at the start of a function for a bad case, so the main logic stays flat.",
+      "example": "if (!user) return null;",
+      "category": "Design"
+    },
+    {
+      "term": "refactoring",
+      "definition": "Changing how code is structured without changing what it does.",
+      "example": "rename and split a function",
+      "category": "Design"
+    },
+    {
+      "term": "linter",
+      "definition": "A tool that scans code and warns about likely mistakes. ESLint is the common one for JavaScript.",
+      "example": "ESLint",
+      "category": "Tooling"
+    },
+    {
+      "term": "formatter",
+      "definition": "A tool that rewrites code layout into one consistent style. Prettier is the common one.",
+      "example": "Prettier",
+      "category": "Tooling"
+    }
+  ]
+}

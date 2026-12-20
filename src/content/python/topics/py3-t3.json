@@ -1,0 +1,857 @@
+{
+  "id": "py3-t3",
+  "language": "python",
+  "level": 3,
+  "order": 3,
+  "title": "Reading and writing files",
+  "summary": "Open text files safely with with, read and write lines, add to a file, handle a missing file and read simple CSV data.",
+  "minutes": 35,
+  "objectives": [
+    "Open a file with with and the modes r, w and a.",
+    "Read a file with read(), readline(), readlines() and a for loop.",
+    "Write text with write() and print(file=...).",
+    "Explain why encoding=\"utf-8\" matters.",
+    "Handle a FileNotFoundError.",
+    "Read and write simple CSV data and use pathlib for small jobs."
+  ],
+  "intro": [
+    "So far every program forgot everything the moment it finished. Files fix that. A file lets a program save data to disk and read it back later, even after the program has stopped.",
+    "In this lesson you will write text files, read them back line by line, add to them, and deal with the case where a file does not exist. Every example writes a file first and then reads it, so you can run each one on its own."
+  ],
+  "sections": [
+    {
+      "heading": "Opening a file with with",
+      "body": [
+        {
+          "type": "p",
+          "text": "To use a file you **open** it. Python gives you a **file object**, a handle you use to read or write. When you are finished, the file must be **closed** so the data is saved and the file is released."
+        },
+        {
+          "type": "p",
+          "text": "The safe way is the `with` statement. It opens the file, runs the indented block, and closes the file for you, even if something goes wrong inside."
+        },
+        {
+          "type": "code",
+          "code": "with open(\"hello.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"Hello, file!\\n\")\n\nprint(f.closed)",
+          "caption": "Output:\nTrue"
+        },
+        {
+          "type": "p",
+          "text": "`open()` takes the file name and a **mode**. Here `\"w\"` means write. The name after `as` (here `f`) is the file object, and it only works inside the block."
+        },
+        {
+          "type": "p",
+          "text": "A plain name like `\"hello.txt\"` is a **relative path**: the file lives in the folder your program runs from. In the online sandbox this is the program's own working folder."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Always use `with open(...)`. Then you never forget to close the file, and you never lose data that was waiting to be saved."
+        }
+      ]
+    },
+    {
+      "heading": "The modes: r, w and a",
+      "body": [
+        {
+          "type": "p",
+          "text": "The mode tells Python what you plan to do with the file."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Mode",
+            "Meaning",
+            "If the file exists",
+            "If it does not exist"
+          ],
+          "rows": [
+            [
+              "\"r\"",
+              "Read (the default)",
+              "Reads it",
+              "FileNotFoundError"
+            ],
+            [
+              "\"w\"",
+              "Write",
+              "Erases it and starts again",
+              "Creates it"
+            ],
+            [
+              "\"a\"",
+              "Append",
+              "Adds to the end",
+              "Creates it"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Mode `\"w\"` wipes the file the moment you open it, before you write anything. Use `\"a\"` when you want to keep what is already there."
+        },
+        {
+          "type": "code",
+          "code": "with open(\"list.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"one\\n\")\n\nwith open(\"list.txt\", \"a\", encoding=\"utf-8\") as f:\n    f.write(\"two\\n\")\n\nwith open(\"list.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"three\\n\")\n\nwith open(\"list.txt\", \"r\", encoding=\"utf-8\") as f:\n    print(f.read())",
+          "caption": "Output:\nthree"
+        },
+        {
+          "type": "p",
+          "text": "The third block opened with `\"w\"`, so \"one\" and \"two\" were erased and only \"three\" is left."
+        }
+      ]
+    },
+    {
+      "heading": "Reading a file",
+      "body": [
+        {
+          "type": "p",
+          "text": "There are four common ways to read. We will write a small file first and then try each."
+        },
+        {
+          "type": "code",
+          "code": "with open(\"fruit.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"apple\\npear\\nplum\\n\")\n\nwith open(\"fruit.txt\", \"r\", encoding=\"utf-8\") as f:\n    print(repr(f.read()))",
+          "caption": "Output:\n'apple\\npear\\nplum\\n'"
+        },
+        {
+          "type": "p",
+          "text": "`read()` returns the whole file as one string. Notice the `\\n` at the end of each line: the **newline** character is part of the text."
+        },
+        {
+          "type": "code",
+          "code": "with open(\"fruit.txt\", \"r\", encoding=\"utf-8\") as f:\n    print(repr(f.readline()))\n    print(repr(f.readline()))\n    print(f.readlines())",
+          "caption": "Output:\n'apple\\n'\n'pear\\n'\n['plum\\n']"
+        },
+        {
+          "type": "p",
+          "text": "`readline()` reads one line each time you call it and remembers where it stopped. `readlines()` returns all the remaining lines as a list."
+        },
+        {
+          "type": "p",
+          "text": "The best way for most jobs is to loop over the file object itself. It reads one line at a time, which is also fine for huge files."
+        },
+        {
+          "type": "code",
+          "code": "with open(\"fruit.txt\", \"r\", encoding=\"utf-8\") as f:\n    for line in f:\n        print(line.strip().upper())",
+          "caption": "Output:\nAPPLE\nPEAR\nPLUM"
+        },
+        {
+          "type": "p",
+          "text": "Each line still ends with `\\n`, so we call `.strip()` to remove it. Without it, `print` would add a second newline and you would see blank lines."
+        }
+      ]
+    },
+    {
+      "heading": "Writing a file",
+      "body": [
+        {
+          "type": "p",
+          "text": "`write()` puts a string into the file. It does **not** add a newline for you, so add `\\n` yourself. It also only accepts strings, so convert numbers with `str()` or an f-string."
+        },
+        {
+          "type": "code",
+          "code": "count = 3\nwith open(\"out.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"Items: \" + str(count) + \"\\n\")\n    f.write(f\"Double: {count * 2}\\n\")\n    f.writelines([\"a\\n\", \"b\\n\"])\n\nwith open(\"out.txt\", \"r\", encoding=\"utf-8\") as f:\n    print(f.read())",
+          "caption": "Output:\nItems: 3\nDouble: 6\na\nb"
+        },
+        {
+          "type": "p",
+          "text": "You can also send `print` output into a file with `file=`. It adds the newline for you and converts numbers automatically, which many people find easier."
+        },
+        {
+          "type": "code",
+          "code": "with open(\"out2.txt\", \"w\", encoding=\"utf-8\") as f:\n    print(\"Hello\", file=f)\n    print(\"Total:\", 42, file=f)\n\nwith open(\"out2.txt\", \"r\", encoding=\"utf-8\") as f:\n    print(f.read())",
+          "caption": "Output:\nHello\nTotal: 42"
+        },
+        {
+          "type": "p",
+          "text": "**Encoding** is how characters are turned into bytes on disk. Always write `encoding=\"utf-8\"`. It handles every language and symbol, and it makes your program behave the same on every computer. Without it Python picks a default that differs between systems."
+        },
+        {
+          "type": "code",
+          "code": "with open(\"greet.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"café 日本\\n\")\n\nwith open(\"greet.txt\", \"r\", encoding=\"utf-8\") as f:\n    print(f.read().strip())",
+          "caption": "Output:\ncafé 日本"
+        }
+      ]
+    },
+    {
+      "heading": "When the file is missing",
+      "body": [
+        {
+          "type": "p",
+          "text": "Opening a file for reading that does not exist raises a **FileNotFoundError**. This is one of the most common errors with files, usually from a typo in the name or from running the program in the wrong folder."
+        },
+        {
+          "type": "code",
+          "code": "with open(\"nothing.txt\", \"r\", encoding=\"utf-8\") as f:\n    print(f.read())",
+          "caption": "Output:\nTraceback (most recent call last):\n  ...\nFileNotFoundError: [Errno 2] No such file or directory: 'nothing.txt'"
+        },
+        {
+          "type": "p",
+          "text": "You can catch the error with `try` and `except` so the program carries on. The next lesson explains exceptions fully. For now, this pattern is enough."
+        },
+        {
+          "type": "code",
+          "code": "try:\n    with open(\"nothing.txt\", \"r\", encoding=\"utf-8\") as f:\n        text = f.read()\nexcept FileNotFoundError:\n    text = \"(no file yet)\"\nprint(text)",
+          "caption": "Output:\n(no file yet)"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Mode `\"a\"` and `\"w\"` create the file if needed. Only reading (`\"r\"`) fails on a missing file."
+        }
+      ]
+    },
+    {
+      "heading": "CSV: simple tables in text",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **CSV** file (comma separated values) stores a table as text. Each line is a row and commas separate the columns. Spreadsheets can open and save CSV."
+        },
+        {
+          "type": "p",
+          "text": "Splitting on commas by hand breaks when a value itself contains a comma, so use Python's built-in `csv` module. Open the file with `newline=\"\"` as the module expects."
+        },
+        {
+          "type": "code",
+          "code": "import csv\n\nwith open(\"pets.csv\", \"w\", newline=\"\", encoding=\"utf-8\") as f:\n    writer = csv.writer(f)\n    writer.writerow([\"name\", \"legs\"])\n    writer.writerow([\"dog\", 4])\n    writer.writerow([\"bird, small\", 2])\n\nwith open(\"pets.csv\", \"r\", newline=\"\", encoding=\"utf-8\") as f:\n    for row in csv.reader(f):\n        print(row)",
+          "caption": "Output:\n['name', 'legs']\n['dog', '4']\n['bird, small', '2']"
+        },
+        {
+          "type": "p",
+          "text": "`csv.reader` gives each row as a list of strings. The value `bird, small` kept its comma because the writer put quotes around it. `csv.DictReader` uses the first row as column names, so you can read `row[\"name\"]` instead of `row[0]`."
+        },
+        {
+          "type": "p",
+          "text": "The `csv` module also works with text that is not in a file, using `io.StringIO`, which pretends a string is a file."
+        },
+        {
+          "type": "code",
+          "code": "import csv\nimport io\n\ndata = io.StringIO(\"name,score\\nMia,12\\nSam,9\\n\")\nfor row in csv.DictReader(data):\n    print(row[\"name\"], int(row[\"score\"]) + 1)",
+          "caption": "Output:\nMia 13\nSam 10"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Everything read from a CSV is a string, even numbers. Convert with `int()` or `float()` before doing maths."
+        }
+      ]
+    },
+    {
+      "heading": "pathlib: a lighter way for small jobs",
+      "body": [
+        {
+          "type": "p",
+          "text": "The `pathlib` module treats a file name as an object called a `Path`. For small files it has shortcuts that do the opening and closing for you."
+        },
+        {
+          "type": "code",
+          "code": "from pathlib import Path\n\npath = Path(\"hello.txt\")\npath.write_text(\"Hello, file!\\n\", encoding=\"utf-8\")\n\nprint(path.exists())\nprint(path.name)\nprint(path.read_text(encoding=\"utf-8\").strip())",
+          "caption": "Output:\nTrue\nhello.txt\nHello, file!"
+        },
+        {
+          "type": "table",
+          "head": [
+            "Tool",
+            "What it does"
+          ],
+          "rows": [
+            [
+              "Path(\"a.txt\")",
+              "Makes a path object"
+            ],
+            [
+              ".write_text(text)",
+              "Writes a whole string (replaces the file)"
+            ],
+            [
+              ".read_text()",
+              "Reads the whole file as a string"
+            ],
+            [
+              ".exists()",
+              "True if the file is there"
+            ],
+            [
+              ".name",
+              "The file name part"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Use `with open()` when you want to go line by line or append. Use `pathlib` for quick whole-file reads and writes and for checking whether a file exists."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py3-t3-e1",
+      "title": "Write a file, read it back",
+      "description": "Write three lines, then read the whole file as one string.",
+      "code": "with open(\"notes.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"apples\\n\")\n    f.write(\"pears\\n\")\n    f.write(\"plums\\n\")\n\nwith open(\"notes.txt\", \"r\", encoding=\"utf-8\") as f:\n    text = f.read()\n\nprint(text)\nprint(len(text))",
+      "runnable": true,
+      "expectedOutput": "apples\npears\nplums\n\n19",
+      "lineByLine": [
+        {
+          "lines": "1-4",
+          "text": "Open for writing and write three lines, each ending in a newline."
+        },
+        {
+          "lines": "6-7",
+          "text": "Open the same file for reading and store everything in text."
+        },
+        {
+          "lines": "9",
+          "text": "The three lines print, followed by an extra blank line from print itself."
+        },
+        {
+          "lines": "10",
+          "text": "18 characters: 6 per line including the newline."
+        }
+      ]
+    },
+    {
+      "id": "py3-t3-e2",
+      "title": "Append and loop over lines",
+      "description": "Add to an existing file with mode a and number each line.",
+      "code": "with open(\"log.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"start\\n\")\n\nwith open(\"log.txt\", \"a\", encoding=\"utf-8\") as f:\n    f.write(\"middle\\n\")\n    print(\"end\", file=f)\n\nwith open(\"log.txt\", \"r\", encoding=\"utf-8\") as f:\n    for number, line in enumerate(f, start=1):\n        print(number, line.strip())",
+      "runnable": true,
+      "expectedOutput": "1 start\n2 middle\n3 end",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "Create the file with one line."
+        },
+        {
+          "lines": "4-6",
+          "text": "Mode a keeps the first line and adds two more. print(file=f) adds its own newline."
+        },
+        {
+          "lines": "8-9",
+          "text": "Looping over the file gives one line at a time; enumerate numbers them from 1; strip removes the newline."
+        }
+      ]
+    },
+    {
+      "id": "py3-t3-e3",
+      "title": "Parse lines and handle a missing file",
+      "description": "Read name and score pairs, add them up, and survive a missing file.",
+      "code": "with open(\"scores.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"Mia 12\\nSam 9\\nZoe 15\\n\")\n\ntotal = 0\nwith open(\"scores.txt\", \"r\", encoding=\"utf-8\") as f:\n    for line in f:\n        name, score = line.split()\n        total += int(score)\n        print(name, \"scored\", score)\n\nprint(\"Total:\", total)\n\ntry:\n    with open(\"missing.txt\", \"r\", encoding=\"utf-8\") as f:\n        print(f.read())\nexcept FileNotFoundError:\n    print(\"missing.txt was not found\")",
+      "runnable": true,
+      "expectedOutput": "Mia scored 12\nSam scored 9\nZoe scored 15\nTotal: 36\nmissing.txt was not found",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "Write three lines of name and score."
+        },
+        {
+          "lines": "5-9",
+          "text": "For each line, split into two words, convert the score to int and keep a total."
+        },
+        {
+          "lines": "12-16",
+          "text": "Opening a file that does not exist raises FileNotFoundError, which we catch and report."
+        }
+      ]
+    },
+    {
+      "id": "py3-t3-e4",
+      "title": "CSV with a header",
+      "description": "Write a CSV file and read it back with DictReader.",
+      "code": "import csv\n\nrows = [[\"name\", \"age\"], [\"Mia\", 12], [\"Sam\", 10]]\n\nwith open(\"people.csv\", \"w\", newline=\"\", encoding=\"utf-8\") as f:\n    writer = csv.writer(f)\n    writer.writerows(rows)\n\nwith open(\"people.csv\", \"r\", newline=\"\", encoding=\"utf-8\") as f:\n    for row in csv.DictReader(f):\n        print(row[\"name\"], \"is\", row[\"age\"])",
+      "runnable": true,
+      "expectedOutput": "Mia is 12\nSam is 10",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Import csv and make the rows, including a header row."
+        },
+        {
+          "lines": "5-7",
+          "text": "writerows writes every row; newline=\"\" avoids blank lines."
+        },
+        {
+          "lines": "9-11",
+          "text": "DictReader uses the header as keys. All values come back as strings."
+        }
+      ]
+    },
+    {
+      "id": "py3-t3-e5",
+      "title": "pathlib shortcuts",
+      "description": "Write and read a small file without a with block.",
+      "code": "from pathlib import Path\n\npath = Path(\"hello.txt\")\npath.write_text(\"Hello, file!\\n\", encoding=\"utf-8\")\n\nprint(path.exists())\nprint(path.name)\nprint(path.read_text(encoding=\"utf-8\").strip())",
+      "runnable": true,
+      "expectedOutput": "True\nhello.txt\nHello, file!",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Make a Path and write text in one call."
+        },
+        {
+          "lines": "5",
+          "text": "exists() checks the file is there."
+        },
+        {
+          "lines": "6",
+          "text": "name is just the file name."
+        },
+        {
+          "lines": "7",
+          "text": "read_text reads it back; strip removes the final newline."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using mode w when you meant a",
+      "wrong": "with open(\"log.txt\", \"w\") as f:   # erases the old log!\n    f.write(\"new entry\\n\")",
+      "fix": "with open(\"log.txt\", \"a\") as f:   # keeps old lines\n    f.write(\"new entry\\n\")",
+      "explanation": "Mode \"w\" empties the file as soon as it opens. Use \"a\" to add to the end."
+    },
+    {
+      "title": "Forgetting the newline in write()",
+      "wrong": "f.write(\"apple\")\nf.write(\"pear\")   # file holds: applepear",
+      "fix": "f.write(\"apple\\n\")\nf.write(\"pear\\n\")",
+      "explanation": "write() never adds a line break. Add \\n yourself, or use print(..., file=f)."
+    },
+    {
+      "title": "Forgetting that lines end in a newline",
+      "wrong": "for line in f:\n    print(line)   # blank line between each",
+      "fix": "for line in f:\n    print(line.strip())",
+      "explanation": "Each line still has its \\n. print adds another, so you see gaps. Use .strip() or .rstrip(\"\\n\")."
+    },
+    {
+      "title": "Writing a number straight to a file",
+      "wrong": "f.write(42)   # TypeError",
+      "fix": "f.write(str(42))   # or f.write(f\"{42}\")",
+      "explanation": "write() only accepts strings. Convert the value first."
+    },
+    {
+      "title": "Reading a file after it is closed",
+      "wrong": "with open(\"a.txt\") as f:\n    pass\nprint(f.read())   # ValueError: I/O operation on closed file",
+      "fix": "with open(\"a.txt\") as f:\n    print(f.read())",
+      "explanation": "The file closes when the with block ends. Do all reading inside the block, or store the result in a variable first."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py3-t3-x1",
+      "title": "Save and show a shopping list",
+      "prompt": "Write the three items \"milk\", \"eggs\" and \"bread\" to `shop.txt`, one per line, then read the file back and print each item in capitals.",
+      "starterCode": "items = [\"milk\", \"eggs\", \"bread\"]\n# write them to shop.txt, then read and print them in capitals\n",
+      "expectedOutput": "MILK\nEGGS\nBREAD",
+      "hint": "Write with mode \"w\" and add \\n after each item. Then loop over the file and use .strip().upper().",
+      "solution": "items = [\"milk\", \"eggs\", \"bread\"]\nwith open(\"shop.txt\", \"w\", encoding=\"utf-8\") as f:\n    for item in items:\n        f.write(item + \"\\n\")\n\nwith open(\"shop.txt\", \"r\", encoding=\"utf-8\") as f:\n    for line in f:\n        print(line.strip().upper())"
+    },
+    {
+      "id": "py3-t3-x2",
+      "title": "Count the lines",
+      "prompt": "The text below is written for you. Add a second write that appends the line \"d\" using mode \"a\", then read the file and print how many lines it has.",
+      "starterCode": "with open(\"letters.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"a\\nb\\nc\\n\")\n# append \"d\", then print the number of lines\n",
+      "expectedOutput": "4",
+      "hint": "Open with \"a\", write \"d\\n\", then readlines() gives a list you can measure with len().",
+      "solution": "with open(\"letters.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"a\\nb\\nc\\n\")\n\nwith open(\"letters.txt\", \"a\", encoding=\"utf-8\") as f:\n    f.write(\"d\\n\")\n\nwith open(\"letters.txt\", \"r\", encoding=\"utf-8\") as f:\n    lines = f.readlines()\nprint(len(lines))"
+    },
+    {
+      "id": "py3-t3-x3",
+      "title": "Total from a CSV",
+      "prompt": "The CSV text is given. Use csv.DictReader with io.StringIO to add up the qty column and print the total.",
+      "starterCode": "import csv\nimport io\n\ndata = io.StringIO(\"item,qty\\ntea,2\\ncake,5\\njam,1\\n\")\n# add up the qty values and print the total\n",
+      "expectedOutput": "8",
+      "hint": "Loop over csv.DictReader(data), and convert row[\"qty\"] with int() before adding.",
+      "solution": "import csv\nimport io\n\ndata = io.StringIO(\"item,qty\\ntea,2\\ncake,5\\njam,1\\n\")\ntotal = 0\nfor row in csv.DictReader(data):\n    total += int(row[\"qty\"])\nprint(total)"
+    }
+  ],
+  "summaryPoints": [
+    "Open files with with open(name, mode, encoding=\"utf-8\") as f so they always close.",
+    "Modes: \"r\" reads, \"w\" erases and writes, \"a\" adds to the end.",
+    "Read with read(), readline(), readlines(), or loop over the file for one line at a time; use .strip() to drop the newline.",
+    "write() needs strings and adds no newline; print(..., file=f) adds one for you.",
+    "Reading a missing file raises FileNotFoundError, which you can catch.",
+    "The csv module reads and writes tables safely, and pathlib gives quick read_text() and write_text() helpers."
+  ],
+  "nextStep": "You can now save data and read it back. Things can still go wrong, like a missing file or bad input. In the next lesson you will learn about errors and exceptions, and how to handle them without crashing.",
+  "quiz": [
+    {
+      "id": "py3-t3-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Why do we use the with statement when opening a file?",
+      "options": [
+        "It makes the file read faster",
+        "It closes the file automatically when the block ends",
+        "It lets you open the same file twice",
+        "It converts the text to numbers"
+      ],
+      "answer": 1,
+      "explanation": "with closes the file for you, even if an error happens inside the block."
+    },
+    {
+      "id": "py3-t3-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which mode opens a file for reading only?",
+      "options": [
+        "\"w\"",
+        "\"a\"",
+        "\"r\"",
+        "\"x\""
+      ],
+      "answer": 2,
+      "explanation": "\"r\" is for reading and is also the default mode."
+    },
+    {
+      "id": "py3-t3-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does opening an existing file with mode \"w\" do?",
+      "options": [
+        "Adds to the end of it",
+        "Erases its contents and starts fresh",
+        "Opens it read only",
+        "Raises an error"
+      ],
+      "answer": 1,
+      "explanation": "Mode \"w\" truncates the file as soon as it opens."
+    },
+    {
+      "id": "py3-t3-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which mode adds new text to the end of an existing file?",
+      "options": [
+        "\"a\"",
+        "\"r\"",
+        "\"w\"",
+        "\"e\""
+      ],
+      "answer": 0,
+      "explanation": "\"a\" stands for append."
+    },
+    {
+      "id": "py3-t3-q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does f.read() return?",
+      "options": [
+        "A list of lines",
+        "The first line only",
+        "The whole file as one string",
+        "The number of lines"
+      ],
+      "answer": 2,
+      "explanation": "read() gives the entire content as a single string."
+    },
+    {
+      "id": "py3-t3-q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which error is raised when you open a file that does not exist in mode \"r\"?",
+      "options": [
+        "ValueError",
+        "FileNotFoundError",
+        "KeyError",
+        "IndexError"
+      ],
+      "answer": 1,
+      "explanation": "FileNotFoundError says the file could not be found."
+    },
+    {
+      "id": "py3-t3-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "with open(\"t.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"a\\nb\\n\")\nwith open(\"t.txt\", \"r\", encoding=\"utf-8\") as f:\n    print(len(f.readlines()))",
+      "options": [
+        "1",
+        "3",
+        "2",
+        "4"
+      ],
+      "answer": 2,
+      "explanation": "Two lines were written, so readlines() returns a list of two items.",
+      "verified": true
+    },
+    {
+      "id": "py3-t3-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "with open(\"t.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"x\")\n    f.write(\"y\")\nwith open(\"t.txt\", \"r\", encoding=\"utf-8\") as f:\n    print(f.read())",
+      "options": [
+        "xy",
+        "x y",
+        "x\ny",
+        "y"
+      ],
+      "answer": 0,
+      "explanation": "write() adds no newline, so the text is joined as xy.",
+      "verified": true
+    },
+    {
+      "id": "py3-t3-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "with open(\"t.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"one\\n\")\nwith open(\"t.txt\", \"a\", encoding=\"utf-8\") as f:\n    f.write(\"two\\n\")\nwith open(\"t.txt\", \"r\", encoding=\"utf-8\") as f:\n    print(f.readline().strip())",
+      "options": [
+        "two",
+        "one",
+        "one two",
+        "onetwo"
+      ],
+      "answer": 1,
+      "explanation": "readline() returns only the first line, which is one.",
+      "verified": true
+    },
+    {
+      "id": "py3-t3-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "with open(\"t.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"one\\n\")\nwith open(\"t.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"two\\n\")\nwith open(\"t.txt\", \"r\", encoding=\"utf-8\") as f:\n    print(f.read().strip())",
+      "options": [
+        "one",
+        "one\ntwo",
+        "onetwo",
+        "two"
+      ],
+      "answer": 3,
+      "explanation": "The second \"w\" erased the file, so only two remains.",
+      "verified": true
+    },
+    {
+      "id": "py3-t3-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "with open(\"t.txt\", \"w\", encoding=\"utf-8\") as f:\n    print(\"hi\", 5, file=f)\nwith open(\"t.txt\", \"r\", encoding=\"utf-8\") as f:\n    print(repr(f.read()))",
+      "options": [
+        "'hi 5\\n'",
+        "'hi5'",
+        "'hi 5'",
+        "'hi\\n5\\n'"
+      ],
+      "answer": 0,
+      "explanation": "print uses a space between values and adds a newline, so the file holds 'hi 5' followed by a newline.",
+      "verified": true
+    },
+    {
+      "id": "py3-t3-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import csv\nimport io\nrows = csv.reader(io.StringIO(\"a,b\\n1,2\\n\"))\nprint(list(rows)[1])",
+      "options": [
+        "[1, 2]",
+        "['1', '2']",
+        "['a', 'b']",
+        "'1,2'"
+      ],
+      "answer": 1,
+      "explanation": "Every csv value is a string, and index 1 is the second row.",
+      "verified": true
+    },
+    {
+      "id": "py3-t3-q13",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "After this code runs, what is in data.txt?",
+      "code": "with open(\"data.txt\", \"w\") as f:\n    f.write(\"cat\")\nwith open(\"data.txt\", \"w\") as f:\n    f.write(\"dog\")",
+      "options": [
+        "cat",
+        "catdog",
+        "dog",
+        "cat\ndog"
+      ],
+      "answer": 2,
+      "explanation": "The second open uses \"w\", which erases the file before writing dog."
+    },
+    {
+      "id": "py3-t3-q14",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "How many times does the loop body run if lines.txt holds 4 lines?",
+      "code": "with open(\"lines.txt\") as f:\n    for line in f:\n        print(line.strip())",
+      "options": [
+        "1",
+        "3",
+        "4",
+        "5"
+      ],
+      "answer": 2,
+      "explanation": "Looping over a file gives one line per pass, so 4 lines means 4 passes."
+    },
+    {
+      "id": "py3-t3-q15",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code raises a TypeError. What is the fix?",
+      "code": "n = 7\nwith open(\"n.txt\", \"w\") as f:\n    f.write(n)",
+      "options": [
+        "Open the file with mode \"r\"",
+        "Use f.write(str(n))",
+        "Add encoding to print",
+        "Call f.close() first"
+      ],
+      "answer": 1,
+      "explanation": "write() only accepts strings, so convert the number with str()."
+    },
+    {
+      "id": "py3-t3-q16",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why is a blank line printed between the lines of the file?",
+      "code": "with open(\"a.txt\") as f:\n    for line in f:\n        print(line)",
+      "options": [
+        "The file has empty lines",
+        "print adds a newline and each line already has one",
+        "readline is broken",
+        "The mode is wrong"
+      ],
+      "answer": 1,
+      "explanation": "Each line keeps its own \\n and print adds another. Use line.strip()."
+    },
+    {
+      "id": "py3-t3-q17",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which call writes the text \"Hi\" followed by a newline into the file object f?",
+      "options": [
+        "f.write(\"Hi\")",
+        "print(\"Hi\", file=f)",
+        "f.read(\"Hi\")",
+        "print(\"Hi\") to f"
+      ],
+      "answer": 1,
+      "explanation": "print with file=f adds the newline automatically."
+    },
+    {
+      "id": "py3-t3-q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which opens notes.txt so new text is added after the existing text, using utf-8?",
+      "options": [
+        "open(\"notes.txt\", \"w\", encoding=\"utf-8\")",
+        "open(\"notes.txt\", \"r\", encoding=\"utf-8\")",
+        "open(\"notes.txt\", \"a\", encoding=\"utf-8\")",
+        "open(\"notes.txt\", encoding=\"append\")"
+      ],
+      "answer": 2,
+      "explanation": "Mode \"a\" appends, and encoding is a separate argument."
+    },
+    {
+      "id": "py3-t3-q19",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which pathlib call reads a whole small file into a string?",
+      "options": [
+        "Path(\"a.txt\").read_text()",
+        "Path(\"a.txt\").get()",
+        "Path.read(\"a.txt\")",
+        "Path(\"a.txt\").lines"
+      ],
+      "answer": 0,
+      "explanation": "Path objects have read_text() and write_text() shortcuts."
+    },
+    {
+      "id": "py3-t3-q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why do we pass newline=\"\" when opening a file for the csv module?",
+      "options": [
+        "It makes the file faster",
+        "So the csv module controls line endings and no blank rows appear",
+        "It sets the encoding",
+        "It opens the file in append mode"
+      ],
+      "answer": 1,
+      "explanation": "The csv module handles line endings itself, and newline=\"\" stops extra blank rows on some systems."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "file object",
+      "definition": "The handle Python gives you after open(). You use it to read or write the file.",
+      "example": "f = open(\"a.txt\")",
+      "category": "I/O"
+    },
+    {
+      "term": "open()",
+      "definition": "The built-in function that opens a file and returns a file object.",
+      "example": "open(\"a.txt\", \"r\")",
+      "category": "I/O"
+    },
+    {
+      "term": "with statement",
+      "definition": "A block that opens something and closes it automatically when the block ends.",
+      "example": "with open(\"a.txt\") as f:",
+      "category": "I/O"
+    },
+    {
+      "term": "mode",
+      "definition": "A short code that says how to open a file: read, write or append.",
+      "example": "\"w\"",
+      "category": "I/O"
+    },
+    {
+      "term": "append",
+      "definition": "To add to the end of a file without erasing what is there. Mode \"a\".",
+      "example": "open(\"log.txt\", \"a\")",
+      "category": "I/O"
+    },
+    {
+      "term": "newline",
+      "definition": "The hidden character \\n that ends a line of text.",
+      "example": "\"hello\\n\"",
+      "category": "I/O"
+    },
+    {
+      "term": "encoding",
+      "definition": "The rule for turning characters into bytes on disk. Use utf-8.",
+      "example": "encoding=\"utf-8\"",
+      "category": "I/O"
+    },
+    {
+      "term": "relative path",
+      "definition": "A file name that is found starting from the folder the program runs in.",
+      "example": "\"notes.txt\"",
+      "category": "I/O"
+    },
+    {
+      "term": "FileNotFoundError",
+      "definition": "The exception raised when you open a file for reading and it does not exist.",
+      "example": "open(\"nope.txt\")",
+      "category": "Exceptions"
+    },
+    {
+      "term": "CSV",
+      "definition": "Comma separated values: a table stored as plain text, one row per line.",
+      "example": "name,age\\nMia,12",
+      "category": "I/O"
+    },
+    {
+      "term": "csv module",
+      "definition": "The standard library module for reading and writing CSV files safely.",
+      "example": "import csv",
+      "category": "I/O"
+    },
+    {
+      "term": "pathlib",
+      "definition": "A standard library module that treats file names as Path objects with handy methods.",
+      "example": "Path(\"a.txt\").read_text()",
+      "category": "I/O"
+    },
+    {
+      "term": "StringIO",
+      "definition": "A tool in the io module that makes a string behave like a file.",
+      "example": "io.StringIO(\"a,b\")",
+      "category": "I/O"
+    }
+  ]
+}

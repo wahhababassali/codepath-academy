@@ -13,11 +13,18 @@
     "validate:content": "node scripts/validate-content.mjs",
     "validate:content:fast": "node scripts/validate-content.mjs --no-java",
     "build:standalone": "tsc -b && vite build --mode standalone",
-    "build:livefake": "tsc -b && vite build --mode livefake"
+    "build:livefake": "tsc -b && vite build --mode livefake",
+    "validate:python": "node scripts/validate-python.mjs",
+    "validate:js": "node scripts/validate-js.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-codepath-rules \"vitest run --config vitest.rules.config.ts\""
   },
   "dependencies": {
     "d3-geo": "^3.1.2",
-    "firebase": "^11.8.1",
+    "devicon": "^2.18.0",
+    "firebase": "^13.5.0",
+    "firebase-admin": "^14.6.0",
+    "framer-motion": "^15.0.2",
+    "lucide-react": "^1.91.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.1",
@@ -31,10 +38,11 @@
     "@types/react-dom": "^19.1.5",
     "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^4.5.1",
+    "sql.js": "^1.17.0",
     "typescript": "~5.8.3",
     "vite": "^6.3.5",
     "vite-plugin-singlefile": "^2.2.0",
-    "vitest": "^3.1.4"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=18"

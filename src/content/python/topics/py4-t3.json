@@ -1,0 +1,779 @@
+{
+  "id": "py4-t3",
+  "language": "python",
+  "level": 4,
+  "order": 3,
+  "title": "Inheritance and polymorphism",
+  "summary": "Build classes on top of other classes, change inherited behaviour, and treat different objects in the same way.",
+  "minutes": 40,
+  "objectives": [
+    "Create a child class that inherits from a parent class.",
+    "Override a method and call the parent's version with super().",
+    "Check types with isinstance() and issubclass().",
+    "Explain polymorphism and duck typing.",
+    "Choose between inheritance and composition.",
+    "Know what multiple inheritance, the MRO and abstract base classes are."
+  ],
+  "intro": [
+    "In the last lessons you built your own classes. But classes rarely live alone: a Dog and a Cat are both animals, and a Square and a Circle are both shapes. Inheritance lets related classes share code instead of repeating it.",
+    "You will also see polymorphism, where different objects answer the same call in their own way. It is one of the ideas that makes large programs easy to extend."
+  ],
+  "sections": [
+    {
+      "heading": "Inheritance: reusing a class",
+      "body": [
+        {
+          "type": "p",
+          "text": "Imagine you write a class for a Dog and then a class for a Cat. Both have a name and both can eat. You would copy the same code twice. **Inheritance** lets you write shared code once, in a **parent class** (also called a base class or superclass), and let other classes build on it."
+        },
+        {
+          "type": "p",
+          "text": "A class that inherits from another is a **child class** (also called a subclass). You write the parent's name in round brackets after the child's name. The child gets every attribute and method of the parent for free."
+        },
+        {
+          "type": "code",
+          "code": "class Animal:\n    def __init__(self, name):\n        self.name = name\n\n    def eat(self):\n        print(self.name, \"is eating\")\n\nclass Dog(Animal):\n    def bark(self):\n        print(self.name, \"says woof\")\n\nrex = Dog(\"Rex\")\nrex.eat()\nrex.bark()",
+          "caption": "Output:\nRex is eating\nRex says woof"
+        },
+        {
+          "type": "p",
+          "text": "`Dog` has no `__init__` and no `eat` of its own, yet `Dog(\"Rex\")` works and `rex.eat()` works. Python looks in `Dog` first and then in `Animal`. The child can also add new things, like `bark`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use inheritance for an **is-a** relationship. A Dog is an Animal, so Dog can inherit from Animal. If the sentence sounds wrong, inheritance is probably the wrong tool."
+        }
+      ]
+    },
+    {
+      "heading": "Overriding and super()",
+      "body": [
+        {
+          "type": "p",
+          "text": "A child class can **override** a method: it defines a method with the same name as the parent's, and Python uses the child's version for child objects."
+        },
+        {
+          "type": "code",
+          "code": "class Animal:\n    def speak(self):\n        print(\"...\")\n\nclass Cat(Animal):\n    def speak(self):\n        print(\"Meow\")\n\nAnimal().speak()\nCat().speak()",
+          "caption": "Output:\n...\nMeow"
+        },
+        {
+          "type": "p",
+          "text": "Often you do not want to throw the parent's version away, only add to it. The built-in **`super()`** gives you the parent's version so you can call it. It is most often used in `__init__`, so the parent sets up its own attributes and the child adds more."
+        },
+        {
+          "type": "code",
+          "code": "class Animal:\n    def __init__(self, name):\n        self.name = name\n\nclass Dog(Animal):\n    def __init__(self, name, tricks):\n        super().__init__(name)\n        self.tricks = tricks\n\nd = Dog(\"Rex\", 3)\nprint(d.name, d.tricks)",
+          "caption": "Output:\nRex 3"
+        },
+        {
+          "type": "p",
+          "text": "Notice that you write `super().__init__(name)` without `self`. Python passes `self` for you. If you forget this call, `self.name` is never set and the object is only half built."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "If a child defines its own `__init__`, the parent's `__init__` does **not** run automatically. Call `super().__init__(...)` yourself."
+        }
+      ]
+    },
+    {
+      "heading": "isinstance() and issubclass()",
+      "body": [
+        {
+          "type": "p",
+          "text": "Because a Dog is an Animal, Python lets you check this. **`isinstance(obj, Class)`** answers whether an object was made from a class or from any of its children. **`issubclass(Child, Parent)`** compares two classes."
+        },
+        {
+          "type": "code",
+          "code": "class Animal:\n    pass\n\nclass Dog(Animal):\n    pass\n\nd = Dog()\nprint(isinstance(d, Dog))\nprint(isinstance(d, Animal))\nprint(isinstance(Animal(), Dog))\nprint(issubclass(Dog, Animal))\nprint(type(d) == Animal)",
+          "caption": "Output:\nTrue\nTrue\nFalse\nTrue\nFalse"
+        },
+        {
+          "type": "p",
+          "text": "The last line shows the difference between `type()` and `isinstance()`. `type(d)` is exactly `Dog`, so comparing it with `Animal` gives False. `isinstance` respects inheritance, so it is usually the better check."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Checking types a lot is a sign that you might design things better. Often you can just call the method and let each class do its own thing. That idea is called polymorphism."
+        }
+      ]
+    },
+    {
+      "heading": "Polymorphism: one call, many behaviours",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Polymorphism** means \"many forms\". You call the same method name on different objects, and each object does the right thing for its own class. The code that calls the method does not need to know which kind of object it has."
+        },
+        {
+          "type": "code",
+          "code": "class Shape:\n    def area(self):\n        return 0\n\nclass Square(Shape):\n    def __init__(self, side):\n        self.side = side\n    def area(self):\n        return self.side * self.side\n\nclass Rectangle(Shape):\n    def __init__(self, w, h):\n        self.w = w\n        self.h = h\n    def area(self):\n        return self.w * self.h\n\nshapes = [Square(3), Rectangle(2, 5), Shape()]\nfor s in shapes:\n    print(s.area())",
+          "caption": "Output:\n9\n10\n0"
+        },
+        {
+          "type": "p",
+          "text": "The loop only says `s.area()`. Each shape answers in its own way. If you add a Triangle class later, the loop does not change at all. That is the big win."
+        },
+        {
+          "type": "p",
+          "text": "Python goes one step further with **duck typing**: \"if it walks like a duck and quacks like a duck, it is a duck\". Python does not care about the class, only that the object has the method you call. The objects do not even need a shared parent."
+        },
+        {
+          "type": "code",
+          "code": "class Duck:\n    def speak(self):\n        return \"Quack\"\n\nclass Robot:\n    def speak(self):\n        return \"Beep\"\n\nfor thing in [Duck(), Robot()]:\n    print(thing.speak())",
+          "caption": "Output:\nQuack\nBeep"
+        }
+      ]
+    },
+    {
+      "heading": "Composition: has-a instead of is-a",
+      "body": [
+        {
+          "type": "p",
+          "text": "Inheritance is not always the right answer. A Car is not an Engine, but a Car **has an** Engine. When one object contains another, store it in an attribute. This is called **composition**."
+        },
+        {
+          "type": "code",
+          "code": "class Engine:\n    def start(self):\n        return \"Vroom\"\n\nclass Car:\n    def __init__(self):\n        self.engine = Engine()\n\n    def start(self):\n        return \"Car says \" + self.engine.start()\n\nprint(Car().start())",
+          "caption": "Output:\nCar says Vroom"
+        },
+        {
+          "type": "p",
+          "text": "A good rule of thumb: use composition when the relationship is \"has a\", and use inheritance only when it is truly \"is a\". Deep inheritance trees are hard to read, because behaviour is spread over many classes."
+        }
+      ]
+    },
+    {
+      "heading": "Multiple inheritance and abstract classes",
+      "body": [
+        {
+          "type": "p",
+          "text": "Python allows a class to have **more than one parent**: `class C(A, B)`. This is called **multiple inheritance**. It can be handy but also confusing, so beginners should use it rarely. If both parents have the same method, Python follows a fixed search order called the **MRO** (method resolution order). You can see it with `C.__mro__`, and the first class in the list wins."
+        },
+        {
+          "type": "code",
+          "code": "class A:\n    def hello(self):\n        return \"A\"\n\nclass B:\n    def hello(self):\n        return \"B\"\n\nclass C(A, B):\n    pass\n\nprint(C().hello())\nprint([k.__name__ for k in C.__mro__])",
+          "caption": "Output:\nA\n['C', 'A', 'B', 'object']"
+        },
+        {
+          "type": "p",
+          "text": "Sometimes a parent class is only a template. Nobody should create a plain `Shape`, because it has no real area. An **abstract base class** (ABC) from the `abc` module says so. Methods marked `@abstractmethod` **must** be overridden, and Python refuses to create an object until every one is."
+        },
+        {
+          "type": "code",
+          "code": "from abc import ABC, abstractmethod\n\nclass Shape(ABC):\n    @abstractmethod\n    def area(self):\n        pass\n\nclass Square(Shape):\n    def __init__(self, side):\n        self.side = side\n    def area(self):\n        return self.side ** 2\n\nprint(Square(4).area())\ntry:\n    Shape()\nexcept TypeError:\n    print(\"Cannot create an abstract Shape\")",
+          "caption": "Output:\n16\nCannot create an abstract Shape"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "An abstract class is a promise: every child will provide these methods. Forgetting one gives a clear error right when you create the object, not later in the middle of your program."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py4-t3-e1",
+      "title": "A child class inherits",
+      "description": "Dog and Cat get eat() from Animal and add their own methods.",
+      "code": "class Animal:\n    def __init__(self, name):\n        self.name = name\n\n    def eat(self):\n        print(self.name, \"is eating\")\n\nclass Dog(Animal):\n    def bark(self):\n        print(self.name, \"says woof\")\n\nclass Cat(Animal):\n    def purr(self):\n        print(self.name, \"purrs\")\n\nDog(\"Rex\").eat()\nDog(\"Rex\").bark()\nCat(\"Tom\").purr()\nprint(hasattr(Cat(\"Tom\"), \"bark\"))",
+      "runnable": true,
+      "expectedOutput": "Rex is eating\nRex says woof\nTom purrs\nFalse",
+      "lineByLine": [
+        {
+          "lines": "1-6",
+          "text": "The parent class stores a name and can eat."
+        },
+        {
+          "lines": "8-10",
+          "text": "Dog inherits from Animal and adds `bark`."
+        },
+        {
+          "lines": "12-14",
+          "text": "Cat also inherits and adds its own `purr`."
+        },
+        {
+          "lines": "16-18",
+          "text": "Both children can use what they inherit and what they add."
+        },
+        {
+          "lines": "19",
+          "text": "A Cat is not a Dog, so it has no `bark`."
+        }
+      ]
+    },
+    {
+      "id": "py4-t3-e2",
+      "title": "Overriding and super()",
+      "description": "The child adds to the parent's __init__ and replaces a method.",
+      "code": "class Animal:\n    def __init__(self, name):\n        self.name = name\n\n    def describe(self):\n        return self.name + \" is an animal\"\n\nclass Dog(Animal):\n    def __init__(self, name, tricks):\n        super().__init__(name)\n        self.tricks = tricks\n\n    def describe(self):\n        base = super().describe()\n        return base + \" that knows \" + str(self.tricks) + \" tricks\"\n\nprint(Animal(\"Generic\").describe())\nprint(Dog(\"Rex\", 3).describe())",
+      "runnable": true,
+      "expectedOutput": "Generic is an animal\nRex is an animal that knows 3 tricks",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "The parent sets `name`."
+        },
+        {
+          "lines": "9-11",
+          "text": "The child lets the parent set `name`, then adds `tricks`."
+        },
+        {
+          "lines": "13-15",
+          "text": "`describe` is overridden but still reuses the parent's text with `super()`."
+        },
+        {
+          "lines": "17-18",
+          "text": "Each class gives its own answer."
+        }
+      ]
+    },
+    {
+      "id": "py4-t3-e3",
+      "title": "Polymorphism with shapes",
+      "description": "One loop, three different area() methods.",
+      "code": "class Shape:\n    def area(self):\n        return 0\n\nclass Square(Shape):\n    def __init__(self, side):\n        self.side = side\n    def area(self):\n        return self.side * self.side\n\nclass Rectangle(Shape):\n    def __init__(self, w, h):\n        self.w = w\n        self.h = h\n    def area(self):\n        return self.w * self.h\n\nshapes = [Square(3), Rectangle(2, 5), Shape()]\ntotal = 0\nfor s in shapes:\n    print(type(s).__name__, s.area())\n    total += s.area()\nprint(\"Total:\", total)",
+      "runnable": true,
+      "expectedOutput": "Square 9\nRectangle 10\nShape 0\nTotal: 19",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "The parent gives a default area of 0."
+        },
+        {
+          "lines": "5-9",
+          "text": "Square overrides `area`."
+        },
+        {
+          "lines": "11-16",
+          "text": "Rectangle overrides it differently."
+        },
+        {
+          "lines": "18",
+          "text": "A list can mix different kinds of shapes."
+        },
+        {
+          "lines": "20-22",
+          "text": "The loop just calls `area()`. Each object knows what to do."
+        },
+        {
+          "lines": "23",
+          "text": "The total adds all answers."
+        }
+      ]
+    },
+    {
+      "id": "py4-t3-e4",
+      "title": "Duck typing",
+      "description": "Unrelated classes work in the same loop because both have speak().",
+      "code": "class Duck:\n    def speak(self):\n        return \"Quack\"\n\nclass Robot:\n    def speak(self):\n        return \"Beep\"\n\nclass Rock:\n    pass\n\nfor thing in [Duck(), Robot(), Rock()]:\n    if hasattr(thing, \"speak\"):\n        print(thing.speak())\n    else:\n        print(type(thing).__name__, \"cannot speak\")",
+      "runnable": true,
+      "expectedOutput": "Quack\nBeep\nRock cannot speak",
+      "lineByLine": [
+        {
+          "lines": "1-6",
+          "text": "Duck and Robot share no parent, only a method name."
+        },
+        {
+          "lines": "8-9",
+          "text": "Rock has no `speak` at all."
+        },
+        {
+          "lines": "11",
+          "text": "One list of different objects."
+        },
+        {
+          "lines": "12-13",
+          "text": "`hasattr` checks whether the method exists, and then we call it."
+        },
+        {
+          "lines": "14-15",
+          "text": "Objects without it are handled gracefully."
+        }
+      ]
+    },
+    {
+      "id": "py4-t3-e5",
+      "title": "Abstract base class",
+      "description": "Shape is a template and cannot be created, but its children can.",
+      "code": "from abc import ABC, abstractmethod\n\nclass Shape(ABC):\n    @abstractmethod\n    def area(self):\n        pass\n\n    def show(self):\n        print(type(self).__name__, \"has area\", self.area())\n\nclass Square(Shape):\n    def __init__(self, side):\n        self.side = side\n    def area(self):\n        return self.side ** 2\n\nSquare(4).show()\ntry:\n    Shape()\nexcept TypeError:\n    print(\"Shape is abstract\")",
+      "runnable": true,
+      "expectedOutput": "Square has area 16\nShape is abstract",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Import the tools from the abc module."
+        },
+        {
+          "lines": "3-6",
+          "text": "`area` is abstract: children must provide it."
+        },
+        {
+          "lines": "8-9",
+          "text": "A normal method that relies on the abstract one."
+        },
+        {
+          "lines": "11-15",
+          "text": "Square provides `area`, so it is complete."
+        },
+        {
+          "lines": "17",
+          "text": "`show` can use the child's `area`."
+        },
+        {
+          "lines": "18-21",
+          "text": "Creating the abstract class itself raises a TypeError."
+        }
+      ]
+    },
+    {
+      "id": "py4-t3-e6",
+      "title": "Composition and issubclass",
+      "description": "A Car has an Engine, and issubclass checks the is-a relationships.",
+      "code": "class Engine:\n    def start(self):\n        return \"Vroom\"\n\nclass Vehicle:\n    pass\n\nclass Car(Vehicle):\n    def __init__(self):\n        self.engine = Engine()\n    def start(self):\n        return \"Car says \" + self.engine.start()\n\nprint(Car().start())\nprint(issubclass(Car, Vehicle))\nprint(issubclass(Car, Engine))\nprint(isinstance(Car().engine, Engine))",
+      "runnable": true,
+      "expectedOutput": "Car says Vroom\nTrue\nFalse\nTrue",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "A small separate class."
+        },
+        {
+          "lines": "8-12",
+          "text": "A Car is a Vehicle, but it only has an Engine inside an attribute."
+        },
+        {
+          "lines": "14",
+          "text": "The Car hands the work to its engine."
+        },
+        {
+          "lines": "15",
+          "text": "A Car is a Vehicle."
+        },
+        {
+          "lines": "16",
+          "text": "A Car is not an Engine."
+        },
+        {
+          "lines": "17",
+          "text": "But its engine attribute is one."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting to call super().__init__()",
+      "wrong": "class Animal:\n    def __init__(self, name):\n        self.name = name\n\nclass Dog(Animal):\n    def __init__(self, tricks):\n        self.tricks = tricks\n\nd = Dog(3)\nprint(d.name)   # AttributeError",
+      "fix": "class Animal:\n    def __init__(self, name):\n        self.name = name\n\nclass Dog(Animal):\n    def __init__(self, name, tricks):\n        super().__init__(name)\n        self.tricks = tricks\n\nd = Dog(\"Rex\", 3)\nprint(d.name)   # Rex",
+      "explanation": "When a child defines `__init__`, the parent's one is skipped. Call `super().__init__(...)` so the parent can set up its attributes."
+    },
+    {
+      "title": "Using inheritance for a has-a relationship",
+      "wrong": "class Engine:\n    def start(self):\n        return \"Vroom\"\n\nclass Car(Engine):   # a Car is not an Engine\n    pass",
+      "fix": "class Engine:\n    def start(self):\n        return \"Vroom\"\n\nclass Car:\n    def __init__(self):\n        self.engine = Engine()   # a Car has an Engine",
+      "explanation": "Ask \"is a\" or \"has a\". A car has an engine, so use composition. Wrong inheritance gives the car methods that make no sense."
+    },
+    {
+      "title": "Writing super().__init__(self, name)",
+      "wrong": "class Dog(Animal):\n    def __init__(self, name):\n        super().__init__(self, name)   # TypeError",
+      "fix": "class Dog(Animal):\n    def __init__(self, name):\n        super().__init__(name)",
+      "explanation": "`super()` already passes `self`. Adding it yourself sends one argument too many."
+    },
+    {
+      "title": "Comparing types with == instead of isinstance",
+      "wrong": "class Animal:\n    pass\nclass Dog(Animal):\n    pass\nprint(type(Dog()) == Animal)   # False",
+      "fix": "class Animal:\n    pass\nclass Dog(Animal):\n    pass\nprint(isinstance(Dog(), Animal))   # True",
+      "explanation": "`type()` returns the exact class, ignoring inheritance. `isinstance` also accepts children."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py4-t3-x1",
+      "title": "Speaking animals",
+      "prompt": "Class `Animal` is given with a `speak` method that prints \"...\". Create a class `Dog` that inherits from it and overrides `speak` to print \"Woof\". Then call `speak()` on a new Dog.",
+      "starterCode": "class Animal:\n    def speak(self):\n        print(\"...\")\n\n# write class Dog here, then use it\n",
+      "expectedOutput": "Woof",
+      "hint": "Write class Dog(Animal): and define speak inside it.",
+      "solution": "class Animal:\n    def speak(self):\n        print(\"...\")\n\nclass Dog(Animal):\n    def speak(self):\n        print(\"Woof\")\n\nDog().speak()"
+    },
+    {
+      "id": "py4-t3-x2",
+      "title": "Using super()",
+      "prompt": "`Person` stores a name. Write `Student(Person)` whose `__init__` takes a name and a school, calls `super().__init__(name)` and stores the school. Create Student(\"Mia\", \"Oak School\") and print `Mia attends Oak School`.",
+      "starterCode": "class Person:\n    def __init__(self, name):\n        self.name = name\n\n# write Student here\n",
+      "expectedOutput": "Mia attends Oak School",
+      "hint": "Call super().__init__(name) first, then set self.school.",
+      "solution": "class Person:\n    def __init__(self, name):\n        self.name = name\n\nclass Student(Person):\n    def __init__(self, name, school):\n        super().__init__(name)\n        self.school = school\n\ns = Student(\"Mia\", \"Oak School\")\nprint(s.name, \"attends\", s.school)"
+    },
+    {
+      "id": "py4-t3-x3",
+      "title": "Total area",
+      "prompt": "Write classes `Square` (area is side * side) and `Circle` (area is 3 * r * r, to keep numbers simple) with an `area()` method. Put a Square(2) and a Circle(1) in the list and print the sum of their areas.",
+      "starterCode": "shapes = []\n# define the classes, fill the list, print the total\n",
+      "expectedOutput": "7",
+      "hint": "Loop over the list and call area() on each object; no class check is needed.",
+      "solution": "class Square:\n    def __init__(self, side):\n        self.side = side\n    def area(self):\n        return self.side * self.side\n\nclass Circle:\n    def __init__(self, r):\n        self.r = r\n    def area(self):\n        return 3 * self.r * self.r\n\nshapes = [Square(2), Circle(1)]\nprint(sum(s.area() for s in shapes))"
+    }
+  ],
+  "summaryPoints": [
+    "A child class inherits from a parent with `class Child(Parent):` and gets all its attributes and methods.",
+    "Override a method by defining one with the same name in the child; use `super()` to reuse the parent's version.",
+    "If a child defines `__init__`, call `super().__init__(...)` so the parent can set up its own attributes.",
+    "`isinstance(obj, Class)` respects inheritance, and `issubclass(A, B)` compares two classes.",
+    "Polymorphism means calling the same method on different objects and letting each one respond in its own way; duck typing only needs the method to exist.",
+    "Use inheritance for is-a and composition for has-a; prefer composition when unsure.",
+    "Multiple inheritance follows the MRO; abstract base classes (`abc`) force children to provide certain methods."
+  ],
+  "nextStep": "You can now build families of classes and let them share and change behaviour. In the next lesson you will learn special methods such as __str__, __eq__ and __add__, which let your own objects work with print, ==, + and sorting.",
+  "quiz": [
+    {
+      "id": "py4-t3-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does inheritance let a child class do?",
+      "options": [
+        "Delete the parent class",
+        "Run faster than the parent",
+        "Reuse the attributes and methods of a parent class",
+        "Only use private data"
+      ],
+      "answer": 2,
+      "explanation": "A child class gets everything its parent has and can add more."
+    },
+    {
+      "id": "py4-t3-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In class Dog(Animal), which class is the parent?",
+      "options": [
+        "Animal",
+        "Dog",
+        "Both of them",
+        "Neither of them"
+      ],
+      "answer": 0,
+      "explanation": "The name in the round brackets is the parent class."
+    },
+    {
+      "id": "py4-t3-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class Animal:\n    def speak(self):\n        print(\"...\")\nclass Dog(Animal):\n    pass\nDog().speak()",
+      "options": [
+        "Dog",
+        "...",
+        "Nothing",
+        "An error"
+      ],
+      "answer": 1,
+      "explanation": "Dog inherits speak from Animal, so the parent's version runs.",
+      "verified": true
+    },
+    {
+      "id": "py4-t3-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class A:\n    def hi(self):\n        return \"A\"\nclass B(A):\n    def hi(self):\n        return \"B\"\nprint(B().hi())",
+      "options": [
+        "A",
+        "AB",
+        "Error",
+        "B"
+      ],
+      "answer": 3,
+      "explanation": "B overrides hi, so the child's version is used.",
+      "verified": true
+    },
+    {
+      "id": "py4-t3-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class Animal:\n    pass\nclass Dog(Animal):\n    pass\nprint(isinstance(Dog(), Animal))",
+      "options": [
+        "True",
+        "False",
+        "Dog",
+        "Animal"
+      ],
+      "answer": 0,
+      "explanation": "A Dog object is also an instance of its parent class.",
+      "verified": true
+    },
+    {
+      "id": "py4-t3-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class P:\n    def __init__(self):\n        print(\"P\")\nclass C(P):\n    def __init__(self):\n        super().__init__()\n        print(\"C\")\nC()",
+      "options": [
+        "C\nP",
+        "C",
+        "P\nC",
+        "P"
+      ],
+      "answer": 2,
+      "explanation": "super().__init__() runs first and prints P, then the child prints C.",
+      "verified": true
+    },
+    {
+      "id": "py4-t3-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class Animal:\n    pass\nclass Dog(Animal):\n    pass\nprint(issubclass(Animal, Dog))",
+      "options": [
+        "True",
+        "False",
+        "Dog",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "Animal is the parent, not a child, of Dog, so the answer is False.",
+      "verified": true
+    },
+    {
+      "id": "py4-t3-q8",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class S:\n    def area(self):\n        return 1\nclass Sq(S):\n    def area(self):\n        return super().area() + 4\nprint(Sq().area())",
+      "options": [
+        "4",
+        "1",
+        "6",
+        "5"
+      ],
+      "answer": 3,
+      "explanation": "The child adds 4 to the parent's result of 1.",
+      "verified": true
+    },
+    {
+      "id": "py4-t3-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class A:\n    def who(self):\n        return \"A\"\nclass B:\n    def who(self):\n        return \"B\"\nclass C(A, B):\n    pass\nprint(C().who())",
+      "options": [
+        "A",
+        "B",
+        "AB",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "With multiple inheritance Python searches parents left to right, so A comes first.",
+      "verified": true
+    },
+    {
+      "id": "py4-t3-q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code fail with an AttributeError on d.name?",
+      "code": "class Animal:\n    def __init__(self, name):\n        self.name = name\nclass Dog(Animal):\n    def __init__(self, tricks):\n        self.tricks = tricks\nd = Dog(3)\nprint(d.name)",
+      "options": [
+        "name is a reserved word",
+        "Animal needs no brackets",
+        "Dog must come before Animal",
+        "Dog's __init__ never calls the parent's __init__"
+      ],
+      "answer": 3,
+      "explanation": "Dog's own __init__ replaced the parent's, so self.name was never set. Call super().__init__(name)."
+    },
+    {
+      "id": "py4-t3-q11",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does creating Square(2) raise a TypeError?",
+      "code": "from abc import ABC, abstractmethod\nclass Shape(ABC):\n    @abstractmethod\n    def area(self):\n        pass\nclass Square(Shape):\n    def __init__(self, side):\n        self.side = side\nSquare(2)",
+      "options": [
+        "Shape is abstract and Square forgot to define area",
+        "Square has too few attributes",
+        "abstractmethod cannot be used with classes",
+        "2 is not a valid side"
+      ],
+      "answer": 0,
+      "explanation": "A child of an abstract class must override every abstract method, or it stays abstract."
+    },
+    {
+      "id": "py4-t3-q12",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "Which method runs for Cat().speak() below, and what is printed?",
+      "code": "class Animal:\n    def speak(self):\n        print(\"...\")\nclass Cat(Animal):\n    def speak(self):\n        print(\"Meow\")\nCat().speak()",
+      "options": [
+        "Animal.speak, which prints ...",
+        "Neither, it causes an error",
+        "Cat.speak, which prints Meow",
+        "Both, printing ... then Meow"
+      ],
+      "answer": 2,
+      "explanation": "Python looks in Cat first and finds speak there, so the override is used."
+    },
+    {
+      "id": "py4-t3-q13",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "In what order are the lines printed when Pup() is created?",
+      "code": "class Animal:\n    def __init__(self):\n        print(\"Animal\")\nclass Dog(Animal):\n    def __init__(self):\n        super().__init__()\n        print(\"Dog\")\nclass Pup(Dog):\n    def __init__(self):\n        super().__init__()\n        print(\"Pup\")\nPup()",
+      "options": [
+        "Dog, Pup, Animal",
+        "Animal, Dog, Pup",
+        "Pup, Dog, Animal",
+        "Animal, Pup, Dog"
+      ],
+      "answer": 1,
+      "explanation": "Each super().__init__() call runs the parent first, then the rest of the child's __init__."
+    },
+    {
+      "id": "py4-t3-q14",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A Library object keeps a list of Book objects. Which design fits best?",
+      "options": [
+        "Library inherits from Book",
+        "Book inherits from Library",
+        "Library stores the books in an attribute (composition)",
+        "Both inherit from each other"
+      ],
+      "answer": 2,
+      "explanation": "A library has books, it is not a book. Has-a means composition."
+    },
+    {
+      "id": "py4-t3-q15",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You want every payment type to be forced to define a pay() method. What should you use?",
+      "options": [
+        "A loop",
+        "An abstract base class with an abstract pay method",
+        "A global variable",
+        "A lambda"
+      ],
+      "answer": 1,
+      "explanation": "An ABC refuses to create objects of children that do not override its abstract methods."
+    },
+    {
+      "id": "py4-t3-q16",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is duck typing?",
+      "options": [
+        "Only objects of the same class can be used together",
+        "Python code must name every type",
+        "Using an object because it has the needed method, whatever its class",
+        "Copying a class"
+      ],
+      "answer": 2,
+      "explanation": "Python only cares that the method exists, not which class the object came from."
+    },
+    {
+      "id": "py4-t3-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does the MRO tell you?",
+      "options": [
+        "The order in which Python searches classes for a method",
+        "The memory used by an object",
+        "How many objects exist",
+        "The order of imports"
+      ],
+      "answer": 0,
+      "explanation": "The method resolution order lists the classes Python checks, first match wins."
+    },
+    {
+      "id": "py4-t3-q18",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is polymorphism?",
+      "options": [
+        "Hiding data inside a class",
+        "Calling one method name on different objects and getting behaviour fitting each",
+        "Making many copies of an object",
+        "Creating a class with no methods"
+      ],
+      "answer": 1,
+      "explanation": "Each class responds to the same method call in its own way."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "inheritance",
+      "definition": "A way for one class to reuse the attributes and methods of another class.",
+      "example": "class Dog(Animal):",
+      "category": "OOP"
+    },
+    {
+      "term": "parent class",
+      "definition": "The class that is inherited from. Also called base class or superclass.",
+      "example": "Animal in class Dog(Animal)",
+      "category": "OOP"
+    },
+    {
+      "term": "child class",
+      "definition": "A class that inherits from a parent. Also called a subclass.",
+      "example": "Dog in class Dog(Animal)",
+      "category": "OOP"
+    },
+    {
+      "term": "override",
+      "definition": "Defining a method in a child with the same name as one in the parent, to replace it.",
+      "example": "def speak(self): in Dog",
+      "category": "OOP"
+    },
+    {
+      "term": "super()",
+      "definition": "A built-in that gives access to the parent class's methods.",
+      "example": "super().__init__(name)",
+      "category": "OOP"
+    },
+    {
+      "term": "isinstance()",
+      "definition": "Tells whether an object belongs to a class or to one of its child classes.",
+      "example": "isinstance(d, Animal)",
+      "category": "OOP"
+    },
+    {
+      "term": "issubclass()",
+      "definition": "Tells whether one class is a child of another class.",
+      "example": "issubclass(Dog, Animal)",
+      "category": "OOP"
+    },
+    {
+      "term": "polymorphism",
+      "definition": "Calling the same method on different objects, each responding in its own way.",
+      "example": "for s in shapes: s.area()",
+      "category": "OOP"
+    },
+    {
+      "term": "duck typing",
+      "definition": "Using an object based on the methods it has rather than its class.",
+      "example": "thing.speak()",
+      "category": "OOP"
+    },
+    {
+      "term": "composition",
+      "definition": "Building a class by storing other objects inside it, a has-a relationship.",
+      "example": "self.engine = Engine()",
+      "category": "OOP"
+    },
+    {
+      "term": "MRO",
+      "definition": "Method resolution order: the order in which Python searches classes for a method.",
+      "example": "C.__mro__",
+      "category": "OOP"
+    },
+    {
+      "term": "abstract base class",
+      "definition": "A class meant only as a template; it can force children to define certain methods.",
+      "example": "class Shape(ABC):",
+      "category": "OOP"
+    }
+  ]
+}

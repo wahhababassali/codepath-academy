@@ -46,7 +46,7 @@ export function Feedback() {
 
   return (
     <>
-      <PageHero art="trophy" eyebrow="Your voice" title="Rate CodePath Academy" lede="Tell us what you think. Give the site a star rating and say what you like or what should be better. Every message helps improve the Academy." />
+      <PageHero gif art="trophy" eyebrow="Your voice" title="Rate CodePath Academy" lede="Rate the Academy and tell us what to improve." />
 
       {state === 'done' ? (
         <section className="card fb-thanks" role="status">

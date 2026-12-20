@@ -1,0 +1,740 @@
+{
+  "id": "js3-t1",
+  "language": "javascript",
+  "level": 3,
+  "order": 1,
+  "title": "Scope and closures",
+  "summary": "Learn where variables live, how let, const and var differ, and how closures let functions remember and protect their own data.",
+  "minutes": 45,
+  "objectives": [
+    "Name the three kinds of scope and say where a variable can be seen.",
+    "Explain hoisting and the temporal dead zone, and why let and const are safer than var.",
+    "Use shadowing and the scope chain to predict which variable a name refers to.",
+    "Build closures such as counters, private state and function factories.",
+    "Explain why a loop with var and a loop with let behave differently.",
+    "Write an IIFE and a simple memoized function."
+  ],
+  "intro": [
+    "Every variable lives somewhere. Where it lives decides who can read it and who can change it. This is called scope.",
+    "In this lesson you learn the rules of scope and then meet closures, one of the most powerful ideas in JavaScript. A closure lets a function carry its own private data around."
+  ],
+  "sections": [
+    {
+      "heading": "What is scope?",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Scope** decides where a variable can be seen. A variable is only visible inside the area where it was declared, and in any smaller areas inside that one."
+        },
+        {
+          "type": "p",
+          "text": "JavaScript has three main kinds of scope."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Global scope**: declared at the top level. Visible everywhere.",
+            "**Function scope**: declared inside a function. Visible only in that function.",
+            "**Block scope**: declared with `let` or `const` inside `{ }`. Visible only in that block, such as an `if` or a `for`."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "const site = \"CodePath\";\n\nfunction greet() {\n  const msg = \"Hello\";\n  console.log(msg, site);\n}\n\ngreet();\n\nif (true) {\n  const inside = 1;\n  console.log(\"inside:\", inside);\n}\nconsole.log(typeof inside);",
+          "caption": "Output:\nHello CodePath\ninside: 1\nundefined"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Keep variables in the smallest scope that works. Fewer places can see them, so fewer places can break them."
+        }
+      ]
+    },
+    {
+      "heading": "let, const and var",
+      "body": [
+        {
+          "type": "p",
+          "text": "`let` and `const` are block scoped. `var` is older and is only function scoped, which leads to surprises. Use `const` by default and `let` when the value must change."
+        },
+        {
+          "type": "p",
+          "text": "**Hoisting** means JavaScript registers declarations before running the code. A `var` is hoisted and starts as `undefined`, so reading it early does not fail."
+        },
+        {
+          "type": "p",
+          "text": "`let` and `const` are hoisted too, but they cannot be used before their line. The gap is called the **temporal dead zone**. Reading a variable in it throws a `ReferenceError`."
+        },
+        {
+          "type": "code",
+          "code": "console.log(a);\nvar a = 5;\n\ntry {\n  console.log(b);\n} catch (e) {\n  console.log(e.name);\n}\nlet b = 7;\nconsole.log(a, b);",
+          "caption": "Output:\nundefined\nReferenceError\n5 7"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "The sneaky part of var is that a mistake gives undefined, not an error. A let gives a clear error, which is easier to fix."
+        }
+      ]
+    },
+    {
+      "heading": "Shadowing and the scope chain",
+      "body": [
+        {
+          "type": "p",
+          "text": "When JavaScript looks for a name, it starts in the current scope and moves outward one level at a time. This path is the **scope chain**. It stops at the first match."
+        },
+        {
+          "type": "p",
+          "text": "If an inner scope declares a name that already exists outside, the inner one **shadows** the outer one. The outer variable is not changed."
+        },
+        {
+          "type": "code",
+          "code": "const x = \"outer\";\n\nfunction show() {\n  const x = \"inner\";\n  console.log(x);\n}\n\nshow();\nconsole.log(x);",
+          "caption": "Output:\ninner\nouter"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Shadowing is legal, but it can confuse readers. Pick different names when you can."
+        }
+      ]
+    },
+    {
+      "heading": "Closures",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **closure** is a function together with the variables from the place where it was created. The function keeps access to them, even after the outer function has finished."
+        },
+        {
+          "type": "p",
+          "text": "This gives you **private state**. Nothing outside can touch `count` in the counter below. Only the returned function can."
+        },
+        {
+          "type": "code",
+          "code": "function makeCounter() {\n  let count = 0;\n  return function () {\n    count++;\n    return count;\n  };\n}\n\nconst c1 = makeCounter();\nconst c2 = makeCounter();\nconsole.log(c1(), c1(), c1());\nconsole.log(c2());",
+          "caption": "Output:\n1 2 3\n1"
+        },
+        {
+          "type": "p",
+          "text": "Every call to `makeCounter` creates a fresh `count`, so the two counters do not affect each other."
+        },
+        {
+          "type": "p",
+          "text": "A function that builds and returns other functions is called a **function factory**."
+        },
+        {
+          "type": "code",
+          "code": "function multiplier(factor) {\n  return (n) => n * factor;\n}\n\nconst double = multiplier(2);\nconst triple = multiplier(3);\nconsole.log(double(5), triple(5));",
+          "caption": "Output:\n10 15"
+        }
+      ]
+    },
+    {
+      "heading": "Closures in loops",
+      "body": [
+        {
+          "type": "p",
+          "text": "A classic puzzle: functions created in a loop. With `var`, the loop has one shared variable. By the time the functions run, it holds its final value."
+        },
+        {
+          "type": "p",
+          "text": "With `let`, each round gets its own copy of the variable, so every function remembers the value from its own round."
+        },
+        {
+          "type": "code",
+          "code": "const withVar = [];\nfor (var i = 0; i < 3; i++) {\n  withVar.push(() => i);\n}\n\nconst withLet = [];\nfor (let j = 0; j < 3; j++) {\n  withLet.push(() => j);\n}\n\nconsole.log(withVar.map((f) => f()));\nconsole.log(withLet.map((f) => f()));",
+          "caption": "Output:\n[ 3, 3, 3 ]\n[ 0, 1, 2 ]"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "This is one of the best reasons to stop using var."
+        }
+      ]
+    },
+    {
+      "heading": "IIFE and memoization",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **IIFE** (immediately invoked function expression) is a function that is created and called in one go. It gives you a private scope on the spot."
+        },
+        {
+          "type": "code",
+          "code": "const result = (function () {\n  const secret = 21;\n  return secret * 2;\n})();\n\nconsole.log(result);\nconsole.log(typeof secret);",
+          "caption": "Output:\n42\nundefined"
+        },
+        {
+          "type": "p",
+          "text": "Today `let`, `const` and modules cover most of what IIFEs were used for, but you will still meet them in older code."
+        },
+        {
+          "type": "p",
+          "text": "**Memoization** means remembering the results of earlier calls. A closure holds the cache, so a repeated call can skip the work."
+        },
+        {
+          "type": "code",
+          "code": "function memoize(fn) {\n  const cache = {};\n  return function (n) {\n    if (n in cache) {\n      return cache[n] + \" (cached)\";\n    }\n    cache[n] = fn(n);\n    return cache[n];\n  };\n}\n\nconst square = memoize((n) => n * n);\nconsole.log(square(4));\nconsole.log(square(4));",
+          "caption": "Output:\n16\n16 (cached)"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Only memoize pure functions: same input, same output, no side effects. Otherwise the cache can return wrong answers."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js3-t1-e1",
+      "title": "Three kinds of scope",
+      "description": "See global, function and block scope side by side.",
+      "code": "const site = \"CodePath\";\n\nfunction greet() {\n  const msg = \"Hello\";\n  console.log(msg, site);\n}\n\ngreet();\n\nif (true) {\n  const inside = 1;\n  console.log(\"inside:\", inside);\n}\nconsole.log(typeof inside);",
+      "runnable": true,
+      "expectedOutput": "Hello CodePath\ninside: 1\nundefined",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "A top-level variable is global. Every function can read it."
+        },
+        {
+          "lines": "3-6",
+          "text": "msg lives only inside greet. It is function scope."
+        },
+        {
+          "lines": "8",
+          "text": "greet runs and prints both values."
+        },
+        {
+          "lines": "10-13",
+          "text": "inside is block scoped. It exists only between the braces."
+        },
+        {
+          "lines": "14",
+          "text": "Outside the block, inside is not defined. typeof gives \"undefined\" instead of an error."
+        }
+      ]
+    },
+    {
+      "id": "js3-t1-e2",
+      "title": "Hoisting and the temporal dead zone",
+      "description": "A var is hoisted with undefined. A let cannot be used early.",
+      "code": "console.log(a);\nvar a = 5;\n\ntry {\n  console.log(b);\n} catch (e) {\n  console.log(e.name);\n}\nlet b = 7;\nconsole.log(a, b);",
+      "runnable": true,
+      "expectedOutput": "undefined\nReferenceError\n5 7",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "The var declaration is hoisted, so a exists but is still undefined on line 1."
+        },
+        {
+          "lines": "4-8",
+          "text": "Reading b before its let line throws a ReferenceError. The catch prints its name."
+        },
+        {
+          "lines": "9",
+          "text": "Now b is initialised."
+        },
+        {
+          "lines": "10",
+          "text": "Both values are ready to print."
+        }
+      ]
+    },
+    {
+      "id": "js3-t1-e3",
+      "title": "A counter factory",
+      "description": "Each call to makeCounter makes a new private count.",
+      "code": "function makeCounter() {\n  let count = 0;\n  return function () {\n    count++;\n    return count;\n  };\n}\n\nconst c1 = makeCounter();\nconst c2 = makeCounter();\nconsole.log(c1(), c1(), c1());\nconsole.log(c2());",
+      "runnable": true,
+      "expectedOutput": "1 2 3\n1",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "count is a local variable of makeCounter."
+        },
+        {
+          "lines": "3-6",
+          "text": "The inner function remembers count even after makeCounter has finished. That is a closure."
+        },
+        {
+          "lines": "9-10",
+          "text": "Two counters, each with its own count."
+        },
+        {
+          "lines": "11",
+          "text": "c1 counts up three times."
+        },
+        {
+          "lines": "12",
+          "text": "c2 starts fresh at 1."
+        }
+      ]
+    },
+    {
+      "id": "js3-t1-e4",
+      "title": "Loop closures with var and let",
+      "description": "The same loop gives different results with var and let.",
+      "code": "const withVar = [];\nfor (var i = 0; i < 3; i++) {\n  withVar.push(() => i);\n}\n\nconst withLet = [];\nfor (let j = 0; j < 3; j++) {\n  withLet.push(() => j);\n}\n\nconsole.log(withVar.map((f) => f()));\nconsole.log(withLet.map((f) => f()));",
+      "runnable": true,
+      "expectedOutput": "[ 3, 3, 3 ]\n[ 0, 1, 2 ]",
+      "lineByLine": [
+        {
+          "lines": "1-4",
+          "text": "var i is one shared variable. All three functions see the same i."
+        },
+        {
+          "lines": "6-9",
+          "text": "let j makes a new j for each round of the loop."
+        },
+        {
+          "lines": "11",
+          "text": "The shared i ended at 3, so every function returns 3."
+        },
+        {
+          "lines": "12",
+          "text": "Each function kept its own j: 0, 1, 2."
+        }
+      ]
+    },
+    {
+      "id": "js3-t1-e5",
+      "title": "Memoization",
+      "description": "A closure keeps a cache so repeated work is skipped.",
+      "code": "function memoize(fn) {\n  const cache = {};\n  return function (n) {\n    if (n in cache) {\n      return cache[n] + \" (cached)\";\n    }\n    cache[n] = fn(n);\n    return cache[n];\n  };\n}\n\nconst square = memoize((n) => n * n);\nconsole.log(square(4));\nconsole.log(square(4));",
+      "runnable": true,
+      "expectedOutput": "16\n16 (cached)",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "cache is private to the memoized function."
+        },
+        {
+          "lines": "4-6",
+          "text": "If the answer is already stored, return it."
+        },
+        {
+          "lines": "7-8",
+          "text": "Otherwise compute it, store it and return it."
+        },
+        {
+          "lines": "13",
+          "text": "The first call does the work."
+        },
+        {
+          "lines": "14",
+          "text": "The second call reads the cache."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using a variable outside its block",
+      "wrong": "if (true) {\n  const total = 10;\n}\nconsole.log(total);   // ReferenceError",
+      "fix": "let total;\nif (true) {\n  total = 10;\n}\nconsole.log(total);   // 10",
+      "explanation": "let and const stop at the closing brace. Declare the variable in the outer scope if you need it after the block."
+    },
+    {
+      "title": "Using var in a loop with callbacks",
+      "wrong": "const fns = [];\nfor (var i = 0; i < 3; i++) {\n  fns.push(() => i);\n}\nconsole.log(fns[0]());   // 3, not 0",
+      "fix": "const fns = [];\nfor (let i = 0; i < 3; i++) {\n  fns.push(() => i);\n}\nconsole.log(fns[0]());   // 0",
+      "explanation": "var gives one shared i for the whole loop. let gives each round its own i."
+    },
+    {
+      "title": "Reading a let before it is declared",
+      "wrong": "console.log(score);   // ReferenceError\nlet score = 10;",
+      "fix": "let score = 10;\nconsole.log(score);",
+      "explanation": "The line with let must run first. Before that the variable is in the temporal dead zone."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js3-t1-x1",
+      "title": "Make a greeter",
+      "prompt": "Write a function `makeGreeter(greeting)` that returns a function. The returned function takes a name and returns `greeting + \", \" + name`. Create `hello` with \"Hello\" and print `hello(\"Mia\")`.",
+      "starterCode": "// write makeGreeter and print hello(\"Mia\")\n",
+      "expectedOutput": "Hello, Mia",
+      "hint": "Return an inner function. It can read greeting because of the closure.",
+      "solution": "function makeGreeter(greeting) {\n  return (name) => greeting + \", \" + name;\n}\n\nconst hello = makeGreeter(\"Hello\");\nconsole.log(hello(\"Mia\"));"
+    },
+    {
+      "id": "js3-t1-x2",
+      "title": "A private bank balance",
+      "prompt": "Write `makeAccount()` that keeps a private `balance` starting at 0 and returns an object with `deposit(n)` (adds n) and `get()` (returns the balance). Deposit 50 and 25, then print the balance.",
+      "starterCode": "function makeAccount() {\n  // keep balance private\n}\n// deposit 50 and 25, then print the balance\n",
+      "expectedOutput": "75",
+      "hint": "Declare let balance inside makeAccount and return { deposit(n) { ... }, get() { ... } }.",
+      "solution": "function makeAccount() {\n  let balance = 0;\n  return {\n    deposit(n) {\n      balance += n;\n    },\n    get() {\n      return balance;\n    }\n  };\n}\n\nconst acc = makeAccount();\nacc.deposit(50);\nacc.deposit(25);\nconsole.log(acc.get());"
+    },
+    {
+      "id": "js3-t1-x3",
+      "title": "Fix the loop",
+      "prompt": "Collect three functions in `fns` that return 0, 1 and 2. Print their results as an array. The starter code has the var bug.",
+      "starterCode": "const fns = [];\nfor (var i = 0; i < 3; i++) {\n  fns.push(() => i);\n}\nconsole.log(fns.map((f) => f()));",
+      "expectedOutput": "[ 0, 1, 2 ]",
+      "hint": "Change var to let.",
+      "solution": "const fns = [];\nfor (let i = 0; i < 3; i++) {\n  fns.push(() => i);\n}\nconsole.log(fns.map((f) => f()));"
+    }
+  ],
+  "summaryPoints": [
+    "Scope is where a variable can be seen: global, function or block. let and const are block scoped; var is function scoped.",
+    "Hoisting makes var start as undefined. let and const sit in the temporal dead zone until their line runs, and reading them early throws a ReferenceError.",
+    "JavaScript looks up names along the scope chain, from inner to outer. An inner variable with the same name shadows the outer one.",
+    "A closure is a function that remembers the variables around where it was made. It gives you private state and function factories.",
+    "In loops, var shares one variable between all rounds, while let gives each round its own.",
+    "IIFEs create instant private scopes, and closures let you build caches for memoization."
+  ],
+  "nextStep": "Next you will look at the this keyword and at function tools such as call, apply and bind. They build on closures and help you pass functions around safely.",
+  "quiz": [
+    {
+      "id": "js3-t1-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Where can a variable declared with const inside an if block be used?",
+      "options": [
+        "Only inside that block",
+        "In the whole file",
+        "In the whole function",
+        "Only in the line it is declared"
+      ],
+      "answer": 0,
+      "explanation": "let and const are block scoped, so they stop at the closing brace."
+    },
+    {
+      "id": "js3-t1-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const x = \"outer\";\nfunction f() {\n  const x = \"inner\";\n  return x;\n}\nconsole.log(f(), x);",
+      "options": [
+        "inner",
+        "inner outer",
+        "outer inner",
+        "outer"
+      ],
+      "answer": 1,
+      "explanation": "The inner x shadows the outer one inside the function. The outer x is untouched.",
+      "verified": true
+    },
+    {
+      "id": "js3-t1-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a closure?",
+      "options": [
+        "A function with no parameters",
+        "A block that cannot be changed",
+        "A function that remembers the variables from where it was created",
+        "A loop that closes itself"
+      ],
+      "answer": 2,
+      "explanation": "A closure keeps access to the outer variables, even after the outer function has finished."
+    },
+    {
+      "id": "js3-t1-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "function make() {\n  let n = 0;\n  return () => ++n;\n}\nconst next = make();\nnext();\nconsole.log(next());",
+      "options": [
+        "0",
+        "undefined",
+        "NaN",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "The returned function still sees n, so each call adds 1 to the same variable.",
+      "verified": true
+    },
+    {
+      "id": "js3-t1-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(v);\nvar v = 10;",
+      "options": [
+        "undefined",
+        "ReferenceError",
+        "10",
+        "null"
+      ],
+      "answer": 0,
+      "explanation": "var is hoisted and starts as undefined, so reading it early does not fail.",
+      "verified": true
+    },
+    {
+      "id": "js3-t1-q6",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which keyword should you use by default for a value that does not change?",
+      "options": [
+        "var",
+        "const",
+        "let",
+        "static"
+      ],
+      "answer": 1,
+      "explanation": "Use const by default. Use let only when the value must be reassigned."
+    },
+    {
+      "id": "js3-t1-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "function make() {\n  let c = 0;\n  return () => ++c;\n}\nconst a = make();\nconst b = make();\na();\nconsole.log(a(), b());",
+      "options": [
+        "2 2",
+        "1 1",
+        "2 1",
+        "1 2"
+      ],
+      "answer": 2,
+      "explanation": "Each counter has its own count, so the second counter starts again from 0.",
+      "verified": true
+    },
+    {
+      "id": "js3-t1-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const f = [];\nfor (var i = 0; i < 3; i++) {\n  f.push(() => i);\n}\nconsole.log(f.map((g) => g()));",
+      "options": [
+        "[ 0, 1, 2 ]",
+        "[ 2, 2, 2 ]",
+        "[ 0, 0, 0 ]",
+        "[ 3, 3, 3 ]"
+      ],
+      "answer": 3,
+      "explanation": "var i is shared. After the loop it is 3, and every function reads that same i.",
+      "verified": true
+    },
+    {
+      "id": "js3-t1-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const f = [];\nfor (let j = 0; j < 3; j++) {\n  f.push(() => j);\n}\nconsole.log(f.map((g) => g()));",
+      "options": [
+        "[ 0, 1, 2 ]",
+        "[ 3, 3, 3 ]",
+        "[ 2, 2, 2 ]",
+        "[ 1, 2, 3 ]"
+      ],
+      "answer": 0,
+      "explanation": "let creates a fresh j for every round of the loop, so each function keeps its own value.",
+      "verified": true
+    },
+    {
+      "id": "js3-t1-q10",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is the output of this code, line by line?",
+      "code": "let y = 3;\nfunction f() {\n  let y = 8;\n  console.log(y);\n}\nf();\nconsole.log(y);",
+      "options": [
+        "3 then 8",
+        "8 then 3",
+        "8 then 8",
+        "3 then 3"
+      ],
+      "answer": 1,
+      "explanation": "Inside f, y is 8 because the local y shadows the global one. Outside, y is still 3."
+    },
+    {
+      "id": "js3-t1-q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "try {\n  console.log(z);\n} catch (e) {\n  console.log(e.name);\n}\nlet z = 5;",
+      "options": [
+        "TypeError",
+        "undefined",
+        "ReferenceError",
+        "5"
+      ],
+      "answer": 2,
+      "explanation": "let is in the temporal dead zone before its line, so reading it throws a ReferenceError.",
+      "verified": true
+    },
+    {
+      "id": "js3-t1-q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code should print 1, 2, 3 but prints 3, 3, 3 when the functions are called. What is the fix?",
+      "code": "const fns = [];\nfor (var i = 1; i <= 3; i++) {\n  fns.push(() => i);\n}",
+      "options": [
+        "Change the loop to count down",
+        "Wrap console.log in a try block",
+        "Change i++ to ++i",
+        "Change var to let in the for loop"
+      ],
+      "answer": 3,
+      "explanation": "With var, all functions share one i. With let, every round gets its own i."
+    },
+    {
+      "id": "js3-t1-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "function memo(fn) {\n  const cache = {};\n  return (n) => (n in cache ? cache[n] : (cache[n] = fn(n)));\n}\nconst sq = memo((n) => n * n);\nsq(5);\nconsole.log(sq(5));",
+      "options": [
+        "(cached)",
+        "25",
+        "25 25",
+        "25 (cached)"
+      ],
+      "answer": 1,
+      "explanation": "The second call finds the answer in the cache, and it returns the stored number 25.",
+      "verified": true
+    },
+    {
+      "id": "js3-t1-q14",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why is an IIFE useful?",
+      "options": [
+        "It creates a private scope that runs immediately",
+        "It makes a function run faster",
+        "It removes the need for return",
+        "It makes variables global"
+      ],
+      "answer": 0,
+      "explanation": "Variables declared inside an IIFE cannot leak out, because they live in the function scope."
+    },
+    {
+      "id": "js3-t1-q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const n = 5;\nfunction makeAdder(n) {\n  return () => n;\n}\nconsole.log(makeAdder(10)());",
+      "options": [
+        "5",
+        "outer",
+        "10",
+        "undefined"
+      ],
+      "answer": 2,
+      "explanation": "The inner function reads n from the closest scope, which is makeAdder, so it uses 10 and not the global 5.",
+      "verified": true
+    },
+    {
+      "id": "js3-t1-q16",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You need a counter that no other code can reset by accident. What is the best design?",
+      "options": [
+        "A global variable named count",
+        "An object with a public count property",
+        "A var declared in a loop",
+        "A factory function that keeps count in a local variable and returns functions"
+      ],
+      "answer": 3,
+      "explanation": "A closure hides count. Only the returned functions can change it."
+    },
+    {
+      "id": "js3-t1-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is the temporal dead zone?",
+      "options": [
+        "The time between the start of a scope and the line that declares a let or const",
+        "The time a setTimeout waits",
+        "The part of memory that is deleted",
+        "The area outside every function"
+      ],
+      "answer": 0,
+      "explanation": "During that time the variable exists but cannot be used. Reading it throws a ReferenceError."
+    },
+    {
+      "id": "js3-t1-q18",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "When is memoization a good idea?",
+      "options": [
+        "For a function that reads the current time",
+        "For a pure function that is slow and called again with the same input",
+        "For a function that prints to the console",
+        "For a function that is called only once"
+      ],
+      "answer": 1,
+      "explanation": "A pure function always returns the same result for the same input, so a cached answer is always correct."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "scope",
+      "definition": "The area of code where a variable can be seen.",
+      "example": "function f() { const a = 1; }",
+      "category": "Language features"
+    },
+    {
+      "term": "global scope",
+      "definition": "The top level, where variables are visible everywhere.",
+      "example": "const site = \"x\";",
+      "category": "Language features"
+    },
+    {
+      "term": "function scope",
+      "definition": "Variables declared in a function are visible only inside it.",
+      "example": "function f() { var a; }",
+      "category": "Language features"
+    },
+    {
+      "term": "block scope",
+      "definition": "let and const variables are visible only inside the nearest { }.",
+      "example": "if (ok) { const a = 1; }",
+      "category": "Language features"
+    },
+    {
+      "term": "hoisting",
+      "definition": "Declarations are registered before the code runs. A var starts as undefined.",
+      "example": "console.log(a); var a = 1;",
+      "category": "Language features"
+    },
+    {
+      "term": "temporal dead zone",
+      "definition": "The time before a let or const line runs, when reading it throws an error.",
+      "example": "console.log(a); let a = 1;",
+      "category": "Language features"
+    },
+    {
+      "term": "shadowing",
+      "definition": "An inner variable with the same name hides an outer one.",
+      "example": "const x = 1; { const x = 2; }",
+      "category": "Syntax"
+    },
+    {
+      "term": "scope chain",
+      "definition": "The path JavaScript follows outward to find a name.",
+      "example": "inner, then outer, then global",
+      "category": "Language features"
+    },
+    {
+      "term": "closure",
+      "definition": "A function that keeps access to the variables where it was created.",
+      "example": "return () => count++;",
+      "category": "Language features"
+    },
+    {
+      "term": "function factory",
+      "definition": "A function that builds and returns other functions.",
+      "example": "const double = multiplier(2);",
+      "category": "Methods"
+    },
+    {
+      "term": "IIFE",
+      "definition": "A function expression that is called as soon as it is created.",
+      "example": "(function () { })();",
+      "category": "Syntax"
+    },
+    {
+      "term": "memoization",
+      "definition": "Storing results of earlier calls so repeat calls are quick.",
+      "example": "if (n in cache) return cache[n];",
+      "category": "Methods"
+    }
+  ]
+}

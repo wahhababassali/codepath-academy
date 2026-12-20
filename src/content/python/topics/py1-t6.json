@@ -1,0 +1,877 @@
+{
+  "id": "py1-t6",
+  "language": "python",
+  "level": 1,
+  "order": 6,
+  "title": "Strings in depth",
+  "summary": "Pick strings apart with indexes and slices, clean them with methods, and format text exactly the way you want.",
+  "minutes": 30,
+  "objectives": [
+    "Read single characters with positive and negative indexes.",
+    "Cut out pieces of a string with slices.",
+    "Explain why strings are immutable.",
+    "Use len, in and a for loop to inspect a string.",
+    "Use methods such as upper, lower, strip, replace, find, count, startswith, split and join.",
+    "Format text with f-strings, escape sequences and triple quotes."
+  ],
+  "intro": [
+    "Almost every program works with text: names, messages, passwords, search words. In the last lesson you read text with input(). Now you will learn to take it apart and put it back together.",
+    "By the end you will be able to grab any letter, cut out any piece, clean up messy text and print it neatly."
+  ],
+  "sections": [
+    {
+      "heading": "A string is a row of characters",
+      "body": [
+        {
+          "type": "p",
+          "text": "A string is text. Behind the scenes Python stores it as a row of single characters, one after another. Every character has a position number called an **index**."
+        },
+        {
+          "type": "p",
+          "text": "Indexes start at **0**, not 1. The first character is at index 0, the second at index 1, and so on. You pick one character by putting its index in square brackets."
+        },
+        {
+          "type": "code",
+          "code": "word = \"Python\"\nprint(word[0])   # P\nprint(word[3])   # h",
+          "caption": "Indexes for \"Python\":\nP=0  y=1  t=2  h=3  o=4  n=5"
+        },
+        {
+          "type": "p",
+          "text": "`len()` tells you how many characters a string has. The last index is always `len(word) - 1`, because counting starts at 0."
+        },
+        {
+          "type": "code",
+          "code": "word = \"Python\"\nprint(len(word))   # 6\nprint(word[5])     # n"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Asking for an index that does not exist, such as `word[6]` here, stops the program with an **IndexError**."
+        }
+      ]
+    },
+    {
+      "heading": "Negative indexes and slicing",
+      "body": [
+        {
+          "type": "p",
+          "text": "Python also counts from the end. Index `-1` is the last character, `-2` is the one before it, and so on. This saves you from working out `len(word) - 1`."
+        },
+        {
+          "type": "code",
+          "code": "word = \"Python\"\nprint(word[-1])   # n\nprint(word[-2])   # o"
+        },
+        {
+          "type": "p",
+          "text": "A **slice** takes a piece of the string. Write `[start:stop]`. It includes the character at `start` but stops just **before** `stop`."
+        },
+        {
+          "type": "code",
+          "code": "word = \"Python\"\nprint(word[1:4])   # yth\nprint(word[:2])    # Py   (start defaults to 0)\nprint(word[3:])    # hon  (stop defaults to the end)\nprint(word[-3:])   # hon  (the last three characters)"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "The number of characters in a slice is `stop - start`. So `word[1:4]` gives 3 characters."
+        },
+        {
+          "type": "p",
+          "text": "Slices are forgiving. If you go past the end, Python just stops at the end instead of crashing. Only a single index such as `word[10]` raises an error."
+        }
+      ]
+    },
+    {
+      "heading": "Strings cannot be changed",
+      "body": [
+        {
+          "type": "p",
+          "text": "Strings are **immutable**. That means once a string exists, you cannot change one of its characters in place."
+        },
+        {
+          "type": "code",
+          "code": "word = \"cat\"\nword[0] = \"b\"   # TypeError: str does not support item assignment"
+        },
+        {
+          "type": "p",
+          "text": "Instead you build a new string and store it in the variable. You can glue pieces together with `+`."
+        },
+        {
+          "type": "code",
+          "code": "word = \"cat\"\nword = \"b\" + word[1:]\nprint(word)   # bat"
+        },
+        {
+          "type": "p",
+          "text": "This is also why string methods never change the original. They hand you back a new string, and you must keep it or print it."
+        }
+      ]
+    },
+    {
+      "heading": "Checking and looping over strings",
+      "body": [
+        {
+          "type": "p",
+          "text": "The `in` operator asks \"does this piece of text appear inside that string?\" and answers `True` or `False`."
+        },
+        {
+          "type": "code",
+          "code": "print(\"a\" in \"cat\")      # True\nprint(\"dog\" in \"hotdog\") # True\nprint(\"z\" in \"cat\")      # False"
+        },
+        {
+          "type": "p",
+          "text": "A `for` loop can walk through a string one character at a time. The loop variable holds each character in turn."
+        },
+        {
+          "type": "code",
+          "code": "for letter in \"cat\":\n    print(letter)",
+          "caption": "Output:\nc\na\nt"
+        },
+        {
+          "type": "p",
+          "text": "You can also loop over the index numbers with `range(len(...))`. Use this when you need the position as well as the character."
+        },
+        {
+          "type": "code",
+          "code": "word = \"cat\"\nfor i in range(len(word)):\n    print(i, word[i])",
+          "caption": "Output:\n0 c\n1 a\n2 t"
+        }
+      ]
+    },
+    {
+      "heading": "Useful string methods",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **method** is a function that belongs to a value. You call it with a dot after the value: `text.upper()`. Strings come with many handy methods."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "What it does",
+            "Example",
+            "Result"
+          ],
+          "rows": [
+            [
+              "`upper()`",
+              "All capitals",
+              "`\"hi\".upper()`",
+              "`\"HI\"`"
+            ],
+            [
+              "`lower()`",
+              "All lowercase",
+              "`\"Hi\".lower()`",
+              "`\"hi\"`"
+            ],
+            [
+              "`strip()`",
+              "Removes spaces at both ends",
+              "`\"  hi  \".strip()`",
+              "`\"hi\"`"
+            ],
+            [
+              "`replace(old, new)`",
+              "Swaps every old piece for new",
+              "`\"cat\".replace(\"c\", \"b\")`",
+              "`\"bat\"`"
+            ],
+            [
+              "`find(piece)`",
+              "Index where it first appears, or -1",
+              "`\"hello\".find(\"l\")`",
+              "`2`"
+            ],
+            [
+              "`count(piece)`",
+              "How many times it appears",
+              "`\"banana\".count(\"a\")`",
+              "`3`"
+            ],
+            [
+              "`startswith(piece)`",
+              "True if the string begins with it",
+              "`\"hello\".startswith(\"he\")`",
+              "`True`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Remember that strings are immutable, so a method gives you a new string. Save it if you want to keep it."
+        },
+        {
+          "type": "code",
+          "code": "name = \"  mia  \"\nname = name.strip()\nname = name.upper()\nprint(name)   # MIA"
+        },
+        {
+          "type": "p",
+          "text": "Two more methods are worth knowing now. `split()` cuts a string into pieces at its spaces, and `\"-\".join(text)` glues the characters of `text` together with `-` between them."
+        },
+        {
+          "type": "code",
+          "code": "for word in \"red green blue\".split():\n    print(word)\nprint(\"-\".join(\"abc\"))",
+          "caption": "Output:\nred\ngreen\nblue\na-b-c"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "`find()` returns `-1` when the piece is missing. That is a signal, not an error, so check for it before using the result as an index."
+        }
+      ]
+    },
+    {
+      "heading": "Formatting, escapes and multi-line strings",
+      "body": [
+        {
+          "type": "p",
+          "text": "You met f-strings already. They can also line text up and format numbers. Anything inside `{}` is calculated, and a colon adds a format."
+        },
+        {
+          "type": "code",
+          "code": "name = \"Ada\"\nscore = 93.456\nprint(f\"{name} scored {score:.1f}\")   # Ada scored 93.5\nprint(f\"{name.upper()} has {len(name)} letters\")"
+        },
+        {
+          "type": "p",
+          "text": "Some characters are hard to type inside quotes. An **escape sequence** starts with a backslash `\\` and stands for a special character."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Escape",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "`\\n`",
+              "A new line"
+            ],
+            [
+              "`\\t`",
+              "A tab (a wide gap)"
+            ],
+            [
+              "`\\\"`",
+              "A double quote inside a double-quoted string"
+            ],
+            [
+              "`\\\\`",
+              "One real backslash"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "print(\"Line one\\nLine two\")\nprint(\"She said \\\"hi\\\"\")\nprint(\"C:\\\\temp\")"
+        },
+        {
+          "type": "p",
+          "text": "For text that spans several lines, use **triple quotes**. Everything between them is kept, including the line breaks."
+        },
+        {
+          "type": "code",
+          "code": "poem = \"\"\"Roses are red,\nViolets are blue.\"\"\"\nprint(poem)"
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "Python 3.12 lets you reuse the same kind of quote inside an f-string's braces. Older versions did not, so many guides still say you cannot."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py1-t6-e1",
+      "title": "Indexing and slicing",
+      "description": "Pick characters and pieces out of a string.",
+      "code": "word = \"Python\"\nprint(word[0])\nprint(word[-1])\nprint(word[1:4])\nprint(word[:2])\nprint(word[3:])\nprint(len(word))",
+      "runnable": true,
+      "expectedOutput": "P\nn\nyth\nPy\nhon\n6",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "Index 0 is the first character and -1 is the last."
+        },
+        {
+          "lines": "4",
+          "text": "`[1:4]` starts at index 1 and stops before index 4."
+        },
+        {
+          "lines": "5-6",
+          "text": "A missing start means the beginning, and a missing stop means the end."
+        },
+        {
+          "lines": "7",
+          "text": "`len()` counts the characters."
+        }
+      ]
+    },
+    {
+      "id": "py1-t6-e2",
+      "title": "Cleaning text with methods",
+      "description": "Chain strip(), upper(), replace(), find() and count().",
+      "code": "text = \"  Hello, World  \"\nclean = text.strip()\nprint(clean)\nprint(clean.upper())\nprint(clean.replace(\"World\", \"Python\"))\nprint(clean.find(\"World\"))\nprint(clean.count(\"l\"))\nprint(clean.startswith(\"Hello\"))\nprint(clean.lower())\nprint(\"-\".join(\"abc\"))",
+      "runnable": true,
+      "expectedOutput": "Hello, World\nHELLO, WORLD\nHello, Python\n7\n3\nTrue\nhello, world\na-b-c",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "`strip()` removes the spaces at both ends and we keep the result in `clean`."
+        },
+        {
+          "lines": "4",
+          "text": "`replace()` returns a new string. `clean` itself is unchanged."
+        },
+        {
+          "lines": "5-6",
+          "text": "`find()` gives the starting index and `count()` counts the letter l."
+        },
+        {
+          "lines": "8",
+          "text": "`startswith()` answers True or False."
+        },
+        {
+          "lines": "10",
+          "text": "`join()` puts a dash between the characters."
+        }
+      ]
+    },
+    {
+      "id": "py1-t6-e3",
+      "title": "Counting vowels",
+      "description": "Loop over each character of a typed word.",
+      "code": "word = input(\"Word: \")\nvowels = 0\nfor ch in word:\n    if ch in \"aeiou\":\n        vowels += 1\nprint(f\"{word} has {vowels} vowels\")",
+      "runnable": true,
+      "expectedOutput": "Word: education has 5 vowels",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The typed word is a string."
+        },
+        {
+          "lines": "3",
+          "text": "The loop gives us one character at a time."
+        },
+        {
+          "lines": "4-5",
+          "text": "`in` checks whether the character is one of the vowels."
+        },
+        {
+          "lines": "6",
+          "text": "The f-string builds the final message."
+        }
+      ],
+      "stdin": "education\n"
+    },
+    {
+      "id": "py1-t6-e4",
+      "title": "Formatting and escapes",
+      "description": "Mix f-strings, escapes and triple quotes.",
+      "code": "name = \"Ada\"\nscore = 93.456\nprint(f\"{name} scored {score:.1f}\")\nprint(\"Name:\\tAda\")\nprint(\"Line one\\nLine two\")\nprint(\"She said \\\"hi\\\"\")\nprint(\"C:\\\\temp\")\npoem = \"\"\"Roses are red,\nViolets are blue.\"\"\"\nprint(poem)",
+      "runnable": true,
+      "expectedOutput": "Ada scored 93.5\nName:\tAda\nLine one\nLine two\nShe said \"hi\"\nC:\\temp\nRoses are red,\nViolets are blue.",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "`:.1f` rounds to one decimal."
+        },
+        {
+          "lines": "4-5",
+          "text": "`\\t` is a tab and `\\n` starts a new line."
+        },
+        {
+          "lines": "6-7",
+          "text": "Escape a quote or a backslash with a backslash."
+        },
+        {
+          "lines": "8-9",
+          "text": "Triple quotes keep the line break."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Counting positions from 1",
+      "wrong": "word = \"Python\"\nprint(word[1])   # y, not P",
+      "fix": "word = \"Python\"\nprint(word[0])   # P",
+      "explanation": "Indexes start at 0. The first character is word[0] and the last is word[len(word) - 1], or word[-1]."
+    },
+    {
+      "title": "Trying to change a character",
+      "wrong": "word = \"cat\"\nword[0] = \"b\"   # TypeError",
+      "fix": "word = \"cat\"\nword = \"b\" + word[1:]\nprint(word)   # bat",
+      "explanation": "Strings are immutable. Build a new string and store it in the variable."
+    },
+    {
+      "title": "Forgetting to keep a method's result",
+      "wrong": "name = \"mia\"\nname.upper()\nprint(name)   # mia",
+      "fix": "name = \"mia\"\nname = name.upper()\nprint(name)   # MIA",
+      "explanation": "String methods return a new string and leave the original alone. Save the result or print it straight away."
+    },
+    {
+      "title": "Reading past the end of a string",
+      "wrong": "word = \"cat\"\nprint(word[3])   # IndexError",
+      "fix": "word = \"cat\"\nprint(word[2])   # t\nprint(word[-1])  # t",
+      "explanation": "A string of length 3 has indexes 0, 1 and 2. The last valid index is len(word) - 1."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py1-t6-x1",
+      "title": "First and last letter",
+      "prompt": "Read a word. Print its first and last letters in the form `First: p Last: n`.",
+      "starterCode": "word = input(\"Word: \")\n# print the first and last letters\n",
+      "expectedOutput": "Word: First: p Last: n",
+      "hint": "Use word[0] for the first letter and word[-1] for the last.",
+      "solution": "word = input(\"Word: \")\nprint(\"First:\", word[0], \"Last:\", word[-1])",
+      "stdin": "python\n"
+    },
+    {
+      "id": "py1-t6-x2",
+      "title": "Tidy shout",
+      "prompt": "Read a name that may have extra spaces around it. Print it in capitals with the spaces removed, followed by an exclamation mark, like `MIA!`.",
+      "starterCode": "name = input()\n# print the tidy name\n",
+      "expectedOutput": "MIA!",
+      "hint": "Chain strip() and upper(), then add \"!\".",
+      "solution": "name = input()\nprint(name.strip().upper() + \"!\")",
+      "stdin": "   mia  \n"
+    },
+    {
+      "id": "py1-t6-x3",
+      "title": "Slice a date",
+      "prompt": "The text 2025-06-01 is stored in `date`. Print the year, month and day on one line as `Year: 2025 Month: 06 Day: 01` using slices.",
+      "starterCode": "date = \"2025-06-01\"\n# print the year, month and day\n",
+      "expectedOutput": "Year: 2025 Month: 06 Day: 01",
+      "hint": "The year is date[:4], the month is date[5:7] and the day is date[8:].",
+      "solution": "date = \"2025-06-01\"\nprint(\"Year:\", date[:4], \"Month:\", date[5:7], \"Day:\", date[8:])"
+    },
+    {
+      "id": "py1-t6-x4",
+      "title": "Count the letter",
+      "prompt": "Read a word and a letter on two lines. Print how many times the letter appears, as `a appears 3 times`.",
+      "starterCode": "word = input()\nletter = input()\n# print the count\n",
+      "expectedOutput": "a appears 3 times",
+      "hint": "Use word.count(letter) inside an f-string.",
+      "solution": "word = input()\nletter = input()\nprint(f\"{letter} appears {word.count(letter)} times\")",
+      "stdin": "banana\na\n"
+    }
+  ],
+  "summaryPoints": [
+    "Indexes start at 0, and -1 is the last character.",
+    "word[start:stop] takes a slice that stops just before stop.",
+    "Strings are immutable, so methods return new strings that you must keep.",
+    "len() counts characters, in checks for a piece of text, and a for loop visits each character.",
+    "upper, lower, strip, replace, find, count and startswith are handy string methods.",
+    "Escapes such as \\n and \\t, and triple quotes, give you control over special characters and many lines."
+  ],
+  "nextStep": "You can now handle text with confidence. In the next lesson you will learn to write your own functions, so you can name a piece of code and reuse it.",
+  "quiz": [
+    {
+      "id": "py1-t6-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What index does the first character of a string have?",
+      "options": [
+        "1",
+        "0",
+        "-1",
+        "It depends on the string"
+      ],
+      "answer": 1,
+      "explanation": "Python counts from 0, so the first character is at index 0."
+    },
+    {
+      "id": "py1-t6-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(\"Python\"[-1])",
+      "options": [
+        "P",
+        "o",
+        "n",
+        "Error"
+      ],
+      "answer": 2,
+      "explanation": "Index -1 is the last character of the string.",
+      "verified": true
+    },
+    {
+      "id": "py1-t6-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(\"Python\"[1:4])",
+      "options": [
+        "yt",
+        "ytho",
+        "Pyt",
+        "yth"
+      ],
+      "answer": 3,
+      "explanation": "[1:4] includes index 1 but stops before index 4, giving y, t, h.",
+      "verified": true
+    },
+    {
+      "id": "py1-t6-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(\"Python\"[:2])",
+      "options": [
+        "Py",
+        "P",
+        "Pyt",
+        "on"
+      ],
+      "answer": 0,
+      "explanation": "[:2] starts at the beginning and stops before index 2.",
+      "verified": true
+    },
+    {
+      "id": "py1-t6-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(len(\"hi there\"))",
+      "options": [
+        "7",
+        "8",
+        "9",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "len() counts every character, including the space.",
+      "verified": true
+    },
+    {
+      "id": "py1-t6-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(\"a\" in \"cat\")",
+      "options": [
+        "False",
+        "cat",
+        "True",
+        "Error"
+      ],
+      "answer": 2,
+      "explanation": "The in operator checks if the text appears anywhere inside the string.",
+      "verified": true
+    },
+    {
+      "id": "py1-t6-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "s = \"  hi  \"\nprint(s.strip() + \"!\")",
+      "options": [
+        "  hi  !",
+        "hi !",
+        "hi!!",
+        "hi!"
+      ],
+      "answer": 3,
+      "explanation": "strip() removes the spaces at both ends, then + adds the exclamation mark.",
+      "verified": true
+    },
+    {
+      "id": "py1-t6-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(\"banana\".count(\"a\"))",
+      "options": [
+        "3",
+        "2",
+        "4",
+        "1"
+      ],
+      "answer": 0,
+      "explanation": "The letter a appears three times in banana.",
+      "verified": true
+    },
+    {
+      "id": "py1-t6-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(\"hello\".find(\"l\"))",
+      "options": [
+        "3",
+        "2",
+        "-1",
+        "1"
+      ],
+      "answer": 1,
+      "explanation": "find() gives the index of the first match. The first l in hello is at index 2.",
+      "verified": true
+    },
+    {
+      "id": "py1-t6-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print when the user types mia?",
+      "code": "name = input()\nprint(name.upper())",
+      "options": [
+        "mia!",
+        "Mi",
+        "MIA",
+        "Error"
+      ],
+      "answer": 2,
+      "explanation": "upper() returns the string in capital letters.",
+      "verified": true,
+      "stdin": "mia\n"
+    },
+    {
+      "id": "py1-t6-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "print(\"+\".join(\"abc\"))",
+      "options": [
+        "a b c",
+        "abc+",
+        "+a+b+c",
+        "a+b+c"
+      ],
+      "answer": 3,
+      "explanation": "join() puts the separator between the characters only, not at the ends.",
+      "verified": true
+    },
+    {
+      "id": "py1-t6-q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What is wrong with this code?",
+      "code": "word = \"cat\"\nword[0] = \"b\"",
+      "options": [
+        "The index 0 does not exist",
+        "Strings are immutable, so you cannot assign to word[0]",
+        "Quotes are missing around b",
+        "Nothing, it prints bat"
+      ],
+      "answer": 1,
+      "explanation": "Item assignment on a string raises a TypeError. Build a new string instead, such as \"b\" + word[1:]."
+    },
+    {
+      "id": "py1-t6-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "The programmer wants HELLO but sees hello. Why?",
+      "code": "text = \"hello\"\ntext.upper()\nprint(text)",
+      "options": [
+        "upper() returns a new string and the result was thrown away",
+        "upper() only works on numbers",
+        "text needs to be in triple quotes",
+        "print cannot show capitals"
+      ],
+      "answer": 0,
+      "explanation": "Methods do not change the original string. Use text = text.upper() or print(text.upper())."
+    },
+    {
+      "id": "py1-t6-q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This program crashes with an IndexError. What is the best fix?",
+      "code": "word = \"cat\"\nprint(word[3])",
+      "options": [
+        "Change len to length",
+        "Add quotes around 3",
+        "Change word[3] to word[2]",
+        "Use word(3)"
+      ],
+      "answer": 2,
+      "explanation": "\"cat\" has indexes 0, 1 and 2. The last index is len(word) - 1, or -1."
+    },
+    {
+      "id": "py1-t6-q15",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is stored in last after this code runs?",
+      "code": "word = \"study\"\nlast = word[-1]",
+      "options": [
+        "\"d\"",
+        "\"dy\"",
+        "3",
+        "\"y\""
+      ],
+      "answer": 3,
+      "explanation": "Index -1 picks the final character of \"study\", which is y."
+    },
+    {
+      "id": "py1-t6-q16",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What is stored in s after these lines?",
+      "code": "s = \"  Hello\"\ns = s.strip()\ns = s.lower()\ns = s.upper()",
+      "options": [
+        "\"HELLO\"",
+        "\"  HELLO\"",
+        "\"HELL\"",
+        "5"
+      ],
+      "answer": 0,
+      "explanation": "strip() removes the spaces, lower() makes it hello, then upper() makes it HELLO. Each step builds a new string that is saved in s."
+    },
+    {
+      "id": "py1-t6-q17",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which expression gives the last three characters of word?",
+      "code": "word = \"sunshine\"",
+      "options": [
+        "word[-3]",
+        "word[-3:]",
+        "word[:3]",
+        "word[3:-1]"
+      ],
+      "answer": 1,
+      "explanation": "[-3:] starts three from the end and runs to the end. word[:3] gives the first three."
+    },
+    {
+      "id": "py1-t6-q18",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line prints She said \"hi\" with the quotes?",
+      "options": [
+        "print(\"She said \"hi\"\")",
+        "print(She said \"hi\")",
+        "print(\"She said \\\"hi\\\"\")",
+        "print(\"She said /\"hi/\"\")"
+      ],
+      "answer": 2,
+      "explanation": "Put a backslash before each quote inside the string so Python does not think the string ended."
+    },
+    {
+      "id": "py1-t6-q19",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does text.find(\"z\") return when z is not in text?",
+      "options": [
+        "0",
+        "None",
+        "An error",
+        "-1"
+      ],
+      "answer": 3,
+      "explanation": "find() returns -1 when the piece is missing, so you can check for it."
+    },
+    {
+      "id": "py1-t6-q20",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does immutable mean for a string?",
+      "options": [
+        "Its characters cannot be changed in place",
+        "It cannot be printed",
+        "It must be all capitals",
+        "It cannot be longer than 10 characters"
+      ],
+      "answer": 0,
+      "explanation": "You cannot change one character. You make a new string instead."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "index",
+      "definition": "The position number of a character in a string, starting at 0.",
+      "example": "\"cat\"[0]",
+      "category": "Types"
+    },
+    {
+      "term": "negative index",
+      "definition": "An index that counts from the end. -1 is the last character.",
+      "example": "\"cat\"[-1]",
+      "category": "Syntax"
+    },
+    {
+      "term": "slice",
+      "definition": "A piece of a string taken with [start:stop]. It stops just before stop.",
+      "example": "\"python\"[1:4]",
+      "category": "Syntax"
+    },
+    {
+      "term": "immutable",
+      "definition": "Cannot be changed after it is created. Strings are immutable.",
+      "example": "word[0] = \"b\"  # TypeError",
+      "category": "Types"
+    },
+    {
+      "term": "len()",
+      "definition": "Returns how many characters a string has.",
+      "example": "len(\"hello\")",
+      "category": "Methods"
+    },
+    {
+      "term": "in operator",
+      "definition": "Checks whether a piece of text appears inside a string and gives True or False.",
+      "example": "\"a\" in \"cat\"",
+      "category": "Syntax"
+    },
+    {
+      "term": "method",
+      "definition": "A function that belongs to a value and is called with a dot.",
+      "example": "\"hi\".upper()",
+      "category": "Methods"
+    },
+    {
+      "term": "strip()",
+      "definition": "Returns the string without spaces at the start and end.",
+      "example": "\"  hi \".strip()",
+      "category": "Methods"
+    },
+    {
+      "term": "replace()",
+      "definition": "Returns a new string with every old piece swapped for a new one.",
+      "example": "\"cat\".replace(\"c\", \"b\")",
+      "category": "Methods"
+    },
+    {
+      "term": "find()",
+      "definition": "Returns the index of the first match, or -1 if there is none.",
+      "example": "\"hello\".find(\"l\")",
+      "category": "Methods"
+    },
+    {
+      "term": "count()",
+      "definition": "Returns how many times a piece of text appears.",
+      "example": "\"banana\".count(\"a\")",
+      "category": "Methods"
+    },
+    {
+      "term": "startswith()",
+      "definition": "Returns True if the string begins with the given text.",
+      "example": "\"hello\".startswith(\"he\")",
+      "category": "Methods"
+    },
+    {
+      "term": "split()",
+      "definition": "Cuts a string into pieces at its spaces.",
+      "example": "\"a b c\".split()",
+      "category": "Methods"
+    },
+    {
+      "term": "join()",
+      "definition": "Glues the characters of a string together with a separator between them.",
+      "example": "\"-\".join(\"abc\")",
+      "category": "Methods"
+    },
+    {
+      "term": "escape sequence",
+      "definition": "A backslash followed by a letter that stands for a special character.",
+      "example": "\"\\n\"",
+      "category": "Syntax"
+    },
+    {
+      "term": "triple quotes",
+      "definition": "Quotes written three in a row so a string can run over many lines.",
+      "example": "\"\"\"line 1\nline 2\"\"\"",
+      "category": "Syntax"
+    }
+  ]
+}

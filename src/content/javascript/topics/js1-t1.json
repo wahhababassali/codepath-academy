@@ -1,0 +1,777 @@
+{
+  "id": "js1-t1",
+  "language": "javascript",
+  "level": 1,
+  "order": 1,
+  "title": "Welcome to JavaScript and your first program",
+  "summary": "Meet JavaScript, run your first program in the editor, and learn console.log, comments, strings and how to read error messages.",
+  "minutes": 25,
+  "objectives": [
+    "Explain what JavaScript is and name two places it runs.",
+    "Run a program in the editor and show output with console.log().",
+    "Write statements, end them with semicolons and add comments.",
+    "Write strings with single quotes, double quotes and backticks, and use \\n for a new line.",
+    "Read a SyntaxError and a ReferenceError and find the cause."
+  ],
+  "intro": [
+    "JavaScript is one of the most popular programming languages in the world. Every web page you have ever clicked on, from games to maps to chat apps, uses it to react to you.",
+    "In this lesson you will write your very first programs. You will make the computer print messages, leave notes for yourself, and learn what to do when something goes wrong. Do not worry about mistakes. Errors are normal, and they are how every programmer learns."
+  ],
+  "sections": [
+    {
+      "heading": "What is JavaScript?",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **program** is a list of instructions for a computer. A **programming language** is the way we write those instructions so the computer can follow them. JavaScript is one of those languages."
+        },
+        {
+          "type": "p",
+          "text": "JavaScript was created in 1995 to make web pages come alive. Today it is much more than that. You will find it in two main places:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**In the browser.** Chrome, Firefox, Safari and Edge all have JavaScript built in. It makes buttons work, menus open and games move.",
+            "**On servers.** A tool called Node.js lets JavaScript run outside the browser, to power websites, apps and tools behind the scenes."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Despite the name, JavaScript has nothing to do with Java. They are two different languages. The names are just a historical accident."
+        },
+        {
+          "type": "p",
+          "text": "In this course you will learn the language itself. You will run everything right here in the editor, so there is nothing to install."
+        }
+      ]
+    },
+    {
+      "heading": "Running your first program",
+      "body": [
+        {
+          "type": "p",
+          "text": "Our editor has a code box and an output area. You type code in the box and press the **Run** button. The computer follows your instructions from top to bottom, and anything the program prints appears in the output area."
+        },
+        {
+          "type": "p",
+          "text": "Here is the classic first program. It prints a greeting."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"Hello, world!\");",
+          "caption": "Output:\nHello, world!"
+        },
+        {
+          "type": "p",
+          "text": "Let us look at the pieces:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`console.log` is a built-in tool that shows something in the output.",
+            "The round brackets `( )` hold what you want to show.",
+            "`\"Hello, world!\"` is the text to print. The quotes tell JavaScript it is text.",
+            "The `;` at the end finishes the instruction."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Try changing the message and pressing Run again. Experimenting is the fastest way to learn."
+        }
+      ]
+    },
+    {
+      "heading": "Statements and console.log",
+      "body": [
+        {
+          "type": "p",
+          "text": "One instruction is called a **statement**. A program is just a list of statements, and JavaScript runs them one after another, top to bottom."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"First\");\nconsole.log(\"Second\");\nconsole.log(\"Third\");",
+          "caption": "Output:\nFirst\nSecond\nThird"
+        },
+        {
+          "type": "p",
+          "text": "Each `console.log()` prints on its own new line. You can also print several things in one go. Separate them with commas and JavaScript puts a space between them."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"Age:\", 12);\nconsole.log(\"Red\", \"green\", \"blue\");",
+          "caption": "Output:\nAge: 12\nRed green blue"
+        },
+        {
+          "type": "p",
+          "text": "You can print numbers and even do maths. Text needs quotes. Numbers do not."
+        },
+        {
+          "type": "code",
+          "code": "console.log(2 + 3);\nconsole.log(\"2 + 3\");",
+          "caption": "Output:\n5\n2 + 3"
+        },
+        {
+          "type": "p",
+          "text": "The first line calculates the sum and prints `5`. The second one is text in quotes, so it is printed exactly as written."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Each statement normally ends with a semicolon `;`. JavaScript can often work out where a statement ends without one, but beginners are safer writing them every time. We will use semicolons in this course."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "JavaScript cares about capital letters. `console.log` works, but `Console.Log` does not."
+        }
+      ]
+    },
+    {
+      "heading": "Comments: notes for humans",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **comment** is text that JavaScript ignores completely. It is a note for the people reading the code, including future you."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`//` starts a comment that runs to the end of the line.",
+            "`/* ... */` makes a comment that can cover many lines."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "// This line is a comment\nconsole.log(\"Hi\"); // a comment after code\n/* A longer\n   comment */\n// console.log(\"This will not run\");",
+          "caption": "Only \"Hi\" is printed."
+        },
+        {
+          "type": "p",
+          "text": "Comments are also handy for switching a line off for a moment without deleting it. Programmers call that **commenting out** the line."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Good comments explain why you did something, not just what the code says."
+        }
+      ]
+    },
+    {
+      "heading": "Strings and quotes",
+      "body": [
+        {
+          "type": "p",
+          "text": "A piece of text in a program is called a **string**. You must wrap it in quotes so JavaScript knows where it starts and ends. JavaScript offers three kinds of quotes:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Double quotes: `\"Hello\"`",
+            "Single quotes: `'Hello'`",
+            "Backticks: `` `Hello` ``"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Double and single quotes work the same way. Pick one style and stick to it. The start and the end must match."
+        },
+        {
+          "type": "p",
+          "text": "Having two kinds is useful. If your text contains one kind of quote, wrap it in the other kind."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"It's easy\");\nconsole.log('She said \"hi\"');",
+          "caption": "Output:\nIt's easy\nShe said \"hi\""
+        },
+        {
+          "type": "p",
+          "text": "You can also use a backslash `\\` to write a special character. This is called an **escape sequence**. The most useful one is `\\n`, which means \"start a new line\"."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"Line one\\nLine two\");",
+          "caption": "Output:\nLine one\nLine two"
+        },
+        {
+          "type": "p",
+          "text": "Backticks make a **template literal**. Inside one, `${ }` can hold a calculation, and its result is placed into the text."
+        },
+        {
+          "type": "code",
+          "code": "console.log(`2 + 3 is ${2 + 3}`);",
+          "caption": "Output:\n2 + 3 is 5"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Backticks are on the top-left of many keyboards, next to the number 1. They are not the same as the apostrophe."
+        }
+      ]
+    },
+    {
+      "heading": "Reading error messages",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sooner or later your program will show a red error message instead of a result. Do not panic! An error message is the computer telling you exactly what it could not understand. Two errors are very common for beginners."
+        },
+        {
+          "type": "p",
+          "text": "**SyntaxError** means JavaScript cannot understand how the code is written, like a sentence with a missing word. The program does not run at all."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"Hello);   // SyntaxError: Invalid or unexpected token",
+          "caption": "The closing quote is missing."
+        },
+        {
+          "type": "p",
+          "text": "**ReferenceError** means you used a name that JavaScript does not know. Often you forgot the quotes around text, or you mistyped a name."
+        },
+        {
+          "type": "code",
+          "code": "console.log(hello);   // ReferenceError: hello is not defined\nconsol.log(\"Hi\"); // ReferenceError: consol is not defined",
+          "caption": "Without quotes, hello is treated as a name, not as text."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Error",
+            "What it means",
+            "Typical cause"
+          ],
+          "rows": [
+            [
+              "`SyntaxError`",
+              "The code is written wrongly",
+              "Missing quote or bracket"
+            ],
+            [
+              "`ReferenceError`",
+              "A name is not known",
+              "Typo, wrong capitals, or no quotes around text"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Read the message, then look at the line number it gives you. Check that line for a missing quote, a missing bracket or a spelling mistake. Remember that the real mistake is sometimes just before the line it reports."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js1-t1-e1",
+      "title": "Hello and some maths",
+      "description": "Print text and a calculation. Text needs quotes, numbers do not.",
+      "code": "console.log(\"Hello, world!\");\nconsole.log(\"I am learning JavaScript\");\nconsole.log(2 + 3);\nconsole.log(\"2 + 3\");",
+      "runnable": true,
+      "expectedOutput": "Hello, world!\nI am learning JavaScript\n5\n2 + 3",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "Each `console.log()` prints one line of text."
+        },
+        {
+          "lines": "3",
+          "text": "No quotes, so JavaScript calculates 2 + 3 and prints 5."
+        },
+        {
+          "lines": "4",
+          "text": "With quotes it is just text, so it is printed as written."
+        }
+      ]
+    },
+    {
+      "id": "js1-t1-e2",
+      "title": "Comments and several values",
+      "description": "Comments are ignored, and console.log can print many values at once.",
+      "code": "// This line is a comment\nconsole.log(\"Score:\", 10); // a note after code\n/* A longer\n   comment */\nconsole.log(\"Red\", \"green\", \"blue\");\nconsole.log();\nconsole.log(\"Done\");",
+      "runnable": true,
+      "expectedOutput": "Score: 10\nRed green blue\n\nDone",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "A comment. It does nothing when the program runs."
+        },
+        {
+          "lines": "2",
+          "text": "Two values separated by a comma are printed with a space between them."
+        },
+        {
+          "lines": "3-4",
+          "text": "A comment over two lines."
+        },
+        {
+          "lines": "6",
+          "text": "An empty `console.log()` prints a blank line."
+        }
+      ]
+    },
+    {
+      "id": "js1-t1-e3",
+      "title": "All about quotes",
+      "description": "Single quotes, double quotes, backticks and a new line.",
+      "code": "console.log('Single quotes work');\nconsole.log(\"Double quotes work\");\nconsole.log(\"It's easy to add an apostrophe\");\nconsole.log('She said \"hi\"');\nconsole.log(\"Line one\\nLine two\");\nconsole.log(`Backticks: ${2 + 3}`);",
+      "runnable": true,
+      "expectedOutput": "Single quotes work\nDouble quotes work\nIt's easy to add an apostrophe\nShe said \"hi\"\nLine one\nLine two\nBackticks: 5",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "Single and double quotes behave the same."
+        },
+        {
+          "lines": "3-4",
+          "text": "Wrap the text in the other kind of quote to include one inside it."
+        },
+        {
+          "lines": "5",
+          "text": "`\\n` starts a new line inside the text."
+        },
+        {
+          "lines": "6",
+          "text": "`${2 + 3}` inside backticks is replaced by its result."
+        }
+      ]
+    },
+    {
+      "id": "js1-t1-e4",
+      "title": "A tiny business card",
+      "description": "Several statements in a row, with and without a final semicolon.",
+      "code": "console.log(\"=== Business card ===\");\nconsole.log(\"Name:\", \"Sam\");\nconsole.log(\"Job:\", \"Web designer\");\nconsole.log(\"Lucky number:\", 3 * 7);\nconsole.log(\"=====================\")",
+      "runnable": true,
+      "expectedOutput": "=== Business card ===\nName: Sam\nJob: Web designer\nLucky number: 21\n=====================",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Each statement runs in order, top to bottom."
+        },
+        {
+          "lines": "4",
+          "text": "The maths is done first, then 21 is printed."
+        },
+        {
+          "lines": "5",
+          "text": "The last semicolon is missing and the program still works, but it is better to include it."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting the closing quote",
+      "wrong": "console.log(\"Hello);",
+      "fix": "console.log(\"Hello\");",
+      "explanation": "A string must start and end with the same kind of quote. A missing quote gives a SyntaxError."
+    },
+    {
+      "title": "Forgetting the quotes around text",
+      "wrong": "console.log(Hello);   // ReferenceError",
+      "fix": "console.log(\"Hello\");",
+      "explanation": "Without quotes, JavaScript thinks Hello is a name it should already know. Text always needs quotes."
+    },
+    {
+      "title": "Wrong capital letters or spelling",
+      "wrong": "Console.log(\"Hi\");   // ReferenceError",
+      "fix": "console.log(\"Hi\");",
+      "explanation": "JavaScript is case sensitive. console must be all lower case, and every letter must be spelled correctly."
+    },
+    {
+      "title": "Forgetting the brackets",
+      "wrong": "console.log \"Hi\";   // SyntaxError",
+      "fix": "console.log(\"Hi\");",
+      "explanation": "console.log is a tool you must call with round brackets around what you want to print."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js1-t1-x1",
+      "title": "Say hello",
+      "prompt": "Print exactly `Hello, JavaScript!` using console.log.",
+      "starterCode": "// print the greeting below\n",
+      "expectedOutput": "Hello, JavaScript!",
+      "hint": "Put the text in quotes inside console.log( ) and end with a semicolon.",
+      "solution": "console.log(\"Hello, JavaScript!\");"
+    },
+    {
+      "id": "js1-t1-x2",
+      "title": "Three lines",
+      "prompt": "Print three lines: `Name: Sam`, `Hobby: Chess` and `Total: 7`. The total must be calculated from 3 + 4.",
+      "starterCode": "console.log(\"Name: Sam\");\n",
+      "expectedOutput": "Name: Sam\nHobby: Chess\nTotal: 7",
+      "hint": "Use a comma to print text and a calculation in one console.log, like console.log(\"Total:\", 3 + 4).",
+      "solution": "console.log(\"Name: Sam\");\nconsole.log(\"Hobby: Chess\");\nconsole.log(\"Total:\", 3 + 4);"
+    },
+    {
+      "id": "js1-t1-x3",
+      "title": "Quotes inside quotes",
+      "prompt": "Print exactly `Tom said \"it's fun!\"` including both kinds of quote marks.",
+      "starterCode": "console.log(\"Tom said\");\n",
+      "expectedOutput": "Tom said \"it's fun!\"",
+      "hint": "Wrap the text in single quotes and put a backslash before the apostrophe, or wrap it in backticks.",
+      "solution": "console.log('Tom said \"it\\'s fun!\"');"
+    },
+    {
+      "id": "js1-t1-x4",
+      "title": "Fix the program",
+      "prompt": "This program has a mistake in each line. Fix them so it prints `Welcome!` and then `Ready`.",
+      "starterCode": "console.log(\"Welcome!);\nConsole.log(\"Ready\");\n",
+      "expectedOutput": "Welcome!\nReady",
+      "hint": "One line is missing a closing quote. The other has a capital letter that should not be there.",
+      "solution": "console.log(\"Welcome!\");\nconsole.log(\"Ready\");"
+    }
+  ],
+  "summaryPoints": [
+    "JavaScript runs in web browsers and on servers (with Node.js), and it is not the same as Java.",
+    "console.log() shows values in the output. Several values separated by commas are printed with spaces between.",
+    "A program is a list of statements that run from top to bottom. End each one with a semicolon.",
+    "// starts a one line comment and /* */ makes a longer comment. JavaScript ignores both.",
+    "Strings go in single quotes, double quotes or backticks, and \\n makes a new line.",
+    "A SyntaxError means the code is written wrongly. A ReferenceError means a name is unknown."
+  ],
+  "nextStep": "You can now print messages and read simple errors. In the next lesson you will learn to store information in variables and work with numbers, text and true or false values.",
+  "quiz": [
+    {
+      "id": "js1-t1-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is JavaScript?",
+      "options": [
+        "A programming language that makes web pages interactive and can also run programs on servers",
+        "A language used only to style web pages",
+        "Another name for Java",
+        "A kind of web browser"
+      ],
+      "answer": 0,
+      "explanation": "JavaScript is a programming language. It runs in browsers and, with Node.js, on servers. It is not Java and not a browser."
+    },
+    {
+      "id": "js1-t1-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which line shows a message in the output?",
+      "options": [
+        "print.log(\"Hi\");",
+        "console.log(\"Hi\");",
+        "write.screen(\"Hi\");",
+        "say(\"Hi\");"
+      ],
+      "answer": 1,
+      "explanation": "console.log() is the built-in tool for showing values in the output."
+    },
+    {
+      "id": "js1-t1-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(\"Hi\");\nconsole.log(\"there\");",
+      "options": [
+        "Hi there",
+        "Hithere",
+        "Hi\nthere",
+        "Hi\n\nthere"
+      ],
+      "answer": 2,
+      "explanation": "Each console.log() prints on its own line, so Hi and there appear on separate lines.",
+      "verified": true
+    },
+    {
+      "id": "js1-t1-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(4 + 5);",
+      "options": [
+        "45",
+        "4 + 5",
+        "Error",
+        "9"
+      ],
+      "answer": 3,
+      "explanation": "There are no quotes, so JavaScript calculates 4 + 5 and prints the result, 9.",
+      "verified": true
+    },
+    {
+      "id": "js1-t1-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(\"4 + 5\");",
+      "options": [
+        "9",
+        "45",
+        "4 + 5",
+        "\"4 + 5\""
+      ],
+      "answer": 2,
+      "explanation": "The quotes make it text, so it is printed exactly as written. The quote marks themselves are not printed.",
+      "verified": true
+    },
+    {
+      "id": "js1-t1-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"a\", \"b\", \"c\");",
+      "options": [
+        "abc",
+        "a,b,c",
+        "a-b-c",
+        "a b c"
+      ],
+      "answer": 3,
+      "explanation": "Values separated by commas inside console.log are printed with a single space between them.",
+      "verified": true
+    },
+    {
+      "id": "js1-t1-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"It's ok\");",
+      "options": [
+        "Its ok",
+        "It's ok",
+        "Error",
+        "'It's ok'"
+      ],
+      "answer": 1,
+      "explanation": "Double quotes around the text let you use an apostrophe inside it. The outer quotes are not printed.",
+      "verified": true
+    },
+    {
+      "id": "js1-t1-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"A\");\n// console.log(\"B\");\nconsole.log(\"C\");",
+      "options": [
+        "A\nB\nC",
+        "A\nC",
+        "A",
+        "A\nB"
+      ],
+      "answer": 1,
+      "explanation": "The second line is a comment, so JavaScript ignores it. Wait: the third line is a normal statement, so C is printed too.",
+      "verified": true
+    },
+    {
+      "id": "js1-t1-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(`Sum: ${2 + 3}`);",
+      "options": [
+        "Sum: 2 + 3",
+        "Sum: ${2 + 3}",
+        "Sum: 5",
+        "Sum: 23"
+      ],
+      "answer": 2,
+      "explanation": "Inside backticks, ${ } holds a calculation. Its result, 5, is placed into the text.",
+      "verified": true
+    },
+    {
+      "id": "js1-t1-q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code give a SyntaxError?",
+      "code": "console.log(\"Hello);",
+      "options": [
+        "The string is missing its closing quote",
+        "console.log is spelled wrongly",
+        "Round brackets are not allowed",
+        "Nothing is wrong"
+      ],
+      "answer": 0,
+      "explanation": "The text starts with a quote but never ends with one, so JavaScript cannot tell where the string stops."
+    },
+    {
+      "id": "js1-t1-q11",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Which error does this code produce?",
+      "code": "consol.log(\"Hi\");",
+      "options": [
+        "SyntaxError",
+        "ReferenceError",
+        "TypeError",
+        "No error"
+      ],
+      "answer": 1,
+      "explanation": "consol is not a name JavaScript knows (it is a typo for console), which is a ReferenceError."
+    },
+    {
+      "id": "js1-t1-q12",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which error means JavaScript cannot understand how the code is written?",
+      "options": [
+        "ReferenceError",
+        "RangeError",
+        "NameError",
+        "SyntaxError"
+      ],
+      "answer": 3,
+      "explanation": "A SyntaxError means the code breaks the writing rules of the language, like a missing quote or bracket."
+    },
+    {
+      "id": "js1-t1-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What is wrong with this code?",
+      "code": "console.log(hello);",
+      "options": [
+        "hello needs quotes to be text",
+        "console.log needs two values",
+        "The semicolon is missing",
+        "Nothing, it prints hello"
+      ],
+      "answer": 0,
+      "explanation": "Without quotes, hello is treated as a name. JavaScript does not know it, so it reports a ReferenceError."
+    },
+    {
+      "id": "js1-t1-q14",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Where can JavaScript run?",
+      "options": [
+        "Only in web browsers",
+        "Only on servers",
+        "In browsers and on servers, for example with Node.js",
+        "Only inside text editors"
+      ],
+      "answer": 2,
+      "explanation": "Browsers have JavaScript built in, and Node.js lets it run on servers and your own computer too."
+    },
+    {
+      "id": "js1-t1-q15",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line is a valid comment in JavaScript?",
+      "options": [
+        "# remember this",
+        "// remember this",
+        "** remember this",
+        "-- remember this"
+      ],
+      "answer": 1,
+      "explanation": "// starts a comment that lasts to the end of the line. The other styles belong to other languages."
+    },
+    {
+      "id": "js1-t1-q16",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which line prints She said \"hi\" with the double quotes?",
+      "options": [
+        "console.log(\"She said \"hi\"\");",
+        "console.log('She said \"hi\"');",
+        "console.log(\"She said \"\"hi\"\"\");",
+        "console.log(She said \"hi\");"
+      ],
+      "answer": 1,
+      "explanation": "Wrapping the text in single quotes lets the double quotes inside it be part of the text."
+    },
+    {
+      "id": "js1-t1-q17",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "How many lines does this program print in the output?",
+      "code": "console.log(\"a\");\n// console.log(\"b\");\nconsole.log();\nconsole.log(\"c\");",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "1"
+      ],
+      "answer": 1,
+      "explanation": "It prints a, then a blank line from the empty console.log(), then c. The commented line does not run, so that is 3 lines."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "JavaScript",
+      "definition": "A programming language that runs in web browsers and on servers.",
+      "example": "console.log(\"Hi\");",
+      "category": "Language features"
+    },
+    {
+      "term": "browser",
+      "definition": "A program such as Chrome or Firefox that shows web pages and runs JavaScript.",
+      "example": "Chrome",
+      "category": "Tooling"
+    },
+    {
+      "term": "Node.js",
+      "definition": "A tool that lets JavaScript run outside the browser, for example on a server.",
+      "example": "node app.js",
+      "category": "Tooling"
+    },
+    {
+      "term": "console.log()",
+      "definition": "A built-in tool that shows values in the output.",
+      "example": "console.log(\"Hi\");",
+      "category": "I/O"
+    },
+    {
+      "term": "statement",
+      "definition": "One complete instruction in a program.",
+      "example": "console.log(\"Hi\");",
+      "category": "Syntax"
+    },
+    {
+      "term": "semicolon",
+      "definition": "The ; character that normally marks the end of a statement.",
+      "example": "console.log(1);",
+      "category": "Syntax"
+    },
+    {
+      "term": "comment",
+      "definition": "Text that JavaScript ignores, written as a note for people.",
+      "example": "// a note",
+      "category": "Syntax"
+    },
+    {
+      "term": "string",
+      "definition": "Text in a program, written between quotes.",
+      "example": "\"hello\"",
+      "category": "Types"
+    },
+    {
+      "term": "escape sequence",
+      "definition": "A backslash followed by a letter that stands for a special character, such as \\n for a new line.",
+      "example": "\"a\\nb\"",
+      "category": "Syntax"
+    },
+    {
+      "term": "template literal",
+      "definition": "A string written with backticks that can hold calculations inside ${ }.",
+      "example": "`1 + 1 = ${1 + 1}`",
+      "category": "Syntax"
+    },
+    {
+      "term": "error message",
+      "definition": "A note from JavaScript that says what went wrong and where.",
+      "example": "ReferenceError: x is not defined",
+      "category": "Exceptions"
+    },
+    {
+      "term": "SyntaxError",
+      "definition": "The error shown when the code is written in a way JavaScript cannot understand.",
+      "example": "console.log(\"Hi);",
+      "category": "Exceptions"
+    },
+    {
+      "term": "ReferenceError",
+      "definition": "The error shown when the code uses a name that JavaScript does not know.",
+      "example": "console.log(hello);",
+      "category": "Exceptions"
+    }
+  ]
+}

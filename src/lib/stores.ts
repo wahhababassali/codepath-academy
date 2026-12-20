@@ -1,6 +1,6 @@
-import { collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, runTransaction, serverTimestamp, setDoc, type DocumentData, type DocumentReference } from 'firebase/firestore';
 import { firebase } from './firebase';
-import { emptyProgress, type Attempt, type Progress } from './progress';
+import { dayKey, emptyProgress, type Attempt, type Progress } from './progress';
 
 // A Store persists one learner's progress. LocalStore keeps it in this browser's localStorage;
 // FirestoreStore keeps it in Cloud Firestore under users/{uid} (see firestore.rules).
@@ -14,15 +14,30 @@ export interface Meta {
 
 export interface Store {
   load(): Promise<Progress>;
-  completeTopic(topicId: string, at: number): Promise<void>;
-  addAttempt(attempt: Attempt): Promise<void>;
-  completeProject(projectId: string, at: number): Promise<void>;
+  completeTopic(topicId: string, at: number): Promise<number | null>;
+  addAttempt(attempt: Attempt): Promise<number | null>;
+  completeProject(projectId: string, at: number, topicId: string): Promise<number | null>;
+  completeExercise(courseId: string, topicId: string, exerciseId: string, at: number): Promise<number | null>;
   saveMeta(meta: Meta, displayName?: string): Promise<void>;
 }
 
 /* ---------------------------------------------------------------- local */
 
 const PREFIX = 'cpa.progress.';
+
+async function firestoreOperation<T>(name: string, operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (import.meta.env.DEV) {
+      const code = (error as { code?: unknown })?.code;
+      console.error(`[FirestoreStore] ${name} failed`, {
+        code: typeof code === 'string' ? code : 'unknown',
+      });
+    }
+    throw error;
+  }
+}
 
 function readLocal(key: string): Progress {
   try {
@@ -55,20 +70,26 @@ export class LocalStore implements Store {
   async load(): Promise<Progress> {
     return readLocal(this.key);
   }
-  async completeTopic(topicId: string, at: number): Promise<void> {
+  async completeTopic(topicId: string, at: number): Promise<number | null> {
     const p = readLocal(this.key);
     p.completed[topicId] = p.completed[topicId] ?? at;
     writeLocal(this.key, p);
+    return null;
   }
-  async addAttempt(attempt: Attempt): Promise<void> {
+  async addAttempt(attempt: Attempt): Promise<number | null> {
     const p = readLocal(this.key);
     p.attempts = [...p.attempts, attempt].slice(-200);
     writeLocal(this.key, p);
+    return null;
   }
-  async completeProject(projectId: string, at: number): Promise<void> {
+  async completeProject(projectId: string, at: number, _topicId: string): Promise<number | null> {
     const p = readLocal(this.key);
     p.projects[projectId] = p.projects[projectId] ?? at;
     writeLocal(this.key, p);
+    return null;
+  }
+  async completeExercise(): Promise<number | null> {
+    return null;
   }
   async saveMeta(meta: Meta): Promise<void> {
     const p = readLocal(this.key);
@@ -87,17 +108,24 @@ export class FirestoreStore implements Store {
   async load(): Promise<Progress> {
     const { db } = firebase();
     const userRef = doc(db, 'users', this.uid);
-    const [userSnap, completedSnap, attemptsSnap, projectsSnap] = await Promise.all([
-      getDoc(userRef),
-      getDocs(collection(userRef, 'completed')),
-      getDocs(collection(userRef, 'attempts')),
-      getDocs(collection(userRef, 'projects')),
+    const [userSnap, completedSnap, attemptsSnap, projectsSnap, streakSnap] = await Promise.all([
+      firestoreOperation('load user profile', () => getDoc(userRef)),
+      firestoreOperation('load completed lessons', () => getDocs(collection(userRef, 'completed'))),
+      firestoreOperation('load quiz attempts', () => getDocs(collection(userRef, 'attempts'))),
+      firestoreOperation('load completed projects', () => getDocs(collection(userRef, 'projects'))),
+      firestoreOperation('load verified streak', () => getDoc(doc(userRef, 'streakState', 'current'))),
     ]);
     const p = emptyProgress();
     const u = userSnap.exists() ? userSnap.data() : {};
     p.lastTopicId = typeof u.lastTopicId === 'string' ? u.lastTopicId : undefined;
     p.activeDays = Array.isArray(u.activeDays) ? (u.activeDays as string[]) : [];
     p.achievements = (u.achievements as Record<string, number> | undefined) ?? {};
+    p.streakCount = streakSnap.exists() && Number.isInteger(streakSnap.data().count)
+      ? streakSnap.data().count as number
+      : 0;
+    p.streakLastDay = streakSnap.exists() && Number.isInteger(streakSnap.data().lastDay)
+      ? streakSnap.data().lastDay as number
+      : undefined;
     completedSnap.forEach((d) => {
       p.completed[d.id] = Number(d.data().at) || Date.now();
     });
@@ -109,19 +137,104 @@ export class FirestoreStore implements Store {
     return p;
   }
 
-  async completeTopic(topicId: string, at: number): Promise<void> {
+  private async persistQualifyingActivity(
+    operation: string,
+    ref: DocumentReference,
+    data: DocumentData,
+    sourceType: 'lesson' | 'quiz' | 'project' | 'exercise',
+    sourceId: string,
+    at: number,
+  ): Promise<number> {
     const { db } = firebase();
-    await setDoc(doc(db, 'users', this.uid, 'completed', topicId), { at });
+    const day = Date.parse(`${dayKey(at)}T00:00:00.000Z`);
+    const dayRef = doc(db, 'users', this.uid, 'streakDays', String(day));
+    const stateRef = doc(db, 'users', this.uid, 'streakState', 'current');
+    return firestoreOperation(operation, () => runTransaction(db, async (transaction) => {
+      const [daySnapshot, stateSnapshot] = await Promise.all([
+        transaction.get(dayRef),
+        transaction.get(stateRef),
+      ]);
+      transaction.set(ref, data);
+      if (daySnapshot.exists()) {
+        return stateSnapshot.exists() && Number.isInteger(stateSnapshot.data().count)
+          ? stateSnapshot.data().count as number
+          : 0;
+      }
+
+      const previous = stateSnapshot.exists() ? stateSnapshot.data() : undefined;
+      const count = previous?.lastDay === day - 86_400_000 && Number.isInteger(previous.count)
+        ? previous.count + 1
+        : 1;
+      transaction.set(dayRef, {
+        day,
+        sourceType,
+        sourceId,
+        at: serverTimestamp(),
+      });
+      transaction.set(stateRef, {
+        count,
+        lastDay: day,
+        at: serverTimestamp(),
+      });
+      return count;
+    }));
   }
 
-  async addAttempt(attempt: Attempt): Promise<void> {
+  async completeTopic(topicId: string, at: number): Promise<number | null> {
     const { db } = firebase();
-    await setDoc(doc(db, 'users', this.uid, 'attempts', attempt.id), attempt);
+    return this.persistQualifyingActivity(
+      'save completed lesson',
+      doc(db, 'users', this.uid, 'completed', topicId),
+      { at },
+      'lesson',
+      topicId,
+      at,
+    );
   }
 
-  async completeProject(projectId: string, at: number): Promise<void> {
+  async addAttempt(attempt: Attempt): Promise<number | null> {
     const { db } = firebase();
-    await setDoc(doc(db, 'users', this.uid, 'projects', projectId), { at });
+    return this.persistQualifyingActivity(
+      'save quiz attempt',
+      doc(db, 'users', this.uid, 'attempts', attempt.id),
+      {
+        id: attempt.id,
+        topicId: attempt.topicId,
+        score: attempt.score,
+        total: attempt.total,
+        at: attempt.at,
+        missed: attempt.missed,
+        byKind: attempt.byKind,
+      },
+      'quiz',
+      attempt.id,
+      attempt.at,
+    );
+  }
+
+  async completeProject(projectId: string, at: number, topicId: string): Promise<number | null> {
+    const { db } = firebase();
+    return this.persistQualifyingActivity(
+      'save completed project',
+      doc(db, 'users', this.uid, 'projects', projectId),
+      { at, courseId: 'java', topicId },
+      'project',
+      projectId,
+      at,
+    );
+  }
+
+  async completeExercise(courseId: string, topicId: string, exerciseId: string, at: number): Promise<number | null> {
+    const { db } = firebase();
+    const completionId = `${courseId}-${topicId}-${exerciseId}`;
+    return this.persistQualifyingActivity(
+      'save completed exercise',
+      doc(db, 'users', this.uid, 'exercises', completionId),
+      { at, courseId, topicId, activityId: exerciseId },
+      'exercise',
+      completionId,
+      at,
+    );
   }
 
   async saveMeta(meta: Meta, displayName?: string): Promise<void> {
@@ -134,7 +247,7 @@ export class FirestoreStore implements Store {
     };
     if (meta.lastTopicId) data.lastTopicId = meta.lastTopicId;
     if (displayName) data.displayName = displayName.slice(0, 60);
-    await setDoc(doc(db, 'users', this.uid), data, { merge: true });
+    await firestoreOperation('save progress summary', () => setDoc(doc(db, 'users', this.uid), data, { merge: true }));
   }
 }
 

@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { Highlight } from '../lib/markup';
+import { LANG } from '../lib/langs';
+import type { Lang } from '../types';
+
+/** Which language the code on this page is written in. Lessons set it; everything else defaults to Java. */
+export const CodeLang = createContext<Lang>('java');
 
 export function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -19,17 +24,18 @@ export function CopyButton({ text, label = 'Copy' }: { text: string; label?: str
 }
 
 export function CodeBlock({ code, title, children }: { code: string; title?: string; children?: React.ReactNode }) {
+  const lang = useContext(CodeLang);
   return (
     <figure className="code">
       <figcaption className="code-top">
-        <span className="file">{title ?? 'Java'}</span>
+        <span className="file">{title ?? LANG[lang].blockTitle}</span>
         <span className="tools">
           {children}
           <CopyButton text={code} />
         </span>
       </figcaption>
       <pre tabIndex={0}>
-        <code><Highlight code={code} /></code>
+        <code><Highlight code={code} lang={lang} /></code>
       </pre>
     </figure>
   );
@@ -37,11 +43,12 @@ export function CodeBlock({ code, title, children }: { code: string; title?: str
 
 /** Code with a 1-based line gutter, used for examples that have line-by-line notes. */
 export function NumberedCode({ code, title, children }: { code: string; title?: string; children?: React.ReactNode }) {
+  const lang = useContext(CodeLang);
   const lines = code.split('\n');
   return (
     <figure className="code">
       <figcaption className="code-top">
-        <span className="file">{title ?? 'Main.java'}</span>
+        <span className="file">{title ?? LANG[lang].mainFile}</span>
         <span className="tools">
           {children}
           <CopyButton text={code} />
@@ -50,7 +57,7 @@ export function NumberedCode({ code, title, children }: { code: string; title?: 
       <pre tabIndex={0} className="numbered">
         <code>
           {lines.map((l, i) => (
-            <span className="ln" key={i} data-n={i + 1}><Highlight code={l} />{'\n'}</span>
+            <span className="ln" key={i} data-n={i + 1}><Highlight code={l} lang={lang} />{'\n'}</span>
           ))}
         </code>
       </pre>

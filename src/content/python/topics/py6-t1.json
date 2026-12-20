@@ -1,0 +1,713 @@
+{
+  "id": "py6-t1",
+  "language": "python",
+  "level": 6,
+  "order": 1,
+  "title": "Data analysis with pandas",
+  "summary": "Learn what pandas does for tables of data, then practise the same ideas in plain Python with csv, statistics and dictionaries.",
+  "minutes": 45,
+  "objectives": [
+    "Explain what pandas is and what a DataFrame and a Series are.",
+    "Read pandas code that loads a CSV, filters, sorts, groups and handles missing values.",
+    "Read a CSV from a string with csv and io.StringIO and convert text to numbers.",
+    "Calculate summary statistics, filter and sort rows in plain Python.",
+    "Group rows with a dictionary and count values with Counter.",
+    "Install pandas in a virtual environment on your own computer."
+  ],
+  "intro": [
+    "Almost every job that involves data starts with a table: sales by month, scores by student, temperatures by day. The most popular Python tool for working with such tables is pandas. It can load a file, filter it, sort it, group it and draw a chart in a few short lines.",
+    "pandas is not installed in the practice sandbox, so this lesson works in two steps. First you read pandas code in blocks that show the result as text. Then you run plain Python examples that do the same jobs with the csv module, statistics, sorted and dictionaries. After that you will know what pandas automates, and how to install it on your own computer."
+  ],
+  "sections": [
+    {
+      "heading": "What pandas is and why people use it",
+      "body": [
+        {
+          "type": "p",
+          "text": "**pandas** is a third-party Python library for working with tables of data, such as spreadsheets and CSV files. A **CSV** (comma separated values) file is plain text where each line is a row and commas separate the columns. Data analysts use pandas to load such a file, clean it, ask questions and draw charts, often in only a few lines."
+        },
+        {
+          "type": "p",
+          "text": "pandas is not part of Python itself, so you must install it. It is also not installed in the practice sandbox used by this course. That is why the pandas code in this lesson is shown as **non-runnable** blocks with the result written out for you. The runnable examples then do the same ideas in plain Python, so you see exactly what pandas does for you behind the scenes."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Learning the plain Python version first is not wasted time. pandas is built from the same ideas: lists, dictionaries, loops, filtering and sorting. When pandas confuses you, you can always ask \"how would I do this with a loop?\"."
+        }
+      ]
+    },
+    {
+      "heading": "DataFrame and Series",
+      "body": [
+        {
+          "type": "p",
+          "text": "The main pandas object is the **DataFrame**: a table with rows and named columns, a bit like a spreadsheet sheet. A single column of a DataFrame is a **Series**: a list of values with an index (the row labels, which start at 0)."
+        },
+        {
+          "type": "code",
+          "code": "import pandas as pd\n\ndf = pd.DataFrame({\n    \"name\": [\"Ana\", \"Ben\", \"Cara\"],\n    \"age\": [34, 29, 41],\n})\nprint(df)\nprint(df[\"age\"])",
+          "caption": "Result (this block does not run in the sandbox):\n   name  age\n0   Ana   34\n1   Ben   29\n2  Cara   41\n0    34\n1    29\n2    41\nName: age, dtype: int64"
+        },
+        {
+          "type": "p",
+          "text": "In plain Python the closest thing is a **list of dictionaries**, one per row. A Series is like a list you build from one key of every dictionary. You will build exactly that in the first runnable example."
+        }
+      ]
+    },
+    {
+      "heading": "Reading a file and looking at it",
+      "body": [
+        {
+          "type": "p",
+          "text": "`pd.read_csv(\"people.csv\")` reads a CSV file into a DataFrame in one call. Then `head()` shows the first rows (five by default), `shape` gives the number of rows and columns, and `describe()` prints summary statistics for the number columns. We use this small file in every example of this lesson:"
+        },
+        {
+          "type": "code",
+          "code": "name,dept,salary,age\nAna,Sales,50000,34\nBen,IT,72000,29\nCara,IT,68000,41\nDan,Sales,,38\nEve,HR,55000,45\nFinn,IT,81000,36",
+          "caption": "The file people.csv. Dan has no salary: the value is empty."
+        },
+        {
+          "type": "code",
+          "code": "import pandas as pd\n\ndf = pd.read_csv(\"people.csv\")\nprint(df.head(3))\nprint(df.shape)\nprint(df[\"salary\"].describe())",
+          "caption": "Result (does not run in the sandbox):\n   name   dept   salary  age\n0   Ana  Sales  50000.0   34\n1   Ben     IT  72000.0   29\n2  Cara     IT  68000.0   41\n(6, 4)\ncount        5.000000\nmean     65200.000000\nstd      12637.411\nmin      50000.000000\n25%      55000.000000\n50%      68000.000000\n75%      72000.000000\nmax      81000.000000\nName: salary, dtype: float64"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Notice that salary shows as `50000.0`. A column with a missing value becomes decimal numbers, and the missing value is shown as `NaN` (not a number)."
+        },
+        {
+          "type": "p",
+          "text": "The next runnable example does the same job by hand: it reads the CSV text, counts rows and columns and shows the first rows."
+        }
+      ]
+    },
+    {
+      "heading": "Filtering, sorting and grouping",
+      "body": [
+        {
+          "type": "p",
+          "text": "These three actions answer most questions about a table. **Filtering** keeps the rows that match a condition. **Sorting** puts rows in order. **Grouping** splits rows into groups, for example by department, and summarises each group."
+        },
+        {
+          "type": "code",
+          "code": "high = df[df[\"salary\"] > 60000]\nprint(high)\n\nranked = df.sort_values(\"salary\", ascending=False)\nprint(ranked[[\"name\", \"salary\"]])",
+          "caption": "Result (does not run in the sandbox):\n   name   dept   salary  age\n1   Ben     IT  72000.0   29\n2  Cara     IT  68000.0   41\n5  Finn     IT  81000.0   36\n   name   salary\n5  Finn  81000.0\n1   Ben  72000.0\n2  Cara  68000.0\n4   Eve  55000.0\n0   Ana  50000.0\n3   Dan      NaN"
+        },
+        {
+          "type": "code",
+          "code": "print(df.groupby(\"dept\")[\"salary\"].mean())\nprint(df[\"dept\"].value_counts())",
+          "caption": "Result (does not run in the sandbox):\ndept\nHR       55000.000000\nIT       73666.666667\nSales    50000.000000\nName: salary, dtype: float64\ndept\nIT       3\nSales    2\nHR       1\nName: count, dtype: int64"
+        },
+        {
+          "type": "table",
+          "head": [
+            "pandas",
+            "Plain Python idea"
+          ],
+          "rows": [
+            [
+              "`df[df[\"salary\"] > 60000]`",
+              "list comprehension with an `if`"
+            ],
+            [
+              "`df.sort_values(\"salary\")`",
+              "`sorted(rows, key=...)`"
+            ],
+            [
+              "`df.groupby(\"dept\")`",
+              "a dictionary of lists"
+            ],
+            [
+              "`value_counts()`",
+              "`collections.Counter`"
+            ],
+            [
+              "`df.describe()`",
+              "the `statistics` module"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "pandas leaves out missing salaries when it calculates a mean. In plain Python you must do that skipping yourself, as you will see."
+        }
+      ]
+    },
+    {
+      "heading": "Missing values and plotting",
+      "body": [
+        {
+          "type": "p",
+          "text": "Real data is messy. A **missing value** is an empty cell, shown by pandas as `NaN`. You can count them with `isna().sum()`, remove rows that have them with `dropna()`, or replace them with `fillna(value)`. Which one you pick depends on the question: dropping is simple but loses data, filling keeps rows but invents a value."
+        },
+        {
+          "type": "code",
+          "code": "print(df.isna().sum())\nprint(len(df.dropna()))\nprint(df[\"salary\"].fillna(df[\"salary\"].mean()).tolist())",
+          "caption": "Result (does not run in the sandbox):\nname      0\ndept      0\nsalary    1\nage       0\ndtype: int64\n5\n[50000.0, 72000.0, 68000.0, 65200.0, 55000.0, 81000.0]"
+        },
+        {
+          "type": "p",
+          "text": "Plotting turns numbers into a picture. pandas uses a plotting library called **matplotlib**, which is also installed separately."
+        },
+        {
+          "type": "code",
+          "code": "import matplotlib.pyplot as plt\n\ndf.groupby(\"dept\")[\"salary\"].mean().plot(kind=\"bar\")\nplt.ylabel(\"Average salary\")\nplt.show()",
+          "caption": "Result (does not run in the sandbox):\nA window opens with a bar chart: one bar for each department, IT the tallest."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A chart needs a screen to show it on. The online sandbox cannot open windows, so plotting is something you try on your own computer."
+        }
+      ]
+    },
+    {
+      "heading": "Running pandas on your own computer",
+      "body": [
+        {
+          "type": "p",
+          "text": "To try pandas yourself, create a **virtual environment** (a private folder of packages for one project) and install pandas into it. Type these commands in a terminal:"
+        },
+        {
+          "type": "code",
+          "code": "python -m venv .venv\nsource .venv/bin/activate      # on Windows: .venv\\Scripts\\activate\npip install pandas matplotlib\npython analysis.py",
+          "caption": "What happens:\nThe first line makes the environment, the second turns it on, the third downloads pandas and matplotlib, and the last runs your script."
+        },
+        {
+          "type": "p",
+          "text": "Save the CSV above as `people.csv` next to `analysis.py`, put the pandas code from this lesson in the script, and run it. Using a virtual environment keeps this project's packages from clashing with other projects."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "For exploring data, many people use a **Jupyter notebook**, where you run code in small cells and see tables and charts right below. It is installed with `pip install notebook`."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py6-t1-e1",
+      "title": "Reading a CSV into rows",
+      "description": "csv and io.StringIO do by hand what read_csv and head do in pandas.",
+      "code": "import csv\nimport io\n\nDATA = \"\"\"name,dept,salary,age\nAna,Sales,50000,34\nBen,IT,72000,29\nCara,IT,68000,41\nDan,Sales,,38\nEve,HR,55000,45\nFinn,IT,81000,36\n\"\"\"\n\ndef load(text):\n    rows = list(csv.DictReader(io.StringIO(text)))\n    for r in rows:\n        r[\"salary\"] = float(r[\"salary\"]) if r[\"salary\"] else None\n        r[\"age\"] = int(r[\"age\"])\n    return rows\n\nrows = load(DATA)\nprint(\"shape:\", (len(rows), len(rows[0])))\nprint(\"columns:\", list(rows[0].keys()))\nfor r in rows[:3]:\n    print(r)",
+      "runnable": true,
+      "expectedOutput": "shape: (6, 4)\ncolumns: ['name', 'dept', 'salary', 'age']\n{'name': 'Ana', 'dept': 'Sales', 'salary': 50000.0, 'age': 34}\n{'name': 'Ben', 'dept': 'IT', 'salary': 72000.0, 'age': 29}\n{'name': 'Cara', 'dept': 'IT', 'salary': 68000.0, 'age': 41}",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "`csv` reads comma separated text and `io.StringIO` makes a string behave like a file. This is the sandbox stand-in for a file on disk."
+        },
+        {
+          "lines": "4-11",
+          "text": "A small CSV text. The first line holds the column names."
+        },
+        {
+          "lines": "13-18",
+          "text": "`DictReader` turns every line into a dictionary. We then convert salary to a number, or `None` when it is empty, and age to an int."
+        },
+        {
+          "lines": "20",
+          "text": "`rows` is a list of dictionaries: our home-made DataFrame."
+        },
+        {
+          "lines": "21",
+          "text": "Rows times columns, like `df.shape`."
+        },
+        {
+          "lines": "22",
+          "text": "The column names, like `df.columns`."
+        },
+        {
+          "lines": "23-24",
+          "text": "The first three rows, like `df.head(3)`."
+        }
+      ]
+    },
+    {
+      "id": "py6-t1-e2",
+      "title": "Describe and missing values",
+      "description": "The statistics module gives the numbers that describe() would show.",
+      "code": "import csv\nimport io\nimport statistics\n\nDATA = \"\"\"name,dept,salary,age\nAna,Sales,50000,34\nBen,IT,72000,29\nCara,IT,68000,41\nDan,Sales,,38\nEve,HR,55000,45\nFinn,IT,81000,36\n\"\"\"\n\ndef load(text):\n    rows = list(csv.DictReader(io.StringIO(text)))\n    for r in rows:\n        r[\"salary\"] = float(r[\"salary\"]) if r[\"salary\"] else None\n        r[\"age\"] = int(r[\"age\"])\n    return rows\n\nrows = load(DATA)\nsalaries = [r[\"salary\"] for r in rows if r[\"salary\"] is not None]\nprint(\"count:\", len(salaries))\nprint(\"missing:\", len(rows) - len(salaries))\nprint(\"mean:\", statistics.mean(salaries))\nprint(\"median:\", statistics.median(salaries))\nprint(\"min:\", min(salaries), \"max:\", max(salaries))\nprint(\"std:\", round(statistics.stdev(salaries), 1))\nfilled = [r[\"salary\"] if r[\"salary\"] is not None else statistics.mean(salaries) for r in rows]\nprint(\"filled:\", filled[3])",
+      "runnable": true,
+      "expectedOutput": "count: 5\nmissing: 1\nmean: 65200.0\nmedian: 68000.0\nmin: 50000.0 max: 81000.0\nstd: 12637.2\nfilled: 65200.0",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Import `csv`, `io` and `statistics`."
+        },
+        {
+          "lines": "22",
+          "text": "A list of only the salaries that are not missing. Missing values must be skipped or the maths fails."
+        },
+        {
+          "lines": "23-24",
+          "text": "`count` and the number of missing values, like `describe()` and `isna().sum()`."
+        },
+        {
+          "lines": "25-28",
+          "text": "mean, median, min, max and standard deviation: the rest of what `describe()` reports."
+        },
+        {
+          "lines": "29-30",
+          "text": "Fill the gap with the mean, like `fillna(mean)`. Dan is row index 3."
+        }
+      ]
+    },
+    {
+      "id": "py6-t1-e3",
+      "title": "Filtering and sorting",
+      "description": "A list comprehension filters rows and sorted with a key sorts them.",
+      "code": "import csv\nimport io\n\nDATA = \"\"\"name,dept,salary,age\nAna,Sales,50000,34\nBen,IT,72000,29\nCara,IT,68000,41\nDan,Sales,,38\nEve,HR,55000,45\nFinn,IT,81000,36\n\"\"\"\n\ndef load(text):\n    rows = list(csv.DictReader(io.StringIO(text)))\n    for r in rows:\n        r[\"salary\"] = float(r[\"salary\"]) if r[\"salary\"] else None\n        r[\"age\"] = int(r[\"age\"])\n    return rows\n\nrows = load(DATA)\nknown = [r for r in rows if r[\"salary\"] is not None]\nhigh = [r[\"name\"] for r in known if r[\"salary\"] > 60000]\nprint(\"above 60000:\", high)\n\nranked = sorted(known, key=lambda r: r[\"salary\"], reverse=True)\nfor r in ranked:\n    print(r[\"name\"], r[\"salary\"])",
+      "runnable": true,
+      "expectedOutput": "above 60000: ['Ben', 'Cara', 'Finn']\nFinn 81000.0\nBen 72000.0\nCara 68000.0\nEve 55000.0\nAna 50000.0",
+      "lineByLine": [
+        {
+          "lines": "21",
+          "text": "Keep only rows with a salary. Comparing `None` with a number would raise an error."
+        },
+        {
+          "lines": "22-23",
+          "text": "A filter: `df[df[\"salary\"] > 60000]` in pandas."
+        },
+        {
+          "lines": "25",
+          "text": "`sorted` with `key=` picks the value to sort by, like `sort_values(\"salary\", ascending=False)`."
+        },
+        {
+          "lines": "26-27",
+          "text": "Print the ranked rows from highest to lowest."
+        }
+      ]
+    },
+    {
+      "id": "py6-t1-e4",
+      "title": "Group by with a dictionary",
+      "description": "Collect values per department, then summarise each group.",
+      "code": "import csv\nimport io\n\nDATA = \"\"\"name,dept,salary,age\nAna,Sales,50000,34\nBen,IT,72000,29\nCara,IT,68000,41\nDan,Sales,,38\nEve,HR,55000,45\nFinn,IT,81000,36\n\"\"\"\n\ndef load(text):\n    rows = list(csv.DictReader(io.StringIO(text)))\n    for r in rows:\n        r[\"salary\"] = float(r[\"salary\"]) if r[\"salary\"] else None\n        r[\"age\"] = int(r[\"age\"])\n    return rows\n\nrows = load(DATA)\nfrom collections import Counter\n\ngroups = {}\nfor r in rows:\n    if r[\"salary\"] is not None:\n        groups.setdefault(r[\"dept\"], []).append(r[\"salary\"])\n\nfor dept in sorted(groups):\n    values = groups[dept]\n    print(dept, round(sum(values) / len(values), 2))\n\nprint(Counter(r[\"dept\"] for r in rows))",
+      "runnable": true,
+      "expectedOutput": "HR 55000.0\nIT 73666.67\nSales 50000.0\nCounter({'IT': 3, 'Sales': 2, 'HR': 1})",
+      "lineByLine": [
+        {
+          "lines": "21",
+          "text": "`Counter` counts how often each value appears, like `value_counts()`."
+        },
+        {
+          "lines": "23-26",
+          "text": "Build a dictionary that maps each department to a list of salaries. `setdefault` creates the empty list the first time."
+        },
+        {
+          "lines": "28-30",
+          "text": "Average per group, in alphabetical order: this is `groupby(\"dept\")[\"salary\"].mean()`."
+        },
+        {
+          "lines": "32",
+          "text": "How many people are in each department."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Doing maths on missing values",
+      "wrong": "salaries = [r[\"salary\"] for r in rows]\nprint(sum(salaries))   # TypeError: None + float",
+      "fix": "salaries = [r[\"salary\"] for r in rows if r[\"salary\"] is not None]\nprint(sum(salaries))",
+      "explanation": "An empty cell becomes `None` in plain Python, and `None` cannot be added to a number. pandas skips `NaN` for you; with plain Python you filter the missing values out first."
+    },
+    {
+      "title": "Forgetting to convert CSV text to numbers",
+      "wrong": "rows = list(csv.DictReader(io.StringIO(DATA)))\nprint(rows[1][\"salary\"] > 60000)   # TypeError",
+      "fix": "rows = list(csv.DictReader(io.StringIO(DATA)))\nprint(float(rows[1][\"salary\"]) > 60000)",
+      "explanation": "A CSV file is only text, so every value arrives as a string. Convert with `int()` or `float()` before comparing or calculating. `read_csv` guesses the types for you."
+    },
+    {
+      "title": "Running pandas code in a place where it is not installed",
+      "wrong": "import pandas as pd   # ModuleNotFoundError: No module named 'pandas'",
+      "fix": "# in a terminal, inside your virtual environment:\n# pip install pandas",
+      "explanation": "pandas is a third-party package. If Python says it cannot find the module, install it with `pip` in the environment you are running. The practice sandbox does not have it, so use plain Python there."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py6-t1-x1",
+      "title": "Average age",
+      "prompt": "The list `ages` holds the ages from our table. Use the `statistics` module to print the mean age rounded to 1 decimal place.",
+      "starterCode": "import statistics\n\nages = [34, 29, 41, 38, 45, 36]\n\n# print the mean age rounded to 1 decimal place\n",
+      "expectedOutput": "37.2",
+      "hint": "statistics.mean(ages) gives the average. Wrap it in round(value, 1).",
+      "solution": "import statistics\n\nages = [34, 29, 41, 38, 45, 36]\n\nprint(round(statistics.mean(ages), 1))"
+    },
+    {
+      "id": "py6-t1-x2",
+      "title": "Count by kind",
+      "prompt": "The CSV text lists pets. Count how many pets there are of each kind with a dictionary, then print one line per kind in alphabetical order, like `cat: 2`.",
+      "starterCode": "import csv\nimport io\n\nDATA = \"\"\"name,kind\nRex,dog\nTom,cat\nMia,cat\nBo,dog\nZed,fish\nRay,dog\n\"\"\"\n\nrows = list(csv.DictReader(io.StringIO(DATA)))\ncounts = {}\n\n# fill counts, then print each kind in alphabetical order\n",
+      "expectedOutput": "cat: 2\ndog: 3\nfish: 1",
+      "hint": "For every row use counts[kind] = counts.get(kind, 0) + 1. Then loop over sorted(counts).",
+      "solution": "import csv\nimport io\n\nDATA = \"\"\"name,kind\nRex,dog\nTom,cat\nMia,cat\nBo,dog\nZed,fish\nRay,dog\n\"\"\"\n\nrows = list(csv.DictReader(io.StringIO(DATA)))\ncounts = {}\nfor r in rows:\n    counts[r[\"kind\"]] = counts.get(r[\"kind\"], 0) + 1\n\nfor kind in sorted(counts):\n    print(f\"{kind}: {counts[kind]}\")"
+    }
+  ],
+  "summaryPoints": [
+    "pandas is a third-party library for table data. A DataFrame is a table and a Series is one column.",
+    "`pd.read_csv`, `head()`, `describe()`, filtering, `sort_values` and `groupby` cover most first questions about a table.",
+    "Missing values show as NaN in pandas and None in plain Python. Count them, drop them or fill them, and never calculate with them blindly.",
+    "Plain Python can do the same: `csv.DictReader`, list comprehensions, `sorted(key=...)`, dictionaries and `Counter`.",
+    "CSV values are text. Convert them with `int()` or `float()` before doing maths.",
+    "To use pandas yourself, make a virtual environment and run `pip install pandas`."
+  ],
+  "nextStep": "You now understand what pandas automates and can work with tables in plain Python. In the next lesson you will look at how fast programs are, with Big-O thinking and algorithms such as searching and sorting.",
+  "quiz": [
+    {
+      "id": "py6-t1-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is pandas?",
+      "options": [
+        "A built-in Python keyword",
+        "A third-party library for working with tables of data",
+        "A type of CSV file",
+        "A web browser"
+      ],
+      "answer": 1,
+      "explanation": "pandas is a library you install with pip. It loads, cleans and analyses table-like data."
+    },
+    {
+      "id": "py6-t1-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which pandas object is a table with rows and named columns?",
+      "options": [
+        "Series",
+        "Counter",
+        "DataFrame",
+        "StringIO"
+      ],
+      "answer": 2,
+      "explanation": "A DataFrame is the table. A Series is a single column of it."
+    },
+    {
+      "id": "py6-t1-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a Series in pandas?",
+      "options": [
+        "One column of values with an index",
+        "A whole spreadsheet",
+        "A loop that repeats",
+        "A file on disk"
+      ],
+      "answer": 0,
+      "explanation": "A Series is one labelled column. A DataFrame is made of several Series."
+    },
+    {
+      "id": "py6-t1-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "How do you install pandas for a project on your own computer?",
+      "options": [
+        "Type import pandas and it downloads itself",
+        "Rename a CSV file to pandas",
+        "Run python install pandas.py",
+        "Create a virtual environment and run pip install pandas"
+      ],
+      "answer": 3,
+      "explanation": "pandas is a third-party package, so you install it with pip, ideally inside a virtual environment."
+    },
+    {
+      "id": "py6-t1-q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does df.head() show by default?",
+      "options": [
+        "The last 5 rows",
+        "The first 5 rows",
+        "The column names only",
+        "A bar chart"
+      ],
+      "answer": 1,
+      "explanation": "head() shows the first five rows unless you pass a different number. tail() shows the last rows."
+    },
+    {
+      "id": "py6-t1-q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does NaN stand for in a DataFrame?",
+      "options": [
+        "Name and number",
+        "No active name",
+        "Not a number: a missing value",
+        "A negative number"
+      ],
+      "answer": 2,
+      "explanation": "NaN marks a missing value in a number column. It is what an empty CSV cell becomes."
+    },
+    {
+      "id": "py6-t1-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from collections import Counter\ndepts = [\"IT\", \"HR\", \"IT\", \"Sales\", \"IT\"]\nprint(Counter(depts)[\"IT\"])",
+      "options": [
+        "3",
+        "2",
+        "5",
+        "1"
+      ],
+      "answer": 0,
+      "explanation": "Counter counts how often each value appears. \"IT\" appears three times. This is what `value_counts()` does in pandas.",
+      "verified": true
+    },
+    {
+      "id": "py6-t1-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "rows = [{\"n\": \"a\", \"v\": 5}, {\"n\": \"b\", \"v\": 9}, {\"n\": \"c\", \"v\": 2}]\nranked = sorted(rows, key=lambda r: r[\"v\"], reverse=True)\nprint([r[\"n\"] for r in ranked])",
+      "options": [
+        "['c', 'a', 'b']",
+        "['b', 'a', 'c']",
+        "['a', 'b', 'c']",
+        "[9, 5, 2]"
+      ],
+      "answer": 1,
+      "explanation": "The key picks the value \"v\", and reverse=True orders from the biggest: b (9), a (5), c (2).",
+      "verified": true
+    },
+    {
+      "id": "py6-t1-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "rows = [(\"IT\", 10), (\"HR\", 4), (\"IT\", 20), (\"HR\", 6)]\ngroups = {}\nfor dept, pay in rows:\n    groups.setdefault(dept, []).append(pay)\nprint({d: sum(v) / len(v) for d, v in groups.items()})",
+      "options": [
+        "{'IT': 30.0, 'HR': 10.0}",
+        "{'IT': 15, 'HR': 5}",
+        "{'IT': 15.0, 'HR': 5.0}",
+        "{'HR': 5.0, 'IT': 15.0}"
+      ],
+      "answer": 2,
+      "explanation": "The groups are IT: [10, 20] and HR: [4, 6]. Averages are 15.0 and 5.0. Dictionaries keep insertion order, so IT comes first. Division with / always gives a float.",
+      "verified": true
+    },
+    {
+      "id": "py6-t1-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "values = [3, None, 7, None, 5]\nknown = [v for v in values if v is not None]\nprint(len(values) - len(known), sum(known) / len(known))",
+      "options": [
+        "0 5.0",
+        "2 15.0",
+        "3 5.0",
+        "2 5.0"
+      ],
+      "answer": 3,
+      "explanation": "Two values are None, so the first number is 2. The known values 3, 7 and 5 add to 15 and 15 / 3 is 5.0.",
+      "verified": true
+    },
+    {
+      "id": "py6-t1-q11",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "After this code runs, how many names are in high?",
+      "code": "data = [(\"Ann\", 40), (\"Ben\", 72), (\"Dee\", 55), (\"Cy\", 90)]\nhigh = [name for name, score in data if score > 60]",
+      "options": [
+        "2",
+        "1",
+        "3",
+        "4"
+      ],
+      "answer": 0,
+      "explanation": "Only 72 and 90 are above 60, so high holds [\"Ben\", \"Cy\"]. 55 is not above 60 and 40 is not either."
+    },
+    {
+      "id": "py6-t1-q12",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What is the value of best after this code?",
+      "code": "rows = [{\"n\": \"Al\", \"s\": 60}, {\"n\": \"Bo\", \"s\": 80}, {\"n\": \"Cy\", \"s\": 75}]\nbest = sorted(rows, key=lambda r: r[\"s\"], reverse=True)[0][\"n\"]",
+      "options": [
+        "\"Al\"",
+        "\"Bo\"",
+        "\"Cy\"",
+        "80"
+      ],
+      "answer": 1,
+      "explanation": "sorted with reverse=True puts the highest first: Bo (80), Cy (75), Al (60). best is the name of the first row."
+    },
+    {
+      "id": "py6-t1-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code crashes with a ValueError. Why?",
+      "code": "cells = [\"50000\", \"\", \"72000\"]\nsalaries = [float(c) for c in cells]",
+      "options": [
+        "The CSV has too many columns",
+        "float is not allowed in lists",
+        "float(\"\") cannot turn an empty string into a number",
+        "The list is sorted in the wrong order"
+      ],
+      "answer": 2,
+      "explanation": "An empty CSV cell is the empty string, and float(\"\") fails. Check for an empty value first, as in `float(x) if x else None`."
+    },
+    {
+      "id": "py6-t1-q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This code raises a TypeError. What is the best fix?",
+      "code": "values = [4, None, 6]\nprint(sum(values))",
+      "options": [
+        "Filter out the None values before calling sum",
+        "Use a for loop instead of a list",
+        "Change sum to len",
+        "Put the numbers in quotes"
+      ],
+      "answer": 0,
+      "explanation": "sum cannot add None to a number. Keep only the real values, for example `[v for v in values if v is not None]`."
+    },
+    {
+      "id": "py6-t1-q15",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which pandas line gives the average salary for each department?",
+      "options": [
+        "df.sort_values(\"dept\").mean",
+        "df.head(\"salary\")",
+        "df[\"dept\"].describe(salary)",
+        "df.groupby(\"dept\")[\"salary\"].mean()"
+      ],
+      "answer": 3,
+      "explanation": "groupby splits the rows by department and mean() summarises the salary of each group."
+    },
+    {
+      "id": "py6-t1-q16",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which plain Python code is the closest to df.sort_values(\"age\", ascending=False) for a list of dictionaries called rows?",
+      "options": [
+        "rows.sort(\"age\")",
+        "sorted(rows, key=lambda r: r[\"age\"], reverse=True)",
+        "sorted(rows, \"age\")",
+        "max(rows, key=age)"
+      ],
+      "answer": 1,
+      "explanation": "sorted with a key function and reverse=True orders from the largest age to the smallest."
+    },
+    {
+      "id": "py6-t1-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does df[df[\"salary\"] > 60000] return?",
+      "options": [
+        "A single True or False",
+        "The number 60000",
+        "Only the rows where the salary is above 60000",
+        "The salary column sorted"
+      ],
+      "answer": 2,
+      "explanation": "The inner comparison makes a True/False value for each row. Using it in square brackets keeps the True rows. Rows with NaN count as False."
+    },
+    {
+      "id": "py6-t1-q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why does this course show pandas code as non-runnable blocks?",
+      "options": [
+        "pandas is not installed in the online sandbox, so you run it locally",
+        "pandas code is always wrong",
+        "Python cannot read CSV files",
+        "pandas only works on tables with 5 rows"
+      ],
+      "answer": 0,
+      "explanation": "The sandbox has only the standard library. The plain Python examples show the same ideas, and you can run the pandas code after pip install pandas on your own computer."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "pandas",
+      "definition": "A third-party Python library for loading, cleaning and analysing table-like data.",
+      "example": "import pandas as pd",
+      "category": "Data access"
+    },
+    {
+      "term": "DataFrame",
+      "definition": "The main pandas object: a table with rows and named columns.",
+      "example": "df = pd.DataFrame({\"a\": [1, 2]})",
+      "category": "Data access"
+    },
+    {
+      "term": "Series",
+      "definition": "One column of a DataFrame: a list of values with an index.",
+      "example": "df[\"age\"]",
+      "category": "Data access"
+    },
+    {
+      "term": "CSV",
+      "definition": "Comma separated values: a plain text table where each line is a row.",
+      "example": "name,age\\nAna,34",
+      "category": "Data access"
+    },
+    {
+      "term": "read_csv",
+      "definition": "The pandas function that reads a CSV file into a DataFrame.",
+      "example": "df = pd.read_csv(\"people.csv\")",
+      "category": "Data access"
+    },
+    {
+      "term": "head",
+      "definition": "A DataFrame method that shows the first rows, five by default.",
+      "example": "df.head(3)",
+      "category": "Data access"
+    },
+    {
+      "term": "describe",
+      "definition": "A method that prints summary statistics such as count, mean, min and max.",
+      "example": "df[\"salary\"].describe()",
+      "category": "Data access"
+    },
+    {
+      "term": "filtering",
+      "definition": "Keeping only the rows that match a condition.",
+      "example": "df[df[\"salary\"] > 60000]",
+      "category": "Data access"
+    },
+    {
+      "term": "groupby",
+      "definition": "Splitting rows into groups by a column and summarising each group.",
+      "example": "df.groupby(\"dept\")[\"salary\"].mean()",
+      "category": "Data access"
+    },
+    {
+      "term": "missing value",
+      "definition": "An empty cell. pandas shows it as NaN and plain Python as None.",
+      "example": "None",
+      "category": "Data access"
+    },
+    {
+      "term": "NaN",
+      "definition": "Short for \"not a number\": how pandas marks a missing value.",
+      "example": "df.isna().sum()",
+      "category": "Data access"
+    },
+    {
+      "term": "virtual environment",
+      "definition": "A private folder of packages for one project, made with python -m venv.",
+      "example": "python -m venv .venv",
+      "category": "Data access"
+    },
+    {
+      "term": "csv module",
+      "definition": "The standard library module that reads and writes CSV text.",
+      "example": "csv.DictReader(io.StringIO(DATA))",
+      "category": "Data access"
+    },
+    {
+      "term": "key function",
+      "definition": "A function given to sorted or max that picks the value to compare.",
+      "example": "sorted(rows, key=lambda r: r[\"age\"])",
+      "category": "Data access"
+    }
+  ]
+}

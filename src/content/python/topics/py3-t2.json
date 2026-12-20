@@ -1,0 +1,801 @@
+{
+  "id": "py3-t2",
+  "language": "python",
+  "level": 3,
+  "order": 2,
+  "title": "Modules and packages",
+  "summary": "Reuse code with import, use handy standard library modules, and understand modules, packages and the __main__ check.",
+  "minutes": 35,
+  "objectives": [
+    "Explain what a module and a package are.",
+    "Use import, from import and import as.",
+    "Use math and random from the standard library.",
+    "Make random output repeatable with random.seed.",
+    "Explore a module with dir() and help().",
+    "Explain what if __name__ == \"__main__\" does."
+  ],
+  "intro": [
+    "Nobody writes everything from scratch. Python comes with hundreds of ready-made tools, grouped into modules, and you bring them into your program with one word: import.",
+    "You will also learn how your own files can become modules, and what the mysterious line if __name__ == \"__main__\" really means."
+  ],
+  "sections": [
+    {
+      "heading": "What is a module?",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **module** is simply a Python file full of useful code: functions, values and more. Instead of copying code between programs, you put it in a module and **import** it where you need it."
+        },
+        {
+          "type": "p",
+          "text": "Python ships with the **standard library**, a big collection of modules that are already installed. You do not need to download anything. Examples are `math` for maths, `random` for chance and `datetime` for dates."
+        },
+        {
+          "type": "code",
+          "code": "import math\n\nprint(math.sqrt(16))\nprint(math.pi)",
+          "caption": "Output:\n4.0\n3.141592653589793"
+        },
+        {
+          "type": "p",
+          "text": "After `import math` you reach what is inside with a dot: `math.sqrt` means \"the sqrt function that lives in math\"."
+        }
+      ]
+    },
+    {
+      "heading": "Three ways to import",
+      "body": [
+        {
+          "type": "p",
+          "text": "There are three common styles. All of them give you the same tools, they just change the names you type."
+        },
+        {
+          "type": "code",
+          "code": "import math              # use math.sqrt(9)\nfrom math import sqrt    # use sqrt(9)\nimport math as m         # use m.sqrt(9)"
+        },
+        {
+          "type": "table",
+          "head": [
+            "Style",
+            "How you call it",
+            "When it is good"
+          ],
+          "rows": [
+            [
+              "import math",
+              "math.sqrt(9)",
+              "Clear where each name comes from"
+            ],
+            [
+              "from math import sqrt",
+              "sqrt(9)",
+              "Short, when you use one or two names"
+            ],
+            [
+              "import math as m",
+              "m.sqrt(9)",
+              "A shorter nickname for a long module name"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "from math import sqrt, pi\n\nprint(sqrt(25))\nprint(round(pi, 2))",
+          "caption": "Output:\n5.0\n3.14"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Avoid from math import *. It dumps every name into your program and can silently replace your own names. Be specific."
+        }
+      ]
+    },
+    {
+      "heading": "The math module",
+      "body": [
+        {
+          "type": "p",
+          "text": "`math` has the maths tools that are not built into Python itself: square roots, rounding up and down, powers and constants."
+        },
+        {
+          "type": "code",
+          "code": "import math\n\nprint(math.floor(3.7))\nprint(math.ceil(3.2))\nprint(math.pow(2, 3))\nprint(math.factorial(5))\nprint(math.gcd(12, 18))",
+          "caption": "Output:\n3\n4\n8.0\n120\n6"
+        },
+        {
+          "type": "p",
+          "text": "`floor` rounds down, `ceil` rounds up, and `gcd` finds the greatest common divisor. Note that `math.pow` always gives a float, while `**` keeps whole numbers whole."
+        }
+      ]
+    },
+    {
+      "heading": "The random module and seeds",
+      "body": [
+        {
+          "type": "p",
+          "text": "`random` makes numbers and choices that look unpredictable. That is great for games, but it means your output changes every run."
+        },
+        {
+          "type": "code",
+          "code": "import random\n\nprint(random.randint(1, 6))\nprint(random.choice([\"red\", \"green\", \"blue\"]))",
+          "caption": "Output (changes each run):\n4\ngreen"
+        },
+        {
+          "type": "p",
+          "text": "Computers do not truly roll dice. They follow a formula that starts from a **seed**. If you set the seed yourself with `random.seed()`, you get the same sequence every time. That is useful for testing and for lessons like this one."
+        },
+        {
+          "type": "code",
+          "code": "import random\n\nrandom.seed(42)\nfirst = [random.randint(1, 100) for _ in range(3)]\nrandom.seed(42)\nsecond = [random.randint(1, 100) for _ in range(3)]\nprint(first == second)",
+          "caption": "Output:\nTrue"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Do not rely on the exact numbers a seed gives. Compare runs with the same seed, as above, or use values that do not depend on chance."
+        }
+      ]
+    },
+    {
+      "heading": "Exploring with dir() and help()",
+      "body": [
+        {
+          "type": "p",
+          "text": "How do you find out what is inside a module? Python can tell you. `dir(module)` lists all the names in it, and `help(thing)` shows its documentation."
+        },
+        {
+          "type": "code",
+          "code": "import math\n\nnames = dir(math)\nprint(\"sqrt\" in names)\nprint(math.sqrt.__doc__)",
+          "caption": "Output:\nTrue\nReturn the square root of x."
+        },
+        {
+          "type": "p",
+          "text": "In a normal Python window you can simply type `help(math.sqrt)` to read a full description. Long output like this is easier to read in a real terminal than in an online sandbox."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "When you meet a new module, try dir() first to see what it offers, then help() on anything interesting. The official Python documentation website has the full story."
+        }
+      ]
+    },
+    {
+      "heading": "Writing your own module",
+      "body": [
+        {
+          "type": "p",
+          "text": "Your own file is a module too. Imagine a file called `shapes.py` with this inside:"
+        },
+        {
+          "type": "code",
+          "code": "# shapes.py\ndef square_area(side):\n    return side * side\n\nPI_ISH = 3.14"
+        },
+        {
+          "type": "p",
+          "text": "In another file in the same folder you would write `import shapes` and then call `shapes.square_area(4)`. The file name, without `.py`, becomes the module name."
+        },
+        {
+          "type": "code",
+          "code": "# main.py (same folder as shapes.py)\nimport shapes\n\nprint(shapes.square_area(4))   # 16"
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "The practice programs in this course run as a single file, so we cannot import our own second file here. On your own computer you would save both files in one folder and it works exactly as shown."
+        }
+      ]
+    },
+    {
+      "heading": "Packages",
+      "body": [
+        {
+          "type": "p",
+          "text": "When a project grows you may have many modules. A **package** is a folder that groups related modules together. You reach a module inside a package with a dot, like a path."
+        },
+        {
+          "type": "code",
+          "code": "# folder layout\ngames/\n    __init__.py\n    dice.py\n    cards.py\n\n# using it\nimport games.dice\nfrom games import cards"
+        },
+        {
+          "type": "p",
+          "text": "The `__init__.py` file marks the folder as a package (it can be empty). The standard library has packages too, for example `os.path` and `json`. You can try one right now."
+        },
+        {
+          "type": "code",
+          "code": "import os.path\n\nprint(os.path.join(\"data\", \"notes.txt\"))",
+          "caption": "Output:\ndata/notes.txt"
+        }
+      ]
+    },
+    {
+      "heading": "if __name__ == \"__main__\"",
+      "body": [
+        {
+          "type": "p",
+          "text": "Every module has a built-in variable called `__name__`. When you run a file directly, Python sets it to the text `\"__main__\"`. When the file is imported by something else, it is set to the module's own name instead."
+        },
+        {
+          "type": "p",
+          "text": "That lets one file be both a program and a module. Code under the check runs only when the file is run directly, not when it is imported."
+        },
+        {
+          "type": "code",
+          "code": "def greet(name):\n    return \"Hello, \" + name\n\nif __name__ == \"__main__\":\n    print(greet(\"Mia\"))",
+          "caption": "Output when run directly:\nHello, Mia\n\n(If another file imports this one, nothing is printed.)"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Put your function definitions at the top, and the code that starts the program under this check. It is the standard pattern in Python files."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py3-t2-e1",
+      "title": "Using math",
+      "description": "Import a module and call its functions.",
+      "code": "import math\n\nradius = 3\narea = math.pi * math.pow(radius, 2)\nprint(round(area, 2))\nprint(math.floor(area))\nprint(math.ceil(area))\nprint(math.sqrt(49))",
+      "runnable": true,
+      "expectedOutput": "28.27\n28\n29\n7.0",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Bring in the math module."
+        },
+        {
+          "lines": "4",
+          "text": "math.pi is the value of pi, math.pow raises to a power."
+        },
+        {
+          "lines": "5",
+          "text": "Round to two decimal places."
+        },
+        {
+          "lines": "6-7",
+          "text": "floor rounds down, ceil rounds up."
+        },
+        {
+          "lines": "8",
+          "text": "sqrt always gives a float, so 7.0."
+        }
+      ]
+    },
+    {
+      "id": "py3-t2-e2",
+      "title": "Import styles",
+      "description": "The same tools through three kinds of import.",
+      "code": "import math\nfrom math import sqrt, factorial\nimport math as m\n\nprint(math.sqrt(81))\nprint(sqrt(81))\nprint(m.sqrt(81))\nprint(factorial(4))",
+      "runnable": true,
+      "expectedOutput": "9.0\n9.0\n9.0\n24",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Plain import: use the module name."
+        },
+        {
+          "lines": "2",
+          "text": "Import chosen names directly."
+        },
+        {
+          "lines": "3",
+          "text": "Give the module a short nickname."
+        },
+        {
+          "lines": "5-7",
+          "text": "Three ways to call the same function give the same answer."
+        },
+        {
+          "lines": "8",
+          "text": "factorial was imported by name."
+        }
+      ]
+    },
+    {
+      "id": "py3-t2-e3",
+      "title": "Repeatable random numbers",
+      "description": "Seeding random makes the sequence predictable, so we can check it.",
+      "code": "import random\n\nrandom.seed(7)\nrolls = [random.randint(1, 6) for _ in range(5)]\nrandom.seed(7)\nagain = [random.randint(1, 6) for _ in range(5)]\nprint(len(rolls))\nprint(rolls == again)\nprint(all(1 <= r <= 6 for r in rolls))\nprint(random.choice([\"only\"]))",
+      "runnable": true,
+      "expectedOutput": "5\nTrue\nTrue\nonly",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "Fix the starting point of the random sequence."
+        },
+        {
+          "lines": "4",
+          "text": "Roll five dice."
+        },
+        {
+          "lines": "5-6",
+          "text": "Same seed again, so the same five rolls."
+        },
+        {
+          "lines": "8",
+          "text": "The two lists are equal."
+        },
+        {
+          "lines": "9",
+          "text": "Every roll is between 1 and 6."
+        },
+        {
+          "lines": "10",
+          "text": "With only one choice the answer is always the same."
+        }
+      ]
+    },
+    {
+      "id": "py3-t2-e4",
+      "title": "The main check",
+      "description": "Code under the main check runs when the file is run directly.",
+      "code": "def double(n):\n    return n * 2\n\nprint(__name__)\n\nif __name__ == \"__main__\":\n    print(double(21))",
+      "runnable": true,
+      "expectedOutput": "__main__\n42",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "A function other files could reuse."
+        },
+        {
+          "lines": "4",
+          "text": "Run directly, __name__ is the text __main__."
+        },
+        {
+          "lines": "6-7",
+          "text": "So this check is true and the line runs."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using a module without importing it",
+      "wrong": "print(math.sqrt(16))   # NameError: name 'math' is not defined",
+      "fix": "import math\nprint(math.sqrt(16))",
+      "explanation": "A module must be imported before you use it. Put imports at the top of the file."
+    },
+    {
+      "title": "Forgetting the module name after a plain import",
+      "wrong": "import math\nprint(sqrt(16))   # NameError: name 'sqrt' is not defined",
+      "fix": "import math\nprint(math.sqrt(16))\n# or: from math import sqrt",
+      "explanation": "A plain import keeps names inside the module, so write math.sqrt. Use from math import sqrt to skip the prefix."
+    },
+    {
+      "title": "Naming your file like a module",
+      "wrong": "# your file is called random.py\nimport random\nprint(random.randint(1, 6))   # AttributeError",
+      "fix": "# rename your file to dice.py\nimport random\nprint(random.randint(1, 6))",
+      "explanation": "Python finds your own random.py before the real one. Never name your files after standard library modules."
+    },
+    {
+      "title": "Star imports",
+      "wrong": "from math import *\npi = 3\nprint(sqrt(pi))   # hard to tell where names come from",
+      "fix": "from math import sqrt, pi\nprint(sqrt(pi))",
+      "explanation": "import * pulls in dozens of names, hides where they come from and can replace your own. Import only what you need."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py3-t2-x1",
+      "title": "Round up",
+      "prompt": "Read a number of items and a box size. Print how many boxes are needed, rounding up. For input `25` and `10` the answer is `3`.",
+      "starterCode": "items = int(input())\nbox = int(input())\n# print how many boxes are needed\n",
+      "stdin": "25\n10\n",
+      "expectedOutput": "3",
+      "hint": "Divide, then use math.ceil. Remember to import math.",
+      "solution": "import math\n\nitems = int(input())\nbox = int(input())\nprint(math.ceil(items / box))"
+    },
+    {
+      "id": "py3-t2-x2",
+      "title": "Hypotenuse",
+      "prompt": "Use `from math import sqrt` to print the length of the longest side of a right triangle with sides 3 and 4.",
+      "starterCode": "# import sqrt and print the result\n",
+      "expectedOutput": "5.0",
+      "hint": "The result is sqrt(3 * 3 + 4 * 4).",
+      "solution": "from math import sqrt\n\nprint(sqrt(3 * 3 + 4 * 4))"
+    },
+    {
+      "id": "py3-t2-x3",
+      "title": "Seeded pick",
+      "prompt": "Seed random with 1, then pick a random number from 1 to 10 twice using the same seed each time (seed again before the second pick). Print True if both picks are equal.",
+      "starterCode": "import random\n# seed, pick, seed again, pick, then compare\n",
+      "expectedOutput": "True",
+      "hint": "Call random.seed(1) before each random.randint(1, 10) and store the two results.",
+      "solution": "import random\n\nrandom.seed(1)\na = random.randint(1, 10)\nrandom.seed(1)\nb = random.randint(1, 10)\nprint(a == b)"
+    },
+    {
+      "id": "py3-t2-x4",
+      "title": "Main check",
+      "prompt": "Write a function `square(n)` returning n times n. Under an `if __name__ == \"__main__\":` check, print square(9).",
+      "starterCode": "# write the function and the main check\n",
+      "expectedOutput": "81",
+      "hint": "Define the function first, then write the if line and indent the print.",
+      "solution": "def square(n):\n    return n * n\n\nif __name__ == \"__main__\":\n    print(square(9))"
+    }
+  ],
+  "summaryPoints": [
+    "A module is a Python file of reusable code, and the standard library is a set of modules that comes with Python.",
+    "import math gives math.sqrt, from math import sqrt gives sqrt, and import math as m gives m.sqrt.",
+    "Avoid from module import *, and never name your own file like a standard module.",
+    "math has tools like sqrt, floor, ceil and pi; random has randint and choice.",
+    "random.seed makes the random sequence repeatable.",
+    "dir(module) lists what is inside and help() shows documentation.",
+    "A package is a folder of modules, marked by an __init__.py file.",
+    "Code under if __name__ == \"__main__\" runs only when the file is run directly."
+  ],
+  "nextStep": "You can now bring in tools from the standard library and organise your own code. In the next lesson you will learn how to handle errors gracefully so your programs keep working when things go wrong.",
+  "quiz": [
+    {
+      "id": "py3-t2-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a module?",
+      "options": [
+        "A Python file of reusable code",
+        "A kind of loop",
+        "A type of number",
+        "A comment style"
+      ],
+      "answer": 0,
+      "explanation": "A module is a file with functions and values you can import."
+    },
+    {
+      "id": "py3-t2-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which word brings a module into your program?",
+      "options": [
+        "include",
+        "import",
+        "load",
+        "use"
+      ],
+      "answer": 1,
+      "explanation": "Python uses the import statement."
+    },
+    {
+      "id": "py3-t2-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "import math\n\nprint(math.sqrt(16))",
+      "options": [
+        "4",
+        "2",
+        "4.0",
+        "16"
+      ],
+      "answer": 2,
+      "explanation": "math.sqrt always returns a float.",
+      "verified": true
+    },
+    {
+      "id": "py3-t2-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "import math\n\nprint(math.floor(3.7))",
+      "options": [
+        "4",
+        "3.7",
+        "2",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "floor rounds down.",
+      "verified": true
+    },
+    {
+      "id": "py3-t2-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import math\n\nprint(math.ceil(3.2))",
+      "options": [
+        "4",
+        "3",
+        "5",
+        "3.2"
+      ],
+      "answer": 0,
+      "explanation": "ceil rounds up to the next whole number.",
+      "verified": true
+    },
+    {
+      "id": "py3-t2-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from math import sqrt\n\nprint(sqrt(25))",
+      "options": [
+        "25",
+        "5.0",
+        "5",
+        "2.5"
+      ],
+      "answer": 1,
+      "explanation": "sqrt of 25 is 5.0, imported by name.",
+      "verified": true
+    },
+    {
+      "id": "py3-t2-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import math\n\nprint(math.gcd(12, 18))",
+      "options": [
+        "12",
+        "3",
+        "6",
+        "18"
+      ],
+      "answer": 2,
+      "explanation": "gcd gives the greatest common divisor of 12 and 18.",
+      "verified": true
+    },
+    {
+      "id": "py3-t2-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import random\n\nrandom.seed(5)\na = random.randint(1, 100)\nrandom.seed(5)\nb = random.randint(1, 100)\nprint(a == b)",
+      "options": [
+        "True",
+        "False",
+        "None",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "The same seed gives the same number.",
+      "verified": true
+    },
+    {
+      "id": "py3-t2-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "print(__name__)",
+      "options": [
+        "__main__",
+        "main",
+        "__name__",
+        "None"
+      ],
+      "answer": 0,
+      "explanation": "When a file is run directly, __name__ is the text __main__.",
+      "verified": true
+    },
+    {
+      "id": "py3-t2-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import math as m\n\nprint(m.sqrt(81))",
+      "options": [
+        "81",
+        "9.0",
+        "3",
+        "9"
+      ],
+      "answer": 1,
+      "explanation": "m is a nickname for math, and sqrt gives a float.",
+      "verified": true
+    },
+    {
+      "id": "py3-t2-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "from math import factorial\n\nprint(factorial(5))",
+      "options": [
+        "24",
+        "60",
+        "120",
+        "720"
+      ],
+      "answer": 2,
+      "explanation": "5 x 4 x 3 x 2 x 1 = 120.",
+      "verified": true
+    },
+    {
+      "id": "py3-t2-q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code fail?",
+      "code": "print(math.sqrt(16))",
+      "options": [
+        "math was never imported",
+        "sqrt needs two numbers",
+        "16 is not allowed",
+        "print cannot show floats"
+      ],
+      "answer": 0,
+      "explanation": "Without import math the name math does not exist."
+    },
+    {
+      "id": "py3-t2-q13",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does this code raise a NameError?",
+      "code": "import math\n\nprint(sqrt(25))",
+      "options": [
+        "After import math, sqrt must be written math.sqrt",
+        "math has no sqrt",
+        "Imports go at the bottom",
+        "25 is too large"
+      ],
+      "answer": 0,
+      "explanation": "A plain import keeps names inside the module."
+    },
+    {
+      "id": "py3-t2-q14",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why use random.seed(42)?",
+      "options": [
+        "To make numbers bigger",
+        "To get the same random numbers every run",
+        "To stop random from working",
+        "To import random faster"
+      ],
+      "answer": 1,
+      "explanation": "A fixed seed makes the sequence repeatable."
+    },
+    {
+      "id": "py3-t2-q15",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is a package?",
+      "options": [
+        "A folder that groups modules",
+        "A single number",
+        "A kind of error",
+        "A function with stars"
+      ],
+      "answer": 0,
+      "explanation": "Packages are folders of modules, marked with __init__.py."
+    },
+    {
+      "id": "py3-t2-q16",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line imports only sqrt from math?",
+      "options": [
+        "import sqrt from math",
+        "import math.sqrt only",
+        "from math import sqrt",
+        "from sqrt import math"
+      ],
+      "answer": 2,
+      "explanation": "The form is from module import name."
+    },
+    {
+      "id": "py3-t2-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "What does if __name__ == \"__main__\": let you do?",
+      "options": [
+        "Run code only when imported",
+        "Stop the program",
+        "Import every module",
+        "Run code only when the file is run directly"
+      ],
+      "answer": 3,
+      "explanation": "Code under the check is skipped when another file imports this one."
+    },
+    {
+      "id": "py3-t2-q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which call lists the names inside a module?",
+      "options": [
+        "dir(math)",
+        "list(math)",
+        "names(math)",
+        "show(math)"
+      ],
+      "answer": 0,
+      "explanation": "dir() lists the names in a module or object."
+    },
+    {
+      "id": "py3-t2-q19",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why should you not name your file random.py?",
+      "options": [
+        "It is too short",
+        "Python could import your file instead of the real module",
+        "Files cannot have those letters",
+        "It deletes random"
+      ],
+      "answer": 1,
+      "explanation": "Your file shadows the standard library module of the same name."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "module",
+      "definition": "A Python file of reusable code that you can import.",
+      "example": "import math",
+      "category": "Tooling"
+    },
+    {
+      "term": "package",
+      "definition": "A folder of modules marked with __init__.py.",
+      "example": "import games.dice",
+      "category": "Tooling"
+    },
+    {
+      "term": "import",
+      "definition": "The statement that brings a module into your program.",
+      "example": "import math",
+      "category": "Tooling"
+    },
+    {
+      "term": "from import",
+      "definition": "Imports chosen names so you can use them without the module name.",
+      "example": "from math import sqrt",
+      "category": "Tooling"
+    },
+    {
+      "term": "alias (as)",
+      "definition": "A short nickname given to a module on import.",
+      "example": "import math as m",
+      "category": "Tooling"
+    },
+    {
+      "term": "standard library",
+      "definition": "The modules that come installed with Python.",
+      "example": "import random",
+      "category": "Tooling"
+    },
+    {
+      "term": "math",
+      "definition": "A module with maths functions and constants.",
+      "example": "math.sqrt(9)",
+      "category": "Tooling"
+    },
+    {
+      "term": "random",
+      "definition": "A module for random numbers and choices.",
+      "example": "random.randint(1, 6)",
+      "category": "Tooling"
+    },
+    {
+      "term": "seed",
+      "definition": "The starting value of a random sequence; the same seed gives the same numbers.",
+      "example": "random.seed(42)",
+      "category": "Tooling"
+    },
+    {
+      "term": "dir()",
+      "definition": "Lists the names inside a module or object.",
+      "example": "dir(math)",
+      "category": "Tooling"
+    },
+    {
+      "term": "help()",
+      "definition": "Shows the documentation for a module or function.",
+      "example": "help(math.sqrt)",
+      "category": "Tooling"
+    },
+    {
+      "term": "__name__",
+      "definition": "A built-in variable holding the module's name, or \"__main__\" when run directly.",
+      "example": "print(__name__)",
+      "category": "Tooling"
+    },
+    {
+      "term": "__init__.py",
+      "definition": "The file that marks a folder as a package.",
+      "example": "games/__init__.py",
+      "category": "Tooling"
+    },
+    {
+      "term": "dot notation",
+      "definition": "Reaching a name inside a module with a dot.",
+      "example": "math.pi",
+      "category": "Tooling"
+    }
+  ]
+}

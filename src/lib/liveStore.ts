@@ -33,6 +33,7 @@ function playerFrom(uid: string, d: Record<string, unknown>): PlayerDoc {
     joinedAt: toMs(d.joinedAt, Date.now()),
     answered: Number(d.answered) || 0,
     correct: Number(d.correct) || 0,
+    answers: Array.isArray(d.answers) ? d.answers.filter((answer): answer is number => Number.isInteger(answer) && answer >= 0 && answer <= 3).slice(0, 30) : [],
     finished: d.finished === true,
     score: Number(d.score) || 0,
     total: Number(d.total) || 0,
@@ -91,7 +92,7 @@ export const liveBackend: LiveBackend = {
     const { db } = firebase();
     const ref = doc(db, 'rooms', room.id, 'players', uid);
     const t0 = Date.now();
-    await setDoc(ref, { name: name.slice(0, 40), joinedAt: serverTimestamp(), answered: 0, correct: 0, finished: false, score: 0, total: 0, ms: 0 });
+    await setDoc(ref, { name: name.slice(0, 40), joinedAt: serverTimestamp(), answered: 0, correct: 0, answers: [], finished: false, score: 0, total: 0, ms: 0 });
     await learnSkew(async () => (await getDoc(ref)).data()?.joinedAt, t0);
     await setDoc(mine(uid, room.id), { title: room.title, role: room.hostUid === uid ? 'host' : 'player', startAt: room.startAt, kind: room.spec.kind, at: Date.now() });
   },
@@ -100,14 +101,15 @@ export const liveBackend: LiveBackend = {
     await deleteDoc(doc(firebase().db, 'rooms', roomId, 'players', uid));
   },
 
-  async progress(roomId, uid, answered, correct) {
-    await updateDoc(doc(firebase().db, 'rooms', roomId, 'players', uid), { answered, correct });
+  async progress(roomId, uid, answered, correct, answers) {
+    await updateDoc(doc(firebase().db, 'rooms', roomId, 'players', uid), { answered, correct, answers });
   },
 
   async finish(roomId, uid, r) {
     await updateDoc(doc(firebase().db, 'rooms', roomId, 'players', uid), {
       answered: r.total,
       correct: r.correct,
+      answers: r.answers,
       finished: true,
       score: r.correct,
       total: r.total,

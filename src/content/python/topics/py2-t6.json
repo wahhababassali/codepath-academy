@@ -1,0 +1,740 @@
+{
+  "id": "py2-t6",
+  "language": "python",
+  "level": 2,
+  "order": 6,
+  "title": "Working with text data",
+  "summary": "Split, join, clean and count text, parse simple CSV-like data, and print neat aligned tables.",
+  "minutes": 35,
+  "objectives": [
+    "Use split() and join() to move between strings and lists.",
+    "Clean text with strip(), lower() and replace().",
+    "Cut a multi-line string into rows with splitlines().",
+    "Parse CSV-like text into values and convert them to numbers.",
+    "Count words with a dictionary.",
+    "Format aligned columns with f-strings."
+  ],
+  "intro": [
+    "A lot of real programs are really about text: log files, messages, spreadsheets saved as plain text. Python has simple tools to pull text apart, tidy it and put it back together.",
+    "In this lesson you will split and join strings, clean up messy text, count words, read a small table stored in a string, and print results in neat columns."
+  ],
+  "sections": [
+    {
+      "heading": "split and join",
+      "body": [
+        {
+          "type": "p",
+          "text": "Text is a string, and strings have many helpful methods. The two you will use most are `split` and `join`. They are opposites."
+        },
+        {
+          "type": "p",
+          "text": "`split` cuts a string into a list of smaller strings. With no argument it cuts at any run of spaces. With an argument, it cuts at that exact piece of text."
+        },
+        {
+          "type": "code",
+          "code": "sentence = \"the cat sat down\"\nprint(sentence.split())\nprint(\"red,green,blue\".split(\",\"))",
+          "caption": "Output:\n['the', 'cat', 'sat', 'down']\n['red', 'green', 'blue']"
+        },
+        {
+          "type": "p",
+          "text": "`join` does the reverse. You write the glue string first, then call `.join()` on it with a list of strings."
+        },
+        {
+          "type": "code",
+          "code": "words = [\"the\", \"cat\", \"sat\"]\nprint(\" \".join(words))\nprint(\"-\".join(words))\nprint(\"\".join(words))",
+          "caption": "Output:\nthe cat sat\nthe-cat-sat\nthecatsat"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`join` only works on strings. For a list of numbers, convert first: `\",\".join(str(n) for n in nums)`."
+        }
+      ]
+    },
+    {
+      "heading": "Cleaning text: strip, lower, replace",
+      "body": [
+        {
+          "type": "p",
+          "text": "Real text is messy. It has extra spaces, capital letters and punctuation. Before you count or compare, you clean it."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`strip()` removes spaces and newlines from both ends of a string.",
+            "`lower()` turns every letter into a small letter, so \"The\" and \"the\" match.",
+            "`replace(old, new)` swaps every `old` piece of text for `new`."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "raw = \"   Hello, World!  \\n\"\nprint(repr(raw.strip()))\nprint(raw.strip().lower())\nprint(raw.replace(\"l\", \"L\"))\nprint(raw.strip().replace(\",\", \"\").replace(\"!\", \"\"))",
+          "caption": "Output:\n'Hello, World!'\nhello, world!\n   HeLLo, WorLd!  \n\nHello World"
+        },
+        {
+          "type": "p",
+          "text": "Strings cannot be changed. Each method returns a new string, so you must store or use the result. You can chain methods one after another, as the last line does."
+        },
+        {
+          "type": "p",
+          "text": "To remove many punctuation marks, loop over them and replace each with an empty string."
+        },
+        {
+          "type": "code",
+          "code": "text = \"Wow! It's fun, isn't it?\"\nfor mark in \".,!?\":\n    text = text.replace(mark, \"\")\nprint(text.lower())",
+          "caption": "Output:\nwow it's fun isn't it"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Writing `text.lower()` on its own line does nothing useful. Write `text = text.lower()`."
+        }
+      ]
+    },
+    {
+      "heading": "Lines and CSV-like data",
+      "body": [
+        {
+          "type": "p",
+          "text": "A triple-quoted string can hold many lines. `splitlines()` cuts it at the line breaks and gives you a list of lines, with no `\\n` left on the ends."
+        },
+        {
+          "type": "p",
+          "text": "A common simple format is CSV, which stands for comma-separated values. Each line is a row, and commas separate the columns. Split the lines first, then split each line at the commas."
+        },
+        {
+          "type": "code",
+          "code": "data = \"\"\"name,city,score\\nAna,Paris,82\\nBen,Rome,95\\nCara,Paris,78\"\"\"\nlines = data.splitlines()\nheader = lines[0].split(\",\")\nprint(header)\nfor line in lines[1:]:\n    name, city, score = line.split(\",\")\n    print(name, city, int(score))",
+          "caption": "Output:\n['name', 'city', 'score']\nAna Paris 82\nBen Rome 95\nCara Paris 78"
+        },
+        {
+          "type": "p",
+          "text": "Everything you split out of text is a string, even digits. Convert with `int()` when you need to do maths. Slicing with `lines[1:]` skips the header line."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Real CSV files can have commas inside quoted values. Python has a `csv` module for those. For simple data, `split(\",\")` is plenty."
+        }
+      ]
+    },
+    {
+      "heading": "Counting words with a dictionary",
+      "body": [
+        {
+          "type": "p",
+          "text": "A dictionary is perfect for counting. The keys are the words and the values are how many times each one appeared."
+        },
+        {
+          "type": "p",
+          "text": "For each word, add one to its count. `counts.get(word, 0)` gives the current count, or 0 if the word is new."
+        },
+        {
+          "type": "code",
+          "code": "text = \"the cat and the dog and the bird\"\ncounts = {}\nfor word in text.split():\n    counts[word] = counts.get(word, 0) + 1\nprint(counts)",
+          "caption": "Output:\n{'the': 3, 'cat': 1, 'and': 2, 'dog': 1, 'bird': 1}"
+        },
+        {
+          "type": "p",
+          "text": "Combine this with sorting from the last lesson to see the most common words first."
+        },
+        {
+          "type": "code",
+          "code": "text = \"the cat and the dog and the bird\"\ncounts = {}\nfor word in text.split():\n    counts[word] = counts.get(word, 0) + 1\nranked = sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))\nprint(ranked[0])\nprint(ranked[:3])",
+          "caption": "Output:\n('the', 3)\n[('the', 3), ('and', 2), ('bird', 1)]"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Always clean first: lower-case the text and remove punctuation, or \"The\" and \"the,\" will be counted as different words."
+        }
+      ]
+    },
+    {
+      "heading": "Neat tables with f-strings",
+      "body": [
+        {
+          "type": "p",
+          "text": "An f-string can pad a value to a fixed width, so columns line up. After the value, write a colon and a format code."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Code",
+            "Meaning",
+            "Example result"
+          ],
+          "rows": [
+            [
+              "`{x:<8}`",
+              "Left-align in 8 characters",
+              "`ab      `"
+            ],
+            [
+              "`{x:>8}`",
+              "Right-align in 8 characters",
+              "`      ab`"
+            ],
+            [
+              "`{x:^8}`",
+              "Centre in 8 characters",
+              "`   ab   `"
+            ],
+            [
+              "`{x:6.2f}`",
+              "Number with 2 decimals, width 6",
+              "`  3.14`"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "rows = [(\"Ana\", 82.5), (\"Ben\", 9.25)]\nprint(f\"{'Name':<8}{'Score':>8}\")\nprint(\"-\" * 16)\nfor name, score in rows:\n    print(f\"{name:<8}{score:>8.2f}\")",
+          "caption": "Output:\nName       Score\n----------------\nAna        82.50\nBen         9.25"
+        },
+        {
+          "type": "p",
+          "text": "Text is usually left-aligned and numbers right-aligned, so the digits line up. Inside an f-string that uses double quotes, use single quotes for any quotes within the braces."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "`\"-\" * 16` repeats a string. It is a quick way to draw a line under a heading."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py2-t6-e1",
+      "title": "Split, clean and join",
+      "description": "Tidy a messy sentence and rebuild it.",
+      "code": "raw = \"  The QUICK brown fox,  jumps!  \"\nclean = raw.strip().lower()\nclean = clean.replace(\",\", \"\").replace(\"!\", \"\")\nwords = clean.split()\nprint(words)\nprint(len(words))\nprint(\"_\".join(words))",
+      "runnable": true,
+      "expectedOutput": "['the', 'quick', 'brown', 'fox', 'jumps']\n5\nthe_quick_brown_fox_jumps",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "strip removes the outer spaces, lower makes all letters small."
+        },
+        {
+          "lines": "3",
+          "text": "Chain two replace calls to remove the punctuation."
+        },
+        {
+          "lines": "4",
+          "text": "split with no argument ignores extra spaces between words."
+        },
+        {
+          "lines": "5-6",
+          "text": "A list of four words."
+        },
+        {
+          "lines": "7",
+          "text": "join glues them back together with underscores."
+        }
+      ]
+    },
+    {
+      "id": "py2-t6-e2",
+      "title": "Word counter",
+      "description": "Count how often each word appears and show the top two.",
+      "code": "text = \"The cat and the dog. The bird, the CAT!\"\nfor mark in \".,!\":\n    text = text.replace(mark, \"\")\nwords = text.lower().split()\n\ncounts = {}\nfor w in words:\n    counts[w] = counts.get(w, 0) + 1\n\nprint(counts)\nbest = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))\nfor word, n in best[:2]:\n    print(word, n)",
+      "runnable": true,
+      "expectedOutput": "{'the': 4, 'cat': 2, 'and': 1, 'dog': 1, 'bird': 1}\nthe 4\ncat 2",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "Remove punctuation by replacing each mark with nothing."
+        },
+        {
+          "lines": "4",
+          "text": "Lower-case and split into words."
+        },
+        {
+          "lines": "6-8",
+          "text": "Count with get(word, 0) + 1."
+        },
+        {
+          "lines": "11",
+          "text": "Sort pairs by count (high first), then by word."
+        },
+        {
+          "lines": "12-13",
+          "text": "Show the two most common words."
+        }
+      ]
+    },
+    {
+      "id": "py2-t6-e3",
+      "title": "CSV text to a table",
+      "description": "Parse a multi-line string and print an aligned table with an average.",
+      "code": "data = \"\"\"name,city,score\nAna,Paris,82\nBen,Rome,95\nCara,Paris,78\"\"\"\n\nlines = data.splitlines()\nrows = [line.split(\",\") for line in lines[1:]]\n\nprint(f\"{'Name':<6}{'City':<7}{'Score':>5}\")\nprint(\"-\" * 18)\ntotal = 0\nfor name, city, score in rows:\n    print(f\"{name:<6}{city:<7}{int(score):>5}\")\n    total += int(score)\nprint(f\"Average: {total / len(rows):.1f}\")",
+      "runnable": true,
+      "expectedOutput": "Name  City   Score\n------------------\nAna   Paris     82\nBen   Rome      95\nCara  Paris     78\nAverage: 85.0",
+      "lineByLine": [
+        {
+          "lines": "6",
+          "text": "Cut the text into one string per line."
+        },
+        {
+          "lines": "7",
+          "text": "Split each data line at the commas. lines[1:] skips the header."
+        },
+        {
+          "lines": "9-10",
+          "text": "Header row and a line made with \"-\" * 18."
+        },
+        {
+          "lines": "13",
+          "text": "Each field gets a width: names and cities left, scores right."
+        },
+        {
+          "lines": "14",
+          "text": "The score is text, so convert it with int before adding."
+        },
+        {
+          "lines": "15",
+          "text": "`.1f` shows one decimal place."
+        }
+      ]
+    },
+    {
+      "id": "py2-t6-e4",
+      "title": "Reading lines with input()",
+      "description": "Read a line of text, then report on it.",
+      "code": "line = input()\nwords = line.strip().lower().split()\nprint(\"Words:\", len(words))\nprint(\"Longest:\", max(words, key=len))\nprint(\"Title:\", \" \".join(w.capitalize() for w in words))",
+      "runnable": true,
+      "expectedOutput": "Words: 4\nLongest: python\nTitle: Learn Python Every Day",
+      "stdin": "  learn PYTHON every day  \n",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "input() gives back one line of text."
+        },
+        {
+          "lines": "2",
+          "text": "Clean and split into words."
+        },
+        {
+          "lines": "4",
+          "text": "max with key=len finds the longest word."
+        },
+        {
+          "lines": "5",
+          "text": "capitalize makes the first letter big, then join rebuilds the line."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting that strings do not change",
+      "wrong": "name = \"  Ana  \"\nname.strip()\nprint(repr(name))   # '  Ana  '",
+      "fix": "name = \"  Ana  \"\nname = name.strip()\nprint(repr(name))   # 'Ana'",
+      "explanation": "String methods return a new string and leave the old one alone. Store the result."
+    },
+    {
+      "title": "Calling join on the list",
+      "wrong": "words = [\"a\", \"b\"]\nprint(words.join(\"-\"))   # AttributeError",
+      "fix": "words = [\"a\", \"b\"]\nprint(\"-\".join(words))   # a-b",
+      "explanation": "join belongs to the glue string. Write the glue first, and pass the list inside the brackets."
+    },
+    {
+      "title": "Doing maths on text from split",
+      "wrong": "parts = \"Ana,82\".split(\",\")\nprint(parts[1] + 10)   # TypeError",
+      "fix": "parts = \"Ana,82\".split(\",\")\nprint(int(parts[1]) + 10)   # 92",
+      "explanation": "Everything that comes out of split is a string. Convert it with int() or float() before calculating."
+    },
+    {
+      "title": "Counting without cleaning",
+      "wrong": "text = \"Go go, GO!\"\nprint(len(set(text.split())))   # 3",
+      "fix": "text = \"Go go, GO!\".lower().replace(\",\", \"\").replace(\"!\", \"\")\nprint(len(set(text.split())))   # 1",
+      "explanation": "Capital letters and punctuation make equal words look different. Lower-case and strip punctuation first."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py2-t6-x1",
+      "title": "Clean and count",
+      "prompt": "Turn the text into lower case, remove the commas and full stops, then print how many words it has.",
+      "starterCode": "text = \"Hello, world. Hello, Python.\"\n\n# clean the text and print the number of words\n",
+      "expectedOutput": "4",
+      "hint": "Chain lower() and replace(), then use len(text.split()).",
+      "solution": "text = \"Hello, world. Hello, Python.\"\n\ntext = text.lower().replace(\",\", \"\").replace(\".\", \"\")\nprint(len(text.split()))"
+    },
+    {
+      "id": "py2-t6-x2",
+      "title": "Total by city",
+      "prompt": "Each line holds a city and an amount. Add up the amounts per city in a dictionary and print the cities in alphabetical order, like `Oslo 15`.",
+      "starterCode": "data = \"\"\"Rome,5\nOslo,10\nRome,7\nOslo,5\"\"\"\n\n# build totals and print them\n",
+      "expectedOutput": "Oslo 15\nRome 12",
+      "hint": "Use splitlines(), split(\",\"), int(), and totals.get(city, 0).",
+      "solution": "data = \"\"\"Rome,5\nOslo,10\nRome,7\nOslo,5\"\"\"\n\ntotals = {}\nfor line in data.splitlines():\n    city, amount = line.split(\",\")\n    totals[city] = totals.get(city, 0) + int(amount)\nfor city in sorted(totals):\n    print(city, totals[city])"
+    },
+    {
+      "id": "py2-t6-x3",
+      "title": "Price table",
+      "prompt": "Print a table where each item name is left-aligned in 8 characters and the price is right-aligned in 7 characters with 2 decimals. The first line should be `tea        2.50`.",
+      "starterCode": "items = [(\"tea\", 2.5), (\"cake\", 12.0)]\n\n# print the table\n",
+      "expectedOutput": "tea        2.50\ncake      12.00",
+      "hint": "Use f\"{name:<8}{price:>7.2f}\".",
+      "solution": "items = [(\"tea\", 2.5), (\"cake\", 12.0)]\n\nfor name, price in items:\n    print(f\"{name:<8}{price:>7.2f}\")"
+    },
+    {
+      "id": "py2-t6-x4",
+      "title": "Shout the words",
+      "prompt": "Read one line with input(), and print its words in upper case joined by dashes.",
+      "starterCode": "line = input()\n\n# print the words in upper case, joined with dashes\n",
+      "expectedOutput": "GO-TEAM-GO",
+      "hint": "Use upper(), split() and \"-\".join(...).",
+      "solution": "line = input()\nprint(\"-\".join(line.strip().upper().split()))",
+      "stdin": "go team go\n"
+    }
+  ],
+  "summaryPoints": [
+    "split() turns a string into a list, and \"glue\".join(list) turns a list back into a string.",
+    "strip(), lower() and replace() clean text, but they return new strings, so store the result.",
+    "splitlines() gives the rows of a multi-line string, and split(\",\") gives the columns.",
+    "Values that come out of split are strings, so convert them with int() or float() for maths.",
+    "A dictionary with counts.get(word, 0) + 1 counts words, and sorted(..., key=...) ranks them.",
+    "f-string codes such as <8, >8 and .2f align columns and control decimals."
+  ],
+  "nextStep": "You can now handle and tidy text data. In the next lesson you will learn what happens when things go wrong, and how to handle errors without crashing your program.",
+  "quiz": [
+    {
+      "id": "py2-t6-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does \"a b c\".split() return?",
+      "options": [
+        "\"abc\"",
+        "[\"a\", \"b\", \"c\"]",
+        "(\"a\", \"b\", \"c\")",
+        "\"a b c\" unchanged"
+      ],
+      "answer": 1,
+      "explanation": "split with no argument cuts the string at spaces and returns a list of the pieces."
+    },
+    {
+      "id": "py2-t6-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which method removes spaces from both ends of a string?",
+      "options": [
+        "strip()",
+        "clean()",
+        "cut()",
+        "trim()"
+      ],
+      "answer": 0,
+      "explanation": "strip() removes spaces and line breaks from both ends."
+    },
+    {
+      "id": "py2-t6-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(\"-\".join([\"a\", \"b\", \"c\"]))",
+      "options": [
+        "abc",
+        "a b c",
+        "['a-b-c']",
+        "a-b-c"
+      ],
+      "answer": 3,
+      "explanation": "join puts the glue string between the items.",
+      "verified": true
+    },
+    {
+      "id": "py2-t6-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(\"a,b,c\".split(\",\"))",
+      "options": [
+        "a b c",
+        "('a', 'b', 'c')",
+        "['a', 'b', 'c']",
+        "a,b,c"
+      ],
+      "answer": 2,
+      "explanation": "Splitting at commas gives a list of three strings.",
+      "verified": true
+    },
+    {
+      "id": "py2-t6-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "s = \"  hi  \"\nprint(len(s.strip()))",
+      "options": [
+        "4",
+        "2",
+        "0",
+        "6"
+      ],
+      "answer": 1,
+      "explanation": "After strip only hi is left, which has 2 characters.",
+      "verified": true
+    },
+    {
+      "id": "py2-t6-q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why does \"Hello\".lower() not change the variable that holds \"Hello\"?",
+      "options": [
+        "Strings cannot be changed, so it returns a new string",
+        "You forgot the colon",
+        "lower needs an argument",
+        "lower works only on numbers"
+      ],
+      "answer": 0,
+      "explanation": "Strings are immutable. Methods return a new string, which you must store."
+    },
+    {
+      "id": "py2-t6-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "text = \"a\\nb\\nc\"\nprint(len(text.splitlines()))",
+      "options": [
+        "5",
+        "2",
+        "1",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "splitlines cuts at each line break, giving three lines.",
+      "verified": true
+    },
+    {
+      "id": "py2-t6-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(\"Hello World\".lower().replace(\"o\", \"0\"))",
+      "options": [
+        "Hell0 W0rld",
+        "hello world",
+        "hell0 w0rld",
+        "hell0 world"
+      ],
+      "answer": 2,
+      "explanation": "lower makes everything small, then replace swaps every o for a zero.",
+      "verified": true
+    },
+    {
+      "id": "py2-t6-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "counts = {}\nfor w in \"a b a\".split():\n    counts[w] = counts.get(w, 0) + 1\nprint(counts)",
+      "options": [
+        "{'a': 1, 'b': 1}",
+        "{'a': 2, 'b': 1}",
+        "{'a': 2}",
+        "{'b': 1, 'a': 2}"
+      ],
+      "answer": 1,
+      "explanation": "The answer is {'a': 2, 'b': 1}. The dictionary keeps the order in which keys first appear, so a comes first.",
+      "verified": true
+    },
+    {
+      "id": "py2-t6-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(f\"[{'ab':>5}]\")",
+      "options": [
+        "[   ab]",
+        "[ab   ]",
+        "[  ab ]",
+        "[ab]"
+      ],
+      "answer": 0,
+      "explanation": "> right-aligns in a field 5 characters wide, so three spaces come before ab.",
+      "verified": true
+    },
+    {
+      "id": "py2-t6-q11",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code fails with a TypeError. Why?\n\nparts = \"Ana,82\".split(\",\")\nprint(parts[1] + 5)",
+      "options": [
+        "The comma is wrong",
+        "print cannot add",
+        "split returns a tuple",
+        "parts[1] is the text \"82\", not a number"
+      ],
+      "answer": 3,
+      "explanation": "split gives strings. Convert with int(parts[1]) before adding 5."
+    },
+    {
+      "id": "py2-t6-q12",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A word counter treats \"The\" and \"the\" as different words. What is the best fix?",
+      "options": [
+        "Use strip() on the dictionary",
+        "Use join before counting",
+        "Call lower() on the text before splitting",
+        "Sort the words first"
+      ],
+      "answer": 2,
+      "explanation": "Lower-casing the text first makes equal words look equal."
+    },
+    {
+      "id": "py2-t6-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "rows = \"x,1\\ny,2\".splitlines()\ntotal = 0\nfor r in rows:\n    total += int(r.split(\",\")[1])\nprint(total)",
+      "options": [
+        "y2",
+        "3",
+        "12",
+        "x1"
+      ],
+      "answer": 1,
+      "explanation": "Each line is split at the comma, the second part is converted to int, and 1 + 2 is 3.",
+      "verified": true
+    },
+    {
+      "id": "py2-t6-q14",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "After text = \"a-b-c\".replace(\"-\", \"\").upper(), what is text?",
+      "options": [
+        "\"ABC\"",
+        "\"abc\"",
+        "[\"A\", \"B\", \"C\"]",
+        "\"A-B-C\""
+      ],
+      "answer": 0,
+      "explanation": "replace removes the dashes, then upper makes the letters big: ABC."
+    },
+    {
+      "id": "py2-t6-q15",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "How many items does \"1, 2, 3\".split(\",\") produce, and does the second item have a space?",
+      "options": [
+        "3 items and no spaces",
+        "2 items",
+        "1 item",
+        "3 items and yes, the second is \" 2\""
+      ],
+      "answer": 3,
+      "explanation": "The split is at the comma only, so the spaces stay: [\"1\", \" 2\", \" 3\"]."
+    },
+    {
+      "id": "py2-t6-q16",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line builds a line like \"tea    2.50\", with the name left-aligned in 6 characters and price with 2 decimals?",
+      "options": [
+        "\"{name:<6}\" + price",
+        "f\"{name:>6}{price:.2f}\"",
+        "f\"{name:<6}{price:7.2f}\"",
+        "name + price"
+      ],
+      "answer": 2,
+      "explanation": "< left-aligns the name, and 7.2f pads the number to a width of 7 with 2 decimals."
+    },
+    {
+      "id": "py2-t6-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You have a CSV string called data with a header row. Which gives the data rows as lists?",
+      "options": [
+        "data.splitlines().split(\",\")",
+        "[l.split(\",\") for l in data.splitlines()[1:]]",
+        "data.split()[1:]",
+        "data.join(\",\")"
+      ],
+      "answer": 1,
+      "explanation": "Split into lines, skip the header with [1:], and split each line at the commas."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "split()",
+      "definition": "A string method that cuts a string into a list of pieces.",
+      "example": "\"a b\".split()",
+      "category": "Methods"
+    },
+    {
+      "term": "join()",
+      "definition": "A string method that glues a list of strings together with the string in front of it.",
+      "example": "\"-\".join([\"a\", \"b\"])",
+      "category": "Methods"
+    },
+    {
+      "term": "splitlines()",
+      "definition": "A string method that cuts text into a list of lines.",
+      "example": "data.splitlines()",
+      "category": "Methods"
+    },
+    {
+      "term": "strip()",
+      "definition": "A string method that removes spaces and line breaks from both ends.",
+      "example": "\"  hi \".strip()",
+      "category": "Methods"
+    },
+    {
+      "term": "lower()",
+      "definition": "A string method that turns all letters into small letters.",
+      "example": "\"Hello\".lower()",
+      "category": "Methods"
+    },
+    {
+      "term": "replace()",
+      "definition": "A string method that swaps every copy of one piece of text for another.",
+      "example": "\"a-b\".replace(\"-\", \" \")",
+      "category": "Methods"
+    },
+    {
+      "term": "delimiter",
+      "definition": "The character that separates pieces of data in a string, such as a comma.",
+      "example": "\"a,b\".split(\",\")",
+      "category": "Syntax"
+    },
+    {
+      "term": "CSV",
+      "definition": "Comma-separated values: a text format with one row per line and commas between columns.",
+      "example": "name,score\\nAna,82",
+      "category": "Collections"
+    },
+    {
+      "term": "immutable",
+      "definition": "Cannot be changed after it is created. Strings are immutable, so methods return new strings.",
+      "example": "s = s.strip()",
+      "category": "Syntax"
+    },
+    {
+      "term": "word count",
+      "definition": "A dictionary that maps each word to how many times it appears.",
+      "example": "{\"the\": 3, \"cat\": 1}",
+      "category": "Collections"
+    },
+    {
+      "term": "f-string",
+      "definition": "A string with an f in front that can include values and format codes inside braces.",
+      "example": "f\"{name:<8}\"",
+      "category": "Syntax"
+    },
+    {
+      "term": "alignment",
+      "definition": "Padding a value so it fills a fixed width, to the left, right or centre.",
+      "example": "f\"{x:>6}\"",
+      "category": "Syntax"
+    },
+    {
+      "term": "format spec",
+      "definition": "The code after the colon inside an f-string that controls width, alignment and decimals.",
+      "example": "f\"{price:>7.2f}\"",
+      "category": "Syntax"
+    }
+  ]
+}

@@ -1,0 +1,710 @@
+{
+  "id": "py2-t5",
+  "language": "python",
+  "level": 2,
+  "order": 5,
+  "title": "Nested data and sorting",
+  "summary": "Work with lists of dictionaries and dictionaries of lists, and sort them with sorted, .sort, key and lambda.",
+  "minutes": 35,
+  "objectives": [
+    "Read values from nested lists and dictionaries.",
+    "Build and loop over a list of dictionaries.",
+    "Explain the difference between sorted() and .sort().",
+    "Sort with key= and a simple lambda, and use reverse.",
+    "Sort by several rules using a tuple key, and explain stability.",
+    "Use min() and max() with key to find the best item."
+  ],
+  "intro": [
+    "Real data is rarely a flat list of numbers. A school has many students, and each student has a name, an age and marks. You nearly always end up with collections inside collections.",
+    "In this lesson you will learn to read that kind of nested data, and to put it in the order you need: highest score first, newest first, shortest first."
+  ],
+  "sections": [
+    {
+      "heading": "Lists of dictionaries",
+      "body": [
+        {
+          "type": "p",
+          "text": "A dictionary describes one thing: a student, a product, a book. A list holds many things. Put them together and you get a list of dictionaries, which is the most common shape of real data."
+        },
+        {
+          "type": "p",
+          "text": "Each item in the list is a whole dictionary. You pick an item with its index, then pick a value from it with its key."
+        },
+        {
+          "type": "code",
+          "code": "people = [\n    {\"name\": \"Ana\", \"age\": 15},\n    {\"name\": \"Ben\", \"age\": 14},\n]\nprint(people[0])\nprint(people[1][\"name\"])\n\nfor person in people:\n    print(person[\"name\"], \"is\", person[\"age\"])",
+          "caption": "Output:\n{'name': 'Ana', 'age': 15}\nBen\nAna is 15\nBen is 14"
+        },
+        {
+          "type": "p",
+          "text": "In the loop, `person` is one dictionary at a time, so `person[\"name\"]` reads the name of the current person."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use a plain `for item in list:` loop and give the loop variable a singular name, such as `person` for a list called `people`. It reads like English."
+        }
+      ]
+    },
+    {
+      "heading": "Dictionaries of lists and nested access",
+      "body": [
+        {
+          "type": "p",
+          "text": "The other direction works too. A dictionary can hold lists as its values. This is handy when each key owns several things, such as a student and all of their marks."
+        },
+        {
+          "type": "code",
+          "code": "marks = {\n    \"Ana\": [7, 9, 8],\n    \"Ben\": [10, 6],\n}\nprint(marks[\"Ana\"])\nprint(marks[\"Ana\"][1])\nmarks[\"Ben\"].append(9)\nprint(marks[\"Ben\"])\nprint(len(marks[\"Ana\"]))",
+          "caption": "Output:\n[7, 9, 8]\n9\n[10, 6, 9]\n3"
+        },
+        {
+          "type": "p",
+          "text": "Read a nested value from left to right, one step at a time. `marks[\"Ana\"]` gives a list, and `[1]` picks the item at index 1 of that list. You can nest as deep as you like: each pair of square brackets takes one step further in."
+        },
+        {
+          "type": "p",
+          "text": "The thing in the middle is a real list, so all the list tools work on it, for example `.append()` and `len()`."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "If a key is missing, `marks[\"Zed\"]` raises a `KeyError`. Use `marks.get(\"Zed\", [])` when a missing key is possible."
+        }
+      ]
+    },
+    {
+      "heading": "sorted() and .sort()",
+      "body": [
+        {
+          "type": "p",
+          "text": "Python has two ways to sort a list. They look alike but behave differently."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Tool",
+            "What it does",
+            "Returns"
+          ],
+          "rows": [
+            [
+              "`sorted(items)`",
+              "Makes a new sorted list. The original stays unchanged.",
+              "The new list"
+            ],
+            [
+              "`items.sort()`",
+              "Sorts the list itself, in place.",
+              "None"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "nums = [5, 2, 9, 1]\nnew_list = sorted(nums)\nprint(new_list)\nprint(nums)\n\nnums.sort()\nprint(nums)",
+          "caption": "Output:\n[1, 2, 5, 9]\n[5, 2, 9, 1]\n[1, 2, 5, 9]"
+        },
+        {
+          "type": "p",
+          "text": "`sorted()` works on any collection, such as a tuple, a set or the keys of a dictionary, and always gives back a list. `.sort()` only exists on lists."
+        },
+        {
+          "type": "p",
+          "text": "Both accept `reverse=True` to sort from biggest to smallest."
+        },
+        {
+          "type": "code",
+          "code": "nums = [5, 2, 9, 1]\nprint(sorted(nums, reverse=True))",
+          "caption": "Output:\n[9, 5, 2, 1]"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`.sort()` returns `None`. Writing `nums = nums.sort()` throws your list away and leaves `None` in `nums`."
+        }
+      ]
+    },
+    {
+      "heading": "Sorting with key= and lambda",
+      "body": [
+        {
+          "type": "p",
+          "text": "Numbers and words sort easily, but how does Python sort a list of dictionaries? It cannot guess which field you care about, so you tell it with `key=`."
+        },
+        {
+          "type": "p",
+          "text": "The `key` is a small function. Python calls it once for each item, and sorts the items by the value it gets back. A tiny function is easy to write with `lambda`. A lambda is just a function with no name, written on one line."
+        },
+        {
+          "type": "code",
+          "code": "def get_score(student):\n    return student[\"score\"]\n\nscore_of = lambda student: student[\"score\"]\n\nitem = {\"name\": \"Ana\", \"score\": 82}\nprint(get_score(item))\nprint(score_of(item))",
+          "caption": "Output:\n82\n82"
+        },
+        {
+          "type": "p",
+          "text": "Both do exactly the same thing. Read `lambda student: student[\"score\"]` as \"given a student, give back the score\". The word after `lambda` is the parameter, and what follows the colon is the result."
+        },
+        {
+          "type": "p",
+          "text": "Normally you write the lambda straight inside the `key=` argument. Built-in functions work as keys too, for example `key=len` to sort words by length."
+        },
+        {
+          "type": "code",
+          "code": "words = [\"pear\", \"fig\", \"banana\", \"kiwi\"]\nprint(sorted(words, key=len))\nprint(sorted(words, key=len, reverse=True))",
+          "caption": "Output:\n['fig', 'pear', 'kiwi', 'banana']\n['banana', 'pear', 'kiwi', 'fig']"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "`key=` only changes what Python compares. The items themselves are not changed, and the whole dictionary is returned in the result."
+        }
+      ]
+    },
+    {
+      "heading": "Several rules, stability, min and max",
+      "body": [
+        {
+          "type": "p",
+          "text": "To sort by more than one rule, let the key return a tuple. Python compares tuples one position at a time: it looks at the first value, and only uses the second to break ties."
+        },
+        {
+          "type": "p",
+          "text": "To sort one rule downwards and another upwards with numbers, put a minus sign in front of the number you want reversed. For text, sort in two steps instead, as the next point explains."
+        },
+        {
+          "type": "p",
+          "text": "Python's sort is stable. That means items that compare as equal stay in their original order. This gives you a neat trick: sort by the less important rule first, then by the more important rule."
+        },
+        {
+          "type": "p",
+          "text": "`min()` and `max()` also accept `key=`. They give back the whole item that wins, not just the value."
+        },
+        {
+          "type": "code",
+          "code": "scores = [(\"Ana\", 82), (\"Ben\", 95), (\"Cara\", 82)]\nprint(max(scores, key=lambda s: s[1]))\nprint(min(scores, key=lambda s: s[1]))",
+          "caption": "Output:\n('Ben', 95)\n('Ana', 82)"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "If two items tie for the best, `min` and `max` return the first one they meet."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py2-t5-e1",
+      "title": "Reading nested data",
+      "description": "Loop over a list of dictionaries and pull out values.",
+      "code": "students = [\n    {\"name\": \"Ana\", \"score\": 82, \"age\": 15},\n    {\"name\": \"Ben\", \"score\": 95, \"age\": 14},\n    {\"name\": \"Cara\", \"score\": 82, \"age\": 14},\n    {\"name\": \"Dev\", \"score\": 70, \"age\": 15},\n]\n\nprint(students[1][\"name\"])\ntotal = 0\nfor s in students:\n    total += s[\"score\"]\nprint(\"Average:\", total / len(students))\n\nnames = [s[\"name\"] for s in students]\nprint(names)\n\nteams = {\"red\": [\"Ana\", \"Ben\"], \"blue\": [\"Cara\"]}\nprint(len(teams[\"red\"]), teams[\"red\"][-1])",
+      "runnable": true,
+      "expectedOutput": "Ben\nAverage: 82.25\n['Ana', 'Ben', 'Cara', 'Dev']\n2 Ben",
+      "lineByLine": [
+        {
+          "lines": "1-6",
+          "text": "A list of four dictionaries, one per student."
+        },
+        {
+          "lines": "8",
+          "text": "Two steps: item 1 of the list, then the key \"name\"."
+        },
+        {
+          "lines": "9-11",
+          "text": "The loop adds each score to a running total."
+        },
+        {
+          "lines": "13",
+          "text": "A comprehension collects one field from every dictionary."
+        },
+        {
+          "lines": "16-17",
+          "text": "A dictionary of lists: the red list has two names, and index -1 is the last."
+        }
+      ]
+    },
+    {
+      "id": "py2-t5-e2",
+      "title": "Sorting dictionaries with key",
+      "description": "Sort the students by score, highest first.",
+      "code": "students = [\n    {\"name\": \"Ana\", \"score\": 82, \"age\": 15},\n    {\"name\": \"Ben\", \"score\": 95, \"age\": 14},\n    {\"name\": \"Cara\", \"score\": 82, \"age\": 14},\n    {\"name\": \"Dev\", \"score\": 70, \"age\": 15},\n]\n\nbest_first = sorted(students, key=lambda s: s[\"score\"], reverse=True)\nfor s in best_first:\n    print(s[\"name\"], s[\"score\"])\n\nprint(\"Original first:\", students[0][\"name\"])\n\nstudents.sort(key=lambda s: s[\"name\"], reverse=True)\nprint(\"After sort:\", students[0][\"name\"])",
+      "runnable": true,
+      "expectedOutput": "Ben 95\nAna 82\nCara 82\nDev 70\nOriginal first: Ana\nAfter sort: Dev",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "`sorted` builds a new list, using each student's score as the key."
+        },
+        {
+          "lines": "9-10",
+          "text": "Print the new order."
+        },
+        {
+          "lines": "12",
+          "text": "The original list is untouched by `sorted`."
+        },
+        {
+          "lines": "14-15",
+          "text": ".sort changes the list itself, so Dev is now first (names from Z to A)."
+        }
+      ]
+    },
+    {
+      "id": "py2-t5-e3",
+      "title": "Sorting by several rules",
+      "description": "Highest score first, then youngest, and a min/max lookup.",
+      "code": "students = [\n    {\"name\": \"Ana\", \"score\": 82, \"age\": 15},\n    {\"name\": \"Ben\", \"score\": 95, \"age\": 14},\n    {\"name\": \"Cara\", \"score\": 82, \"age\": 14},\n    {\"name\": \"Dev\", \"score\": 70, \"age\": 15},\n]\n\nranked = sorted(students, key=lambda s: (-s[\"score\"], s[\"age\"]))\nfor s in ranked:\n    print(s[\"name\"], s[\"score\"], s[\"age\"])\n\nyoungest = min(students, key=lambda s: s[\"age\"])\nprint(\"Youngest:\", youngest[\"name\"])\nhighest = max(students, key=lambda s: s[\"score\"])\nprint(\"Highest:\", highest[\"name\"])",
+      "runnable": true,
+      "expectedOutput": "Ben 95 14\nCara 82 14\nAna 82 15\nDev 70 15\nYoungest: Ben\nHighest: Ben",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "The key is a tuple. The minus sign makes bigger scores come first."
+        },
+        {
+          "lines": "9-10",
+          "text": "Ana and Cara both have 82, so their age breaks the tie."
+        },
+        {
+          "lines": "12",
+          "text": "`min` with a key returns the whole dictionary with the smallest age. Ben and Cara are both 14, and Ben comes first."
+        },
+        {
+          "lines": "14",
+          "text": "`max` returns the whole dictionary with the biggest score."
+        }
+      ]
+    },
+    {
+      "id": "py2-t5-e4",
+      "title": "Stability: sort in two steps",
+      "description": "Sort by name first, then by score. Equal scores keep the name order.",
+      "code": "students = [\n    {\"name\": \"Ana\", \"score\": 82, \"age\": 15},\n    {\"name\": \"Ben\", \"score\": 95, \"age\": 14},\n    {\"name\": \"Cara\", \"score\": 82, \"age\": 14},\n    {\"name\": \"Dev\", \"score\": 70, \"age\": 15},\n]\n\nstudents.sort(key=lambda s: s[\"name\"], reverse=True)\nstudents.sort(key=lambda s: s[\"score\"])\nfor s in students:\n    print(s[\"score\"], s[\"name\"])",
+      "runnable": true,
+      "expectedOutput": "70 Dev\n82 Cara\n82 Ana\n95 Ben",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "First sort: names from Z to A."
+        },
+        {
+          "lines": "9",
+          "text": "Second sort: by score. Equal scores are not reshuffled."
+        },
+        {
+          "lines": "10-11",
+          "text": "Cara comes before Ana in the 82 group, because she was first after the name sort."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using the result of .sort()",
+      "wrong": "nums = [3, 1, 2]\nnums = nums.sort()\nprint(nums)   # None",
+      "fix": "nums = [3, 1, 2]\nnums.sort()\nprint(nums)   # [1, 2, 3]",
+      "explanation": ".sort() changes the list in place and returns None. Either call it on its own line, or use sorted() when you want a new list."
+    },
+    {
+      "title": "Calling the function inside key",
+      "wrong": "words = [\"pear\", \"fig\"]\nsorted(words, key=len(words))   # TypeError",
+      "fix": "words = [\"pear\", \"fig\"]\nsorted(words, key=len)   # no brackets",
+      "explanation": "key wants a function itself, not the result of calling it. Leave off the brackets so Python can call it for each item."
+    },
+    {
+      "title": "Sorting dictionaries without a key",
+      "wrong": "people = [{\"n\": \"Ana\"}, {\"n\": \"Ben\"}]\nsorted(people)   # TypeError",
+      "fix": "people = [{\"n\": \"Ana\"}, {\"n\": \"Ben\"}]\nsorted(people, key=lambda p: p[\"n\"])",
+      "explanation": "Python cannot decide whether one dictionary is smaller than another. Always tell it which value to compare with key=."
+    },
+    {
+      "title": "Reading a nested value in the wrong order",
+      "wrong": "marks = {\"Ana\": [7, 9]}\nprint(marks[1][\"Ana\"])   # KeyError",
+      "fix": "marks = {\"Ana\": [7, 9]}\nprint(marks[\"Ana\"][1])   # 9",
+      "explanation": "Go in the same order the data is built. The outer value is a dictionary, so use the key first, then the index."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py2-t5-x1",
+      "title": "Cheapest first",
+      "prompt": "The list `items` holds dictionaries with a `name` and a `price`. Sort them from cheapest to most expensive and print each name on its own line.",
+      "starterCode": "items = [\n    {\"name\": \"lamp\", \"price\": 30},\n    {\"name\": \"pen\", \"price\": 2},\n    {\"name\": \"book\", \"price\": 12},\n]\n\n# sort items by price and print the names\n",
+      "expectedOutput": "pen\nbook\nlamp",
+      "hint": "Use sorted(items, key=lambda i: i[\"price\"]) in a for loop.",
+      "solution": "items = [\n    {\"name\": \"lamp\", \"price\": 30},\n    {\"name\": \"pen\", \"price\": 2},\n    {\"name\": \"book\", \"price\": 12},\n]\n\nfor item in sorted(items, key=lambda i: i[\"price\"]):\n    print(item[\"name\"])"
+    },
+    {
+      "id": "py2-t5-x2",
+      "title": "Two rules",
+      "prompt": "Sort the players by points, highest first. Players with the same points should be in alphabetical order. Print lines like `Zed 9`.",
+      "starterCode": "players = [(\"Zed\", 9), (\"Amy\", 7), (\"Bob\", 9), (\"Cy\", 7)]\n\n# sort and print\n",
+      "expectedOutput": "Bob 9\nZed 9\nAmy 7\nCy 7",
+      "hint": "Return a tuple from the key: (-points, name). The minus sign reverses the points.",
+      "solution": "players = [(\"Zed\", 9), (\"Amy\", 7), (\"Bob\", 9), (\"Cy\", 7)]\n\nfor name, pts in sorted(players, key=lambda p: (-p[1], p[0])):\n    print(name, pts)"
+    },
+    {
+      "id": "py2-t5-x3",
+      "title": "Longest word",
+      "prompt": "Print the longest word in the list using max with a key, then the shortest using min.",
+      "starterCode": "words = [\"apple\", \"fig\", \"banana\", \"kiwi\"]\n\n# print the longest, then the shortest\n",
+      "expectedOutput": "banana\nfig",
+      "hint": "Both min and max accept key=len.",
+      "solution": "words = [\"apple\", \"fig\", \"banana\", \"kiwi\"]\n\nprint(max(words, key=len))\nprint(min(words, key=len))"
+    }
+  ],
+  "summaryPoints": [
+    "A list of dictionaries holds one record per item; read a value with item[\"key\"] inside a loop.",
+    "Read nested values step by step: data[\"Ana\"][1] means key first, then index.",
+    "sorted() returns a new list; .sort() changes the list and returns None.",
+    "key= takes a function, often a short lambda, that says what to compare; reverse=True flips the order.",
+    "A key that returns a tuple sorts by several rules, and the sort is stable so ties keep their order.",
+    "min() and max() accept key= and return the whole winning item."
+  ],
+  "nextStep": "You can now organise and order structured data. In the next lesson you will work with text: splitting, joining, cleaning and counting words, and shaping the output into neat tables.",
+  "quiz": [
+    {
+      "id": "py2-t5-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a list of dictionaries?",
+      "options": [
+        "A dictionary that contains a list",
+        "A list where each item is a dictionary",
+        "A list of keys",
+        "A sorted dictionary"
+      ],
+      "answer": 1,
+      "explanation": "Each item in the list is a whole dictionary, for example one dictionary per student."
+    },
+    {
+      "id": "py2-t5-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which of these changes the original list and returns None?",
+      "options": [
+        "nums.sort()",
+        "max(nums)",
+        "len(nums)",
+        "sorted(nums)"
+      ],
+      "answer": 0,
+      "explanation": ".sort() sorts the list in place and returns None. sorted() builds a new list."
+    },
+    {
+      "id": "py2-t5-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "data = {\"Ana\": [7, 9, 8]}\nprint(data[\"Ana\"][1])",
+      "options": [
+        "8",
+        "[7, 9, 8]",
+        "7",
+        "9"
+      ],
+      "answer": 3,
+      "explanation": "data[\"Ana\"] is the list, and index 1 of that list is 9.",
+      "verified": true
+    },
+    {
+      "id": "py2-t5-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "nums = [3, 1, 2]\nprint(sorted(nums))\nprint(nums)",
+      "options": [
+        "[3, 1, 2]\n[1, 2, 3]",
+        "[1, 2, 3]\nNone",
+        "[1, 2, 3]\n[3, 1, 2]",
+        "[1, 2, 3]\n[1, 2, 3]"
+      ],
+      "answer": 2,
+      "explanation": "sorted gives a new list and leaves nums alone, so nums is printed unchanged.",
+      "verified": true
+    },
+    {
+      "id": "py2-t5-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "nums = [4, 8, 6]\nprint(sorted(nums, reverse=True))",
+      "options": [
+        "[6, 8, 4]",
+        "[8, 6, 4]",
+        "[4, 6, 8]",
+        "[8, 4, 6]"
+      ],
+      "answer": 1,
+      "explanation": "reverse=True sorts from biggest to smallest.",
+      "verified": true
+    },
+    {
+      "id": "py2-t5-q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does lambda x: x * 2 mean in plain words?",
+      "options": [
+        "A small nameless function that gives back x times 2",
+        "A list of doubled values",
+        "A key that sorts x",
+        "A loop that doubles x"
+      ],
+      "answer": 0,
+      "explanation": "A lambda is a small function written on one line. The part after the colon is what it returns."
+    },
+    {
+      "id": "py2-t5-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "words = [\"pear\", \"fig\", \"banana\"]\nprint(sorted(words, key=len))",
+      "options": [
+        "['pear', 'fig', 'banana']",
+        "['banana', 'pear', 'fig']",
+        "['fig', 'banana', 'pear']",
+        "['fig', 'pear', 'banana']"
+      ],
+      "answer": 3,
+      "explanation": "The words are ordered by length: fig has 3 letters, pear 4, banana 6.",
+      "verified": true
+    },
+    {
+      "id": "py2-t5-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "pairs = [(\"a\", 3), (\"b\", 1), (\"c\", 2)]\nprint(max(pairs, key=lambda p: p[1]))",
+      "options": [
+        "3",
+        "('c', 2)",
+        "('a', 3)",
+        "('b', 1)"
+      ],
+      "answer": 2,
+      "explanation": "max with a key returns the whole item with the biggest key. That is ('a', 3), not just the number.",
+      "verified": true
+    },
+    {
+      "id": "py2-t5-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "data = [(\"x\", 2), (\"y\", 1), (\"z\", 2)]\ndata.sort(key=lambda d: d[1])\nprint(data)",
+      "options": [
+        "[('y', 1), ('z', 2), ('x', 2)]",
+        "[('y', 1), ('x', 2), ('z', 2)]",
+        "[('x', 2), ('y', 1), ('z', 2)]",
+        "[('z', 2), ('x', 2), ('y', 1)]"
+      ],
+      "answer": 1,
+      "explanation": "The sort is stable, so x and z, which tie on 2, stay in their original order.",
+      "verified": true
+    },
+    {
+      "id": "py2-t5-q10",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does it mean that Python's sort is stable?",
+      "options": [
+        "Items that compare equal keep their original order",
+        "It is faster for small lists",
+        "It sorts the original list only",
+        "It never raises errors"
+      ],
+      "answer": 0,
+      "explanation": "Stable sorting does not reshuffle ties. That is why two-step sorting works."
+    },
+    {
+      "id": "py2-t5-q11",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code prints None. Why?\n\nnums = [3, 1, 2]\nnums = nums.sort()\nprint(nums)",
+      "options": [
+        "nums is empty",
+        "print cannot show lists",
+        "sort needs a key",
+        "sort returns None and it was stored in nums"
+      ],
+      "answer": 3,
+      "explanation": ".sort() returns None. The assignment replaces the list with that None."
+    },
+    {
+      "id": "py2-t5-q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "sorted(people) fails with a TypeError, where people is a list of dictionaries. What is the fix?",
+      "options": [
+        "Use .sort() with brackets",
+        "Reverse the list first",
+        "Use sorted(people, key=...) to say which value to compare",
+        "Convert the list to a set"
+      ],
+      "answer": 2,
+      "explanation": "Python cannot compare dictionaries, so give it a key such as lambda p: p[\"age\"]."
+    },
+    {
+      "id": "py2-t5-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "rows = [(\"b\", 2), (\"a\", 2), (\"c\", 5)]\nrows.sort(key=lambda r: (-r[1], r[0]))\nprint(rows[0][0], rows[1][0], rows[2][0])",
+      "options": [
+        "c b a",
+        "c a b",
+        "a b c",
+        "b a c"
+      ],
+      "answer": 1,
+      "explanation": "The key puts the biggest number first, and ties go in alphabetical order: c, then a, then b.",
+      "verified": true
+    },
+    {
+      "id": "py2-t5-q14",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "a = [{\"n\": 1}, {\"n\": 3}, {\"n\": 2}]\nb = sorted(a, key=lambda d: d[\"n\"])\nb[0][\"n\"] = 99\nprint(a[0][\"n\"], b[0][\"n\"])",
+      "options": [
+        "99 99",
+        "99 1",
+        "1 1",
+        "1 99"
+      ],
+      "answer": 0,
+      "explanation": "sorted copies the list but not the dictionaries inside. b[0] is the same dictionary as a[0], so changing it through b shows up in a too.",
+      "verified": true
+    },
+    {
+      "id": "py2-t5-q15",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "scores = [(\"Ana\", 80), (\"Ben\", 90), (\"Cy\", 80)]\nscores.sort(key=lambda s: s[0], reverse=True)\nscores.sort(key=lambda s: s[1])\n\nWhat is the first name in scores at the end?",
+      "options": [
+        "Not possible to tell",
+        "Ana",
+        "Ben",
+        "Cy"
+      ],
+      "answer": 3,
+      "explanation": "After the first sort the order is Cy, Ben, Ana. The second sort puts the 80s first, keeping their order, so Cy comes first."
+    },
+    {
+      "id": "py2-t5-q16",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "With data = {\"a\": [1, 2], \"b\": [3]}, what is len(data[\"a\"]) + data[\"b\"][0]?",
+      "options": [
+        "6",
+        "3",
+        "5",
+        "4"
+      ],
+      "answer": 2,
+      "explanation": "len(data[\"a\"]) is 2 and data[\"b\"][0] is 3, so the sum is 5."
+    },
+    {
+      "id": "py2-t5-q17",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You have a list of dictionaries called books, each with a \"pages\" key. Which line gives the book with the most pages?",
+      "options": [
+        "max(books)",
+        "max(books, key=lambda b: b[\"pages\"])",
+        "sorted(books)[0]",
+        "books.max(\"pages\")"
+      ],
+      "answer": 1,
+      "explanation": "max with a key returns the whole item whose key is biggest."
+    },
+    {
+      "id": "py2-t5-q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which key sorts a list of (name, age) tuples by age from oldest to youngest, and by name A to Z when ages tie?",
+      "options": [
+        "lambda p: (-p[1], p[0])",
+        "lambda p: (p[0], -p[1])",
+        "lambda p: -p[0]",
+        "lambda p: (p[1], p[0])"
+      ],
+      "answer": 0,
+      "explanation": "A minus sign on the age reverses it, and the name comes second to break ties."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "nested data",
+      "definition": "Data that has collections inside other collections, such as a list of dictionaries.",
+      "example": "[{\"a\": [1, 2]}]",
+      "category": "Collections"
+    },
+    {
+      "term": "list of dictionaries",
+      "definition": "A list in which every item is a dictionary, often one per record.",
+      "example": "[{\"name\": \"Ana\"}, {\"name\": \"Ben\"}]",
+      "category": "Collections"
+    },
+    {
+      "term": "sorted()",
+      "definition": "A built-in function that returns a new sorted list and leaves the original alone.",
+      "example": "sorted([3, 1, 2])",
+      "category": "Collections"
+    },
+    {
+      "term": "sort()",
+      "definition": "A list method that sorts the list in place and returns None.",
+      "example": "nums.sort()",
+      "category": "Methods"
+    },
+    {
+      "term": "key",
+      "definition": "A function given to sorted, sort, min or max that says what value to compare.",
+      "example": "sorted(words, key=len)",
+      "category": "Syntax"
+    },
+    {
+      "term": "lambda",
+      "definition": "A small function with no name, written on one line.",
+      "example": "lambda s: s[\"score\"]",
+      "category": "Syntax"
+    },
+    {
+      "term": "reverse",
+      "definition": "An option that sorts from largest to smallest when set to True.",
+      "example": "sorted(nums, reverse=True)",
+      "category": "Syntax"
+    },
+    {
+      "term": "stable sort",
+      "definition": "A sort that keeps equal items in their original order.",
+      "example": "# sort by name, then by score",
+      "category": "Collections"
+    },
+    {
+      "term": "tie",
+      "definition": "Two items that give the same key value when sorting.",
+      "example": "# two students with 82 points",
+      "category": "Collections"
+    },
+    {
+      "term": "tuple key",
+      "definition": "A key that returns a tuple, so you can sort by several rules.",
+      "example": "key=lambda s: (-s[\"score\"], s[\"age\"])",
+      "category": "Collections"
+    },
+    {
+      "term": "min() and max()",
+      "definition": "Built-ins that return the smallest or largest item, and accept key= to change the comparison.",
+      "example": "max(items, key=len)",
+      "category": "Methods"
+    },
+    {
+      "term": "in place",
+      "definition": "Changing the existing list itself instead of making a new one.",
+      "example": "nums.sort()",
+      "category": "Collections"
+    }
+  ]
+}

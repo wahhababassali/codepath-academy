@@ -1,0 +1,832 @@
+{
+  "id": "js1-t6",
+  "language": "javascript",
+  "level": 1,
+  "order": 6,
+  "title": "Functions",
+  "summary": "Package code into reusable functions with parameters and return values, and learn arrow functions, default parameters and scope.",
+  "minutes": 35,
+  "objectives": [
+    "Write a function with a declaration, a function expression and an arrow function.",
+    "Use parameters and arguments to pass values in, and return to get a value out.",
+    "Explain the difference between return and console.log, and why a function can give back undefined.",
+    "Use default parameters and a simple rest parameter.",
+    "Make functions call other functions to split a problem into small steps.",
+    "Explain block scope, function scope and hoisting at a basic level, and describe a pure function."
+  ],
+  "intro": [
+    "So far every line of code you wrote ran once, from top to bottom. A **function** lets you give a block of code a name, so you can run it again and again, from anywhere, with different values each time.",
+    "Functions are the main way programmers keep code short, tidy and easy to fix. In this lesson you will write them in three different styles, pass values in and out, and learn where variables live."
+  ],
+  "sections": [
+    {
+      "heading": "Your first function",
+      "body": [
+        {
+          "type": "p",
+          "text": "A function has a **name**, a pair of parentheses and a body in curly braces. Writing it is called **declaring** the function. Running it is called **calling** it. You call a function by writing its name followed by parentheses."
+        },
+        {
+          "type": "code",
+          "code": "function sayHello() {\n  console.log(\"Hello!\");\n}\n\nsayHello();\nsayHello();",
+          "caption": "Output:\nHello!\nHello!"
+        },
+        {
+          "type": "p",
+          "text": "Declaring a function does nothing by itself. The body only runs when you call it. This one is called twice, so it prints twice."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Name a function after what it does, usually starting with a verb: `calculateTotal`, `printReceipt`, `isEven`. Use camelCase, like variables."
+        }
+      ]
+    },
+    {
+      "heading": "Parameters and arguments",
+      "body": [
+        {
+          "type": "p",
+          "text": "Most functions need some input. The names inside the parentheses of the declaration are **parameters**. The real values you pass when you call the function are **arguments**."
+        },
+        {
+          "type": "code",
+          "code": "function greet(name) {\n  console.log(\"Hello, \" + name + \"!\");\n}\n\ngreet(\"Mia\");\ngreet(\"Leo\");",
+          "caption": "Output:\nHello, Mia!\nHello, Leo!"
+        },
+        {
+          "type": "p",
+          "text": "Here `name` is the parameter. `\"Mia\"` and `\"Leo\"` are arguments. Inside the function, `name` is a variable that holds whichever argument was passed. A function can have several parameters, separated by commas. Arguments are matched by position."
+        },
+        {
+          "type": "code",
+          "code": "function rectangleArea(width, height) {\n  console.log(width * height);\n}\n\nrectangleArea(3, 4);",
+          "caption": "Output: 12"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "People often mix up the two words. A simple way to remember: a parameter is the empty slot in the recipe, an argument is the ingredient you put in it."
+        }
+      ]
+    },
+    {
+      "heading": "return gives a value back",
+      "body": [
+        {
+          "type": "p",
+          "text": "Printing a value shows it on the screen, but the rest of your program cannot use it. The **return** statement sends a value back to the place where the function was called. That result is called the **return value**."
+        },
+        {
+          "type": "code",
+          "code": "function add(a, b) {\n  return a + b;\n}\n\nconst sum = add(2, 3);\nconsole.log(sum);\nconsole.log(add(10, 5) * 2);",
+          "caption": "Output:\n5\n30"
+        },
+        {
+          "type": "p",
+          "text": "A call like `add(2, 3)` is replaced by its return value, so you can store it in a variable or use it inside a bigger expression. The function itself does not print anything. `console.log` does that."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`return` also ends the function straight away. Any code written after it in the same function never runs."
+        },
+        {
+          "type": "p",
+          "text": "If a function does not return anything, the result of calling it is **undefined**. This happens when you forget `return`, or when the function only prints."
+        },
+        {
+          "type": "code",
+          "code": "function sayHi() {\n  console.log(\"hi\");\n}\n\nconst result = sayHi();\nconsole.log(result);",
+          "caption": "Output:\nhi\nundefined"
+        }
+      ]
+    },
+    {
+      "heading": "Three ways to write a function",
+      "body": [
+        {
+          "type": "p",
+          "text": "JavaScript has more than one style. They all make functions that you call in the same way."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Style",
+            "Example"
+          ],
+          "rows": [
+            [
+              "Declaration",
+              "`function double(n) { return n * 2; }`"
+            ],
+            [
+              "Function expression",
+              "`const double = function (n) { return n * 2; };`"
+            ],
+            [
+              "Arrow function",
+              "`const double = (n) => n * 2;`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A **function expression** stores a nameless function in a variable. An **arrow function** is a shorter way to write one, using `=>`."
+        },
+        {
+          "type": "code",
+          "code": "const square = (n) => {\n  return n * n;\n};\n\nconst cube = (n) => n * n * n;\n\nconsole.log(square(4));\nconsole.log(cube(2));",
+          "caption": "Output:\n16\n8"
+        },
+        {
+          "type": "p",
+          "text": "When the body is a single expression you can drop the curly braces and the word `return`. The value is returned automatically. With one parameter, the parentheses are optional too (`n => n * 2`), but this course keeps them for clarity."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Pick one style and use it consistently. Declarations are great for the main named functions of a program. Arrow functions are popular for short helpers."
+        }
+      ]
+    },
+    {
+      "heading": "Default and rest parameters",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **default parameter** gives a value to use when no argument is passed (or when it is `undefined`)."
+        },
+        {
+          "type": "code",
+          "code": "function greet(name = \"friend\") {\n  return \"Hello, \" + name;\n}\n\nconsole.log(greet());\nconsole.log(greet(\"Mia\"));",
+          "caption": "Output:\nHello, friend\nHello, Mia"
+        },
+        {
+          "type": "p",
+          "text": "A **rest parameter** collects any number of extra arguments into an array. It is written with three dots and must be the last parameter."
+        },
+        {
+          "type": "code",
+          "code": "function total(...numbers) {\n  let sum = 0;\n  for (const n of numbers) {\n    sum += n;\n  }\n  return sum;\n}\n\nconsole.log(total(1, 2, 3));\nconsole.log(total(10, 20));",
+          "caption": "Output:\n6\n30"
+        },
+        {
+          "type": "p",
+          "text": "Inside the function, `numbers` is a normal array, so a for...of loop works. You will learn more about arrays in the next lesson."
+        }
+      ]
+    },
+    {
+      "heading": "Functions calling functions",
+      "body": [
+        {
+          "type": "p",
+          "text": "A function body can call other functions. This lets you break a big job into small, named steps, each easy to understand and test."
+        },
+        {
+          "type": "code",
+          "code": "function square(n) {\n  return n * n;\n}\n\nfunction sumOfSquares(a, b) {\n  return square(a) + square(b);\n}\n\nconsole.log(sumOfSquares(3, 4));",
+          "caption": "Output: 25"
+        },
+        {
+          "type": "p",
+          "text": "Here `sumOfSquares` uses `square` twice. Each call gets its own set of values, so the two calls do not disturb each other."
+        },
+        {
+          "type": "p",
+          "text": "A **pure function** is one that always gives the same result for the same arguments, and changes nothing outside itself (it does not print, and it does not modify outside variables). `square` is pure. Pure functions are easy to reason about, so aim for them when you can."
+        },
+        {
+          "type": "code",
+          "code": "let count = 0;\n\nfunction addOne() {\n  count++;       // changes something outside: not pure\n  return count;\n}"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Small functions that do one job and return a value are the easiest to reuse. Let one function calculate, and another one print."
+        }
+      ]
+    },
+    {
+      "heading": "Scope and hoisting",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Scope** is the part of the program where a variable can be seen. A variable made with `let` or `const` lives only inside the nearest pair of curly braces. This is called **block scope**. Variables made inside a function (including its parameters) cannot be seen outside it. That is **function scope**."
+        },
+        {
+          "type": "code",
+          "code": "const message = \"outside\";\n\nfunction show() {\n  const secret = \"inside\";\n  console.log(message);\n  console.log(secret);\n}\n\nshow();\n// console.log(secret);  // would crash: secret is not defined",
+          "caption": "Output:\noutside\ninside"
+        },
+        {
+          "type": "p",
+          "text": "A function can read variables from outside it, but the outside cannot read what is inside. Even if a name is used in both places, they are separate variables."
+        },
+        {
+          "type": "code",
+          "code": "let x = \"outer\";\n\nfunction demo() {\n  let x = \"inner\";\n  console.log(x);\n}\n\ndemo();\nconsole.log(x);",
+          "caption": "Output:\ninner\nouter"
+        },
+        {
+          "type": "p",
+          "text": "**Hoisting** means JavaScript reads function declarations before running the program. So you can call a declared function above the line where you wrote it."
+        },
+        {
+          "type": "code",
+          "code": "console.log(double(4));\n\nfunction double(n) {\n  return n * 2;\n}",
+          "caption": "Output: 8"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Hoisting does not help function expressions and arrow functions. They are stored in a `const`, which cannot be used before the line that creates it. Calling it too early crashes with a ReferenceError."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js1-t6-e1",
+      "title": "A function that returns",
+      "description": "Declare a function, call it and use the value it returns.",
+      "code": "function fullName(first, last) {\n  return first + \" \" + last;\n}\n\nconst name = fullName(\"Ada\", \"Lovelace\");\nconsole.log(name);\nconsole.log(fullName(\"Alan\", \"Turing\").length);",
+      "runnable": true,
+      "expectedOutput": "Ada Lovelace\n11",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "The function joins two names with a space and returns the text. It prints nothing itself."
+        },
+        {
+          "lines": "5",
+          "text": "The return value is stored in a variable."
+        },
+        {
+          "lines": "6",
+          "text": "The variable is printed here, outside the function."
+        },
+        {
+          "lines": "7",
+          "text": "A call can be used like any value. The returned text \"Alan Turing\" has 10 letters plus a space, so its length is 11."
+        }
+      ]
+    },
+    {
+      "id": "js1-t6-e2",
+      "title": "Three styles, same result",
+      "description": "A declaration, an expression and an arrow function that all double a number.",
+      "code": "function double1(n) {\n  return n * 2;\n}\n\nconst double2 = function (n) {\n  return n * 2;\n};\n\nconst double3 = (n) => n * 2;\n\nconsole.log(double1(5), double2(5), double3(5));",
+      "runnable": true,
+      "expectedOutput": "10 10 10",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "A function declaration."
+        },
+        {
+          "lines": "5-7",
+          "text": "A function expression, stored in a const. Note the semicolon at the end."
+        },
+        {
+          "lines": "9",
+          "text": "An arrow function with a one-line body. The value is returned automatically."
+        },
+        {
+          "lines": "11",
+          "text": "All three are called in the same way."
+        }
+      ]
+    },
+    {
+      "id": "js1-t6-e3",
+      "title": "Defaults and rest",
+      "description": "A default parameter and a rest parameter in action.",
+      "code": "function price(amount, tax = 10) {\n  return amount + (amount * tax) / 100;\n}\n\nfunction largest(...numbers) {\n  let best = numbers[0];\n  for (const n of numbers) {\n    if (n > best) {\n      best = n;\n    }\n  }\n  return best;\n}\n\nconsole.log(price(200));\nconsole.log(price(200, 50));\nconsole.log(largest(4, 9, 2));",
+      "runnable": true,
+      "expectedOutput": "220\n300\n9",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "If no tax is passed, 10 is used."
+        },
+        {
+          "lines": "5-13",
+          "text": "The rest parameter collects all arguments in an array. The loop keeps the biggest one."
+        },
+        {
+          "lines": "15-16",
+          "text": "The first call uses the default tax. The second call replaces it with 50."
+        },
+        {
+          "lines": "17",
+          "text": "Any number of arguments can be passed to largest."
+        }
+      ]
+    },
+    {
+      "id": "js1-t6-e4",
+      "title": "Small steps that call each other",
+      "description": "Split a job into a calculating function and a printing function.",
+      "code": "function celsiusToFahrenheit(c) {\n  return c * 9 / 5 + 32;\n}\n\nfunction describe(c) {\n  const f = celsiusToFahrenheit(c);\n  console.log(c + \" C is \" + f + \" F\");\n}\n\ndescribe(0);\ndescribe(100);",
+      "runnable": true,
+      "expectedOutput": "0 C is 32 F\n100 C is 212 F",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "A pure helper that only calculates and returns."
+        },
+        {
+          "lines": "5-8",
+          "text": "describe calls the helper and then prints. It returns nothing."
+        },
+        {
+          "lines": "10-11",
+          "text": "Each call runs the same steps with a different temperature."
+        }
+      ]
+    },
+    {
+      "id": "js1-t6-e5",
+      "title": "Scope and undefined",
+      "description": "A local variable shadows an outer one, and a function without return gives undefined.",
+      "code": "let level = \"global\";\n\nfunction test() {\n  let level = \"local\";\n  console.log(level);\n}\n\nconst result = test();\nconsole.log(level);\nconsole.log(result);",
+      "runnable": true,
+      "expectedOutput": "local\nglobal\nundefined",
+      "lineByLine": [
+        {
+          "lines": "3-6",
+          "text": "Inside the function, level means the local one."
+        },
+        {
+          "lines": "8",
+          "text": "Calling test prints \"local\". The function has no return, so result is undefined."
+        },
+        {
+          "lines": "9",
+          "text": "Outside the function the original variable is untouched."
+        },
+        {
+          "lines": "10",
+          "text": "The undefined return value is printed."
+        }
+      ]
+    },
+    {
+      "id": "js1-t6-e6",
+      "title": "An arrow function with input",
+      "description": "Read a number and print its square with an arrow function.",
+      "code": "const square = (n) => n * n;\nconst n = Number(prompt(\"Number: \"));\nconsole.log(`${n} squared is ${square(n)}`);",
+      "runnable": true,
+      "expectedOutput": "Number: 9 squared is 81",
+      "stdin": "9\n",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "A one-line arrow function."
+        },
+        {
+          "lines": "2",
+          "text": "prompt returns text, so Number() converts it."
+        },
+        {
+          "lines": "3",
+          "text": "The function call sits inside the template string."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Printing instead of returning",
+      "wrong": "function add(a, b) {\n  console.log(a + b);\n}\nconst total = add(2, 3) * 2;   // NaN",
+      "fix": "function add(a, b) {\n  return a + b;\n}\nconst total = add(2, 3) * 2;   // 10",
+      "explanation": "console.log only shows a value. Without return the call gives undefined, and undefined * 2 is NaN."
+    },
+    {
+      "title": "Forgetting the parentheses when calling",
+      "wrong": "function sayHi() {\n  console.log(\"hi\");\n}\nsayHi;   // nothing happens",
+      "fix": "function sayHi() {\n  console.log(\"hi\");\n}\nsayHi();",
+      "explanation": "Without parentheses you only mention the function. The parentheses are what run it."
+    },
+    {
+      "title": "Writing code after return",
+      "wrong": "function check(n) {\n  return n > 0;\n  console.log(\"checked\");   // never runs\n}",
+      "fix": "function check(n) {\n  console.log(\"checked\");\n  return n > 0;\n}",
+      "explanation": "return ends the function immediately. Put anything that must run before it."
+    },
+    {
+      "title": "Calling an arrow function before it exists",
+      "wrong": "console.log(triple(3));   // ReferenceError\nconst triple = (n) => n * 3;",
+      "fix": "const triple = (n) => n * 3;\nconsole.log(triple(3));",
+      "explanation": "Only function declarations are hoisted. A function stored in a const must be created first."
+    },
+    {
+      "title": "Using a variable from inside a function outside it",
+      "wrong": "function makeTotal() {\n  const total = 5;\n}\nmakeTotal();\nconsole.log(total);   // ReferenceError",
+      "fix": "function makeTotal() {\n  const total = 5;\n  return total;\n}\nconsole.log(makeTotal());",
+      "explanation": "Variables inside a function are private to it. Use return to get a value out."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js1-t6-x1",
+      "title": "Write isEven",
+      "prompt": "Write a function `isEven(n)` that returns true when n is even and false otherwise. Then print `isEven(4)` and `isEven(7)`, one per line.",
+      "starterCode": "// write isEven here\n\nconsole.log(isEven(4));\nconsole.log(isEven(7));\n",
+      "expectedOutput": "true\nfalse",
+      "hint": "n % 2 === 0 is already true or false, so you can return it directly.",
+      "solution": "function isEven(n) {\n  return n % 2 === 0;\n}\n\nconsole.log(isEven(4));\nconsole.log(isEven(7));"
+    },
+    {
+      "id": "js1-t6-x2",
+      "title": "Greeting with a default",
+      "prompt": "Write an arrow function `greet` with a parameter `name` that defaults to \"stranger\" and returns `Hello, <name>!`. Print greet() and greet(\"Mia\").",
+      "starterCode": "// write greet here\n\nconsole.log(greet());\nconsole.log(greet(\"Mia\"));\n",
+      "expectedOutput": "Hello, stranger!\nHello, Mia!",
+      "hint": "Write const greet = (name = \"stranger\") => ... and join the pieces with + or a template string.",
+      "solution": "const greet = (name = \"stranger\") => \"Hello, \" + name + \"!\";\n\nconsole.log(greet());\nconsole.log(greet(\"Mia\"));"
+    },
+    {
+      "id": "js1-t6-x3",
+      "title": "Average of numbers",
+      "prompt": "Write a function `average(...numbers)` that returns the average of all the numbers passed in. Print average(2, 4, 6, 8).",
+      "starterCode": "// write average here\n\nconsole.log(average(2, 4, 6, 8));\n",
+      "expectedOutput": "5",
+      "hint": "Add the numbers up with a loop, then divide by numbers.length.",
+      "solution": "function average(...numbers) {\n  let sum = 0;\n  for (const n of numbers) {\n    sum += n;\n  }\n  return sum / numbers.length;\n}\n\nconsole.log(average(2, 4, 6, 8));"
+    }
+  ],
+  "summaryPoints": [
+    "A function is a named block of code. Declare it once and call it as often as you like with name().",
+    "Parameters are the names in the declaration. Arguments are the values you pass in the call.",
+    "return sends a value back and ends the function. console.log only prints, and a function without return gives undefined.",
+    "Functions can be written as declarations, function expressions or arrow functions (n) => n * 2.",
+    "Default parameters supply missing values, and a rest parameter ...numbers collects extra arguments into an array.",
+    "let and const are block scoped, and variables inside a function stay inside. Only declarations are hoisted. Pure functions are easiest to reuse."
+  ],
+  "nextStep": "Now that you can build your own reusable code, it is time to store many values together. In the next lesson you will meet arrays and objects, the two main ways to hold collections of data in JavaScript.",
+  "quiz": [
+    {
+      "id": "js1-t6-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a function?",
+      "options": [
+        "A named block of code you can run whenever you need it",
+        "A variable that stores only numbers",
+        "A loop that runs forever",
+        "A comment that explains the code"
+      ],
+      "answer": 0,
+      "explanation": "A function packages code under a name. You run it by calling it."
+    },
+    {
+      "id": "js1-t6-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In add(2, 3), what are 2 and 3 called?",
+      "options": [
+        "Parameters",
+        "Return values",
+        "Arguments",
+        "Declarations"
+      ],
+      "answer": 2,
+      "explanation": "The values you pass in a call are arguments. The names in the declaration are parameters."
+    },
+    {
+      "id": "js1-t6-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "function double(n) {\n  return n * 2;\n}\nconsole.log(double(4));",
+      "options": [
+        "4",
+        "8",
+        "undefined",
+        "double(4)"
+      ],
+      "answer": 1,
+      "explanation": "The call double(4) returns 8, and console.log prints it.",
+      "verified": true
+    },
+    {
+      "id": "js1-t6-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "function hi() {\n  console.log(\"hi\");\n}\nconst r = hi();\nconsole.log(r);",
+      "options": [
+        "hi\nhi",
+        "hi",
+        "undefined",
+        "hi\nundefined"
+      ],
+      "answer": 3,
+      "explanation": "Calling hi() prints hi. It has no return statement, so r is undefined, and that is printed next.",
+      "verified": true
+    },
+    {
+      "id": "js1-t6-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const sq = (x) => x * x;\nconsole.log(sq(5), sq(2));",
+      "options": [
+        "25 4",
+        "10 4",
+        "25\n4",
+        "7 4"
+      ],
+      "answer": 0,
+      "explanation": "sq(5) is 25 and sq(2) is 4. console.log with two values separates them with a space.",
+      "verified": true
+    },
+    {
+      "id": "js1-t6-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "function greet(name = \"friend\") {\n  return \"Hi \" + name;\n}\nconsole.log(greet());\nconsole.log(greet(\"Mia\"));",
+      "options": [
+        "Hi undefined\nHi Mia",
+        "Hi friend\nHi friend",
+        "Hi friend\nHi Mia",
+        "Hi\nHi Mia"
+      ],
+      "answer": 2,
+      "explanation": "With no argument the default \"friend\" is used. With \"Mia\" the default is ignored.",
+      "verified": true
+    },
+    {
+      "id": "js1-t6-q7",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What does f(0) return?",
+      "code": "function f(a) {\n  if (a > 0) {\n    return \"pos\";\n  }\n  return \"other\";\n}",
+      "options": [
+        "\"pos\"",
+        "\"other\"",
+        "undefined",
+        "0"
+      ],
+      "answer": 1,
+      "explanation": "0 is not greater than 0, so the if body is skipped and the last return runs."
+    },
+    {
+      "id": "js1-t6-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "function total(...nums) {\n  let s = 0;\n  for (const n of nums) {\n    s += n;\n  }\n  return s;\n}\nconsole.log(total(1, 2, 3));\nconsole.log(total());",
+      "options": [
+        "6\nundefined",
+        "123\n0",
+        "6\nNaN",
+        "6\n0"
+      ],
+      "answer": 3,
+      "explanation": "The rest parameter gathers 1, 2, 3 into an array that adds up to 6. With no arguments the array is empty, so the loop does nothing and s stays 0.",
+      "verified": true
+    },
+    {
+      "id": "js1-t6-q9",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "add(1, 2) prints undefined. What is wrong?",
+      "code": "function add(a, b) {\n  a + b;\n}\nconsole.log(add(1, 2));",
+      "options": [
+        "The function has no return statement",
+        "The parameters have the wrong names",
+        "console.log cannot print numbers",
+        "add must be an arrow function"
+      ],
+      "answer": 0,
+      "explanation": "a + b is calculated and then thrown away. Write return a + b; to send the result back."
+    },
+    {
+      "id": "js1-t6-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "let x = \"outer\";\nfunction show() {\n  let x = \"inner\";\n  console.log(x);\n}\nshow();\nconsole.log(x);",
+      "options": [
+        "outer\nouter",
+        "inner\ninner",
+        "inner\nouter",
+        "outer\ninner"
+      ],
+      "answer": 2,
+      "explanation": "The x inside the function is a separate variable that hides the outer one only inside the function.",
+      "verified": true
+    },
+    {
+      "id": "js1-t6-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "function f() {\n  return 1;\n  console.log(\"never\");\n}\nconsole.log(f());",
+      "options": [
+        "never\n1",
+        "1",
+        "never",
+        "undefined"
+      ],
+      "answer": 1,
+      "explanation": "return ends the function, so the console.log line is never reached.",
+      "verified": true
+    },
+    {
+      "id": "js1-t6-q12",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which statement about hoisting is correct?",
+      "options": [
+        "An arrow function stored in a const can be called above its line",
+        "Hoisting moves every variable's value to the top of the file",
+        "Hoisting only happens inside loops",
+        "A function declaration can be called above the line where it is written"
+      ],
+      "answer": 3,
+      "explanation": "Function declarations are available from the start of their scope. A const (including an arrow function) cannot be used before its line."
+    },
+    {
+      "id": "js1-t6-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this crash?",
+      "code": "console.log(double(2));\nconst double = (n) => n * 2;",
+      "options": [
+        "double is a reserved word",
+        "A const cannot be used before the line that creates it",
+        "Arrow functions cannot take parameters",
+        "console.log cannot call functions"
+      ],
+      "answer": 1,
+      "explanation": "Only function declarations are hoisted. The arrow function does not exist yet when it is called."
+    },
+    {
+      "id": "js1-t6-q14",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which line is a correct arrow function that returns the sum of a and b?",
+      "options": [
+        "const add = (a, b) -> a + b;",
+        "const add = a, b => a + b;",
+        "const add = (a, b) => a + b;",
+        "function add = (a, b) => a + b;"
+      ],
+      "answer": 2,
+      "explanation": "An arrow function uses =>, with the parameters in parentheses when there is more than one."
+    },
+    {
+      "id": "js1-t6-q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "function a() {\n  return b() + 1;\n}\nfunction b() {\n  return 10;\n}\nconsole.log(a());",
+      "options": [
+        "11",
+        "10",
+        "1",
+        "undefined"
+      ],
+      "answer": 0,
+      "explanation": "a calls b, which returns 10, and a adds 1. Declarations are hoisted, so the order does not matter.",
+      "verified": true
+    },
+    {
+      "id": "js1-t6-q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What describes a pure function?",
+      "options": [
+        "It always prints something",
+        "Same arguments always give the same result, and nothing outside is changed",
+        "It never has parameters",
+        "It must be written as an arrow function"
+      ],
+      "answer": 1,
+      "explanation": "Pure functions depend only on their arguments and have no side effects, which makes them predictable."
+    },
+    {
+      "id": "js1-t6-q17",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is n after this code runs?",
+      "code": "let n = 1;\nfunction change(x) {\n  x = 99;\n}\nchange(n);",
+      "options": [
+        "99",
+        "undefined",
+        "1",
+        "100"
+      ],
+      "answer": 2,
+      "explanation": "The parameter x is a copy of the number. Changing the copy does not change the outer variable n."
+    },
+    {
+      "id": "js1-t6-q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "function add(a, b) {\n  return a + b;\n}\nconsole.log(typeof add);",
+      "options": [
+        "undefined",
+        "object",
+        "number",
+        "function"
+      ],
+      "answer": 3,
+      "explanation": "In JavaScript a function is a value of its own type, and typeof reports \"function\".",
+      "verified": true
+    }
+  ],
+  "glossary": [
+    {
+      "term": "function",
+      "definition": "A named block of code that you can run again and again by calling it.",
+      "example": "function greet() { }",
+      "category": "Methods"
+    },
+    {
+      "term": "function call",
+      "definition": "Running a function by writing its name followed by parentheses.",
+      "example": "greet();",
+      "category": "Methods"
+    },
+    {
+      "term": "parameter",
+      "definition": "A name in the function declaration that receives a value when the function is called.",
+      "example": "function add(a, b)",
+      "category": "Methods"
+    },
+    {
+      "term": "argument",
+      "definition": "A real value passed to a function when you call it.",
+      "example": "add(2, 3)",
+      "category": "Methods"
+    },
+    {
+      "term": "return",
+      "definition": "A statement that sends a value back to the caller and ends the function.",
+      "example": "return a + b;",
+      "category": "Methods"
+    },
+    {
+      "term": "return value",
+      "definition": "The value a function gives back. It is undefined if nothing is returned.",
+      "example": "const r = add(1, 2);",
+      "category": "Methods"
+    },
+    {
+      "term": "function expression",
+      "definition": "A function without a name that is stored in a variable.",
+      "example": "const f = function () { };",
+      "category": "Methods"
+    },
+    {
+      "term": "arrow function",
+      "definition": "A short way to write a function using =>.",
+      "example": "const double = (n) => n * 2;",
+      "category": "Methods"
+    },
+    {
+      "term": "default parameter",
+      "definition": "A value a parameter gets when no argument is passed.",
+      "example": "function f(x = 5) { }",
+      "category": "Methods"
+    },
+    {
+      "term": "rest parameter",
+      "definition": "A last parameter with three dots that collects extra arguments into an array.",
+      "example": "function f(...nums) { }",
+      "category": "Methods"
+    },
+    {
+      "term": "scope",
+      "definition": "The part of a program where a variable can be used.",
+      "example": "{ let x = 1; }",
+      "category": "Syntax"
+    },
+    {
+      "term": "hoisting",
+      "definition": "Function declarations are read first, so they can be called before the line where they are written.",
+      "example": "hello(); function hello() { }",
+      "category": "Language features"
+    },
+    {
+      "term": "pure function",
+      "definition": "A function that gives the same result for the same arguments and changes nothing outside itself.",
+      "example": "const square = (n) => n * n;",
+      "category": "Methods"
+    },
+    {
+      "term": "undefined",
+      "definition": "The value of something that has no value yet, such as the result of a function with no return.",
+      "example": "console.log(f());",
+      "category": "Types"
+    }
+  ]
+}

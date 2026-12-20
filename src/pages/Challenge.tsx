@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/auth';
-import { LEVELS } from '../content/curriculum';
 import { CodeRace, QuizRace } from '../components/Races';
 import { LivePanel } from './Live';
 import { liveSupported } from '../lib/liveStore';
+import { LANG } from '../lib/langs';
+import { useChallengePicker } from '../components/ChallengePicker';
 import {
-  codeChoices, decide, decodeResult, decodeSpec, encodeResult, encodeSpec, findCode, formatMs, loadChallenges,
-  newChallengeId, questionPool, saveChallenges, scopeLabel, specTitle,
+  challengeProblem, DIFFICULTY_LABEL, decide, decodeResult, decodeSpec, encodeResult, encodeSpec, formatMs, loadChallenges,
+  newChallengeId, saveChallenges, scopeLabel, specTitle,
   type ChallengeEntry, type ChallengeResult, type ChallengeSpec,
 } from '../lib/challenge';
 import '../challenge.css';
@@ -69,12 +70,9 @@ export function OfflineChallenge() {
     const current = loadChallenges();
     const have = current.find((e) => e.spec.id === spec.id);
     if (have) { setOpenId(spec.id); return; }
-    if (spec.kind === 'quiz' && questionPool(spec.scope).length !== spec.pool) {
-      setNote({ tone: 'bad', text: 'Your copy of the site has a different set of questions than your friend’s, so the match would not be fair. Both of you need the same version.' });
-      return;
-    }
-    if (spec.kind === 'code' && !findCode(spec.ex)) {
-      setNote({ tone: 'bad', text: 'This site version does not have that coding exercise, so the match cannot start.' });
+    const problem = challengeProblem(spec);
+    if (problem) {
+      setNote({ tone: 'bad', text: problem });
       return;
     }
     const next = [{ spec, role: 'guest' as const }, ...current];
@@ -101,7 +99,7 @@ export function OfflineChallenge() {
   }
 
   function finish(spec: ChallengeSpec, score: number, total: number, ms: number) {
-    const mine: ChallengeResult = { cid: spec.id, name: playerName, score, total, ms, kind: spec.kind };
+    const mine: ChallengeResult = { cid: spec.id, name: playerName, score, total, ms, kind: spec.kind, courseId: spec.courseId ?? 'java' };
     setList(loadChallenges().map((e) => (e.spec.id === spec.id ? { ...e, mine } : e)));
     setPlaying(null);
     setOpenId(spec.id);
@@ -146,20 +144,16 @@ function Lobby({ list, name, setName, note, setNote, onCreate, onJoin, onOpen }:
   note: { tone: 'ok' | 'bad'; text: string } | null; setNote: (n: null) => void;
   onCreate: (s: ChallengeSpec) => void; onJoin: (text: string) => void; onOpen: (id: string) => void;
 }) {
-  const choices = useMemo(() => codeChoices(), []);
   const [kind, setKind] = useState<'quiz' | 'code'>('quiz');
-  const [scope, setScope] = useState('all');
-  const [n, setN] = useState(10);
-  const [ex, setEx] = useState(choices[0]?.ref ?? '');
   const [code, setCode] = useState('');
-  const poolSize = questionPool(scope).length;
-  const count = Math.min(n, poolSize);
+  const picker = useChallengePicker(kind, 'ch');
 
   const create = () => {
+    if (!picker.picked) return;
     const spec: ChallengeSpec = {
       v: 1, id: newChallengeId(), kind, host: name.trim() || 'Player',
-      seed: (Math.random() * 2 ** 31) >>> 0, n: kind === 'quiz' ? count : 1,
-      scope: kind === 'quiz' ? scope : 'all', ex: kind === 'code' ? ex : '', pool: questionPool(kind === 'quiz' ? scope : 'all').length, at: Date.now(),
+      seed: (Math.random() * 2 ** 31) >>> 0, at: Date.now(),
+      ...picker.picked,
     };
     onCreate(spec);
   };
@@ -187,35 +181,8 @@ function Lobby({ list, name, setName, note, setNote, onCreate, onJoin, onOpen }:
             <button type="button" role="radio" aria-checked={kind === 'quiz'} className={kind === 'quiz' ? 'on' : ''} onClick={() => setKind('quiz')}>Quiz race</button>
             <button type="button" role="radio" aria-checked={kind === 'code'} className={kind === 'code' ? 'on' : ''} onClick={() => setKind('code')}>Code challenge</button>
           </div>
-          {kind === 'quiz' ? (
-            <>
-              <div className="field">
-                <label htmlFor="ch-scope">Topics</label>
-                <select id="ch-scope" value={scope} onChange={(e) => setScope(e.target.value)}>
-                  <option value="all">All topics</option>
-                  {LEVELS.map((l) => <option key={l.level} value={`L${l.level}`}>{`Level ${l.level}: ${l.title}`}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="ch-n">Number of questions</label>
-                <select id="ch-n" value={n} onChange={(e) => setN(Number(e.target.value))}>
-                  {[5, 10, 15, 20].map((v) => <option key={v} value={v}>{v}</option>)}
-                </select>
-              </div>
-              <p className="muted small">Most correct answers wins. If you tie, the faster player wins.</p>
-            </>
-          ) : (
-            <>
-              <div className="field">
-                <label htmlFor="ch-ex">Exercise</label>
-                <select id="ch-ex" value={ex} onChange={(e) => setEx(e.target.value)}>
-                  {choices.map((c) => <option key={c.ref} value={c.ref}>{c.label}</option>)}
-                </select>
-              </div>
-              <p className="muted small">Both of you write a Java program that prints the expected output. It runs on a real compiler. The first correct solution by time wins; a solution that works beats one that does not.</p>
-            </>
-          )}
-          <button type="button" className="btn yellow" onClick={create} disabled={kind === 'quiz' ? count < 1 : !ex}>Create match</button>
+          {picker.fields}
+          <button type="button" className="btn yellow" onClick={create} disabled={!picker.picked}>Create match</button>
         </section>
 
         <section className="card" aria-labelledby="jn-h">
@@ -280,8 +247,8 @@ function Detail({ entry, name, setName, playerName, onBack, onPlay, onImport, on
         <section className="card ch-play" aria-labelledby="pl-h">
           <h2 id="pl-h">{entry.role === 'host' ? 'Ready to play?' : `${spec.host} challenged you`}</h2>
           {spec.kind === 'quiz'
-            ? <p>{spec.n} questions on <strong>{scopeLabel(spec.scope)}</strong>. Answers are not shown until the end, so nobody gets a hint. The clock starts when you press the button.</p>
-            : <p>Write a Java program that prints the expected output. The clock starts when you press the button and stops on your first correct run.</p>}
+            ? <p>{spec.n} questions from <strong>{LANG[spec.courseId ?? 'java'].name} · {scopeLabel(spec.scope, spec.courseId ?? 'java')}{spec.difficulty ? ` · ${DIFFICULTY_LABEL[spec.difficulty]}` : ''}</strong>. Answers are not shown until the end, so nobody gets a hint. The clock starts when you press the button.</p>
+            : <p>Write a {LANG[spec.courseId ?? 'java'].name} program that prints the expected output. The clock starts when you press the button and stops on your first correct run.</p>}
           <div className="field">
             <label htmlFor="ch-name2">Your name</label>
             <input id="ch-name2" value={name} maxLength={24} placeholder="Player" onChange={(e) => setName(e.target.value)} />

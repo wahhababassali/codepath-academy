@@ -1,0 +1,110 @@
+{
+  "id": "mysql1-t1",
+  "language": "mysql",
+  "level": 1,
+  "order": 1,
+  "title": "MySQL, databases, installation, and Workbench",
+  "summary": "Understand MySQL Server and InnoDB, install or connect to a server, create databases, and use MySQL Workbench safely.",
+  "minutes": 35,
+  "objectives": [
+    "Explain the roles of MySQL Server, clients, and InnoDB.",
+    "Create a local or remote MySQL connection.",
+    "Create and select a database schema.",
+    "Inspect MySQL version, databases, and tables.",
+    "Use safe account and password practices.",
+    "Navigate MySQL Workbench and the mysql client."
+  ],
+  "intro": [
+    "MySQL is a relational database management system. A MySQL server accepts network connections, authenticates accounts, parses SQL, manages transactions, and uses a storage engine to store table data. InnoDB is the transactional engine used for most application tables because it supports foreign keys, row-level locking, and crash recovery.",
+    "MySQL Workbench is a graphical SQL client and administration tool, while the mysql command-line client is a text interface. Neither tool replaces MySQL Server. This course uses a development server and does not claim that SQL is executable by the browser editor."
+  ],
+  "sections": [
+    {
+      "heading": "Installing and connecting",
+      "body": [
+        {"type":"p","text":"Installation creates a server process and, usually, administrative and development tools. Record the host, TCP port, account, authentication method, and data directory. The standard port is 3306, although an installation may use a socket or a custom port."},
+        {"type":"p","text":"Create a dedicated local account for experiments. The root account is powerful and should not be embedded in application source, shared with users, or exposed remotely. In Workbench, test the connection from the desired host before creating project objects."},
+        {"type":"list","items":["Confirm that MySQL Server is running.","Open a local or remote connection in Workbench.","Verify TLS or firewall requirements for a remote host.","Do not paste passwords into lesson output or source control."],"ordered":true}
+      ]
+    },
+    {
+      "heading": "Databases and schemas",
+      "body": [
+        {"type":"p","text":"A MySQL **database** is a named object namespace; MySQL uses the terms database and schema for this purpose. `CREATE DATABASE` and `CREATE SCHEMA` create it. `USE` changes the default database for subsequent unqualified statements."},
+        {"type":"code","code":"CREATE DATABASE university;\nUSE university;\nSHOW TABLES;","caption":"Create and select a development database"},
+        {"type":"p","text":"Use fully qualified names such as `university.student` when a statement might be ambiguous. Database names, table names, character sets, and collations interact with case-sensitive file systems and SQL mode, so test deployment platforms consistently."}
+      ]
+    },
+    {
+      "heading": "Server and table inspection",
+      "body":[
+        {"type":"p","text":"A simple query checks the server version and current database. `SHOW DATABASES` lists databases visible to the account, while `SHOW TABLES` lists objects in the selected database. Privileges determine which names are visible."},
+        {"type":"code","code":"SELECT VERSION(), @@port, DATABASE();\nSHOW DATABASES;\nSHOW TABLE STATUS FROM university;","caption":"Inspect the server and database"},
+        {"type":"note","kind":"warning","text":"Never interpret an empty result or access denied message as proof that a server or table does not exist; account privileges and SQL mode may change the result."}
+      ]
+    },
+    {
+      "heading":"Workbench workflow",
+      "body":[
+        {"type":"p","text":"Workbench provides SQL editors, schema diagrams, administration pages, data import tools, and server logs. Write and test a statement in a development schema before using it in production. Transactional DML can be committed or rolled back; schema changes require versioned migration discipline."},
+        {"type":"p","text":"SQL comments document intent. `-- ` begins a line comment, `#` begins a line comment in MySQL, and `/* ... */` spans lines. Semicolons end statements in the mysql client and are also useful in editor scripts."},
+        {"type":"note","kind":"tip","text":"Before an upgrade or migration, identify the MySQL target version, back up the data, check deprecated features and SQL mode, and restore-test the backup."}
+      ]
+    }
+  ],
+  "examples":[
+    {"id":"mysql1-t1-e1","title":"Create and select a database","description":"Creates a database namespace and makes it the default.","code":"CREATE DATABASE university;\nUSE university;\nSELECT DATABASE();","runnable":false,"requires":"A MySQL 8 server or compatible release, a mysql client or Workbench, and CREATE privilege.","lineByLine":[{"lines":"1","text":"Creates the university database."},{"lines":"2","text":"Selects it for later unqualified statements."},{"lines":"3","text":"Displays the current database name."}]},
+    {"id":"mysql1-t1-e2","title":"Inspect server metadata","description":"Reports version, port, and visible database names.","code":"SELECT VERSION() AS mysql_version, @@port;\nSHOW DATABASES;","runnable":false,"requires":"A connected MySQL account with permission to inspect server metadata."},
+    {"id":"mysql1-t1-e3","title":"Inspect an InnoDB table","description":"Displays table status, including storage engine metadata.","code":"USE university;\nSHOW TABLE STATUS;\nSHOW ENGINES;","runnable":false,"requires":"A university database and an account with permission to inspect visible tables."}
+  ],
+  "mistakes":[
+    {"title":"Using root for application access","wrong":"Create the application table and connection with root.","fix":"Create and grant a dedicated, scoped application account.","explanation":"Root credentials make an application leak much more damaging."},
+    {"title":"Confusing Workbench with the server","wrong":"Edit a schema and assume the server is running locally.","fix":"Verify that MySQL Server is running and that the Workbench connection is healthy.","explanation":"Workbench is a client that sends SQL; it cannot replace the database process."}
+  ],
+  "exercises":[
+    {"id":"mysql1-t1-x1","title":"Create a project schema","prompt":"Create a campus database and select it as the default.","starterCode":"-- Write CREATE DATABASE and USE statements here","interactive":false,"expectedOutput":"The server creates campus and DATABASE() returns campus.","hint":"Two statements plus a verification query are enough.","solution":"CREATE DATABASE campus;\nUSE campus;\nSELECT DATABASE();"},
+    {"id":"mysql1-t1-x2","title":"Inspect the server","prompt":"Write a query that reports the server version, port, and current database.","starterCode":"SELECT /* your expressions */;","interactive":false,"expectedOutput":"The result contains mysql_version, port, and the current database.","hint":"Use VERSION(), @@port, and DATABASE().","solution":"SELECT VERSION() AS mysql_version, @@port AS port, DATABASE() AS current_database;"}
+  ],
+  "summaryPoints":[
+    "MySQL Server, clients, storage engines, and database objects are separate components.",
+    "Workbench is an SQL and administration client, not the server.",
+    "CREATE DATABASE and USE establish a project namespace.",
+    "InnoDB provides transactional storage with foreign keys and row locking.",
+    "Accounts and privileges should follow least-privilege practice."
+  ],
+  "nextStep":"Continue with MySQL schemas, table types, keys, constraints, and relationships.",
+  "quiz":[
+    {"id":"mysql1-t1-q1","kind":"concept","difficulty":1,"question":"Which component executes SQL on a MySQL deployment?","options":["MySQL Server","MySQL Workbench alone","A JSON file","A browser"],"answer":0,"explanation":"MySQL Server receives and executes SQL statements."},
+    {"id":"mysql1-t1-q2","kind":"concept","difficulty":1,"question":"Which engine provides transactions and foreign-key support in typical MySQL deployments?","options":["InnoDB","CSV","TEXT","BLACKHOLE"],"answer":0,"explanation":"InnoDB is the transactional storage engine used for application data."},
+    {"id":"mysql1-t1-q3","kind":"practical","difficulty":1,"question":"Which statement creates a database?","options":["CREATE DATABASE university;","MAKE TABLE university;","NEW SCHEMA ROW;","DATABASE university();"],"answer":0,"explanation":"CREATE DATABASE university; creates the database namespace."},
+    {"id":"mysql1-t1-q4","kind":"practical","difficulty":1,"question":"Which statement selects the current database?","options":["USE university;","SHOW university;","OPEN university;","SELECT DATABASES;"],"answer":0,"explanation":"USE changes MySQL's default database."},
+    {"id":"mysql1-t1-q5","kind":"concept","difficulty":1,"question":"What is MySQL Workbench?","options":["A graphical client and administration tool","A storage engine","The operating system","A backup file"],"answer":0,"explanation":"Workbench connects to a server and provides SQL and administration features."},
+    {"id":"mysql1-t1-q6","kind":"practical","difficulty":1,"question":"Which query reports the MySQL server version?","options":["SELECT VERSION();","SHOW ROOT;","SERVER();","ENGINE VERSION;"],"answer":0,"explanation":"VERSION() returns the server version."},
+    {"id":"mysql1-t1-q7","kind":"concept","difficulty":2,"question":"Which port is the common default MySQL TCP port?","options":["3306","5432","1433","22"],"answer":0,"explanation":"MySQL commonly listens on 3306 for TCP connections."},
+    {"id":"mysql1-t1-q8","kind":"concept","difficulty":2,"question":"Which account should an application usually use?","options":["A dedicated least-privilege account","The root account","An anonymous account","Every administrator account"],"answer":0,"explanation":"Dedicated scoped accounts limit damage and simplify auditing."},
+    {"id":"mysql1-t1-q9","kind":"trace","difficulty":2,"question":"After USE university; which table name is unambiguous?","options":["student","FROM student only","both university.student and student","neither"],"answer":2,"explanation":"Both forms can identify student after the database is selected or when fully qualified."},
+    {"id":"mysql1-t1-q10","kind":"practical","difficulty":2,"question":"Which statement inspects visible databases?","options":["SHOW DATABASES;","LIST TABLES;","DATABASE INFO;","SELECT TABLES;"],"answer":0,"explanation":"SHOW DATABASES reports databases visible to the account."},
+    {"id":"mysql1-t1-q11","kind":"concept","difficulty":2,"question":"Which is true about SHOW DATABASES?","options":["It obeys account privileges","It always lists every server database","It creates a database","It exports one"],"answer":0,"explanation":"Visibility depends on the connected account's privileges."},
+    {"id":"mysql1-t1-q12","kind":"concept","difficulty":2,"question":"Why back up before an upgrade?","options":["To preserve recoverable data if migration fails","To stop SQL mode","To remove InnoDB","To change table names"],"answer":0,"explanation":"Backups provide a rollback and compatibility safety point."},
+    {"id":"mysql1-t1-q13","kind":"practical","difficulty":2,"question":"Which syntax starts a MySQL line comment?","options":["-- text","<!-- text -->","// text in every context","# only in JSON"],"answer":0,"explanation":"MySQL commonly uses -- text with a space after --."},
+    {"id":"mysql1-t1-q14","kind":"concept","difficulty":2,"question":"What does SHOW TABLE STATUS FROM university report?","options":["Metadata for visible tables","A query result backup","All account passwords","MySQL source code"],"answer":0,"explanation":"Table status includes metadata such as Engine and table size."},
+    {"id":"mysql1-t1-q15","kind":"concept","difficulty":3,"question":"Why might a remote account connect only from a known host?","options":["For host-based account scoping and reduced attack surface","Because host names define table names","Because InnoDB requires it","Because all ports close"],"answer":0,"explanation":"MySQL account entries can contain host components."},
+    {"id":"mysql1-t1-q16","kind":"debug","difficulty":3,"question":"A remote user receives access denied after connecting. What should be checked first?","options":["User, host, password, and grants","Only the table name","Only the browser cache","The semicolon"],"answer":0,"explanation":"Authentication and authorization rules determine access."},
+    {"id":"mysql1-t1-q17","kind":"concept","difficulty":3,"question":"Which setting may affect case-sensitive object behavior?","options":["Lower_case_table_names and platform behavior","ONLY COUNT","PHP version","Workbench theme"],"answer":0,"explanation":"Name case behavior depends on server configuration and platform."},
+    {"id":"mysql1-t1-q18","kind":"concept","difficulty":3,"question":"What makes SQL mode important?","options":["It changes validation and compatibility behavior","It changes the username only","It disables all tables","It selects a backup format"],"answer":0,"explanation":"SQL mode controls strictness and syntax handling."},
+    {"id":"mysql1-t1-q19","kind":"practical","difficulty":3,"question":"Which statement reports the current database?","options":["SELECT DATABASE();","SHOW USER();","CURRENT_TABLE();","USE DATABASE();"],"answer":0,"explanation":"DATABASE() returns the default database name."},
+    {"id":"mysql1-t1-q20","kind":"concept","difficulty":3,"question":"Before production upgrade, which practice is safest?","options":["Back up, check compatibility, and restore-test","Delete old data","Drop indexes","Grant root remotely"],"answer":0,"explanation":"Verified backups and compatibility checks reduce upgrade risk."}
+  ],
+  "glossary":[
+    {"term":"MySQL Server","definition":"The database process that authenticates clients and executes SQL.","category":"Tooling","example":"SELECT 1"},
+    {"term":"MySQL Workbench","definition":"A graphical client for SQL, design, and administration.","category":"Tooling"},
+    {"term":"RDBMS","definition":"A database management system based on relational tables.","category":"Data access"},
+    {"term":"Schema","definition":"A named namespace for database objects.","category":"Data access"},
+    {"term":"InnoDB","definition":"A transactional MySQL engine with foreign keys and row locking.","category":"Data access"},
+    {"term":"SQL","definition":"Structured language for defining and manipulating relational data.","category":"Syntax"},
+    {"term":"Table","definition":"A named collection of rows and columns.","category":"Data access"},
+    {"term":"mysql client","definition":"A command-line SQL client for MySQL Server.","category":"Tooling"},
+    {"term":"Port","definition":"A network endpoint; MySQL commonly uses 3306.","category":"Tooling"},
+    {"term":"Root account","definition":"A highly privileged administrative MySQL account.","category":"Concurrency"}
+  ]
+}

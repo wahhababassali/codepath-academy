@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
+import { playSound } from '../lib/sounds';
 import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../lib/auth';
 import { getTopic } from '../content';
-import { OUTLINE } from '../content/curriculum';
 import { Inline } from '../lib/markup';
-import { CodeBlock } from '../components/CodeBlock';
+import { CodeBlock, CodeLang } from '../components/CodeBlock';
+import { outlineTitle } from '../content/courses';
 import { KIND_LABEL, mulberry32, present, shuffle, summarize, weakAreas, type AnswerRecord, type AttemptSummary, type ShownQuestion } from '../lib/quiz';
 import { bestScore, percentOf } from '../lib/progress';
+import { registerQuizAnswers } from '../lib/gamification';
 import type { Topic } from '../types';
 import { NotFound } from './NotFound';
 
@@ -14,7 +16,7 @@ export function Quiz() {
   const { id } = useParams();
   const topic = getTopic(id);
   if (!topic) {
-    const title = id ? OUTLINE[id] : undefined;
+    const title = id ? outlineTitle(id) : undefined;
     return title ? (
       <>
         <h1>{title}</h1>
@@ -23,7 +25,7 @@ export function Quiz() {
       </>
     ) : <NotFound />;
   }
-  return <QuizRunner key={topic.id} topic={topic} />;
+  return <CodeLang.Provider value={topic.language ?? 'java'}><QuizRunner key={topic.id} topic={topic} /></CodeLang.Provider>;
 }
 
 function newRound(topic: Topic): ShownQuestion[] {
@@ -132,13 +134,19 @@ function QuizRunner({ topic }: { topic: Topic }) {
 
   const check = () => {
     if (chosen === null) return;
+    playSound(chosen === q.correct ? 'correct' : 'wrong');
     setAnswers((a) => [...a, { questionId: q.question.id, chosen, correct: chosen === q.correct }]);
   };
   const next = () => {
     if (isLast) {
       const s = summarize(topic.quiz, answers);
       setSummary(s);
-      recordAttempt({ id: `${topic.id}-${Date.now()}`, topicId: topic.id, score: s.score, total: s.total, at: Date.now(), missed: s.missed, byKind: s.byKind });
+      const attemptId = `${topic.id}-${Date.now()}`;
+      registerQuizAnswers(attemptId, Object.fromEntries(answers.flatMap((a) => {
+        const shown = questions.find((x) => x.question.id === a.questionId);
+        return shown && a.chosen >= 0 ? [[a.questionId, shown.options[a.chosen]]] : [];
+      })));
+      recordAttempt({ id: attemptId, topicId: topic.id, score: s.score, total: s.total, at: Date.now(), missed: s.missed, byKind: s.byKind });
       setIndex(questions.length);
     } else {
       setIndex(index + 1);

@@ -1,0 +1,28 @@
+/* Yellow alien peeking over the globe: head behind the globe, hands in front of its edge */
+.mascot { position: absolute; left: 50%; top: 11%; width: 40%; aspect-ratio: 1; transform: translate(-50%, -72%); pointer-events: none; }
+.mascot.back { z-index: 0; }
+.mascot.front { z-index: 3; }
+.globe-wrap { z-index: 1; }
+.mascot-rock { width: 100%; height: 100%; transform-origin: 50% 72%; animation: mrock 3.6s ease-in-out infinite; }
+.mascot-bob { width: 100%; height: 100%; animation: mbob 1.8s ease-in-out infinite; }
+.mascot.back .mascot-bob { filter: drop-shadow(0 8px 12px rgba(0,0,0,.3)); }
+.mascot svg { display: block; }
+.m-hand { transform-box: view-box; }
+.m-hand.l { animation: mpushl 3.6s ease-in-out infinite; }
+.m-hand.r { animation: mpushr 3.6s ease-in-out infinite; }
+.m-ant { transform-box: view-box; animation: mant 1.8s ease-in-out infinite; }
+.m-ant.a1 { transform-origin: 100px 62px; } .m-ant.a2 { transform-origin: 140px 62px; animation-delay: -.5s; }
+.m-eye { transform-box: fill-box; transform-origin: center; animation: mblink 4.6s infinite; }
+.m-pupil { animation: mlook 3.6s ease-in-out infinite; }
+.m-mouth { transform-box: fill-box; transform-origin: 50% 0; animation: mmouth 1.8s ease-in-out infinite; }
+@keyframes mrock { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes mbob { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-5px); } }
+/* hands slide along the edge in opposite directions, as if turning the globe */
+@keyframes mpushl { 0%, 100% { transform: translate(8px, 2px) rotate(8deg); } 50% { transform: translate(-8px, -2px) rotate(-8deg); } }
+@keyframes mpushr { 0%, 100% { transform: translate(-8px, -2px) rotate(8deg); } 50% { transform: translate(8px, 2px) rotate(-8deg); } }
+@keyframes mant { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(7deg); } }
+@keyframes mblink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes mlook { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(3px); } }
+@keyframes mmouth { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.8); } }
+.globe-stage { margin-top: clamp(60px, 18vw, 100px); }
+@media (prefers-reduced-motion: reduce) { .mascot *, .mascot { animation: none !important; } }

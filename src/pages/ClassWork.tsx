@@ -27,8 +27,8 @@ export function ClassHub() {
   const total = CHAPTERS.reduce((n, c) => n + c.questions.length, 0);
   return (
     <>
-      <PageHero art="folder" eyebrow="From your class" title="Class resources"
-        lede="Practice material from your Java course: chapter quizzes, programming exercises and the ShopV projects. Every programming task runs in the editor and checks your output.">
+      <PageHero gif art="folder" eyebrow="From your class" title="Class resources"
+        lede="Quizzes and coding tasks from your Java class.">
         <span className="phero-stat"><b>{total}</b> quiz questions</span>
         <span className="phero-stat"><b>{TASKS.length}</b> programming tasks</span>
       </PageHero>

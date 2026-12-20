@@ -1,0 +1,721 @@
+{
+  "id": "py1-t3",
+  "language": "python",
+  "level": 1,
+  "order": 3,
+  "title": "Input, output and type conversion",
+  "summary": "Print neatly with print(), read what the user types with input(), and convert between text and numbers.",
+  "minutes": 25,
+  "objectives": [
+    "Control how print() separates items and ends a line with sep and end.",
+    "Read text from the user with input() and explain why it is always a string.",
+    "Convert values with int(), float() and str().",
+    "Explain what a ValueError is and when a conversion causes one.",
+    "Round numbers with round() and format them with f-strings such as :.2f."
+  ],
+  "intro": [
+    "So far your programs only talked: they printed things. Real programs also listen. They ask a question, wait for an answer, and then do something with it.",
+    "In this lesson you will learn to print exactly the way you want, to ask the user for input, and to turn the typed text into numbers so you can do maths with it. This last part trips up almost every beginner, so we will go slowly."
+  ],
+  "sections": [
+    {
+      "heading": "More power from print()",
+      "body": [
+        {
+          "type": "p",
+          "text": "You already know that `print()` shows something on the screen. It can also print several things at once. Just separate them with commas."
+        },
+        {
+          "type": "code",
+          "code": "print(\"Age:\", 12)\nprint(\"Red\", \"green\", \"blue\")",
+          "caption": "Items are joined with a single space by default."
+        },
+        {
+          "type": "p",
+          "text": "Two extra settings change how `print()` behaves. They are called **keyword arguments**, and you write them by name:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`sep` is the text placed between the items. The default is a single space.",
+            "`end` is the text printed after the last item. The default is a new line, which is why each `print()` starts on a fresh line."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "print(\"2025\", \"06\", \"01\", sep=\"-\")\nprint(\"Loading\", end=\"...\")\nprint(\"done\")",
+          "caption": "Output:\n2025-06-01\nLoading...done"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use `end=\"\"` when you want the next `print()` to continue on the same line."
+        }
+      ]
+    },
+    {
+      "heading": "Asking questions with input()",
+      "body": [
+        {
+          "type": "p",
+          "text": "The `input()` function pauses your program and waits for the user to type something and press Enter. Whatever you put inside the brackets is shown first, as a **prompt**."
+        },
+        {
+          "type": "code",
+          "code": "name = input(\"What is your name? \")\nprint(\"Nice to meet you,\", name)"
+        },
+        {
+          "type": "p",
+          "text": "The text the user typed is handed back to you, and you usually store it in a variable. In the example above, if the user types `Mia`, then `name` holds `\"Mia\"`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "End your prompt with a space, like `\"Name: \"`. Then the typed answer does not touch the prompt text."
+        }
+      ]
+    },
+    {
+      "heading": "input() always gives you text",
+      "body": [
+        {
+          "type": "p",
+          "text": "Here is the most important fact in this lesson: **`input()` always returns a string**, even when the user types digits."
+        },
+        {
+          "type": "p",
+          "text": "If the user types `7`, you do not get the number 7. You get the text `\"7\"`. Text and numbers behave differently. Adding two strings glues them together, it does not add them up."
+        },
+        {
+          "type": "code",
+          "code": "a = input(\"First: \")    # user types 3\nb = input(\"Second: \")   # user types 4\nprint(a + b)            # prints 34, not 7!"
+        },
+        {
+          "type": "p",
+          "text": "Python is not being silly. `\"3\" + \"4\"` is just joining two pieces of text, which gives `\"34\"`. To do real maths you must convert the strings into numbers first."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Always ask yourself: \"Is this value a string or a number?\" Most input bugs come from forgetting the answer."
+        }
+      ]
+    },
+    {
+      "heading": "Converting between types",
+      "body": [
+        {
+          "type": "p",
+          "text": "Python has a conversion function for each basic type. They are named after the type they create."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Function",
+            "What it does",
+            "Example",
+            "Result"
+          ],
+          "rows": [
+            [
+              "`int()`",
+              "Makes a whole number",
+              "`int(\"42\")`",
+              "`42`"
+            ],
+            [
+              "`float()`",
+              "Makes a decimal number",
+              "`float(\"3.5\")`",
+              "`3.5`"
+            ],
+            [
+              "`str()`",
+              "Makes text",
+              "`str(99)`",
+              "`\"99\"`"
+            ],
+            [
+              "`int()` on a float",
+              "Chops off the decimals (does not round)",
+              "`int(9.99)`",
+              "`9`"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "age_text = input(\"Age: \")    # user types 12\nage = int(age_text)\nprint(age + 1)                # 13",
+          "caption": "You can also write it in one step: age = int(input(\"Age: \"))"
+        },
+        {
+          "type": "p",
+          "text": "Use `str()` when you need to glue a number onto text with `+`. Often an f-string (below) is easier."
+        },
+        {
+          "type": "code",
+          "code": "score = 10\nprint(\"Score: \" + str(score))"
+        }
+      ]
+    },
+    {
+      "heading": "When conversion fails: ValueError",
+      "body": [
+        {
+          "type": "p",
+          "text": "Python can only convert text that really looks like a number. If you try `int(\"hello\")`, Python stops with an error called a **ValueError**."
+        },
+        {
+          "type": "code",
+          "code": "int(\"hello\")   # ValueError: invalid literal for int() with base 10: 'hello'\nint(\"3.5\")     # ValueError too! int() does not accept a decimal string\nfloat(\"3.5\")   # fine: 3.5"
+        },
+        {
+          "type": "p",
+          "text": "A `ValueError` means \"the type is right, but this particular value makes no sense\". Later in the course you will learn to catch this error and ask the user again. For now, just remember that the user must type something sensible, and that `int(\"3.5\")` fails while `int(float(\"3.5\"))` works."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Read error messages from the bottom up. The last line names the error type and tells you what went wrong."
+        }
+      ]
+    },
+    {
+      "heading": "Rounding and formatting numbers",
+      "body": [
+        {
+          "type": "p",
+          "text": "Decimal maths can produce long, ugly numbers such as `3.3333333333333335`. Two tools tidy them up."
+        },
+        {
+          "type": "p",
+          "text": "`round(number, digits)` returns a rounded number. With no second argument it rounds to a whole number."
+        },
+        {
+          "type": "code",
+          "code": "print(round(3.14159, 2))   # 3.14\nprint(round(7.6))          # 8"
+        },
+        {
+          "type": "p",
+          "text": "For display, **f-strings** can format a number right inside the text. Put a colon and a format after the value. `:.2f` means \"show exactly 2 digits after the decimal point\"."
+        },
+        {
+          "type": "code",
+          "code": "price = 4.5\nprint(f\"Price: {price:.2f}\")   # Price: 4.50\nprint(f\"{2/3:.1f}\")           # 0.7"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "`round()` changes the number itself. `:.2f` only changes how it looks when printed, and it keeps trailing zeros, which is perfect for money."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "f-strings need Python 3.6 or newer. Everything here works in Python 3.12 and later."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py1-t3-e1",
+      "title": "Separators and line endings",
+      "description": "Use sep and end to shape the output.",
+      "code": "print(\"2025\", \"06\", \"01\", sep=\"-\")\nprint(\"Loading\", end=\"...\")\nprint(\"done\")\nprint(\"a\", \"b\", \"c\", sep=\"\")",
+      "runnable": true,
+      "expectedOutput": "2025-06-01\nLoading...done\nabc",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "`sep=\"-\"` puts a dash between the three items."
+        },
+        {
+          "lines": "2-3",
+          "text": "`end=\"...\"` keeps the next print on the same line."
+        },
+        {
+          "lines": "4",
+          "text": "`sep=\"\"` joins the letters with nothing between them."
+        }
+      ]
+    },
+    {
+      "id": "py1-t3-e2",
+      "title": "Greeting with input()",
+      "description": "Read a name and greet the user. The stdin value stands in for what the user types.",
+      "code": "name = input(\"Your name: \")\nprint(\"Hello,\", name + \"!\")\nprint(\"Your name has\", len(name), \"letters.\")",
+      "runnable": true,
+      "expectedOutput": "Your name: Hello, Mia!\nYour name has 3 letters.",
+      "stdin": "Mia\n",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The prompt is printed, then the program waits for typing."
+        },
+        {
+          "lines": "3",
+          "text": "`len()` works because `name` is a string."
+        }
+      ]
+    },
+    {
+      "id": "py1-t3-e3",
+      "title": "Adding two typed numbers",
+      "description": "Convert both answers with int() before adding.",
+      "code": "a = int(input(\"First: \"))\nb = int(input(\"Second: \"))\nprint(\"Sum:\", a + b)\nprint(\"Joined as text:\", str(a) + str(b))",
+      "runnable": true,
+      "expectedOutput": "First: Second: Sum: 7\nJoined as text: 34",
+      "stdin": "3\n4\n",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "`int()` turns the typed text into real numbers."
+        },
+        {
+          "lines": "3",
+          "text": "Now `+` adds numbers."
+        },
+        {
+          "lines": "4",
+          "text": "Converting back with `str()` makes `+` join text instead."
+        }
+      ]
+    },
+    {
+      "id": "py1-t3-e4",
+      "title": "Tip calculator",
+      "description": "Use float(), round() and :.2f.",
+      "code": "bill = float(input(\"Bill: \"))\ntip = bill * 0.15\nprint(f\"Tip: {tip:.2f}\")\nprint(f\"Total: {bill + tip:.2f}\")\nprint(\"Rounded total:\", round(bill + tip))",
+      "runnable": true,
+      "expectedOutput": "Bill: Tip: 3.52\nTotal: 27.02\nRounded total: 27",
+      "stdin": "23.50\n",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "`float()` accepts decimals such as 23.50."
+        },
+        {
+          "lines": "3-4",
+          "text": "`:.2f` shows exactly two decimals."
+        },
+        {
+          "lines": "5",
+          "text": "`round()` with one argument gives a whole number."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Adding input() results without converting",
+      "wrong": "a = input(\"First: \")\nb = input(\"Second: \")\nprint(a + b)   # 3 and 4 give 34",
+      "fix": "a = int(input(\"First: \"))\nb = int(input(\"Second: \"))\nprint(a + b)   # 7",
+      "explanation": "input() returns strings, and + on strings joins them. Convert with int() or float() first."
+    },
+    {
+      "title": "Using int() on a decimal string",
+      "wrong": "x = int(\"3.5\")   # ValueError",
+      "fix": "x = int(float(\"3.5\"))   # 3",
+      "explanation": "int() only accepts text that looks like a whole number. Convert to float first, or use float() if you want to keep the decimals."
+    },
+    {
+      "title": "Gluing a number onto text with +",
+      "wrong": "age = 12\nprint(\"Age: \" + age)   # TypeError",
+      "fix": "age = 12\nprint(\"Age: \" + str(age))\nprint(f\"Age: {age}\")",
+      "explanation": "+ cannot mix text and numbers. Use str(), an f-string, or pass items to print() with commas."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py1-t3-x1",
+      "title": "Rectangle area",
+      "prompt": "Read the width and height as whole numbers. Print the area in the form `Area: 24`.",
+      "starterCode": "width = input(\"Width: \")\nheight = input(\"Height: \")\n# print the area here\n",
+      "expectedOutput": "Width: Height: Area: 24",
+      "hint": "Convert both inputs with int(), then multiply.",
+      "solution": "width = int(input(\"Width: \"))\nheight = int(input(\"Height: \"))\nprint(\"Area:\", width * height)",
+      "stdin": "6\n4\n"
+    },
+    {
+      "id": "py1-t3-x2",
+      "title": "Price with two decimals",
+      "prompt": "Read a price as a float and a quantity as an int. Print the total with exactly two decimals in the form `Total: 7.50`.",
+      "starterCode": "price = float(input())\nquantity = int(input())\n# print the total\n",
+      "expectedOutput": "Total: 7.50",
+      "hint": "Multiply, then use {total:.2f} inside an f-string.",
+      "solution": "price = float(input())\nquantity = int(input())\ntotal = price * quantity\nprint(f\"Total: {total:.2f}\")",
+      "stdin": "2.5\n3\n"
+    },
+    {
+      "id": "py1-t3-x3",
+      "title": "Countdown on one line",
+      "prompt": "Using one print() call per number and the end setting, print `3 2 1 Go!` on a single line.",
+      "starterCode": "print(3)\nprint(2)\nprint(1)\nprint(\"Go!\")\n",
+      "expectedOutput": "3 2 1 Go!",
+      "hint": "Give the first three prints end=\" \" so they do not start a new line.",
+      "solution": "print(3, end=\" \")\nprint(2, end=\" \")\nprint(1, end=\" \")\nprint(\"Go!\")"
+    }
+  ],
+  "summaryPoints": [
+    "print() takes sep (between items) and end (after the last item).",
+    "input(\"prompt\") waits for typing and always returns a string.",
+    "Use int() or float() to turn typed text into numbers before doing maths.",
+    "int(\"hello\") or int(\"3.5\") raises a ValueError.",
+    "round(x, 2) rounds a number; f\"{x:.2f}\" displays it with two decimals.",
+    "+ adds numbers but joins strings, and it cannot mix the two."
+  ],
+  "nextStep": "Now your programs can ask questions. In the next lesson you will teach them to make decisions with if, elif and else.",
+  "quiz": [
+    {
+      "id": "py1-t3-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What type of value does input() always return?",
+      "options": [
+        "A string",
+        "An integer",
+        "A float",
+        "It depends on what the user types"
+      ],
+      "answer": 0,
+      "explanation": "input() always returns a string, even if the user types only digits."
+    },
+    {
+      "id": "py1-t3-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the end argument of print() control?",
+      "options": [
+        "The text printed between items",
+        "The text printed after the last item",
+        "How many lines to print",
+        "When the program stops"
+      ],
+      "answer": 1,
+      "explanation": "end replaces the default new line printed after everything else. sep is the one that goes between items."
+    },
+    {
+      "id": "py1-t3-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(\"a\", \"b\", \"c\", sep=\"-\")",
+      "options": [
+        "a b c",
+        "abc",
+        "a-b-c",
+        "a-b-c-"
+      ],
+      "answer": 2,
+      "explanation": "sep=\"-\" is placed between the items only, so there is no dash at the end.",
+      "verified": true
+    },
+    {
+      "id": "py1-t3-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(\"Hi\", end=\"!\")\nprint(\"Bye\")",
+      "options": [
+        "Hi!\nBye",
+        "Hi\nBye!",
+        "Hi Bye!",
+        "Hi!Bye"
+      ],
+      "answer": 3,
+      "explanation": "The first print ends with ! instead of a new line, so Bye follows on the same line.",
+      "verified": true
+    },
+    {
+      "id": "py1-t3-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print when the user types 5?",
+      "code": "x = input()\nprint(x + x)",
+      "options": [
+        "10",
+        "55",
+        "x + x",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "x is the string \"5\", and adding strings joins them, giving 55.",
+      "verified": true,
+      "stdin": "5\n"
+    },
+    {
+      "id": "py1-t3-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print when the user types 5?",
+      "code": "x = int(input())\nprint(x + x)",
+      "options": [
+        "10",
+        "55",
+        "x + x",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "int() makes x the number 5, so x + x is 10.",
+      "verified": true,
+      "stdin": "5\n"
+    },
+    {
+      "id": "py1-t3-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(f\"{3.14159:.2f}\")",
+      "options": [
+        "3.1",
+        "3.142",
+        "3.14159",
+        "3.14"
+      ],
+      "answer": 3,
+      "explanation": ":.2f shows exactly two digits after the decimal point, rounded.",
+      "verified": true
+    },
+    {
+      "id": "py1-t3-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(int(9.99))",
+      "options": [
+        "10",
+        "9.99",
+        "9",
+        "Error"
+      ],
+      "answer": 2,
+      "explanation": "int() chops off the decimal part. It does not round.",
+      "verified": true
+    },
+    {
+      "id": "py1-t3-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(round(2.567, 1))",
+      "options": [
+        "2.5",
+        "2.6",
+        "2.57",
+        "3"
+      ],
+      "answer": 1,
+      "explanation": "round(2.567, 1) keeps one decimal digit, giving 2.6.",
+      "verified": true
+    },
+    {
+      "id": "py1-t3-q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This program crashes when the user types 3.5. What is the best fix?",
+      "code": "n = int(input(\"Number: \"))\nprint(n * 2)",
+      "options": [
+        "Use str() instead of int()",
+        "Remove the print",
+        "Use float() instead of int()",
+        "Type 3,5 instead"
+      ],
+      "answer": 2,
+      "explanation": "int() cannot read the text \"3.5\" and raises a ValueError. float() accepts decimals."
+    },
+    {
+      "id": "py1-t3-q11",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What is wrong with this code?",
+      "code": "age = 12\nprint(\"Age: \" + age)",
+      "options": [
+        "You cannot add a number to a string with +",
+        "print needs two arguments",
+        "age must be a string literal",
+        "Nothing, it works"
+      ],
+      "answer": 0,
+      "explanation": "+ cannot mix text and numbers, so Python raises a TypeError. Use str(age) or an f-string."
+    },
+    {
+      "id": "py1-t3-q12",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which error appears for int(\"hello\")?",
+      "options": [
+        "SyntaxError",
+        "ValueError",
+        "NameError",
+        "IndentationError"
+      ],
+      "answer": 1,
+      "explanation": "The type (a string) is right for int(), but the value cannot become a number, which is a ValueError."
+    },
+    {
+      "id": "py1-t3-q13",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "The user types 8. What is stored in result after the last line?",
+      "code": "n = input(\"Number: \")\nn = int(n)\nresult = n * 2",
+      "options": [
+        "\"88\"",
+        "\"16\"",
+        "8",
+        "16"
+      ],
+      "answer": 3,
+      "explanation": "n becomes the number 8 after int(), then n * 2 is the number 16, not a string."
+    },
+    {
+      "id": "py1-t3-q14",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line reads a price like 4.99 as a number?",
+      "options": [
+        "price = input(float(\"Price: \"))",
+        "price = float(input(\"Price: \"))",
+        "price = int(input(\"Price: \"))",
+        "price = str(input(\"Price: \"))"
+      ],
+      "answer": 1,
+      "explanation": "input() gives text and float() converts it to a decimal number. int() would fail on 4.99."
+    },
+    {
+      "id": "py1-t3-q15",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You want to show a total of 7.5 as money, like 7.50. Which is best?",
+      "code": "total = 7.5",
+      "options": [
+        "print(round(total, 2))",
+        "print(int(total))",
+        "print(f\"{total:.2f}\")",
+        "print(total.2f)"
+      ],
+      "answer": 2,
+      "explanation": "round(7.5, 2) still prints 7.5. Only the :.2f format keeps the trailing zero."
+    },
+    {
+      "id": "py1-t3-q16",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "How many characters does len(x) report if the user types 100?",
+      "code": "x = input()\nprint(len(x))",
+      "options": [
+        "1",
+        "100",
+        "Error, len needs a number",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "x is the string \"100\", which has three characters. len() works on strings."
+    },
+    {
+      "id": "py1-t3-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which statement about int(9.99) and round(9.99) is true?",
+      "options": [
+        "int gives 9 and round gives 10",
+        "Both give 10",
+        "Both give 9",
+        "int gives 10 and round gives 9"
+      ],
+      "answer": 0,
+      "explanation": "int() chops off the decimals, while round() rounds to the nearest whole number."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "print()",
+      "definition": "A function that shows values on the screen.",
+      "example": "print(\"Hi\")",
+      "category": "I/O"
+    },
+    {
+      "term": "input()",
+      "definition": "A function that waits for the user to type a line and returns it as a string.",
+      "example": "name = input(\"Name: \")",
+      "category": "I/O"
+    },
+    {
+      "term": "prompt",
+      "definition": "The message shown by input() before the program waits for typing.",
+      "example": "input(\"Age: \")",
+      "category": "I/O"
+    },
+    {
+      "term": "sep",
+      "definition": "A print() setting for the text placed between the printed items.",
+      "example": "print(\"a\", \"b\", sep=\"-\")",
+      "category": "I/O"
+    },
+    {
+      "term": "end",
+      "definition": "A print() setting for the text printed after the last item. The default is a new line.",
+      "example": "print(\"Hi\", end=\" \")",
+      "category": "I/O"
+    },
+    {
+      "term": "string",
+      "definition": "Text in a program, written between quotes.",
+      "example": "\"hello\"",
+      "category": "Types"
+    },
+    {
+      "term": "integer",
+      "definition": "A whole number without decimals. Its type is int.",
+      "example": "42",
+      "category": "Types"
+    },
+    {
+      "term": "float",
+      "definition": "A number with a decimal point. Its type is float.",
+      "example": "3.5",
+      "category": "Types"
+    },
+    {
+      "term": "type conversion",
+      "definition": "Turning a value of one type into another, such as text into a number.",
+      "example": "int(\"7\")",
+      "category": "Types"
+    },
+    {
+      "term": "int()",
+      "definition": "Converts a value to a whole number. It chops decimals off a float.",
+      "example": "int(\"42\")",
+      "category": "Types"
+    },
+    {
+      "term": "float()",
+      "definition": "Converts a value to a decimal number.",
+      "example": "float(\"2.5\")",
+      "category": "Types"
+    },
+    {
+      "term": "str()",
+      "definition": "Converts a value to a string.",
+      "example": "str(99)",
+      "category": "Types"
+    },
+    {
+      "term": "ValueError",
+      "definition": "The error raised when a value has the right type but cannot be used, such as int(\"hello\").",
+      "example": "int(\"abc\")",
+      "category": "Syntax"
+    },
+    {
+      "term": "round()",
+      "definition": "Rounds a number to the nearest whole number, or to a number of decimal digits.",
+      "example": "round(3.14159, 2)",
+      "category": "Methods"
+    },
+    {
+      "term": "f-string",
+      "definition": "A string starting with f that can hold values and formatting inside curly braces.",
+      "example": "f\"{x:.2f}\"",
+      "category": "Syntax"
+    }
+  ]
+}

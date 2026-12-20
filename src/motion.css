@@ -1,0 +1,30 @@
+/* Scroll motion: automatic reveals, progress bar, navbar state and button shine.
+   Durations 0.5 to 0.8 s, ease-out, small distances. */
+:root { --rv-ease: cubic-bezier(0.22, 0.61, 0.36, 1); }
+
+/* progress bar */
+.scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 9999; transform-origin: 0 50%; pointer-events: none; background: linear-gradient(90deg, #79dce8, #ffe17c); box-shadow: 0 0 10px rgba(121, 220, 232, 0.6); }
+
+/* automatic reveal (set by AutoReveal from JS, never in the markup) */
+[data-rv] { opacity: 0; transform: translate3d(0, 22px, 0); transition: opacity 0.6s var(--rv-ease), transform 0.65s var(--rv-ease); transition-delay: var(--rv-d, 0ms); will-change: opacity, transform; }
+[data-rv='scale'] { transform: translate3d(0, 16px, 0) scale(0.96); }
+[data-rv][data-rv-in] { opacity: 1; transform: none; }
+@media print { [data-rv] { opacity: 1 !important; transform: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { [data-rv] { opacity: 1; transform: none; transition: none; } .scroll-progress { box-shadow: none; } }
+
+/* navbar: background and shadow once the page has scrolled */
+.topbar, .home-top { transition: background-color 0.3s ease, box-shadow 0.3s ease, backdrop-filter 0.3s ease; }
+html[data-scrolled='1'] .topbar { box-shadow: 0 12px 30px -20px rgba(4, 16, 31, 0.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+html[data-scrolled='1'] .home-top { background: rgba(255, 255, 255, 0.97); box-shadow: 0 12px 30px -20px rgba(4, 16, 31, 0.45); }
+:root[data-theme='dark'][data-scrolled='1'] .home-top { background: rgba(23, 30, 25, 0.97); }
+
+/* buttons: a small lift and scale, plus a light sweep */
+.btn, .home-pill { position: relative; overflow: hidden; isolation: isolate; }
+.btn::after, .home-pill::after { content: ''; position: absolute; top: 0; bottom: 0; left: -70%; width: 45%; z-index: -1; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent); transform: skewX(-20deg); transition: left 0.7s ease-out; }
+.btn:hover:not([disabled])::after, .home-pill:hover::after { left: 130%; }
+.btn:hover:not([disabled]), .home-pill:hover { transform: translateY(-2px) scale(1.03); }
+.btn:active:not([disabled]) { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  .btn::after, .home-pill::after { display: none; }
+  .btn:hover:not([disabled]), .home-pill:hover { transform: none; }
+}

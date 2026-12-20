@@ -1,0 +1,822 @@
+{
+  "id": "py2-t4",
+  "language": "python",
+  "level": 2,
+  "order": 4,
+  "title": "List and dictionary comprehensions",
+  "summary": "Build new lists, dictionaries and sets from existing ones in a single readable line, and know when a plain loop is better.",
+  "minutes": 30,
+  "objectives": [
+    "Write a list comprehension that maps every item.",
+    "Filter items with an if at the end.",
+    "Choose between two values with if and else at the front.",
+    "Build dictionaries and sets with comprehensions.",
+    "Decide when a loop is clearer than a comprehension.",
+    "Read a simple nested comprehension."
+  ],
+  "intro": [
+    "You already know how to build a new list with a for loop and append. It works, but it takes several lines for a very common job. Python has a compact way to say the same thing.",
+    "Comprehensions are everywhere in real Python code. In this lesson you learn to read and write them, and just as importantly, when to leave them alone."
+  ],
+  "sections": [
+    {
+      "heading": "Why comprehensions?",
+      "body": [
+        {
+          "type": "p",
+          "text": "A very common job is to build a new list from an old one: double every number, shorten every name, keep only the big values. With a loop that takes several lines."
+        },
+        {
+          "type": "code",
+          "code": "numbers = [1, 2, 3, 4]\ndoubled = []\nfor n in numbers:\n    doubled.append(n * 2)\nprint(doubled)   # [2, 4, 6, 8]"
+        },
+        {
+          "type": "p",
+          "text": "A **list comprehension** does the same job in one line. It is a loop written inside square brackets."
+        },
+        {
+          "type": "code",
+          "code": "numbers = [1, 2, 3, 4]\ndoubled = [n * 2 for n in numbers]\nprint(doubled)   # [2, 4, 6, 8]"
+        },
+        {
+          "type": "p",
+          "text": "Read it like a sentence: \"n times 2, for each n in numbers\"."
+        }
+      ]
+    },
+    {
+      "heading": "The shape of a list comprehension",
+      "body": [
+        {
+          "type": "p",
+          "text": "The pattern is `[expression for name in collection]`. The expression says what each new item looks like. The loop part says where the items come from."
+        },
+        {
+          "type": "code",
+          "code": "names = [\"mia\", \"sam\", \"zoe\"]\nprint([name.upper() for name in names])   # ['MIA', 'SAM', 'ZOE']\nprint([len(name) for name in names])       # [3, 3, 3]\nprint([n ** 2 for n in range(1, 6)])       # [1, 4, 9, 16, 25]"
+        },
+        {
+          "type": "p",
+          "text": "Applying the same change to every item is often called **mapping**. The original list is never changed; you get a brand new list."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Any iterable works after `in`: a list, a string, a range, a tuple, the keys of a dictionary."
+        }
+      ]
+    },
+    {
+      "heading": "Filtering with if",
+      "body": [
+        {
+          "type": "p",
+          "text": "Add an `if` at the end to keep only the items that pass a test. This is **filtering**."
+        },
+        {
+          "type": "code",
+          "code": "numbers = [1, 2, 3, 4, 5, 6]\nevens = [n for n in numbers if n % 2 == 0]\nprint(evens)   # [2, 4, 6]"
+        },
+        {
+          "type": "p",
+          "text": "You can filter and change at the same time. The `if` decides which items come in, and the expression at the front decides what they become."
+        },
+        {
+          "type": "code",
+          "code": "numbers = [1, 2, 3, 4, 5, 6]\nsquares_of_evens = [n * n for n in numbers if n % 2 == 0]\nprint(squares_of_evens)   # [4, 16, 36]"
+        },
+        {
+          "type": "p",
+          "text": "If you want to choose between two results for every item, rather than drop some, put an `if ... else` at the **front** instead."
+        },
+        {
+          "type": "code",
+          "code": "labels = [\"even\" if n % 2 == 0 else \"odd\" for n in range(4)]\nprint(labels)   # ['even', 'odd', 'even', 'odd']"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "The position matters. A filter `if` goes at the end; an `if ... else` that picks a value goes at the front."
+        }
+      ]
+    },
+    {
+      "heading": "Dictionary and set comprehensions",
+      "body": [
+        {
+          "type": "p",
+          "text": "Curly brackets give you the other two kinds. A **dictionary comprehension** builds key and value pairs with `key: value`."
+        },
+        {
+          "type": "code",
+          "code": "names = [\"mia\", \"sam\", \"zoe\"]\nlengths = {name: len(name) for name in names}\nprint(lengths)   # {'mia': 3, 'sam': 3, 'zoe': 3}"
+        },
+        {
+          "type": "p",
+          "text": "It is a neat way to swap keys and values, or to turn two related lists into one dictionary."
+        },
+        {
+          "type": "code",
+          "code": "ages = {\"Mia\": 12, \"Sam\": 10}\nflipped = {age: name for name, age in ages.items()}\nprint(flipped)   # {12: 'Mia', 10: 'Sam'}"
+        },
+        {
+          "type": "p",
+          "text": "A **set comprehension** uses curly brackets with a single expression. Because it is a set, duplicates disappear."
+        },
+        {
+          "type": "code",
+          "code": "words = [\"hi\", \"hello\", \"hey\", \"hi\"]\nfirst_letters = {w[0] for w in words}\nprint(sorted(first_letters))   # ['h']"
+        },
+        {
+          "type": "p",
+          "text": "Dictionary comprehensions can filter too: `{k: v for k, v in d.items() if v > 10}` keeps only the pairs with a large value."
+        }
+      ]
+    },
+    {
+      "heading": "Readability: comprehension or loop?",
+      "body": [
+        {
+          "type": "p",
+          "text": "Comprehensions are short, but short is only good when it is also clear. A good comprehension fits on one line and reads like a simple sentence."
+        },
+        {
+          "type": "code",
+          "code": "# Clear\nwords = [\"apple\", \"fig\", \"banana\"]\nlong_words = [w for w in words if len(w) > 3]\nprint(long_words)   # ['apple', 'banana']"
+        },
+        {
+          "type": "p",
+          "text": "Once there are several conditions or steps, a normal loop is easier to read and to fix."
+        },
+        {
+          "type": "code",
+          "code": "# Hard to read\nresult = [x * 2 if x > 0 else -x for x in data if x != 5 and x % 3 != 0]\n\n# Easier as a loop\nresult = []\nfor x in data:\n    if x == 5 or x % 3 == 0:\n        continue\n    if x > 0:\n        result.append(x * 2)\n    else:\n        result.append(-x)"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "If you have to stop and think to understand a comprehension, turn it back into a loop. Clear code beats clever code."
+        }
+      ]
+    },
+    {
+      "heading": "When not to use a comprehension",
+      "body": [
+        {
+          "type": "p",
+          "text": "A comprehension is for **building a new collection**. If you only want to do something for each item, such as printing it, use a normal `for` loop."
+        },
+        {
+          "type": "code",
+          "code": "names = [\"Mia\", \"Sam\"]\n\n# Not a good use: builds a useless list of None\n[print(n) for n in names]\n\n# Better\nfor n in names:\n    print(n)"
+        },
+        {
+          "type": "p",
+          "text": "Also avoid a comprehension when the loop needs `break`, when you need several statements per item, or when you are updating a running total. For totals, use `sum()` on a comprehension, or a loop."
+        },
+        {
+          "type": "code",
+          "code": "numbers = [1, 2, 3, 4]\nprint(sum([n * n for n in numbers]))   # 30"
+        }
+      ]
+    },
+    {
+      "heading": "Nested comprehensions, briefly",
+      "body": [
+        {
+          "type": "p",
+          "text": "A comprehension can have two `for` parts. The first is the outer loop and the second is the inner one, in the same order as nested loops."
+        },
+        {
+          "type": "code",
+          "code": "pairs = [(a, b) for a in [1, 2] for b in [\"x\", \"y\"]]\nprint(pairs)   # [(1, 'x'), (1, 'y'), (2, 'x'), (2, 'y')]"
+        },
+        {
+          "type": "p",
+          "text": "You can also build a list of lists, such as a small grid, by putting a comprehension inside another one, or flatten a grid into one list."
+        },
+        {
+          "type": "code",
+          "code": "grid = [[row * col for col in range(1, 4)] for row in range(1, 4)]\nprint(grid)   # [[1, 2, 3], [2, 4, 6], [3, 6, 9]]\n\nflat = [value for row in grid for value in row]\nprint(flat)   # [1, 2, 3, 2, 4, 6, 3, 6, 9]"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Nested comprehensions get hard to read very quickly. Two levels is a sensible limit; beyond that, use loops."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py2-t4-e1",
+      "title": "Loop versus comprehension",
+      "description": "The same list built both ways.",
+      "code": "numbers = [1, 2, 3, 4, 5]\n\nsquares_loop = []\nfor n in numbers:\n    squares_loop.append(n * n)\n\nsquares = [n * n for n in numbers]\n\nprint(squares_loop)\nprint(squares)\nprint(squares_loop == squares)",
+      "runnable": true,
+      "expectedOutput": "[1, 4, 9, 16, 25]\n[1, 4, 9, 16, 25]\nTrue",
+      "lineByLine": [
+        {
+          "lines": "3-5",
+          "text": "The loop version takes three lines."
+        },
+        {
+          "lines": "7",
+          "text": "The comprehension does the same in one."
+        },
+        {
+          "lines": "10",
+          "text": "Both lists are equal."
+        }
+      ]
+    },
+    {
+      "id": "py2-t4-e2",
+      "title": "Mapping and filtering",
+      "description": "Change items, and keep only some of them.",
+      "code": "words = [\"apple\", \"fig\", \"banana\", \"kiwi\"]\nupper = [w.upper() for w in words]\nlong_words = [w for w in words if len(w) > 3]\nlengths = [len(w) for w in words if w.startswith(\"b\") or w.startswith(\"k\")]\nprint(upper)\nprint(long_words)\nprint(lengths)",
+      "runnable": true,
+      "expectedOutput": "['APPLE', 'FIG', 'BANANA', 'KIWI']\n['apple', 'banana', 'kiwi']\n[6, 4]",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Mapping: every word becomes capitals."
+        },
+        {
+          "lines": "3",
+          "text": "Filtering: only words longer than 3 letters."
+        },
+        {
+          "lines": "4",
+          "text": "Filter and map together."
+        }
+      ]
+    },
+    {
+      "id": "py2-t4-e3",
+      "title": "if and else in the expression",
+      "description": "Choose between two values for every item.",
+      "code": "marks = [4, 9, 6, 2, 8]\nresults = [\"pass\" if m >= 5 else \"fail\" for m in marks]\nprint(results)\ncapped = [min(m, 7) for m in marks]\nprint(capped)\npasses = [m for m in marks if m >= 5]\nprint(len(passes), \"passed\")",
+      "runnable": true,
+      "expectedOutput": "['fail', 'pass', 'pass', 'fail', 'pass']\n[4, 7, 6, 2, 7]\n3 passed",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "`if ... else` sits at the front, so every mark gets a result."
+        },
+        {
+          "lines": "4",
+          "text": "`min` caps each mark at 7."
+        },
+        {
+          "lines": "6",
+          "text": "A filter `if` at the end drops the low marks."
+        }
+      ]
+    },
+    {
+      "id": "py2-t4-e4",
+      "title": "Dictionary and set comprehensions",
+      "description": "Build a dictionary, filter it, and make a set.",
+      "code": "names = [\"mia\", \"sam\", \"zoe\", \"leo\"]\nlengths = {name: len(name) for name in names}\nprint(lengths)\nsquares = {n: n * n for n in range(1, 6) if n % 2 == 1}\nprint(squares)\nages = {\"Mia\": 12, \"Sam\": 10}\nflipped = {age: name for name, age in ages.items()}\nprint(flipped)\nletters = {name[0] for name in names}\nprint(sorted(letters))",
+      "runnable": true,
+      "expectedOutput": "{'mia': 3, 'sam': 3, 'zoe': 3, 'leo': 3}\n{1: 1, 3: 9, 5: 25}\n{12: 'Mia', 10: 'Sam'}\n['l', 'm', 's', 'z']",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Each name is a key and its length is the value."
+        },
+        {
+          "lines": "4",
+          "text": "Only odd numbers become keys."
+        },
+        {
+          "lines": "7",
+          "text": "Keys and values are swapped."
+        },
+        {
+          "lines": "9",
+          "text": "A set comprehension; `sorted` makes the order predictable."
+        }
+      ]
+    },
+    {
+      "id": "py2-t4-e5",
+      "title": "Comprehensions on user input",
+      "description": "Turn typed numbers into a list of ints and keep the big ones.",
+      "code": "numbers = [int(x) for x in input().split()]\nbig = [n for n in numbers if n >= 10]\nprint(numbers)\nprint(big)\nprint({n: n % 2 == 0 for n in numbers})",
+      "runnable": true,
+      "expectedOutput": "[3, 12, 7, 20]\n[12, 20]\n{3: False, 12: True, 7: False, 20: True}",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "`split()` gives text pieces and `int` converts each one."
+        },
+        {
+          "lines": "2",
+          "text": "Keep numbers of 10 or more."
+        },
+        {
+          "lines": "5",
+          "text": "A dictionary of number to even-or-not."
+        }
+      ],
+      "stdin": "3 12 7 20\n"
+    },
+    {
+      "id": "py2-t4-e6",
+      "title": "A small nested example",
+      "description": "Build a multiplication grid and flatten it.",
+      "code": "grid = [[r * c for c in range(1, 4)] for r in range(1, 4)]\nprint(grid)\nflat = [v for row in grid for v in row]\nprint(flat)\nprint(max(flat))",
+      "runnable": true,
+      "expectedOutput": "[[1, 2, 3], [2, 4, 6], [3, 6, 9]]\n[1, 2, 3, 2, 4, 6, 3, 6, 9]\n9",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The inner comprehension builds a row; the outer one builds three rows."
+        },
+        {
+          "lines": "3",
+          "text": "Two `for` parts flatten the grid."
+        },
+        {
+          "lines": "5",
+          "text": "`max` finds the largest value."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Putting a filter if at the front",
+      "wrong": "numbers = [1, 2, 3, 4]\nevens = [n if n % 2 == 0 for n in numbers]   # SyntaxError",
+      "fix": "numbers = [1, 2, 3, 4]\nevens = [n for n in numbers if n % 2 == 0]   # [2, 4]",
+      "explanation": "A filter if goes at the end. Only an if ... else belongs at the front."
+    },
+    {
+      "title": "Forgetting the else when choosing a value",
+      "wrong": "labels = [\"even\" if n % 2 == 0 for n in range(4)]   # SyntaxError",
+      "fix": "labels = [\"even\" if n % 2 == 0 else \"odd\" for n in range(4)]",
+      "explanation": "When the if is at the front it must have an else, because every item needs a value."
+    },
+    {
+      "title": "Using a comprehension just to print",
+      "wrong": "names = [\"Mia\", \"Sam\"]\n[print(n) for n in names]   # also builds [None, None]",
+      "fix": "names = [\"Mia\", \"Sam\"]\nfor n in names:\n    print(n)",
+      "explanation": "Comprehensions are for building collections. For actions such as printing, use a normal loop."
+    },
+    {
+      "title": "Cramming too much into one line",
+      "wrong": "r = [x * 2 if x > 0 else -x for x in data if x != 5 and x % 3 != 0]",
+      "fix": "r = []\nfor x in data:\n    if x == 5 or x % 3 == 0:\n        continue\n    r.append(x * 2 if x > 0 else -x)",
+      "explanation": "If a comprehension is hard to read, a loop is the better tool."
+    },
+    {
+      "title": "Expecting {} to make a set comprehension of nothing",
+      "wrong": "s = {x for x in []}\nprint(s)   # set(), not {}",
+      "fix": "s = {x for x in []}\nprint(s == set())   # True",
+      "explanation": "An empty set always shows as set(). Plain {} is an empty dictionary."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py2-t4-x1",
+      "title": "Triples",
+      "prompt": "Use a list comprehension to build a list of every number in `numbers` multiplied by 3, and print it.",
+      "starterCode": "numbers = [1, 2, 3, 4]\n# build and print the list\n",
+      "expectedOutput": "[3, 6, 9, 12]",
+      "hint": "Write [n * 3 for n in numbers].",
+      "solution": "numbers = [1, 2, 3, 4]\nprint([n * 3 for n in numbers])"
+    },
+    {
+      "id": "py2-t4-x2",
+      "title": "Short words",
+      "prompt": "Keep only the words with 4 letters or fewer from `words` and print them as a list.",
+      "starterCode": "words = [\"tree\", \"mountain\", \"sun\", \"river\", \"sky\"]\n# filter and print\n",
+      "expectedOutput": "['tree', 'sun', 'sky']",
+      "hint": "Add if len(w) <= 4 at the end of the comprehension.",
+      "solution": "words = [\"tree\", \"mountain\", \"sun\", \"river\", \"sky\"]\nprint([w for w in words if len(w) <= 4])"
+    },
+    {
+      "id": "py2-t4-x3",
+      "title": "Word lengths",
+      "prompt": "Build a dictionary mapping each word to its length with a dictionary comprehension, and print it.",
+      "starterCode": "words = [\"cat\", \"horse\", \"ox\"]\n# build and print the dictionary\n",
+      "expectedOutput": "{'cat': 3, 'horse': 5, 'ox': 2}",
+      "hint": "Write {w: len(w) for w in words}.",
+      "solution": "words = [\"cat\", \"horse\", \"ox\"]\nprint({w: len(w) for w in words})"
+    },
+    {
+      "id": "py2-t4-x4",
+      "title": "Even squares from input",
+      "prompt": "Read numbers separated by spaces. Print a list of the squares of the even numbers only. For `1 2 3 4 5 6` print `[4, 16, 36]`.",
+      "starterCode": "text = input()\n# convert, filter, square, print\n",
+      "expectedOutput": "[4, 16, 36]",
+      "hint": "Convert with int(x) for x in text.split(), then use if n % 2 == 0.",
+      "solution": "text = input()\nnums = [int(x) for x in text.split()]\nprint([n * n for n in nums if n % 2 == 0])",
+      "stdin": "1 2 3 4 5 6\n"
+    },
+    {
+      "id": "py2-t4-x5",
+      "title": "Pass or fail",
+      "prompt": "Build a list that holds \"pass\" for marks of 5 or more and \"fail\" otherwise, and print it.",
+      "starterCode": "marks = [3, 7, 5, 4]\n# build and print\n",
+      "expectedOutput": "['fail', 'pass', 'pass', 'fail']",
+      "hint": "Put the if ... else at the front of the comprehension.",
+      "solution": "marks = [3, 7, 5, 4]\nprint([\"pass\" if m >= 5 else \"fail\" for m in marks])"
+    }
+  ],
+  "summaryPoints": [
+    "[expression for item in collection] builds a new list in one line.",
+    "Add if at the end to filter: [n for n in nums if n > 0].",
+    "Put if ... else at the front to choose between two values for every item.",
+    "Curly brackets give dictionary comprehensions {k: v for ...} and set comprehensions {x for ...}.",
+    "Use a normal loop when the logic is long, has several steps, or only needs side effects like printing.",
+    "Nested comprehensions work but get hard to read fast; keep them to two levels at most."
+  ],
+  "nextStep": "You can now build collections quickly and clearly. In the next lesson you will learn how to work with files, so your programs can read and save data between runs.",
+  "quiz": [
+    {
+      "id": "py2-t4-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a list comprehension?",
+      "options": [
+        "A short way to build a new list from an existing collection",
+        "A comment that explains a list",
+        "A way to sort a list",
+        "A built-in function called comprehend"
+      ],
+      "answer": 0,
+      "explanation": "It writes a loop that builds a list inside square brackets."
+    },
+    {
+      "id": "py2-t4-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print([n * 2 for n in [1, 2, 3]])",
+      "options": [
+        "[1, 2, 3]",
+        "[2, 4, 6]",
+        "[1, 4, 9]",
+        "[2, 4, 6, 8]"
+      ],
+      "answer": 1,
+      "explanation": "Each number is multiplied by 2.",
+      "verified": true
+    },
+    {
+      "id": "py2-t4-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print([c.upper() for c in \"ab\"])",
+      "options": [
+        "['a', 'b']",
+        "a b",
+        "['A', 'B']",
+        "AB"
+      ],
+      "answer": 2,
+      "explanation": "Each letter is turned into a capital.",
+      "verified": true
+    },
+    {
+      "id": "py2-t4-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print([n ** 2 for n in range(4)])",
+      "options": [
+        "[0, 1, 4, 9]",
+        "[1, 4, 9, 16]",
+        "[0, 1, 2, 3]",
+        "[0, 2, 4, 6]"
+      ],
+      "answer": 0,
+      "explanation": "range(4) gives 0 to 3, and each is squared.",
+      "verified": true
+    },
+    {
+      "id": "py2-t4-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print([n for n in [1, 2, 3, 4] if n % 2 == 0])",
+      "options": [
+        "[1, 3]",
+        "[1, 2, 3, 4]",
+        "[False, True, False, True]",
+        "[2, 4]"
+      ],
+      "answer": 3,
+      "explanation": "The if keeps only the even numbers.",
+      "verified": true
+    },
+    {
+      "id": "py2-t4-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print([n * n for n in [1, 2, 3, 4, 5] if n > 2 and n % 2 == 1])",
+      "options": [
+        "[3, 5]",
+        "[9, 25]",
+        "[1, 9, 25]",
+        "[1, 3, 5]"
+      ],
+      "answer": 1,
+      "explanation": "The odd numbers 3 and 5 are kept, then squared.",
+      "verified": true
+    },
+    {
+      "id": "py2-t4-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print([\"even\" if n % 2 == 0 else \"odd\" for n in [1, 2, 3]])",
+      "options": [
+        "['even', 'odd', 'even']",
+        "['odd', 'odd', 'odd']",
+        "['odd', 'even', 'odd']",
+        "[1, 2, 3]"
+      ],
+      "answer": 2,
+      "explanation": "Every item gets one of the two words, chosen by the if ... else.",
+      "verified": true
+    },
+    {
+      "id": "py2-t4-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print({w: len(w) for w in [\"a\", \"bb\"]})",
+      "options": [
+        "{'a': 1, 'bb': 2}",
+        "{1: 'a', 2: 'bb'}",
+        "['a', 'bb']",
+        "{'a': 'a', 'bb': 'bb'}"
+      ],
+      "answer": 0,
+      "explanation": "The word is the key and its length is the value.",
+      "verified": true
+    },
+    {
+      "id": "py2-t4-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "print({n % 3 for n in [1, 2, 4, 5]})",
+      "options": [
+        "[1, 2, 2, 1]",
+        "{1, 2}",
+        "{1, 2, 2}",
+        "{1: 2}"
+      ],
+      "answer": 1,
+      "explanation": "A set comprehension drops duplicates.",
+      "verified": true
+    },
+    {
+      "id": "py2-t4-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "d = {\"a\": 10, \"b\": 20}\nprint({v: k for k, v in d.items()})",
+      "options": [
+        "{10: 'a', 20: 'b'}",
+        "{'a': 10, 'b': 20}",
+        "{10, 20}",
+        "['a', 'b']"
+      ],
+      "answer": 0,
+      "explanation": "The comprehension swaps keys and values.",
+      "verified": true
+    },
+    {
+      "id": "py2-t4-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "grid = [[1, 2], [3, 4]]\nprint([v for row in grid for v in row])",
+      "options": [
+        "[[1, 2], [3, 4]]",
+        "[1, 3, 2, 4]",
+        "[2, 4]",
+        "[1, 2, 3, 4]"
+      ],
+      "answer": 3,
+      "explanation": "Two for parts go through every row and every value in it, giving a flat list.",
+      "verified": true
+    },
+    {
+      "id": "py2-t4-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print when the user types 4 8 15?",
+      "code": "print(sum([int(x) for x in input().split()]))",
+      "options": [
+        "3",
+        "[4, 8, 15]",
+        "27",
+        "415"
+      ],
+      "answer": 2,
+      "explanation": "Each piece of text becomes an int, and sum adds them: 4 + 8 + 15.",
+      "verified": true,
+      "stdin": "4 8 15\n"
+    },
+    {
+      "id": "py2-t4-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why is this a SyntaxError?",
+      "code": "[n if n > 2 for n in numbers]",
+      "options": [
+        "n is a bad name",
+        "A filter if cannot go before the for part",
+        "range needs two numbers",
+        "Lists cannot hold numbers"
+      ],
+      "answer": 1,
+      "explanation": "Write [n for n in numbers if n > 2] with the if at the end."
+    },
+    {
+      "id": "py2-t4-q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does this also fail?",
+      "code": "[\"big\" if n > 2 for n in numbers]",
+      "options": [
+        "else is not allowed in lists",
+        "The list is empty",
+        "An if at the front needs an else",
+        "The word big needs capitals"
+      ],
+      "answer": 2,
+      "explanation": "With the if at the front every item needs a value, so add else. Write [\"big\" if n > 2 else \"small\" for n in numbers]."
+    },
+    {
+      "id": "py2-t4-q15",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What is wrong with this code?",
+      "code": "[print(n) for n in names]",
+      "options": [
+        "It builds a useless list of None just to print",
+        "print cannot be used in brackets",
+        "names is spelled wrong",
+        "It prints nothing at all"
+      ],
+      "answer": 0,
+      "explanation": "Use a normal for loop for actions like printing."
+    },
+    {
+      "id": "py2-t4-q16",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is evens after this code runs?",
+      "code": "nums = [3, 4, 5, 6]\nevens = [n for n in nums if n % 2 == 0 and n > 3]",
+      "options": [
+        "[3, 4]",
+        "[2, 4, 6]",
+        "[1, 2]",
+        "[4, 6]"
+      ],
+      "answer": 3,
+      "explanation": "Only values above 3 that are even survive: 4 and 6."
+    },
+    {
+      "id": "py2-t4-q17",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "How many items does result hold?",
+      "code": "data = [1, 2, 3, 4]\nresult = [x * 10 for x in data if x > 2]",
+      "options": [
+        "2",
+        "4",
+        "3",
+        "1"
+      ],
+      "answer": 0,
+      "explanation": "Only 3 and 4 are bigger than 2."
+    },
+    {
+      "id": "py2-t4-q18",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line makes a list of the lengths of the words in words?",
+      "options": [
+        "[w.len() for w in words]",
+        "[len(w) for w in words]",
+        "len([w for w in words]) == 1",
+        "for w in words: [len(w)]"
+      ],
+      "answer": 1,
+      "explanation": "The expression comes first, then for ... in."
+    },
+    {
+      "id": "py2-t4-q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which line builds a dictionary of each name and its length?",
+      "options": [
+        "[n: len(n) for n in names]",
+        "{n for n in names: len(n)}",
+        "{n: len(n) for n in names}",
+        "dict(n, len(n) for n in names)"
+      ],
+      "answer": 2,
+      "explanation": "Curly brackets with key: value make a dictionary comprehension."
+    },
+    {
+      "id": "py2-t4-q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "When is a normal for loop a better choice than a comprehension?",
+      "options": [
+        "When you want a shorter program",
+        "When the list has numbers",
+        "Never, comprehensions are always better",
+        "When the logic has several steps or you only want side effects like printing"
+      ],
+      "answer": 3,
+      "explanation": "Comprehensions build collections and should stay simple and readable."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "list comprehension",
+      "definition": "A one-line way to build a new list from an existing collection.",
+      "example": "[n * 2 for n in nums]",
+      "category": "Collections"
+    },
+    {
+      "term": "dictionary comprehension",
+      "definition": "A one-line way to build a dictionary with key: value pairs.",
+      "example": "{w: len(w) for w in words}",
+      "category": "Collections"
+    },
+    {
+      "term": "set comprehension",
+      "definition": "A one-line way to build a set; duplicates disappear.",
+      "example": "{w[0] for w in words}",
+      "category": "Collections"
+    },
+    {
+      "term": "expression",
+      "definition": "The part at the front of a comprehension that says what each new item is.",
+      "example": "n * 2",
+      "category": "Collections"
+    },
+    {
+      "term": "iterable",
+      "definition": "Anything you can loop over, such as a list, string or range.",
+      "example": "range(5)",
+      "category": "Collections"
+    },
+    {
+      "term": "mapping",
+      "definition": "Applying the same change to every item to get a new collection.",
+      "example": "[s.upper() for s in names]",
+      "category": "Collections"
+    },
+    {
+      "term": "filtering",
+      "definition": "Keeping only the items that pass a test.",
+      "example": "[n for n in nums if n > 0]",
+      "category": "Collections"
+    },
+    {
+      "term": "condition",
+      "definition": "The test after if that decides whether an item is kept.",
+      "example": "if n % 2 == 0",
+      "category": "Collections"
+    },
+    {
+      "term": "conditional expression",
+      "definition": "A value picked with if and else in one expression.",
+      "example": "\"even\" if n % 2 == 0 else \"odd\"",
+      "category": "Collections"
+    },
+    {
+      "term": "nested comprehension",
+      "definition": "A comprehension with two for parts, or one inside another.",
+      "example": "[v for row in grid for v in row]",
+      "category": "Collections"
+    },
+    {
+      "term": "flatten",
+      "definition": "Turn a list of lists into one simple list.",
+      "example": "[v for row in grid for v in row]",
+      "category": "Collections"
+    },
+    {
+      "term": "readability",
+      "definition": "How easy code is for a person to understand at a glance.",
+      "example": "a loop can be clearer than a long comprehension",
+      "category": "Collections"
+    }
+  ]
+}

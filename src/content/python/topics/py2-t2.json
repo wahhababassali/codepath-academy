@@ -1,0 +1,794 @@
+{
+  "id": "py2-t2",
+  "language": "python",
+  "level": 2,
+  "order": 2,
+  "title": "Tuples and sets",
+  "summary": "Meet two more collections: tuples, which cannot be changed, and sets, which keep only unique values, and learn when to pick each one.",
+  "minutes": 30,
+  "objectives": [
+    "Create a tuple and explain why it is immutable.",
+    "Unpack a tuple into several variables.",
+    "Return several values from a function using a tuple.",
+    "Create a set and use it to remove duplicates.",
+    "Add and remove set items and use union, intersection and difference.",
+    "Choose between a list, a tuple and a set."
+  ],
+  "intro": [
+    "A list is not the only collection in Python. Sometimes you want a group of values that must never change. Sometimes you want a group where every value appears only once.",
+    "Tuples and sets cover those two jobs. Both are small and simple, and knowing when to use them makes your programs clearer."
+  ],
+  "sections": [
+    {
+      "heading": "Tuples",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **tuple** is an ordered group of values, written with round brackets. It looks like a list, and you can index and slice it in the same way. The big difference is that a tuple is **immutable**: once it is made, it cannot be changed."
+        },
+        {
+          "type": "code",
+          "code": "point = (3, 5)\nprint(point[0])      # 3\nprint(point[-1])     # 5\nprint(len(point))    # 2\nprint(point + (7,))  # (3, 5, 7)"
+        },
+        {
+          "type": "p",
+          "text": "A tuple with one item needs a trailing comma, otherwise Python thinks the brackets are just maths brackets. `(5,)` is a tuple; `(5)` is the number 5."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Trying to change a tuple, such as `point[0] = 9`, raises a TypeError. There is no append, remove or sort for tuples."
+        },
+        {
+          "type": "p",
+          "text": "Tuples are a good fit for values that belong together and should stay fixed, such as an (x, y) position, a date, or a colour made of (red, green, blue)."
+        }
+      ]
+    },
+    {
+      "heading": "Unpacking",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Unpacking** copies the items of a tuple into separate variables in one line. The number of variables must match the number of items."
+        },
+        {
+          "type": "code",
+          "code": "point = (3, 5)\nx, y = point\nprint(x)   # 3\nprint(y)   # 5"
+        },
+        {
+          "type": "p",
+          "text": "Unpacking also gives a neat way to swap two variables, and it works with lists too."
+        },
+        {
+          "type": "code",
+          "code": "a = 1\nb = 2\na, b = b, a\nprint(a, b)   # 2 1"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You have probably seen tuples already without noticing: `a, b = 1, 2` makes a tuple on the right and unpacks it on the left. The brackets are optional."
+        }
+      ]
+    },
+    {
+      "heading": "Returning several values",
+      "body": [
+        {
+          "type": "p",
+          "text": "A function can only return one thing, but that one thing can be a tuple holding several values. The caller can unpack it straight away."
+        },
+        {
+          "type": "code",
+          "code": "def min_max(numbers):\n    return min(numbers), max(numbers)\n\nlow, high = min_max([4, 9, 2, 7])\nprint(low, high)   # 2 9"
+        },
+        {
+          "type": "p",
+          "text": "This is how `divmod(17, 5)` works. It returns the tuple `(3, 2)`: the quotient and the remainder."
+        }
+      ]
+    },
+    {
+      "heading": "Sets",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **set** is a collection of unique values. If you add the same value twice, only one copy is kept. Sets are written with curly brackets, and an empty set must be made with `set()` because `{}` makes an empty dictionary."
+        },
+        {
+          "type": "code",
+          "code": "tags = {\"red\", \"blue\", \"red\", \"green\", \"blue\"}\nprint(len(tags))        # 3\nprint(\"red\" in tags)    # True\nprint(sorted(tags))     # ['blue', 'green', 'red']"
+        },
+        {
+          "type": "p",
+          "text": "A set has **no order** and no indexes, so you cannot write `tags[0]`. When you print a set the order may look random, so use `sorted()` whenever you want a predictable result."
+        },
+        {
+          "type": "p",
+          "text": "The most common use of a set is to remove duplicates from a list."
+        },
+        {
+          "type": "code",
+          "code": "nums = [3, 1, 3, 2, 1]\nunique = sorted(set(nums))\nprint(unique)   # [1, 2, 3]"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Checking `x in some_set` is very fast, even for huge sets, while checking a long list is slower. Sets are a good choice for lookups."
+        }
+      ]
+    },
+    {
+      "heading": "Changing a set",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sets are mutable, so you can add and remove items. `add` puts in one item (and does nothing if it is already there). `remove` deletes an item but raises a KeyError if it is missing, while `discard` quietly does nothing."
+        },
+        {
+          "type": "code",
+          "code": "s = {1, 2}\ns.add(3)\ns.add(2)       # already there, no change\ns.remove(1)\ns.discard(99)   # missing, no error\nprint(sorted(s))   # [2, 3]"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "The items of a set must be unchangeable themselves. You can put numbers, strings and tuples in a set, but not a list."
+        }
+      ]
+    },
+    {
+      "heading": "Set operations",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sets shine when you compare groups. These operations match the circles of a Venn diagram."
+        },
+        {
+          "type": "code",
+          "code": "a = {1, 2, 3, 4}\nb = {3, 4, 5}\nprint(sorted(a | b))   # union: everything, [1, 2, 3, 4, 5]\nprint(sorted(a & b))   # intersection: in both, [3, 4]\nprint(sorted(a - b))   # difference: in a only, [1, 2]"
+        },
+        {
+          "type": "p",
+          "text": "The same operations exist as methods: `a.union(b)`, `a.intersection(b)` and `a.difference(b)`. Note that the difference depends on order: `b - a` is `{5}`."
+        }
+      ]
+    },
+    {
+      "heading": "Which one should I use?",
+      "body": [
+        {
+          "type": "p",
+          "text": "Choose the collection that matches what you need."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Collection",
+            "Ordered?",
+            "Changeable?",
+            "Duplicates?",
+            "Use it for"
+          ],
+          "rows": [
+            [
+              "list",
+              "Yes",
+              "Yes",
+              "Allowed",
+              "A sequence that grows or changes"
+            ],
+            [
+              "tuple",
+              "Yes",
+              "No",
+              "Allowed",
+              "A fixed group, or several return values"
+            ],
+            [
+              "set",
+              "No",
+              "Yes",
+              "Not allowed",
+              "Unique values and fast membership checks"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "When unsure, start with a list. Switch to a set when duplicates matter, and to a tuple when the values should never change."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py2-t2-e1",
+      "title": "Working with a tuple",
+      "description": "Index, slice and unpack a tuple.",
+      "code": "colour = (255, 128, 0)\nprint(colour[0])\nprint(colour[1:])\nred, green, blue = colour\nprint(\"Green is\", green)\nprint(len(colour))",
+      "runnable": true,
+      "expectedOutput": "255\n(128, 0)\nGreen is 128\n3",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Indexing works just like on a list."
+        },
+        {
+          "lines": "3",
+          "text": "A slice of a tuple is a new tuple."
+        },
+        {
+          "lines": "4",
+          "text": "Unpack all three items into three variables."
+        },
+        {
+          "lines": "6",
+          "text": "`len` counts the items."
+        }
+      ]
+    },
+    {
+      "id": "py2-t2-e2",
+      "title": "Returning two values",
+      "description": "A function returns a tuple and the caller unpacks it.",
+      "code": "def stats(numbers):\n    return min(numbers), max(numbers), sum(numbers)\n\nlow, high, total = stats([4, 9, 2, 7])\nprint(\"Low:\", low)\nprint(\"High:\", high)\nprint(\"Total:\", total)\nprint(stats([1, 2]))",
+      "runnable": true,
+      "expectedOutput": "Low: 2\nHigh: 9\nTotal: 22\n(1, 2, 3)",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "The commas make a tuple of three values."
+        },
+        {
+          "lines": "4",
+          "text": "Unpack the tuple into three variables."
+        },
+        {
+          "lines": "8",
+          "text": "Printing the tuple directly shows the round brackets."
+        }
+      ]
+    },
+    {
+      "id": "py2-t2-e3",
+      "title": "Removing duplicates",
+      "description": "Turn a list into a set and back to get unique, sorted values.",
+      "code": "votes = [\"cat\", \"dog\", \"cat\", \"bird\", \"dog\", \"cat\"]\nunique = set(votes)\nprint(len(votes))\nprint(len(unique))\nprint(sorted(unique))\nprint(\"fish\" in unique)",
+      "runnable": true,
+      "expectedOutput": "6\n3\n['bird', 'cat', 'dog']\nFalse",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "`set(votes)` keeps one copy of each word."
+        },
+        {
+          "lines": "3-4",
+          "text": "The list has 6 items but the set only 3."
+        },
+        {
+          "lines": "5",
+          "text": "`sorted` gives a predictable order."
+        },
+        {
+          "lines": "6",
+          "text": "`in` checks membership."
+        }
+      ]
+    },
+    {
+      "id": "py2-t2-e4",
+      "title": "Comparing two groups",
+      "description": "Use union, intersection and difference.",
+      "code": "art = {\"Mia\", \"Sam\", \"Zoe\"}\nmusic = {\"Sam\", \"Leo\", \"Zoe\", \"Ava\"}\nprint(sorted(art | music))\nprint(sorted(art & music))\nprint(sorted(art - music))\nprint(sorted(music - art))",
+      "runnable": true,
+      "expectedOutput": "['Ava', 'Leo', 'Mia', 'Sam', 'Zoe']\n['Sam', 'Zoe']\n['Mia']\n['Ava', 'Leo']",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "Union: everyone in either club."
+        },
+        {
+          "lines": "4",
+          "text": "Intersection: in both clubs."
+        },
+        {
+          "lines": "5",
+          "text": "Difference: in art but not music."
+        },
+        {
+          "lines": "6",
+          "text": "The other way round gives a different answer."
+        }
+      ]
+    },
+    {
+      "id": "py2-t2-e5",
+      "title": "Adding and removing",
+      "description": "Change a set with add, remove and discard.",
+      "code": "seen = set()\nfor word in [\"a\", \"b\", \"a\", \"c\"]:\n    seen.add(word)\nseen.remove(\"b\")\nseen.discard(\"z\")\nprint(sorted(seen))\nprint(len(seen))",
+      "runnable": true,
+      "expectedOutput": "['a', 'c']\n2",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "`set()` makes an empty set."
+        },
+        {
+          "lines": "3",
+          "text": "Adding \"a\" twice keeps only one."
+        },
+        {
+          "lines": "4",
+          "text": "`remove` deletes \"b\"."
+        },
+        {
+          "lines": "5",
+          "text": "`discard` ignores a missing value."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Trying to change a tuple",
+      "wrong": "point = (3, 5)\npoint[0] = 9   # TypeError",
+      "fix": "point = (3, 5)\npoint = (9, point[1])   # make a new tuple\nprint(point)",
+      "explanation": "Tuples are immutable. If you need to change values, build a new tuple, or use a list instead."
+    },
+    {
+      "title": "Forgetting the comma in a one-item tuple",
+      "wrong": "single = (5)\nprint(type(single))   # int, not tuple",
+      "fix": "single = (5,)\nprint(type(single))   # tuple",
+      "explanation": "It is the comma that makes a tuple, not the brackets. A single item needs a trailing comma."
+    },
+    {
+      "title": "Making an empty set with {}",
+      "wrong": "empty = {}\nempty.add(1)   # AttributeError, this is a dictionary",
+      "fix": "empty = set()\nempty.add(1)\nprint(empty)",
+      "explanation": "Empty curly brackets create a dictionary. Use set() for an empty set."
+    },
+    {
+      "title": "Indexing into a set",
+      "wrong": "s = {\"a\", \"b\"}\nprint(s[0])   # TypeError",
+      "fix": "s = {\"a\", \"b\"}\nprint(sorted(s)[0])   # a",
+      "explanation": "Sets have no order and no positions. Turn the set into a sorted list first if you need an item by position."
+    },
+    {
+      "title": "Unpacking the wrong number of values",
+      "wrong": "x, y = (1, 2, 3)   # ValueError",
+      "fix": "x, y, z = (1, 2, 3)",
+      "explanation": "The number of variables must match the number of items in the tuple."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py2-t2-x1",
+      "title": "Swap two values",
+      "prompt": "Swap `a` and `b` using tuple unpacking, then print them on one line as `20 10`.",
+      "starterCode": "a = 10\nb = 20\n# swap them, then print a and b\n",
+      "expectedOutput": "20 10",
+      "hint": "Write a, b = b, a, then print(a, b).",
+      "solution": "a = 10\nb = 20\na, b = b, a\nprint(a, b)"
+    },
+    {
+      "id": "py2-t2-x2",
+      "title": "Quotient and remainder",
+      "prompt": "Write a function `split_time(total_minutes)` that returns hours and minutes as a tuple. Unpack the result for 135 minutes and print `2 h 15 min`.",
+      "starterCode": "# write split_time and print the result\n",
+      "expectedOutput": "2 h 15 min",
+      "hint": "Return total_minutes // 60, total_minutes % 60 and unpack with hours, mins = ...",
+      "solution": "def split_time(total_minutes):\n    return total_minutes // 60, total_minutes % 60\n\nhours, mins = split_time(135)\nprint(hours, \"h\", mins, \"min\")"
+    },
+    {
+      "id": "py2-t2-x3",
+      "title": "Count the different words",
+      "prompt": "Print how many different words there are in the list.",
+      "starterCode": "words = [\"to\", \"be\", \"or\", \"not\", \"to\", \"be\"]\n# print the number of different words\n",
+      "expectedOutput": "4",
+      "hint": "Wrap the list in set() and take len().",
+      "solution": "words = [\"to\", \"be\", \"or\", \"not\", \"to\", \"be\"]\nprint(len(set(words)))"
+    },
+    {
+      "id": "py2-t2-x4",
+      "title": "Shared friends",
+      "prompt": "Print the friends that both people have, in alphabetical order, as a list.",
+      "starterCode": "mia = {\"Sam\", \"Leo\", \"Zoe\"}\nraj = {\"Zoe\", \"Ava\", \"Sam\"}\n# print the shared friends, sorted\n",
+      "expectedOutput": "['Sam', 'Zoe']",
+      "hint": "Use the & operator for the intersection and wrap it in sorted().",
+      "solution": "mia = {\"Sam\", \"Leo\", \"Zoe\"}\nraj = {\"Zoe\", \"Ava\", \"Sam\"}\nprint(sorted(mia & raj))"
+    }
+  ],
+  "summaryPoints": [
+    "A tuple is an ordered group in round brackets that cannot be changed after it is made.",
+    "Unpacking, such as x, y = point, copies tuple items into variables, and a function can return several values as a tuple.",
+    "A set holds unique values with no order, so use set(items) to remove duplicates and sorted() to show them.",
+    "add, remove and discard change a set; empty sets must be made with set(), not {}.",
+    "Union |, intersection & and difference - let you compare two sets.",
+    "Use a list for a changing sequence, a tuple for fixed values, and a set for unique values or fast membership checks."
+  ],
+  "nextStep": "You now know the three basic collections. In the next lesson you will learn about dictionaries, which store values under names instead of positions.",
+  "quiz": [
+    {
+      "id": "py2-t2-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which brackets usually create a tuple?",
+      "options": [
+        "Round brackets ( )",
+        "Square brackets [ ]",
+        "Curly brackets { }",
+        "Angle brackets < >"
+      ],
+      "answer": 0,
+      "explanation": "Tuples are written with round brackets, such as (1, 2)."
+    },
+    {
+      "id": "py2-t2-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "t = (5, 8, 3)\nprint(t[1])",
+      "options": [
+        "5",
+        "3",
+        "8",
+        "Error"
+      ],
+      "answer": 2,
+      "explanation": "Index 1 of the tuple is the second item, 8.",
+      "verified": true
+    },
+    {
+      "id": "py2-t2-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(len({1, 2, 2, 3, 3, 3}))",
+      "options": [
+        "4",
+        "3",
+        "6",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "The set keeps only one copy of each value, so it holds 1, 2 and 3.",
+      "verified": true
+    },
+    {
+      "id": "py2-t2-q4",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "a = 1\nb = 2\na, b = b, a\nprint(a, b)",
+      "options": [
+        "2 1",
+        "1 2",
+        "(2, 1)",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "The swap makes a equal to 2 and b equal to 1.",
+      "verified": true
+    },
+    {
+      "id": "py2-t2-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(sorted(set([3, 1, 2, 3, 1])))",
+      "options": [
+        "[3, 1, 2]",
+        "[1, 2, 3, 1, 2]",
+        "{1, 2, 3}",
+        "[1, 2, 3]"
+      ],
+      "answer": 3,
+      "explanation": "set removes the duplicates and sorted gives back a list in order.",
+      "verified": true
+    },
+    {
+      "id": "py2-t2-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "a = {1, 2, 3, 4}\nb = {3, 4, 5}\nprint(sorted(a & b))",
+      "options": [
+        "[1, 2, 3, 4, 5]",
+        "[3, 4]",
+        "[1, 2]",
+        "[5]"
+      ],
+      "answer": 1,
+      "explanation": "The intersection contains only the values found in both sets.",
+      "verified": true
+    },
+    {
+      "id": "py2-t2-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "a = {1, 2, 3, 4}\nb = {3, 4, 5}\nprint(sorted(a - b))",
+      "options": [
+        "[3, 4]",
+        "[5]",
+        "[1, 2]",
+        "[1, 2, 3, 4]"
+      ],
+      "answer": 2,
+      "explanation": "The difference a - b keeps the values that are in a but not in b.",
+      "verified": true
+    },
+    {
+      "id": "py2-t2-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "a = {1, 2, 3, 4}\nb = {3, 4, 5}\nprint(sorted(b - a))",
+      "options": [
+        "[5]",
+        "[1, 2]",
+        "[3, 4]",
+        "[1, 2, 5]"
+      ],
+      "answer": 0,
+      "explanation": "The order matters for difference. b - a keeps only what is in b but not in a.",
+      "verified": true
+    },
+    {
+      "id": "py2-t2-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "def min_max(n):\n    return min(n), max(n)\n\nlow, high = min_max([4, 9, 2, 7])\nprint(low, high)",
+      "options": [
+        "9 2",
+        "(2, 9)",
+        "2",
+        "2 9"
+      ],
+      "answer": 3,
+      "explanation": "min_max returns a tuple, which is unpacked into low and high.",
+      "verified": true
+    },
+    {
+      "id": "py2-t2-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "print(divmod(17, 5))",
+      "options": [
+        "(3, 2)",
+        "3 2",
+        "[3, 2]",
+        "(2, 3)"
+      ],
+      "answer": 0,
+      "explanation": "divmod returns a tuple of the quotient and the remainder. Printing a tuple shows round brackets.",
+      "verified": true
+    },
+    {
+      "id": "py2-t2-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "x = (5)\nprint(type(x))",
+      "options": [
+        "<class 'tuple'>",
+        "<class 'int'>",
+        "<class 'set'>",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "Without the trailing comma the brackets are just maths brackets, so the value is the number 5.",
+      "verified": true
+    },
+    {
+      "id": "py2-t2-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "s = set()\nfor ch in \"abca\":\n    s.add(ch)\nprint(len(s), \"a\" in s)",
+      "options": [
+        "4 True",
+        "3 False",
+        "3 True",
+        "2 True"
+      ],
+      "answer": 2,
+      "explanation": "The set holds a, b and c, and a is a member.",
+      "verified": true
+    },
+    {
+      "id": "py2-t2-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this raise a TypeError?",
+      "code": "point = (3, 5)\npoint[0] = 9",
+      "options": [
+        "Tuples must hold strings",
+        "Index 0 does not exist",
+        "The brackets are wrong",
+        "Tuples cannot be changed after they are created"
+      ],
+      "answer": 3,
+      "explanation": "Tuples are immutable. Build a new tuple or use a list."
+    },
+    {
+      "id": "py2-t2-q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does this code fail with an AttributeError?",
+      "code": "empty = {}\nempty.add(1)",
+      "options": [
+        "{} makes an empty dictionary, not an empty set",
+        "add needs two arguments",
+        "Sets cannot hold numbers",
+        "The number 1 is too small"
+      ],
+      "answer": 0,
+      "explanation": "Use set() to make an empty set."
+    },
+    {
+      "id": "py2-t2-q15",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this raise a TypeError?",
+      "code": "s = {\"a\", \"b\"}\nprint(s[0])",
+      "options": [
+        "Sets have no order, so they cannot be indexed",
+        "The set is empty",
+        "Strings cannot go in sets",
+        "Index 0 is not allowed anywhere"
+      ],
+      "answer": 0,
+      "explanation": "Use sorted(s)[0] if you need an item by position."
+    },
+    {
+      "id": "py2-t2-q16",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "After this code, what does x hold?",
+      "code": "a, x, c = (1, 3, 5)",
+      "options": [
+        "1",
+        "3",
+        "2",
+        "6"
+      ],
+      "answer": 1,
+      "explanation": "Unpacking matches by position, so x gets the middle item, 3."
+    },
+    {
+      "id": "py2-t2-q17",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "How many items does seen hold at the end?",
+      "code": "seen = set()\nfor n in [1, 2, 2, 3, 1]:\n    seen.add(n)",
+      "options": [
+        "3",
+        "4",
+        "5",
+        "2"
+      ],
+      "answer": 0,
+      "explanation": "Adding 2 a second time changes nothing, so the set is {1, 2, 3}."
+    },
+    {
+      "id": "py2-t2-q18",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which collection is the best fit for removing duplicates from a list?",
+      "options": [
+        "A tuple",
+        "A list of lists",
+        "A set",
+        "A string"
+      ],
+      "answer": 2,
+      "explanation": "Converting to a set keeps one copy of each value."
+    },
+    {
+      "id": "py2-t2-q19",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You need to store a fixed (latitude, longitude) pair that should never change. What fits best?",
+      "options": [
+        "A list",
+        "A tuple",
+        "A set",
+        "A dictionary of lists"
+      ],
+      "answer": 1,
+      "explanation": "A tuple is for a small fixed group of values."
+    },
+    {
+      "id": "py2-t2-q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is the difference between remove and discard on a set?",
+      "options": [
+        "discard raises an error; remove does not",
+        "They are exactly the same",
+        "remove works on lists only",
+        "remove raises an error if the item is missing; discard does not"
+      ],
+      "answer": 3,
+      "explanation": "Use discard when the item may or may not be there."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "tuple",
+      "definition": "An ordered group of values in round brackets that cannot be changed.",
+      "example": "point = (3, 5)",
+      "category": "Collections"
+    },
+    {
+      "term": "immutable",
+      "definition": "Not able to be changed after it is created. Tuples and strings are immutable.",
+      "example": "t[0] = 9 raises TypeError",
+      "category": "Collections"
+    },
+    {
+      "term": "unpacking",
+      "definition": "Copying the items of a tuple or list into separate variables.",
+      "example": "x, y = point",
+      "category": "Collections"
+    },
+    {
+      "term": "set",
+      "definition": "A collection of unique values with no order.",
+      "example": "{1, 2, 3}",
+      "category": "Collections"
+    },
+    {
+      "term": "unique",
+      "definition": "Appearing only once. A set never keeps duplicates.",
+      "example": "len({1, 1, 2})",
+      "category": "Collections"
+    },
+    {
+      "term": "add",
+      "definition": "A set method that puts one item into the set.",
+      "example": "s.add(4)",
+      "category": "Methods"
+    },
+    {
+      "term": "discard",
+      "definition": "A set method that removes an item, and does nothing if it is missing.",
+      "example": "s.discard(9)",
+      "category": "Methods"
+    },
+    {
+      "term": "union",
+      "definition": "All the items that are in either set.",
+      "example": "a | b",
+      "category": "Collections"
+    },
+    {
+      "term": "intersection",
+      "definition": "The items that are in both sets.",
+      "example": "a & b",
+      "category": "Collections"
+    },
+    {
+      "term": "difference",
+      "definition": "The items in the first set that are not in the second.",
+      "example": "a - b",
+      "category": "Collections"
+    },
+    {
+      "term": "membership",
+      "definition": "Checking whether a value is in a collection with the in operator.",
+      "example": "3 in s",
+      "category": "Collections"
+    },
+    {
+      "term": "trailing comma",
+      "definition": "The comma that makes a one-item tuple.",
+      "example": "single = (5,)",
+      "category": "Syntax"
+    }
+  ]
+}

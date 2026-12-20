@@ -1,0 +1,755 @@
+{
+  "id": "py5-t2",
+  "language": "python",
+  "level": 5,
+  "order": 2,
+  "title": "Virtual environments and pip",
+  "summary": "Keep each project's packages separate with venv, install tools with pip and share your setup with requirements.txt.",
+  "minutes": 40,
+  "objectives": [
+    "Explain why each project needs its own virtual environment.",
+    "Create and activate an environment on Windows, macOS and Linux.",
+    "Install, list, show and uninstall packages with pip.",
+    "Save and restore a project's packages with requirements.txt.",
+    "Say what site-packages is.",
+    "Test for a module and read a requirements file from Python code."
+  ],
+  "intro": [
+    "So far you have used only what comes with Python. Real projects usually add packages written by other people, such as tools for websites, data or games. Doing that safely means using a virtual environment and a tool called pip.",
+    "Most of this lesson happens in a terminal on your own computer, so the commands are shown in code blocks rather than run here. The runnable examples use only the standard library to practise the same ideas in code."
+  ],
+  "sections": [
+    {
+      "heading": "Why virtual environments?",
+      "body": [
+        {
+          "type": "p",
+          "text": "The standard library is only the start. Other people have written thousands of extra tools, called **packages**, that you can add to Python. They live on a website called **PyPI** (the Python Package Index), and a tool called **pip** downloads and installs them."
+        },
+        {
+          "type": "p",
+          "text": "Now imagine two projects. Project A needs version 1 of a package, and project B needs version 2. If you install everything into one shared place, the two projects fight over it. A **virtual environment** solves this. It is a private folder that holds its own copy of Python's settings and its own installed packages, just for one project."
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            "Each project gets exactly the packages it needs, in the versions it needs.",
+            "Installing or removing something in one project cannot break another one.",
+            "You can delete the whole environment and rebuild it any time.",
+            "You do not need special rights to install packages into it."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Make a new virtual environment for every project. It takes a few seconds and saves hours of confusing problems later."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "The commands in this lesson are typed in a terminal on your own computer. The online sandbox cannot install packages, so the runnable examples use only the standard library."
+        }
+      ]
+    },
+    {
+      "heading": "Creating and activating an environment",
+      "body": [
+        {
+          "type": "p",
+          "text": "Python includes a module called **`venv`** for this job. In a terminal, open your project folder and run it with `python -m venv`, followed by a folder name. The name `.venv` is a popular choice."
+        },
+        {
+          "type": "code",
+          "code": "python -m venv .venv",
+          "caption": "Terminal"
+        },
+        {
+          "type": "p",
+          "text": "This makes a folder called `.venv` with a copy of the Python tools inside. Nothing changes yet. To start using it you must **activate** it. The command is different for each system."
+        },
+        {
+          "type": "table",
+          "head": [
+            "System",
+            "Activate command"
+          ],
+          "rows": [
+            [
+              "Windows (Command Prompt)",
+              "`.venv\\Scripts\\activate`"
+            ],
+            [
+              "Windows (PowerShell)",
+              "`.venv\\Scripts\\Activate.ps1`"
+            ],
+            [
+              "macOS and Linux",
+              "`source .venv/bin/activate`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "When it works, your terminal prompt starts with `(.venv)`. From now on, `python` and `pip` mean the ones inside the environment. To leave it, type `deactivate`."
+        },
+        {
+          "type": "code",
+          "code": "# macOS / Linux\nsource .venv/bin/activate\n(.venv) $ python --version\n(.venv) $ deactivate",
+          "caption": "Terminal (macOS or Linux)"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "On macOS and Linux you may need to type `python3` instead of `python` to create the environment. Once it is activated, plain `python` works. On Windows, the launcher `py -m venv .venv` also works."
+        },
+        {
+          "type": "p",
+          "text": "Python itself can tell if it is running inside a virtual environment. Inside one, `sys.prefix` (where Python is running from) differs from `sys.base_prefix` (where the original Python lives). If they are equal, you are using the system Python."
+        },
+        {
+          "type": "code",
+          "code": "import sys\n\ndef in_venv(prefix, base_prefix):\n    return prefix != base_prefix\n\nprint(in_venv(\"/home/me/app/.venv\", \"/usr\"))\nprint(in_venv(\"/usr\", \"/usr\"))\nprint(type(sys.prefix != sys.base_prefix).__name__)",
+          "caption": "Output:\nTrue\nFalse\nbool"
+        }
+      ]
+    },
+    {
+      "heading": "Installing packages with pip",
+      "body": [
+        {
+          "type": "p",
+          "text": "With the environment active, use **pip** to manage packages. The most important commands are below. Each one affects only the active environment."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Command",
+            "What it does"
+          ],
+          "rows": [
+            [
+              "`pip install requests`",
+              "Download and install a package"
+            ],
+            [
+              "`pip install requests==2.31.0`",
+              "Install an exact version"
+            ],
+            [
+              "`pip list`",
+              "Show everything installed"
+            ],
+            [
+              "`pip show requests`",
+              "Show details about one package"
+            ],
+            [
+              "`pip uninstall requests`",
+              "Remove a package"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "(.venv) $ pip install requests\n(.venv) $ pip list\nPackage    Version\n---------- -------\nrequests   2.31.0\n...",
+          "caption": "Terminal"
+        },
+        {
+          "type": "p",
+          "text": "When pip installs a package it also installs the other packages it needs, called its **dependencies**. So `pip list` often shows more than you asked for."
+        },
+        {
+          "type": "p",
+          "text": "The packages are copied into a folder called **site-packages**, inside your environment. This is where `import` looks when you ask for something that is not in the standard library. If a package is not in `site-packages`, you get a `ModuleNotFoundError`."
+        },
+        {
+          "type": "p",
+          "text": "You can test from Python whether a module can be found without importing it. `importlib.util.find_spec(\"name\")` returns an object when the module exists and `None` when it does not."
+        },
+        {
+          "type": "code",
+          "code": "import importlib.util\n\nfor name in [\"json\", \"math\", \"fancy_missing_package\"]:\n    found = importlib.util.find_spec(name) is not None\n    print(name, found)",
+          "caption": "Output:\njson True\nmath True\nfancy_missing_package False"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use `python -m pip install ...` instead of just `pip install ...`. It makes sure pip belongs to the same Python you are running."
+        }
+      ]
+    },
+    {
+      "heading": "requirements.txt: sharing your setup",
+      "body": [
+        {
+          "type": "p",
+          "text": "How does a friend get the same packages you have? With **`pip freeze`**. It prints every installed package with its exact version, one per line, in the form `name==version`. Save that list into a file, by convention called **`requirements.txt`**."
+        },
+        {
+          "type": "code",
+          "code": "(.venv) $ pip freeze > requirements.txt",
+          "caption": "Terminal"
+        },
+        {
+          "type": "p",
+          "text": "The file might look like this. Lines starting with `#` are comments."
+        },
+        {
+          "type": "code",
+          "code": "# web tools\nrequests==2.31.0\nflask==3.0.0\n",
+          "caption": "requirements.txt"
+        },
+        {
+          "type": "p",
+          "text": "Anyone can now make their own environment and install all of it in one command."
+        },
+        {
+          "type": "code",
+          "code": "python -m venv .venv\nsource .venv/bin/activate\npip install -r requirements.txt",
+          "caption": "Terminal"
+        },
+        {
+          "type": "p",
+          "text": "A requirements file is plain text, so Python can read it too. Each line is a package name, then `==`, then a version. Splitting on `==` gives you both parts."
+        },
+        {
+          "type": "code",
+          "code": "text = \"\"\"# web tools\nrequests==2.31.0\n\nflask==3.0.0\n\"\"\"\n\npackages = {}\nfor line in text.splitlines():\n    line = line.strip()\n    if line and not line.startswith(\"#\"):\n        name, version = line.split(\"==\")\n        packages[name] = version\nprint(packages)",
+          "caption": "Output:\n{'requests': '2.31.0', 'flask': '3.0.0'}"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not put the `.venv` folder into version control or send it to others. It is big and tied to your computer. Share `requirements.txt` instead, and let everyone build their own environment."
+        }
+      ]
+    },
+    {
+      "heading": "A good project routine",
+      "body": [
+        {
+          "type": "p",
+          "text": "Put it all together. Every time you start a new project, follow the same short routine."
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "Make a folder for the project and open a terminal inside it.",
+            "Create the environment: `python -m venv .venv`.",
+            "Activate it for your system.",
+            "Install what you need with `pip install`.",
+            "Save your list with `pip freeze > requirements.txt`.",
+            "When you finish, type `deactivate`."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "When you come back later, you only need to activate the environment again. You do not recreate it. If something goes badly wrong, delete the `.venv` folder, make a new one and run `pip install -r requirements.txt`. Your project is safe because the recipe is in the requirements file."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You can always see which Python and pip are active by running `pip --version`. It prints the path of the environment it belongs to."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py5-t2-e1",
+      "title": "Is this module available?",
+      "description": "find_spec returns None when Python cannot find a module.",
+      "code": "import importlib.util\n\ndef is_available(name):\n    return importlib.util.find_spec(name) is not None\n\nfor name in [\"random\", \"textwrap\", \"not_installed_pkg\"]:\n    if is_available(name):\n        print(name, \"is ready to import\")\n    else:\n        print(name, \"is missing: use pip install\")",
+      "runnable": true,
+      "expectedOutput": "random is ready to import\ntextwrap is ready to import\nnot_installed_pkg is missing: use pip install",
+      "lineByLine": [
+        {
+          "lines": "3-4",
+          "text": "A helper that answers True or False."
+        },
+        {
+          "lines": "6-10",
+          "text": "Two standard modules are found. The made-up one is not, so we show a pip hint."
+        }
+      ]
+    },
+    {
+      "id": "py5-t2-e2",
+      "title": "Reading a requirements file",
+      "description": "Turn requirements.txt text into a dictionary and list it in order.",
+      "code": "text = \"\"\"# my project\nrequests==2.31.0\nflask==3.0.0\n\nnumpy==1.26.4\n\"\"\"\n\nwanted = {}\nfor line in text.splitlines():\n    line = line.strip()\n    if not line or line.startswith(\"#\"):\n        continue\n    name, version = line.split(\"==\")\n    wanted[name] = version\n\nfor name in sorted(wanted):\n    print(name, \"needs version\", wanted[name])\nprint(len(wanted), \"packages\")",
+      "runnable": true,
+      "expectedOutput": "flask needs version 3.0.0\nnumpy needs version 1.26.4\nrequests needs version 2.31.0\n3 packages",
+      "lineByLine": [
+        {
+          "lines": "1-5",
+          "text": "The text works like a small requirements.txt file."
+        },
+        {
+          "lines": "8-12",
+          "text": "Skip blank lines and comments, then split each line on `==`."
+        },
+        {
+          "lines": "14-16",
+          "text": "Print the packages in alphabetical order, then how many there are."
+        }
+      ]
+    },
+    {
+      "id": "py5-t2-e3",
+      "title": "Inside a virtual environment?",
+      "description": "The test compares sys.prefix and sys.base_prefix. Here we try it with sample paths.",
+      "code": "def describe(prefix, base_prefix):\n    if prefix != base_prefix:\n        return \"Inside a virtual environment\"\n    return \"Using the system Python\"\n\nprint(describe(\"/work/shop/.venv\", \"/usr/local\"))\nprint(describe(\"/usr/local\", \"/usr/local\"))",
+      "runnable": true,
+      "expectedOutput": "Inside a virtual environment\nUsing the system Python",
+      "lineByLine": [
+        {
+          "lines": "1-4",
+          "text": "If the two prefixes differ, an environment is active."
+        },
+        {
+          "lines": "6-7",
+          "text": "The first pair differs, the second pair is the same."
+        }
+      ]
+    },
+    {
+      "id": "py5-t2-e4",
+      "title": "Checking requirements",
+      "description": "Compare what a project wants with what is installed.",
+      "code": "import importlib.util\n\nneeded = [\"json\", \"csv\", \"colorful_pkg\"]\nmissing = []\nfor name in needed:\n    if importlib.util.find_spec(name) is None:\n        missing.append(name)\n\nif missing:\n    print(\"Install these first:\")\n    for name in missing:\n        print(\"pip install \" + name)\nelse:\n    print(\"All set\")",
+      "runnable": true,
+      "expectedOutput": "Install these first:\npip install colorful_pkg",
+      "lineByLine": [
+        {
+          "lines": "3-7",
+          "text": "Collect every module that cannot be found."
+        },
+        {
+          "lines": "9-12",
+          "text": "Show an install command for each missing module."
+        },
+        {
+          "lines": "13-14",
+          "text": "Say all is well when nothing is missing."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Installing packages without activating the environment",
+      "wrong": "# environment created but not activated\npip install requests",
+      "fix": "source .venv/bin/activate\npip install requests",
+      "explanation": "If the environment is not active, pip installs into the system Python, and your project does not use that copy. Look for `(.venv)` at the start of the prompt first."
+    },
+    {
+      "title": "Naming your file after a package",
+      "wrong": "# saved as requests.py\nimport requests",
+      "fix": "# saved as fetch_data.py\nimport requests",
+      "explanation": "Python finds your own file before the installed package. The import then loads your file and fails in confusing ways. Name your files differently."
+    },
+    {
+      "title": "Putting spaces around == in requirements.txt text",
+      "wrong": "name, version = \"flask == 3.0.0\".split(\"==\")\nprint(version)   # ' 3.0.0' keeps a space",
+      "fix": "name, version = \"flask == 3.0.0\".split(\"==\")\nprint(version.strip())",
+      "explanation": "A line from a file can contain extra spaces. Use `.strip()` on both parts so \" 3.0.0\" becomes \"3.0.0\"."
+    },
+    {
+      "title": "Copying the .venv folder to share a project",
+      "wrong": "# zip the project including .venv and email it",
+      "fix": "pip freeze > requirements.txt\n# share requirements.txt, not .venv",
+      "explanation": "A virtual environment contains paths specific to your computer, so it does not work when moved. Share the recipe, not the finished meal."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py5-t2-x1",
+      "title": "Parse a requirements line",
+      "prompt": "The string `line` is `\"flask==3.0.0\"`. Split it into a name and a version, then print them on one line as `flask 3.0.0`.",
+      "starterCode": "line = \"flask==3.0.0\"\n# split the line and print name and version\n",
+      "expectedOutput": "flask 3.0.0",
+      "hint": "Use line.split(\"==\") and unpack the two parts into two names.",
+      "solution": "line = \"flask==3.0.0\"\nname, version = line.split(\"==\")\nprint(name, version)"
+    },
+    {
+      "id": "py5-t2-x2",
+      "title": "Find the missing module",
+      "prompt": "Use `importlib.util.find_spec` to test the modules in the list `names`. Print each missing one. The expected output is the single line `ghost_pkg`.",
+      "starterCode": "import importlib.util\n\nnames = [\"json\", \"ghost_pkg\", \"math\"]\n# print every module that find_spec cannot find\n",
+      "expectedOutput": "ghost_pkg",
+      "hint": "find_spec returns None for a missing module, so test with `is None`.",
+      "solution": "import importlib.util\n\nnames = [\"json\", \"ghost_pkg\", \"math\"]\nfor name in names:\n    if importlib.util.find_spec(name) is None:\n        print(name)"
+    },
+    {
+      "id": "py5-t2-x3",
+      "title": "Build a freeze list",
+      "prompt": "The dictionary `installed` maps package names to versions. Print each package in alphabetical order in the same style as `pip freeze`, such as `name==version`.",
+      "starterCode": "installed = {\"flask\": \"3.0.0\", \"requests\": \"2.31.0\", \"click\": \"8.1.7\"}\n# print name==version lines in alphabetical order\n",
+      "expectedOutput": "click==8.1.7\nflask==3.0.0\nrequests==2.31.0",
+      "hint": "Loop over sorted(installed) and join the name, \"==\" and the version.",
+      "solution": "installed = {\"flask\": \"3.0.0\", \"requests\": \"2.31.0\", \"click\": \"8.1.7\"}\nfor name in sorted(installed):\n    print(name + \"==\" + installed[name])"
+    }
+  ],
+  "summaryPoints": [
+    "A virtual environment is a private folder of packages for one project. Make one with `python -m venv .venv`.",
+    "Activate it before working: `source .venv/bin/activate` on macOS and Linux, `.venv\\Scripts\\activate` on Windows. Leave with `deactivate`.",
+    "`pip install`, `pip list`, `pip show` and `pip uninstall` manage packages in the active environment.",
+    "Installed packages live in `site-packages`. If a package is not there, importing it gives a `ModuleNotFoundError`.",
+    "`pip freeze > requirements.txt` saves your setup and `pip install -r requirements.txt` restores it.",
+    "Share `requirements.txt`, never the `.venv` folder."
+  ],
+  "nextStep": "You can now set up a clean project and add packages safely. In the next lesson you will use what you know to structure larger programs.",
+  "quiz": [
+    {
+      "id": "py5-t2-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a virtual environment?",
+      "options": [
+        "A private folder with its own packages for one project",
+        "A website where packages are stored",
+        "A program that makes Python faster",
+        "A way to run Python without a computer"
+      ],
+      "answer": 0,
+      "explanation": "A virtual environment keeps the packages for one project separate from other projects."
+    },
+    {
+      "id": "py5-t2-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does pip do?",
+      "options": [
+        "Runs your program",
+        "Installs and removes packages",
+        "Checks your spelling",
+        "Creates a new terminal"
+      ],
+      "answer": 1,
+      "explanation": "pip downloads packages from PyPI and installs them into the active environment."
+    },
+    {
+      "id": "py5-t2-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which command creates a virtual environment called .venv?",
+      "options": [
+        "pip install .venv",
+        "python venv create .venv",
+        "python -m venv .venv",
+        "source .venv"
+      ],
+      "answer": 2,
+      "explanation": "`python -m venv .venv` runs the venv module and makes the folder."
+    },
+    {
+      "id": "py5-t2-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "How can you tell an environment is active?",
+      "options": [
+        "The screen turns green",
+        "Python prints a warning",
+        "The prompt starts with (.venv)",
+        "A new file appears"
+      ],
+      "answer": 2,
+      "explanation": "After activation the terminal prompt begins with the environment name in brackets."
+    },
+    {
+      "id": "py5-t2-q5",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which command leaves an active virtual environment?",
+      "options": [
+        "stop venv",
+        "exit python",
+        "pip leave",
+        "deactivate"
+      ],
+      "answer": 3,
+      "explanation": "Type `deactivate` to go back to the system Python."
+    },
+    {
+      "id": "py5-t2-q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which command activates the environment on macOS and Linux?",
+      "options": [
+        "call .venv/activate",
+        "source .venv/bin/activate",
+        ".venv\\Scripts\\activate",
+        "pip activate .venv"
+      ],
+      "answer": 1,
+      "explanation": "On macOS and Linux you use `source .venv/bin/activate`. The backslash path is for Windows."
+    },
+    {
+      "id": "py5-t2-q7",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which command saves the installed packages and their versions to a file?",
+      "options": [
+        "pip list > requirements.txt",
+        "pip save requirements.txt",
+        "python -m freeze",
+        "pip freeze > requirements.txt"
+      ],
+      "answer": 3,
+      "explanation": "`pip freeze` prints `name==version` lines, and `>` writes them into the file."
+    },
+    {
+      "id": "py5-t2-q8",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A friend sends you a project with requirements.txt. How do you install everything in it?",
+      "options": [
+        "pip install -r requirements.txt",
+        "pip install requirements.txt",
+        "python requirements.txt",
+        "pip freeze requirements.txt"
+      ],
+      "answer": 0,
+      "explanation": "The `-r` flag tells pip to read package names from the file."
+    },
+    {
+      "id": "py5-t2-q9",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is site-packages?",
+      "options": [
+        "The folder where your programs are saved",
+        "The folder inside an environment where installed packages go",
+        "A website that lists packages",
+        "A built-in module"
+      ],
+      "answer": 1,
+      "explanation": "pip copies packages into site-packages, and `import` looks there for non-standard-library modules."
+    },
+    {
+      "id": "py5-t2-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import importlib.util\nprint(importlib.util.find_spec(\"zzz_not_real\") is None)",
+      "options": [
+        "False",
+        "None",
+        "True",
+        "Error"
+      ],
+      "answer": 2,
+      "explanation": "The module does not exist, so find_spec returns None and the test `is None` is True.",
+      "verified": true
+    },
+    {
+      "id": "py5-t2-q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "line = \"numpy==1.26.4\"\nname, version = line.split(\"==\")\nprint(version)",
+      "options": [
+        "numpy",
+        "numpy==1.26.4",
+        "1.26",
+        "1.26.4"
+      ],
+      "answer": 3,
+      "explanation": "Splitting on == gives two parts, name and version, and the second part is 1.26.4.",
+      "verified": true
+    },
+    {
+      "id": "py5-t2-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "text = \"# note\\nflask==3.0.0\\n\\nclick==8.1.7\"\ncount = 0\nfor line in text.splitlines():\n    if line and not line.startswith(\"#\"):\n        count += 1\nprint(count)",
+      "options": [
+        "2",
+        "4",
+        "3",
+        "1"
+      ],
+      "answer": 0,
+      "explanation": "Only the two package lines count. The comment and the blank line are skipped.",
+      "verified": true
+    },
+    {
+      "id": "py5-t2-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "def check(a, b):\n    return a != b\n\nprint(check(\"/p/.venv\", \"/usr\"), check(\"/usr\", \"/usr\"))",
+      "options": [
+        "False True",
+        "True False",
+        "True True",
+        "False False"
+      ],
+      "answer": 1,
+      "explanation": "The first pair differs, so True. The second pair is equal, so False.",
+      "verified": true
+    },
+    {
+      "id": "py5-t2-q14",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "After pip install, import still fails with ModuleNotFoundError. What is the most likely cause?",
+      "options": [
+        "pip was never installed on Earth",
+        "The package was installed into a different environment than the one running",
+        "The package name has too many letters",
+        "Python cannot import packages"
+      ],
+      "answer": 1,
+      "explanation": "If the environment was not active when you installed, the package went elsewhere. Activate the right environment and install again."
+    },
+    {
+      "id": "py5-t2-q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A learner saved their program as requests.py and wrote import requests. It fails strangely. Why?",
+      "options": [
+        "pip is out of date",
+        "Their file hides the installed package",
+        "requests cannot be used on Windows",
+        "The environment is deactivated"
+      ],
+      "answer": 1,
+      "explanation": "Python finds the local requests.py first and imports itself. Rename the file."
+    },
+    {
+      "id": "py5-t2-q16",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "Which step comes first when starting a new project?",
+      "options": [
+        "pip freeze",
+        "Activate the environment",
+        "Create the environment with python -m venv",
+        "pip uninstall"
+      ],
+      "answer": 2,
+      "explanation": "You must create the environment before you can activate it or install anything into it."
+    },
+    {
+      "id": "py5-t2-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You want a classmate to rebuild your setup. What should you share?",
+      "options": [
+        "Your computer",
+        "The whole .venv folder",
+        "A screenshot of pip list",
+        "Your requirements.txt file"
+      ],
+      "answer": 3,
+      "explanation": "requirements.txt is small and portable. The .venv folder is tied to your computer."
+    },
+    {
+      "id": "py5-t2-q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why does pip list sometimes show packages you never asked for?",
+      "options": [
+        "Packages come with dependencies they need",
+        "pip adds random packages",
+        "Python installs them every night",
+        "They are left over from the standard library"
+      ],
+      "answer": 0,
+      "explanation": "A package can depend on other packages, and pip installs those too."
+    },
+    {
+      "id": "py5-t2-q19",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Inside a virtual environment, how do sys.prefix and sys.base_prefix compare?",
+      "options": [
+        "They are different paths",
+        "They are always equal",
+        "sys.prefix is empty",
+        "They are the same as the file name"
+      ],
+      "answer": 0,
+      "explanation": "The environment's prefix points to the .venv folder, while the base prefix points to the original Python."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "package",
+      "definition": "A bundle of Python code that other people wrote, which you can install and import.",
+      "example": "requests",
+      "category": "Tooling"
+    },
+    {
+      "term": "PyPI",
+      "definition": "The Python Package Index, the website where pip finds packages.",
+      "example": "pypi.org",
+      "category": "Tooling"
+    },
+    {
+      "term": "pip",
+      "definition": "The tool that installs, lists and removes Python packages.",
+      "example": "pip install requests",
+      "category": "Tooling"
+    },
+    {
+      "term": "virtual environment",
+      "definition": "A private folder with its own installed packages, made for one project.",
+      "example": "python -m venv .venv",
+      "category": "Tooling"
+    },
+    {
+      "term": "venv",
+      "definition": "The standard library module that creates virtual environments.",
+      "example": "python -m venv .venv",
+      "category": "Tooling"
+    },
+    {
+      "term": "activate",
+      "definition": "Turn on a virtual environment so python and pip use it.",
+      "example": "source .venv/bin/activate",
+      "category": "Tooling"
+    },
+    {
+      "term": "pip freeze",
+      "definition": "A command that prints every installed package with its exact version.",
+      "example": "pip freeze > requirements.txt",
+      "category": "Tooling"
+    },
+    {
+      "term": "requirements.txt",
+      "definition": "A text file listing the packages a project needs, one per line.",
+      "example": "flask==3.0.0",
+      "category": "Tooling"
+    },
+    {
+      "term": "dependency",
+      "definition": "A package that another package needs in order to work.",
+      "example": "requests depends on urllib3",
+      "category": "Tooling"
+    },
+    {
+      "term": "site-packages",
+      "definition": "The folder inside an environment where installed packages are stored.",
+      "example": ".venv/lib/python3.12/site-packages",
+      "category": "Tooling"
+    },
+    {
+      "term": "ModuleNotFoundError",
+      "definition": "The error Python raises when it cannot find a module you tried to import.",
+      "example": "import fancy_pkg",
+      "category": "Language features"
+    },
+    {
+      "term": "importlib.util.find_spec",
+      "definition": "A function that returns an object if a module can be found, or None if it cannot.",
+      "example": "find_spec(\"json\")",
+      "category": "Language features"
+    }
+  ]
+}

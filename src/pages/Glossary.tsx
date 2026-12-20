@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { GLOSSARY, TOPICS } from '../content';
-import { OUTLINE } from '../content/curriculum';
+import { COURSES } from '../content/courses';
+import { GLOSSARIES, GLOSSARY_COURSES, type GlossaryCourse } from '../content';
 import { PageHero } from '../components/PageHero';
 
 const CHUNK = 40;
+const COURSE_IDS = Object.keys(GLOSSARY_COURSES) as GlossaryCourse[];
 
 export function Glossary() {
   const [params, setParams] = useSearchParams();
+  const requestedCourse = params.get('course') as GlossaryCourse | null;
+  const courseId = requestedCourse && COURSE_IDS.includes(requestedCourse) ? requestedCourse : 'java';
+  const entries = GLOSSARIES[courseId];
+  const courseName = GLOSSARY_COURSES[courseId];
   const q = params.get('q') ?? '';
   const cat = params.get('cat') ?? '';
   const topic = params.get('topic') ?? '';
+  const letter = params.get('letter') ?? '';
 
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -19,37 +25,63 @@ export function Glossary() {
     setParams(next, { replace: true });
   };
 
-  const categories = useMemo(() => [...new Set(GLOSSARY.map((g) => g.category))].sort(), []);
+  const categories = useMemo(() => [...new Set(entries.map((g) => g.category))].sort(), [entries]);
+  const letters = useMemo(() => [...new Set(entries.map((g) => g.term[0].toLocaleUpperCase()))].sort(), [entries]);
+  const courseTopics = COURSES[courseId].topics;
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return GLOSSARY.filter((g) => {
+    return entries.filter((g) => {
       if (cat && g.category !== cat) return false;
       if (topic && g.topicId !== topic) return false;
+      if (letter && g.term[0].toLocaleUpperCase() !== letter) return false;
       if (!needle) return true;
-      return g.term.toLowerCase().includes(needle) || g.definition.toLowerCase().includes(needle) || (g.example ?? '').toLowerCase().includes(needle);
+      return g.term.toLowerCase().includes(needle)
+        || g.definition.toLowerCase().includes(needle)
+        || (g.explanation ?? '').toLowerCase().includes(needle)
+        || (g.example ?? '').toLowerCase().includes(needle);
     });
-  }, [q, cat, topic]);
+  }, [entries, q, cat, topic, letter]);
 
   const [limit, setLimit] = useState(CHUNK);
-  useEffect(() => setLimit(CHUNK), [q, cat, topic]);
+  useEffect(() => setLimit(CHUNK), [q, cat, topic, letter, courseId]);
   const visible = shown.slice(0, limit);
+  const selectCourse = (nextCourse: GlossaryCourse) => {
+    const next = new URLSearchParams(params);
+    next.set('course', nextCourse);
+    next.delete('cat');
+    next.delete('topic');
+    next.delete('letter');
+    setParams(next, { replace: true });
+  };
 
   return (
     <>
-      <PageHero art="search" eyebrow="Reference" title="Java glossary"
-        lede={`${GLOSSARY.length} terms from the ${TOPICS.length} lessons that are available. New terms appear as more lessons are added.`} />
+      <PageHero gif art="search" eyebrow="Reference" title={`${courseName} glossary`}
+        lede={`${entries.length} ${courseName} terms to search and browse.`} />
       <div className="card filters">
+        <div className="field">
+          <label htmlFor="g-course">Course glossary</label>
+          <select id="g-course" value={courseId} onChange={(e) => selectCourse(e.target.value as GlossaryCourse)}>
+            {COURSE_IDS.map((id) => <option key={id} value={id}>{GLOSSARY_COURSES[id]}</option>)}
+          </select>
+        </div>
         <div className="field grow">
           <label htmlFor="g-q">Search terms</label>
           <input id="g-q" type="search" value={q} onChange={(e) => set('q', e.target.value)} placeholder="Try: loop, cast, String" autoComplete="off" />
         </div>
-        <div className="field">
-          <label htmlFor="g-topic">Lesson</label>
-          <select id="g-topic" value={topic} onChange={(e) => set('topic', e.target.value)}>
-            <option value="">All lessons</option>
-            {TOPICS.map((t) => <option key={t.id} value={t.id}>L{t.level}.{t.order} {OUTLINE[t.id]}</option>)}
-          </select>
-        </div>
+        {courseTopics.length > 0 && (
+          <div className="field">
+            <label htmlFor="g-topic">Lesson</label>
+            <select id="g-topic" value={topic} onChange={(e) => set('topic', e.target.value)}>
+              <option value="">All lessons</option>
+              {courseTopics.map((t) => <option key={t.id} value={t.id}>L{t.level}.{t.order} {t.title}</option>)}
+            </select>
+          </div>
+        )}
+      </div>
+      <div className="chips" role="group" aria-label="Browse terms alphabetically">
+        <button type="button" className={`chipbtn${letter === '' ? ' on' : ''}`} aria-pressed={letter === ''} onClick={() => set('letter', '')}>All letters</button>
+        {letters.map((l) => <button key={l} type="button" className={`chipbtn${letter === l ? ' on' : ''}`} aria-pressed={letter === l} onClick={() => set('letter', l)}>{l}</button>)}
       </div>
       <div className="chips" role="group" aria-label="Filter by category">
         <button type="button" className={`chipbtn${cat === '' ? ' on' : ''}`} aria-pressed={cat === ''} onClick={() => set('cat', '')}>All</button>
@@ -61,19 +93,20 @@ export function Glossary() {
       ) : (
         <dl className="terms">
           {visible.map((g) => (
-            <div className="term card" key={`${g.topicId}:${g.term}`}>
+            <div className="term card" key={`${g.courseId}:${g.topicId ?? 'general'}:${g.term}`}>
               <dt>{g.term} <span className="chip">{g.category}</span></dt>
               <dd>
                 <p>{g.definition}</p>
+                {g.explanation && <p>{g.explanation}</p>}
                 {g.example && <pre className="inline-example"><code>{g.example}</code></pre>}
-                <p className="small muted">
-                  From <Link to={`/lesson/${g.topicId}`}>{g.topicTitle}</Link>
+                {(g.topicId || (g.related && g.related.length > 0)) && <p className="small muted">
+                  {g.topicId && g.topicTitle && <>From <Link to={`/lesson/${g.topicId}`}>{g.topicTitle}</Link></>}
                   {g.related && g.related.length > 0 && (
                     <> · Related: {g.related.map((r, i) => (
                       <span key={r}>{i > 0 && ', '}<button type="button" className="linkish" onClick={() => set('q', r)}>{r}</button></span>
                     ))}</>
                   )}
-                </p>
+                </p>}
               </dd>
             </div>
           ))}

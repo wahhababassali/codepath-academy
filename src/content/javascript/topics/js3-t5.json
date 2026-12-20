@@ -1,0 +1,813 @@
+{
+  "id": "js3-t5",
+  "language": "javascript",
+  "level": 3,
+  "order": 5,
+  "title": "Testing your code",
+  "summary": "Write small tests with your own test and expect helpers, cover edge cases, try test-driven development, and see how Jest, Vitest and node:test look.",
+  "minutes": 45,
+  "objectives": [
+    "Explain why automated tests are worth writing.",
+    "Write your own test and expect helpers that print PASS and FAIL.",
+    "Test pure functions and choose good edge cases and boundaries.",
+    "Structure a test with arrange, act, assert.",
+    "Follow the red, green, refactor cycle of test-driven development.",
+    "Test that a function throws, and organize test data in a table."
+  ],
+  "intro": [
+    "How do you know your code works? You could run it and look at the result. That works once. But what about after the next change, and the next?",
+    "A test is code that checks your code. In this lesson you build a tiny test tool yourself, learn what to test, and see how real tools such as Jest, Vitest and node:test look."
+  ],
+  "sections": [
+    {
+      "heading": "Why we test",
+      "body": [
+        {
+          "type": "p",
+          "text": "Every program has bugs. The question is who finds them first: you, or a user."
+        },
+        {
+          "type": "p",
+          "text": "A **test** is a small piece of code that runs your code and checks the answer. You write it once, and you can run it again every time you change something."
+        },
+        {
+          "type": "p",
+          "text": "Tests give you three things:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Confidence.** You know the code still works after a change.",
+            "**Speed.** A computer checks in a blink what would take you minutes by hand.",
+            "**Documentation.** A test shows exactly how a function should be used."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Tests do not prove there are no bugs. They prove that the cases you thought of work. That is still a very big help."
+        }
+      ]
+    },
+    {
+      "heading": "Your own tiny test framework",
+      "body": [
+        {
+          "type": "p",
+          "text": "Real tools like Jest hide a lot of magic. You can build the heart of one in about twenty lines, and that is the best way to understand it."
+        },
+        {
+          "type": "p",
+          "text": "We need two helpers. `test(name, fn)` runs `fn` and prints PASS if it finishes, or FAIL if it throws. `expect(actual).toBe(expected)` throws an error when the two values are not equal."
+        },
+        {
+          "type": "code",
+          "code": "test(\"double 4 is 8\", () => {\n  expect(double(4)).toBe(8);\n});",
+          "caption": "Not complete. This is how a test reads"
+        },
+        {
+          "type": "p",
+          "text": "The key idea: a failing check is just a thrown error. `test` catches it and reports it, so one failing test does not stop the others."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "The helpers use `===`. That means the value and the type must both match: `3` does not equal `\"3\"`."
+        },
+        {
+          "type": "p",
+          "text": "Run the first example. One test passes and one fails because of a bug that we planted on purpose."
+        }
+      ]
+    },
+    {
+      "heading": "Testing pure functions",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **pure function** gives the same output for the same input and changes nothing outside itself. `double(4)` is always `8`. There is nothing to set up and nothing to clean up."
+        },
+        {
+          "type": "p",
+          "text": "Pure functions are the easiest code to test. When code is hard to test, it is often a sign that it does too many things at once. Try to keep the calculation separate from the printing, the clock and the network."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Easy to test",
+            "Hard to test"
+          ],
+          "rows": [
+            [
+              "`total(prices)` returns a number",
+              "A function that prints and reads the clock"
+            ],
+            [
+              "`isAdult(age)` returns true or false",
+              "A function that changes a global variable"
+            ],
+            [
+              "`capitalize(text)` returns a new string",
+              "A function that waits for a network answer"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Make your function return the value, and let another small piece of code print it."
+        }
+      ]
+    },
+    {
+      "heading": "Edge cases, boundaries and arrange-act-assert",
+      "body": [
+        {
+          "type": "p",
+          "text": "Bugs love the edges. After the normal case, always try the unusual ones:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "empty input: `\"\"`, `[]`, `0`",
+            "one item only",
+            "negative numbers",
+            "the **boundary**: just below, exactly on, and just above a limit",
+            "wrong types, when your function claims to handle them"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "For a rule like `age >= 18`, test 17, 18 and 19. Off-by-one mistakes (`>` instead of `>=`) only show on the exact boundary."
+        },
+        {
+          "type": "p",
+          "text": "Write each test in three steps called **arrange, act, assert**. Arrange the data. Act by calling the function. Assert that the result is right."
+        },
+        {
+          "type": "code",
+          "code": "test(\"20 is an adult\", () => {\n  const age = 20;            // arrange\n  const result = isAdult(age); // act\n  expect(result).toBe(true); // assert\n});",
+          "caption": "Not complete. Three steps in one test"
+        },
+        {
+          "type": "p",
+          "text": "Keep one idea per test. When it fails, the name alone tells you what broke."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`===` on two arrays or objects compares identity, not content. `[1, 2] === [1, 2]` is false. Compare the content, for example with a `toEqual` helper that uses `JSON.stringify`."
+        },
+        {
+          "type": "p",
+          "text": "The second example tests a boundary bug and an empty string."
+        }
+      ]
+    },
+    {
+      "heading": "Test-driven development",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Test-driven development** (TDD) flips the usual order. You write the test first. The cycle has three steps, repeated in small loops:"
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "**Red.** Write a test for the next small feature. Run it. It fails, because the code does not exist yet.",
+            "**Green.** Write the simplest code that makes the test pass. Do not be clever.",
+            "**Refactor.** Clean up the code. Run the tests again. They must stay green."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Seeing red first matters. It proves the test can fail. A test that has never failed might not test anything."
+        },
+        {
+          "type": "p",
+          "text": "The third example builds FizzBuzz this way. The same four cases run against all three versions of the code."
+        }
+      ]
+    },
+    {
+      "heading": "Testing that a function throws, and test data",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sometimes the right behavior is to throw. `divide(1, 0)` should refuse. To test this, call the function inside `try`. If it throws, check the message. If it does not throw, **fail the test**."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A very common mistake: forgetting the failure when nothing throws. Then the test passes even when the function is broken."
+        },
+        {
+          "type": "p",
+          "text": "**Test data** is what you feed the tests. When many cases look alike, put them in an array of objects, one row per case, and loop over it. Adding a case is one new line."
+        },
+        {
+          "type": "code",
+          "code": "const cases = [\n  { name: \"positive\", a: 10, b: 2, want: 5 },\n  { name: \"negative\", a: -9, b: 3, want: -3 },\n];",
+          "caption": "Not complete. A table of test cases"
+        },
+        {
+          "type": "p",
+          "text": "Keep test data fixed. A test that uses `Math.random()` or the current time can pass today and fail tomorrow. Pass in fixed values instead."
+        },
+        {
+          "type": "p",
+          "text": "The fourth example shows both ideas together."
+        }
+      ]
+    },
+    {
+      "heading": "Real test tools",
+      "body": [
+        {
+          "type": "p",
+          "text": "Your helpers are tiny, but real tools work the same way. **Vitest** and **Jest** give you `describe`, `it` or `test`, and `expect` with many matchers. **node:test** is built into Node and needs no install."
+        },
+        {
+          "type": "p",
+          "text": "They also find your test files, run them in parallel, show nice reports, and can watch files and rerun on every save. These examples need a project setup, so they are only shown, not run here."
+        },
+        {
+          "type": "code",
+          "code": "import { describe, it, expect } from \"vitest\";\nimport { add } from \"./add.js\";\n\ndescribe(\"add\", () => {\n  it(\"adds two numbers\", () => {\n    expect(add(2, 3)).toBe(5);\n  });\n\n  it(\"throws for text\", () => {\n    expect(() => add(\"a\", 1)).toThrow();\n  });\n});",
+          "caption": "Vitest or Jest. Needs a project with the tool installed"
+        },
+        {
+          "type": "code",
+          "code": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { add } from \"./add.js\";\n\ntest(\"adds two numbers\", () => {\n  assert.equal(add(2, 3), 5);\n});\n\ntest(\"throws for text\", () => {\n  assert.throws(() => add(\"a\", 1));\n});",
+          "caption": "node:test. Built into Node, run with: node --test"
+        },
+        {
+          "type": "p",
+          "text": "Notice how much looks familiar: a name, a function, and a check. If you understand your own `test` and `expect`, you can read any of these."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Run your tests often, and run all of them before you share code. Many teams run them automatically on every change."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js3-t5-e1",
+      "title": "Your own tiny test framework",
+      "description": "Write test and expect, run two tests and see one fail.",
+      "code": "let passed = 0;\nlet failed = 0;\n\nfunction test(name, fn) {\n  try {\n    fn();\n    passed++;\n    console.log(\"PASS\", name);\n  } catch (error) {\n    failed++;\n    console.log(\"FAIL\", name, \"-\", error.message);\n  }\n}\n\nfunction expect(actual) {\n  return {\n    toBe(expected) {\n      if (actual !== expected) {\n        throw new Error(\"expected \" + expected + \" but got \" + actual);\n      }\n    },\n  };\n}\n\nfunction double(n) {\n  return n * 2;\n}\n\nfunction isEven(n) {\n  return n % 2 === 1; // a bug\n}\n\ntest(\"double 4 is 8\", () => {\n  expect(double(4)).toBe(8);\n});\n\ntest(\"isEven 4 is true\", () => {\n  expect(isEven(4)).toBe(true);\n});\n\nconsole.log(passed + \" passed, \" + failed + \" failed\");",
+      "runnable": true,
+      "expectedOutput": "PASS double 4 is 8\nFAIL isEven 4 is true - expected true but got false\n1 passed, 1 failed",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "Two counters keep score."
+        },
+        {
+          "lines": "4-13",
+          "text": "test runs a function. If it finishes, the test passes. If it throws, the test fails and we print the message."
+        },
+        {
+          "lines": "15-23",
+          "text": "expect gives back an object with toBe. toBe throws an Error when the values are different."
+        },
+        {
+          "lines": "25-27",
+          "text": "A correct function."
+        },
+        {
+          "lines": "29-31",
+          "text": "This function has a bug: it checks for 1 instead of 0."
+        },
+        {
+          "lines": "33-35",
+          "text": "This test passes: 8 equals 8."
+        },
+        {
+          "lines": "37-39",
+          "text": "This test fails. The message shows expected and actual."
+        },
+        {
+          "lines": "41",
+          "text": "The summary line prints the totals."
+        }
+      ]
+    },
+    {
+      "id": "js3-t5-e2",
+      "title": "Edge cases and arrange-act-assert",
+      "description": "Test boundaries and empty input with clear three-step tests.",
+      "code": "function test(name, fn) {\n  try {\n    fn();\n    console.log(\"PASS\", name);\n  } catch (error) {\n    console.log(\"FAIL\", name, \"-\", error.message);\n  }\n}\n\nfunction expect(actual) {\n  return {\n    toBe(expected) {\n      if (actual !== expected) {\n        throw new Error(\"expected \" + expected + \" but got \" + actual);\n      }\n    },\n    toEqual(expected) {\n      const a = JSON.stringify(actual);\n      const b = JSON.stringify(expected);\n      if (a !== b) {\n        throw new Error(\"expected \" + b + \" but got \" + a);\n      }\n    },\n  };\n}\n\nfunction isAdult(age) {\n  return age > 18;\n}\n\nfunction firstWord(text) {\n  return text.trim().split(\" \")[0];\n}\n\ntest(\"20 is an adult\", () => {\n  // arrange\n  const age = 20;\n  // act\n  const result = isAdult(age);\n  // assert\n  expect(result).toBe(true);\n});\n\ntest(\"17 is not an adult\", () => {\n  expect(isAdult(17)).toBe(false);\n});\n\ntest(\"18 is an adult (boundary)\", () => {\n  expect(isAdult(18)).toBe(true);\n});\n\ntest(\"firstWord of empty text\", () => {\n  expect(firstWord(\"\")).toBe(\"\");\n});\n\ntest(\"firstWord ignores spaces\", () => {\n  expect(firstWord(\"  hello world\")).toBe(\"hello\");\n});\n\ntest(\"split keeps the pieces\", () => {\n  expect(\"a-b\".split(\"-\")).toEqual([\"a\", \"b\"]);\n});",
+      "runnable": true,
+      "expectedOutput": "PASS 20 is an adult\nPASS 17 is not an adult\nFAIL 18 is an adult (boundary) - expected true but got false\nPASS firstWord of empty text\nPASS firstWord ignores spaces\nPASS split keeps the pieces",
+      "lineByLine": [
+        {
+          "lines": "1-9",
+          "text": "The same test helper as before, without counters."
+        },
+        {
+          "lines": "11-26",
+          "text": "toBe uses ===. toEqual compares arrays and objects by turning them into JSON text."
+        },
+        {
+          "lines": "28-30",
+          "text": "isAdult has a boundary bug: age 18 should count as an adult, but > leaves it out."
+        },
+        {
+          "lines": "35-43",
+          "text": "Arrange the input, act by calling the function, assert the result."
+        },
+        {
+          "lines": "48-50",
+          "text": "The boundary test finds the bug. Values at the edge are where bugs hide."
+        },
+        {
+          "lines": "52-54",
+          "text": "The empty string is an edge case. It passes, because split gives [\"\"]."
+        },
+        {
+          "lines": "60-62",
+          "text": "toEqual is the right tool for arrays."
+        }
+      ]
+    },
+    {
+      "id": "js3-t5-e3",
+      "title": "Test-driven development step by step",
+      "description": "Red, green, refactor with the same tests each time.",
+      "code": "function check(label, fn) {\n  const cases = [[1, \"1\"], [3, \"Fizz\"], [5, \"Buzz\"], [15, \"FizzBuzz\"]];\n  let good = 0;\n  for (const [input, expected] of cases) {\n    if (fn(input) === expected) {\n      good++;\n    } else {\n      console.log(label, \"FAIL for\", input, \"got\", fn(input));\n    }\n  }\n  console.log(label, good + \"/\" + cases.length, \"pass\");\n}\n\n// Step 1 (red): the simplest code, tests fail\nfunction fizz1(n) {\n  return String(n);\n}\ncheck(\"red\", fizz1);\n\n// Step 2 (green): just enough code to pass\nfunction fizz2(n) {\n  if (n % 15 === 0) return \"FizzBuzz\";\n  if (n % 3 === 0) return \"Fizz\";\n  if (n % 5 === 0) return \"Buzz\";\n  return String(n);\n}\ncheck(\"green\", fizz2);\n\n// Step 3 (refactor): cleaner code, same tests\nfunction fizz3(n) {\n  let word = \"\";\n  if (n % 3 === 0) word += \"Fizz\";\n  if (n % 5 === 0) word += \"Buzz\";\n  return word || String(n);\n}\ncheck(\"refactor\", fizz3);",
+      "runnable": true,
+      "expectedOutput": "red FAIL for 3 got 3\nred FAIL for 5 got 5\nred FAIL for 15 got 15\nred 1/4 pass\ngreen 4/4 pass\nrefactor 4/4 pass",
+      "lineByLine": [
+        {
+          "lines": "1-12",
+          "text": "check runs the four cases against any version of the function and prints a score."
+        },
+        {
+          "lines": "14-18",
+          "text": "Red: write the tests first. The simplest code only passes the case 1, so three fail."
+        },
+        {
+          "lines": "20-27",
+          "text": "Green: write just enough code to make every test pass."
+        },
+        {
+          "lines": "29-35",
+          "text": "Refactor: clean the code up. The same tests prove nothing broke."
+        }
+      ]
+    },
+    {
+      "id": "js3-t5-e4",
+      "title": "Testing errors and using test data",
+      "description": "Check that a function throws, and run a table of cases.",
+      "code": "function test(name, fn) {\n  try {\n    fn();\n    console.log(\"PASS\", name);\n  } catch (error) {\n    console.log(\"FAIL\", name, \"-\", error.message);\n  }\n}\n\nfunction expectToThrow(fn, message) {\n  try {\n    fn();\n  } catch (error) {\n    if (error.message !== message) {\n      throw new Error(\"wrong message: \" + error.message);\n    }\n    return;\n  }\n  throw new Error(\"did not throw\");\n}\n\nfunction divide(a, b) {\n  if (b === 0) {\n    throw new Error(\"Cannot divide by zero\");\n  }\n  return a / b;\n}\n\nconst cases = [\n  { name: \"positive\", a: 10, b: 2, want: 5 },\n  { name: \"negative\", a: -9, b: 3, want: -3 },\n  { name: \"zero top\", a: 0, b: 5, want: 0 },\n];\n\nfor (const c of cases) {\n  test(\"divide \" + c.name, () => {\n    if (divide(c.a, c.b) !== c.want) throw new Error(\"wrong result\");\n  });\n}\n\ntest(\"divide by zero throws\", () => {\n  expectToThrow(() => divide(1, 0), \"Cannot divide by zero\");\n});\n\ntest(\"a function that does not throw\", () => {\n  expectToThrow(() => divide(1, 1), \"anything\");\n});",
+      "runnable": true,
+      "expectedOutput": "PASS divide positive\nPASS divide negative\nPASS divide zero top\nPASS divide by zero throws\nFAIL a function that does not throw - did not throw",
+      "lineByLine": [
+        {
+          "lines": "10-20",
+          "text": "expectToThrow calls fn inside try. If it throws the right message we return. If it does not throw, we fail the test."
+        },
+        {
+          "lines": "22-27",
+          "text": "The function under test throws for a zero divisor."
+        },
+        {
+          "lines": "29-33",
+          "text": "Test data lives in a table of cases. Each row has a name, inputs and the wanted result."
+        },
+        {
+          "lines": "35-39",
+          "text": "One loop turns each row into a test."
+        },
+        {
+          "lines": "41-43",
+          "text": "This test passes only if divide throws the exact message."
+        },
+        {
+          "lines": "45-47",
+          "text": "This last test fails on purpose: divide(1, 1) does not throw."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Comparing arrays or objects with ===",
+      "wrong": "expect([1, 2]).toBe([1, 2]);   // always fails",
+      "fix": "expect(JSON.stringify([1, 2])).toBe(JSON.stringify([1, 2]));  // or a toEqual helper",
+      "explanation": "=== checks whether two values are the same object. Two arrays with the same content are still two different objects. Compare their content."
+    },
+    {
+      "title": "A throw test that cannot fail",
+      "wrong": "try {\n  divide(1, 0);\n} catch (e) {\n  // fine\n}",
+      "fix": "try {\n  divide(1, 0);\n} catch (e) {\n  return;\n}\nthrow new Error(\"did not throw\");",
+      "explanation": "If divide stops throwing, the wrong version never reaches catch and nothing reports it. Fail the test when no error appears."
+    },
+    {
+      "title": "Testing only the happy path",
+      "wrong": "test(\"isAdult\", () => expect(isAdult(30)).toBe(true));",
+      "fix": "test(\"18 is an adult\", () => expect(isAdult(18)).toBe(true));\ntest(\"17 is not\", () => expect(isAdult(17)).toBe(false));",
+      "explanation": "Bugs hide at the edges. Add the boundary, empty and unusual cases too."
+    },
+    {
+      "title": "Tests that depend on time or random values",
+      "wrong": "expect(makeId()).toBe(\"id-\" + Date.now());",
+      "fix": "expect(makeId(1700000000000)).toBe(\"id-1700000000000\");",
+      "explanation": "A test must give the same result every run. Pass the time or the random value into the function instead of reading it inside."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js3-t5-x1",
+      "title": "Test a clamp function",
+      "prompt": "Write `clamp(n, min, max)` so it returns `n`, but never lower than `min` and never higher than `max`. The four tests are already written. Make them all print PASS.",
+      "starterCode": "function test(name, fn) {\n  try {\n    fn();\n    console.log(\"PASS\", name);\n  } catch (error) {\n    console.log(\"FAIL\", name, \"-\", error.message);\n  }\n}\n\nfunction expect(actual) {\n  return {\n    toBe(expected) {\n      if (actual !== expected) {\n        throw new Error(\"expected \" + expected + \" but got \" + actual);\n      }\n    },\n  };\n}\n\nfunction clamp(n, min, max) {\n  // return n, but never below min or above max\n}\n\ntest(\"inside the range\", () => expect(clamp(5, 0, 10)).toBe(5));\ntest(\"below the range\", () => expect(clamp(-3, 0, 10)).toBe(0));\ntest(\"above the range\", () => expect(clamp(99, 0, 10)).toBe(10));\ntest(\"on the boundary\", () => expect(clamp(10, 0, 10)).toBe(10));\n",
+      "expectedOutput": "PASS inside the range\nPASS below the range\nPASS above the range\nPASS on the boundary",
+      "hint": "Math.max(n, min) lifts a low number up to min. Wrap that in Math.min(..., max) to cap it.",
+      "solution": "function test(name, fn) {\n  try {\n    fn();\n    console.log(\"PASS\", name);\n  } catch (error) {\n    console.log(\"FAIL\", name, \"-\", error.message);\n  }\n}\n\nfunction expect(actual) {\n  return {\n    toBe(expected) {\n      if (actual !== expected) {\n        throw new Error(\"expected \" + expected + \" but got \" + actual);\n      }\n    },\n  };\n}\n\nfunction clamp(n, min, max) {\n  return Math.min(Math.max(n, min), max);\n}\n\ntest(\"inside the range\", () => expect(clamp(5, 0, 10)).toBe(5));\ntest(\"below the range\", () => expect(clamp(-3, 0, 10)).toBe(0));\ntest(\"above the range\", () => expect(clamp(99, 0, 10)).toBe(10));\ntest(\"on the boundary\", () => expect(clamp(10, 0, 10)).toBe(10));"
+    },
+    {
+      "id": "js3-t5-x2",
+      "title": "Write expectToThrow",
+      "prompt": "Finish `expectToThrow(fn)`. It must call `fn`. If `fn` throws, the check passes and the function just returns. If `fn` does not throw, `expectToThrow` must throw an Error with the message \"did not throw\".",
+      "starterCode": "function test(name, fn) {\n  try {\n    fn();\n    console.log(\"PASS\", name);\n  } catch (error) {\n    console.log(\"FAIL\", name, \"-\", error.message);\n  }\n}\n\nfunction expectToThrow(fn) {\n  // call fn. Pass if it throws. Throw \"did not throw\" if it does not.\n}\n\ntest(\"throws on bad input\", () => {\n  expectToThrow(() => JSON.parse(\"{\"));\n});\n\ntest(\"does not throw on good input\", () => {\n  expectToThrow(() => JSON.parse(\"[]\"));\n});\n",
+      "expectedOutput": "PASS throws on bad input\nFAIL does not throw on good input - did not throw",
+      "hint": "Put fn() in try and return in catch. After the whole try/catch, throw new Error(\"did not throw\").",
+      "solution": "function test(name, fn) {\n  try {\n    fn();\n    console.log(\"PASS\", name);\n  } catch (error) {\n    console.log(\"FAIL\", name, \"-\", error.message);\n  }\n}\n\nfunction expectToThrow(fn) {\n  try {\n    fn();\n  } catch (error) {\n    return;\n  }\n  throw new Error(\"did not throw\");\n}\n\ntest(\"throws on bad input\", () => {\n  expectToThrow(() => JSON.parse(\"{\"));\n});\n\ntest(\"does not throw on good input\", () => {\n  expectToThrow(() => JSON.parse(\"[]\"));\n});"
+    }
+  ],
+  "summaryPoints": [
+    "Tests check your code automatically, so you find bugs fast after every change.",
+    "test(name, fn) runs a function and reports PASS or FAIL. expect(actual).toBe(expected) throws when the values differ.",
+    "Pure functions are the easiest to test: same input, same output.",
+    "Test the normal case, then edge cases and boundaries: empty, one item, negative, and just below, on and above a limit.",
+    "Write tests as arrange, act, assert, with one idea per test.",
+    "TDD is red (failing test), green (simplest passing code), refactor (clean up with tests passing).",
+    "To test a throw, fail the test when nothing is thrown, and use fixed test data in a table of cases.",
+    "Jest, Vitest and node:test do the same job as your helpers, with many extras."
+  ],
+  "nextStep": "You can now check your own code with confidence. Next you will look at how JavaScript handles work that takes time, such as waiting for data, with promises and async code, which you will also be able to test.",
+  "quiz": [
+    {
+      "id": "js3-t5-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the main reason to write automated tests?",
+      "options": [
+        "They catch broken behavior quickly and safely every time you change code",
+        "They make the program run faster",
+        "They remove the need to read your own code",
+        "They guarantee the program has no bugs ever"
+      ],
+      "answer": 0,
+      "explanation": "Tests are a safety net. They cannot prove there are no bugs, but they tell you fast when something breaks."
+    },
+    {
+      "id": "js3-t5-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does a test usually do?",
+      "options": [
+        "Reads the code and rewrites it",
+        "Runs your code with a known input and checks the result against what you expect",
+        "Deploys the program to users",
+        "Counts how many lines the function has"
+      ],
+      "answer": 1,
+      "explanation": "A test gives input, gets output, and compares it with the expected value."
+    },
+    {
+      "id": "js3-t5-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which kind of function is easiest to test?",
+      "options": [
+        "A function that reads the clock",
+        "A function that changes global variables",
+        "A pure function, which depends only on its inputs and has no side effects",
+        "A function that prints and also draws on screen"
+      ],
+      "answer": 2,
+      "explanation": "A pure function always gives the same output for the same input, so a test never needs setup."
+    },
+    {
+      "id": "js3-t5-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "function add(a, b) {\n  return a + b;\n}\n\ntry {\n  if (add(2, 2) !== 5) {\n    throw new Error(\"bad\");\n  }\n  console.log(\"ok\");\n} catch (e) {\n  console.log(e.message);\n}",
+      "options": [
+        "ok",
+        "Error: bad",
+        "undefined",
+        "bad"
+      ],
+      "answer": 3,
+      "explanation": "add(2, 2) is 4, which is not 5, so the check throws and catch prints the message.",
+      "verified": true
+    },
+    {
+      "id": "js3-t5-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "function test(name, fn) {\n  try {\n    fn();\n    console.log(\"PASS\", name);\n  } catch (e) {\n    console.log(\"FAIL\", name);\n  }\n}\n\ntest(\"one\", () => {});\ntest(\"two\", () => {\n  throw new Error(\"x\");\n});",
+      "options": [
+        "PASS one\nPASS two",
+        "PASS one\nFAIL two",
+        "FAIL one\nFAIL two",
+        "PASS one"
+      ],
+      "answer": 1,
+      "explanation": "A function that finishes passes. One that throws fails. Each result prints on its own line.",
+      "verified": true
+    },
+    {
+      "id": "js3-t5-q6",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In the arrange-act-assert pattern, what does assert do?",
+      "options": [
+        "Prepares the data for the test",
+        "Calls the function being tested",
+        "Checks that the result is what you expected",
+        "Deletes the data after the test"
+      ],
+      "answer": 2,
+      "explanation": "Arrange sets up, act runs the code, assert checks the result."
+    },
+    {
+      "id": "js3-t5-q7",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "Which inputs best test the boundary of this function?",
+      "code": "function canVote(age) {\n  return age >= 18;\n}",
+      "options": [
+        "17, 18 and 19",
+        "1, 50 and 100",
+        "0, 0 and 0",
+        "18, 18 and 18"
+      ],
+      "answer": 0,
+      "explanation": "Boundary tests use the values just below, on, and just above the limit, where off-by-one mistakes hide."
+    },
+    {
+      "id": "js3-t5-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(0.1 + 0.2 === 0.3);\nconsole.log(Math.abs(0.1 + 0.2 - 0.3) < 0.0001);",
+      "options": [
+        "true\ntrue",
+        "false\nfalse",
+        "false\ntrue",
+        "true\nfalse"
+      ],
+      "answer": 2,
+      "explanation": "Decimal numbers carry tiny rounding errors, so tests compare them with a small tolerance instead of ===",
+      "verified": true
+    },
+    {
+      "id": "js3-t5-q9",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This test uses === on two arrays and always fails. Why?",
+      "code": "expect([1, 2]).toBe([1, 2]);",
+      "options": [
+        "Arrays cannot be compared in JavaScript",
+        "=== compares arrays by identity, and two separate arrays are never identical",
+        "The numbers inside are different types",
+        "expect only works with strings"
+      ],
+      "answer": 1,
+      "explanation": "Two arrays with the same content are still different objects. Compare their contents, for example with JSON.stringify, or write a toEqual helper."
+    },
+    {
+      "id": "js3-t5-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "try {\n  JSON.parse(\"{\");\n  console.log(\"no error\");\n} catch (e) {\n  console.log(e.name);\n}",
+      "options": [
+        "SyntaxError",
+        "no error",
+        "TypeError",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "Invalid JSON text throws a SyntaxError, so catch runs.",
+      "verified": true
+    },
+    {
+      "id": "js3-t5-q11",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "In test-driven development, what does the red step mean?",
+      "options": [
+        "The code has a syntax error",
+        "You delete a failing test",
+        "You refactor without tests",
+        "You write a test first and see it fail"
+      ],
+      "answer": 3,
+      "explanation": "Red means a failing test. It proves the test can fail and defines what to build next."
+    },
+    {
+      "id": "js3-t5-q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the green step in red, green, refactor?",
+      "options": [
+        "Rewrite the whole program",
+        "Write the simplest code that makes the failing test pass",
+        "Remove all tests that fail",
+        "Make the code as clever as possible"
+      ],
+      "answer": 1,
+      "explanation": "Green is only about passing the test. Cleaning comes next, in the refactor step."
+    },
+    {
+      "id": "js3-t5-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "A test for a function that should throw looks like this. What is wrong with it?",
+      "code": "try {\n  divide(1, 0);\n} catch (error) {\n  // ok\n}",
+      "options": [
+        "The catch block cannot be empty",
+        "divide must be called twice",
+        "If divide does not throw, nothing fails, so the test passes by mistake",
+        "try cannot contain a function call"
+      ],
+      "answer": 2,
+      "explanation": "Without a failure after the call, a missing exception goes unnoticed. Add throw new Error(\"did not throw\") after the call."
+    },
+    {
+      "id": "js3-t5-q14",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const nums = [1, 2, 3, 4];\nlet passed = 0;\nfor (const n of nums) {\n  if (n % 2 === 0) {\n    passed++;\n  }\n}\nconsole.log(passed + \"/\" + nums.length);",
+      "options": [
+        "4/4",
+        "1/4",
+        "3/4",
+        "2/4"
+      ],
+      "answer": 3,
+      "explanation": "Only 2 and 4 are even, so passed is 2. The text is 2/4.",
+      "verified": true
+    },
+    {
+      "id": "js3-t5-q15",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why is a test that depends on the current time or random numbers a problem?",
+      "options": [
+        "Its result can change from run to run, so it is flaky",
+        "Dates cannot be used in tests",
+        "It runs too fast",
+        "It always passes"
+      ],
+      "answer": 0,
+      "explanation": "Tests must be deterministic. Pass in fixed values, such as a given date, instead of reading the clock inside the function."
+    },
+    {
+      "id": "js3-t5-q16",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which is the best set of test data for a function that finds the largest number in an array?",
+      "options": [
+        "Only one array of positive numbers",
+        "A normal array, an array with negatives, a single item, and an empty array",
+        "Only arrays with 100 items",
+        "Only an empty array"
+      ],
+      "answer": 1,
+      "explanation": "Good test data mixes typical values with edge cases such as one item, negatives and nothing at all."
+    },
+    {
+      "id": "js3-t5-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A bug is reported. What is a good first step in a test-driven approach?",
+      "options": [
+        "Fix the code and hope it works",
+        "Delete the old tests",
+        "Write a failing test that reproduces the bug, then fix the code",
+        "Add console.log lines and leave them"
+      ],
+      "answer": 2,
+      "explanation": "A test that reproduces the bug proves the fix works and stops the bug from returning."
+    },
+    {
+      "id": "js3-t5-q18",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "In the test below, what is checked?",
+      "code": "const result = toUpper(\"abc\");\nexpect(result).toBe(\"ABC\");",
+      "options": [
+        "That toUpper returns any string",
+        "That toUpper never throws",
+        "That the variable result is declared",
+        "That the result of toUpper(\"abc\") is exactly \"ABC\""
+      ],
+      "answer": 3,
+      "explanation": "expect(actual).toBe(expected) compares with ===, so the value and type must match exactly."
+    },
+    {
+      "id": "js3-t5-q19",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why do you usually test behavior rather than the inner steps of a function?",
+      "options": [
+        "So you can change how it works inside without breaking the tests",
+        "Inner steps cannot be tested",
+        "Behavior tests are always faster",
+        "It means you need fewer tests than lines"
+      ],
+      "answer": 0,
+      "explanation": "Tests tied to the inner details break whenever you refactor. Tests of input and output survive."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "unit test",
+      "definition": "A small automatic check of one piece of code, such as a function.",
+      "example": "expect(add(2, 3)).toBe(5)",
+      "category": "Tooling"
+    },
+    {
+      "term": "test runner",
+      "definition": "A tool that finds your tests, runs them and reports which passed or failed.",
+      "example": "npm test",
+      "category": "Tooling"
+    },
+    {
+      "term": "assertion",
+      "definition": "A statement that checks a result and fails the test if it is wrong.",
+      "example": "expect(result).toBe(8)",
+      "category": "Syntax"
+    },
+    {
+      "term": "expect",
+      "definition": "A helper that takes the actual value and returns checks you can call on it.",
+      "example": "expect(x).toBe(1)",
+      "category": "Syntax"
+    },
+    {
+      "term": "matcher",
+      "definition": "A method such as toBe or toEqual that compares actual and expected values.",
+      "example": "toEqual([1, 2])",
+      "category": "Syntax"
+    },
+    {
+      "term": "pure function",
+      "definition": "A function whose result depends only on its inputs and that changes nothing outside.",
+      "example": "const double = n => n * 2",
+      "category": "Design"
+    },
+    {
+      "term": "edge case",
+      "definition": "An unusual input at the limit of what is allowed, such as empty text or zero.",
+      "example": "firstWord(\"\")",
+      "category": "Design"
+    },
+    {
+      "term": "boundary",
+      "definition": "The exact value where behavior changes. Test just below, on, and just above it.",
+      "example": "18 for age >= 18",
+      "category": "Design"
+    },
+    {
+      "term": "arrange-act-assert",
+      "definition": "A way to write a test in three steps: set up, run the code, check the result.",
+      "category": "Design"
+    },
+    {
+      "term": "test-driven development",
+      "definition": "A way of working where you write a failing test first, then the code, then clean up.",
+      "example": "red, green, refactor",
+      "category": "Design"
+    },
+    {
+      "term": "refactor",
+      "definition": "Changing how code is written without changing what it does, with tests as a safety net.",
+      "category": "Design"
+    },
+    {
+      "term": "regression",
+      "definition": "A bug where something that used to work breaks again after a change.",
+      "category": "Design"
+    },
+    {
+      "term": "test data",
+      "definition": "The inputs and expected results used by tests, often kept in a table of cases.",
+      "example": "{ a: 10, b: 2, want: 5 }",
+      "category": "Tooling"
+    }
+  ]
+}

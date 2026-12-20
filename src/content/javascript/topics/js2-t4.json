@@ -1,0 +1,843 @@
+{
+  "id": "js2-t4",
+  "language": "javascript",
+  "level": 2,
+  "order": 4,
+  "title": "Destructuring, spread and rest",
+  "summary": "Unpack arrays and objects into variables, and use the three-dot syntax to copy, combine and collect values.",
+  "minutes": 45,
+  "objectives": [
+    "Unpack arrays and objects into variables, with defaults, renaming and nested patterns.",
+    "Swap two variables without a temporary variable.",
+    "Destructure the parameters of a function.",
+    "Use spread to copy and combine arrays and objects and to pass items as arguments.",
+    "Use rest to collect extra function arguments and leftover items or properties.",
+    "Add, remove and update items and merge objects without changing the originals."
+  ],
+  "intro": [
+    "Code often needs to take a value apart: the first two items of a list, or the name and age of a user. Writing `user.name` and `user.age` again and again gets long.",
+    "**Destructuring** unpacks values into variables in one line. **Spread** and **rest** both use three dots, and they copy, combine and collect values. Together they are the modern way to work with data in JavaScript."
+  ],
+  "sections": [
+    {
+      "heading": "Array destructuring",
+      "body": [
+        {
+          "type": "p",
+          "text": "Array destructuring takes items out by **position**. Write the variable names in square brackets on the left of the `=`."
+        },
+        {
+          "type": "code",
+          "code": "const rgb = [255, 128, 0];\nconst [r, g, b] = rgb;\nconsole.log(r, g, b);\n\nconst [first, , third] = [1, 2, 3];\nconsole.log(first, third);",
+          "caption": "Output:\n255 128 0\n1 3"
+        },
+        {
+          "type": "p",
+          "text": "Leave a gap between commas to skip an item. If the array has fewer items than you ask for, the extra variables are `undefined`. You can give a **default** value with `=`."
+        },
+        {
+          "type": "code",
+          "code": "const [x = 10, y = 20] = [5];\nconsole.log(x, y);",
+          "caption": "Output:\n5 20"
+        },
+        {
+          "type": "p",
+          "text": "A default is used only when the value is `undefined`. Here `x` got 5, and `y` had nothing, so it used 20."
+        }
+      ]
+    },
+    {
+      "heading": "Object destructuring",
+      "body": [
+        {
+          "type": "p",
+          "text": "Object destructuring takes properties out by **name**. Use curly braces. The order does not matter."
+        },
+        {
+          "type": "p",
+          "text": "You can **rename** a variable with a colon: `age: years` reads the property `age` and stores it in a variable called `years`. You can also combine renaming and a default."
+        },
+        {
+          "type": "code",
+          "code": "const user = { name: \"Mia\", age: 12, address: { city: \"Oslo\" } };\nconst { name, age: years, role = \"guest\" } = user;\nconsole.log(name, years, role);",
+          "caption": "Output:\nMia 12 guest"
+        },
+        {
+          "type": "p",
+          "text": "Patterns can be **nested**. To reach into an inner object, write a pattern inside the pattern."
+        },
+        {
+          "type": "code",
+          "code": "const user = { name: \"Mia\", address: { city: \"Oslo\", zip: \"0150\" } };\nconst { address: { city } } = user;\nconsole.log(city);",
+          "caption": "Output:\nOslo"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "In `{ address: { city } }` only `city` becomes a variable. The name `address` is just the path to it. If the path might be missing, it crashes, so use destructuring on data you trust."
+        }
+      ]
+    },
+    {
+      "heading": "Swapping and function parameters",
+      "body": [
+        {
+          "type": "p",
+          "text": "Because the right side is worked out first, destructuring gives a neat way to swap two variables without a temporary one."
+        },
+        {
+          "type": "code",
+          "code": "let a = 1;\nlet b = 2;\n[a, b] = [b, a];\nconsole.log(a, b);",
+          "caption": "Output:\n2 1"
+        },
+        {
+          "type": "p",
+          "text": "You can also destructure right in the parameter list of a function. The function then says which properties it needs, and can give defaults."
+        },
+        {
+          "type": "code",
+          "code": "function describe({ name, price = 0 }) {\n  return name + \" costs \" + price;\n}\nconsole.log(describe({ name: \"Tea\", price: 3 }));\nconsole.log(describe({ name: \"Water\" }));",
+          "caption": "Output:\nTea costs 3\nWater costs 0"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Parameter destructuring is great for functions with many options. Callers pass one object, so they do not need to remember the order of arguments."
+        }
+      ]
+    },
+    {
+      "heading": "Spread: three dots that open things up",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Spread** (`...`) takes an array or an object and spreads its contents out, one by one, where you write it. It works in three places."
+        },
+        {
+          "type": "list",
+          "items": [
+            "In an **array literal**: `[0, ...nums, 4]` builds a new array containing the items of nums.",
+            "In an **object literal**: `{ ...user, age: 13 }` copies the properties of user, then sets age.",
+            "In a **function call**: `Math.max(...nums)` passes each item as a separate argument."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "const nums = [3, 1, 2];\nconst more = [0, ...nums, 4];\nconsole.log(more);\nconsole.log(Math.max(...nums));\n\nconst user = { name: \"Mia\", age: 12 };\nconst older = { ...user, age: 13 };\nconsole.log(older);\nconsole.log(user);",
+          "caption": "Output:\n[ 0, 3, 1, 2, 4 ]\n3\n{ name: 'Mia', age: 13 }\n{ name: 'Mia', age: 12 }"
+        },
+        {
+          "type": "p",
+          "text": "Spread makes a **shallow** copy. The new array or object is separate, but anything nested inside is still shared with the original."
+        }
+      ]
+    },
+    {
+      "heading": "Rest: collecting the leftovers",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Rest** also looks like `...`, but it appears on the receiving side. It gathers the leftovers into one array (or object). It must come last."
+        },
+        {
+          "type": "list",
+          "items": [
+            "In a function **parameter list**: `function sum(first, ...others)` collects all extra arguments into the array `others`.",
+            "In **array destructuring**: `const [head, ...tail] = list` puts the remaining items in tail.",
+            "In **object destructuring**: `const { a, ...rest } = obj` puts the remaining properties in rest."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "function sum(first, ...others) {\n  let total = first;\n  for (const n of others) total += n;\n  return total;\n}\nconsole.log(sum(1, 2, 3, 4));\n\nconst [head, ...tail] = [0, 3, 1, 2, 4];\nconsole.log(head, tail);\n\nconst { a, ...rest } = { a: 1, b: 2, c: 3 };\nconsole.log(a, rest);",
+          "caption": "Output:\n10\n0 [ 3, 1, 2, 4 ]\n1 { b: 2, c: 3 }"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "To tell them apart: if the `...` is where values are being **used** (right side, call), it is spread. If it is where values are being **received** (parameters, left side of =), it is rest."
+        }
+      ]
+    },
+    {
+      "heading": "Updating data without changing it",
+      "body": [
+        {
+          "type": "p",
+          "text": "A common rule in modern JavaScript is **do not mutate**: instead of changing an array or object, build a new one. Code is easier to follow when old data stays as it was. Spread, filter and map make this short."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Add** an item: `[...items, newItem]`.",
+            "**Remove** an item: `items.filter(item => item.id !== id)`.",
+            "**Update** an item: `items.map(item => item.id === id ? { ...item, qty: 5 } : item)`.",
+            "**Merge** objects: `{ ...defaults, ...options }`. The later one wins."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "const cart = [{ id: 1, qty: 1 }, { id: 2, qty: 1 }];\nconst added = [...cart, { id: 3, qty: 1 }];\nconst removed = cart.filter(item => item.id !== 1);\nconst updated = cart.map(item => item.id === 2 ? { ...item, qty: 5 } : item);\n\nconsole.log(cart.length, added.length, removed.length);\nconsole.log(JSON.stringify(updated));\nconsole.log(cart[1].qty);",
+          "caption": "Output:\n2 3 1\n[{\"id\":1,\"qty\":1},{\"id\":2,\"qty\":5}]\n1"
+        },
+        {
+          "type": "p",
+          "text": "The original `cart` still has two items and the first quantity is unchanged. Each result is a new array."
+        }
+      ]
+    },
+    {
+      "heading": "Merging objects",
+      "body": [
+        {
+          "type": "p",
+          "text": "Merging means combining several objects into one. With spread, properties are added in order, and a later value replaces an earlier one with the same key. That makes it easy to put defaults first and the user's choices last."
+        },
+        {
+          "type": "code",
+          "code": "const defaults = { theme: \"light\", size: 12 };\nconst options = { theme: \"dark\" };\nconst settings = { ...defaults, ...options };\nconsole.log(settings);",
+          "caption": "Output:\n{ theme: 'dark', size: 12 }"
+        },
+        {
+          "type": "p",
+          "text": "`settings` is a brand new object. Neither `defaults` nor `options` was changed. The key `theme` keeps its position from the first object, but takes the value from the last one."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js2-t4-e1",
+      "title": "Array destructuring",
+      "description": "Unpack by position, skip items and use defaults.",
+      "code": "const rgb = [255, 128, 0];\nconst [r, g, b] = rgb;\nconst [first, , third] = [1, 2, 3];\nconst [x = 10, y = 20] = [5];\nconsole.log(r, g, b);\nconsole.log(first, third);\nconsole.log(x, y);",
+      "runnable": true,
+      "expectedOutput": "255 128 0\n1 3\n5 20",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Three variables get the first three items by position."
+        },
+        {
+          "lines": "3",
+          "text": "The gap between the commas skips the second item."
+        },
+        {
+          "lines": "4",
+          "text": "x gets 5. There is no second item, so y uses its default, 20."
+        },
+        {
+          "lines": "5-7",
+          "text": "Print the results."
+        }
+      ]
+    },
+    {
+      "id": "js2-t4-e2",
+      "title": "Object destructuring",
+      "description": "Pick properties by name, rename one, add a default and go into a nested object.",
+      "code": "const user = { name: \"Mia\", age: 12, address: { city: \"Oslo\" } };\nconst { name, age: years, role = \"guest\" } = user;\nconst { address: { city } } = user;\nconsole.log(name, years, role);\nconsole.log(city);",
+      "runnable": true,
+      "expectedOutput": "Mia 12 guest\nOslo",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "name is read as it is, age is stored in years, and role is missing so it gets the default."
+        },
+        {
+          "lines": "3",
+          "text": "The nested pattern reaches city inside address."
+        },
+        {
+          "lines": "4-5",
+          "text": "Print the new variables."
+        }
+      ]
+    },
+    {
+      "id": "js2-t4-e3",
+      "title": "Swap and parameter destructuring",
+      "description": "Swap two variables and unpack an object in the parameter list.",
+      "code": "let a = 1;\nlet b = 2;\n[a, b] = [b, a];\nconsole.log(a, b);\nfunction describe({ name, price = 0 }) {\n  return name + \" costs \" + price;\n}\nconsole.log(describe({ name: \"Tea\", price: 3 }));\nconsole.log(describe({ name: \"Water\" }));",
+      "runnable": true,
+      "expectedOutput": "2 1\nTea costs 3\nWater costs 0",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "The right side [b, a] is built first, then unpacked into a and b."
+        },
+        {
+          "lines": "5-7",
+          "text": "The parameter is a pattern. It takes name and price from the object passed in, with a default for price."
+        },
+        {
+          "lines": "8",
+          "text": "Both properties are given."
+        },
+        {
+          "lines": "9",
+          "text": "price is missing, so the default 0 is used."
+        }
+      ]
+    },
+    {
+      "id": "js2-t4-e4",
+      "title": "Spread and rest",
+      "description": "Spread into arrays and calls, and collect with rest.",
+      "code": "const nums = [3, 1, 2];\nconst more = [0, ...nums, 4];\nconsole.log(more);\nconsole.log(Math.max(...nums));\nfunction sum(first, ...others) {\n  let total = first;\n  for (const n of others) total += n;\n  return total;\n}\nconsole.log(sum(1, 2, 3, 4));\nconst [head, ...tail] = more;\nconsole.log(head, tail);\nconst { a, ...rest } = { a: 1, b: 2, c: 3 };\nconsole.log(a, rest);",
+      "runnable": true,
+      "expectedOutput": "[ 0, 3, 1, 2, 4 ]\n3\n10\n0 [ 3, 1, 2, 4 ]\n1 { b: 2, c: 3 }",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Spread places the items of nums inside a new array."
+        },
+        {
+          "lines": "4",
+          "text": "Spread passes the three items to Math.max as separate arguments."
+        },
+        {
+          "lines": "5-9",
+          "text": "The rest parameter others collects every argument after the first."
+        },
+        {
+          "lines": "11-12",
+          "text": "head is the first item and tail is a new array of the others."
+        },
+        {
+          "lines": "13-14",
+          "text": "rest collects the properties that were not named."
+        }
+      ]
+    },
+    {
+      "id": "js2-t4-e5",
+      "title": "Immutable updates",
+      "description": "Add, remove and update items and keep the original array.",
+      "code": "const cart = [{ id: 1, qty: 1 }, { id: 2, qty: 1 }];\nconst added = [...cart, { id: 3, qty: 1 }];\nconst removed = cart.filter(item => item.id !== 1);\nconst updated = cart.map(item => item.id === 2 ? { ...item, qty: 5 } : item);\nconsole.log(cart.length, added.length, removed.length);\nconsole.log(JSON.stringify(updated));\nconsole.log(cart[1].qty);",
+      "runnable": true,
+      "expectedOutput": "2 3 1\n[{\"id\":1,\"qty\":1},{\"id\":2,\"qty\":5}]\n1",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Spread copies the items and a new one is added at the end."
+        },
+        {
+          "lines": "3",
+          "text": "filter keeps every item except the one with id 1."
+        },
+        {
+          "lines": "4",
+          "text": "map copies each item. The one with id 2 becomes a new object with qty 5."
+        },
+        {
+          "lines": "5",
+          "text": "Only the new arrays have changed length."
+        },
+        {
+          "lines": "6",
+          "text": "The updated array shows the new quantity."
+        },
+        {
+          "lines": "7",
+          "text": "The original item still has qty 1."
+        }
+      ]
+    },
+    {
+      "id": "js2-t4-e6",
+      "title": "Merge defaults with input",
+      "description": "Combine default settings with a value typed by the user.",
+      "code": "const defaults = { theme: \"light\", size: 12 };\nconst theme = prompt(\"Theme: \");\nconst settings = { ...defaults, theme };\nconsole.log(settings);\nconsole.log(defaults);",
+      "runnable": true,
+      "expectedOutput": "Theme: { theme: 'dark', size: 12 }\n{ theme: 'light', size: 12 }",
+      "stdin": "dark\n",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Default settings."
+        },
+        {
+          "lines": "2",
+          "text": "Read the theme typed by the user."
+        },
+        {
+          "lines": "3",
+          "text": "Spread the defaults, then set theme to the typed value. The later value wins."
+        },
+        {
+          "lines": "4-5",
+          "text": "settings has the new theme and defaults is unchanged."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using braces on an array (or brackets on an object)",
+      "wrong": "const [a, b] = { a: 1, b: 2 };   // TypeError\nconst { 0: x } = [5];            // odd and unclear",
+      "fix": "const { a, b } = { a: 1, b: 2 };\nconst [x] = [5];",
+      "explanation": "Brackets unpack by position and need an array (or another iterable). Braces unpack by property name and suit objects."
+    },
+    {
+      "title": "Forgetting that rest must come last",
+      "wrong": "const [...start, last] = [1, 2, 3];   // SyntaxError",
+      "fix": "const items = [1, 2, 3];\nconst last = items[items.length - 1];\nconst start = items.slice(0, -1);",
+      "explanation": "A rest element collects everything left over, so nothing can come after it."
+    },
+    {
+      "title": "Mutating instead of building a new array",
+      "wrong": "function add(list, item) {\n  list.push(item);   // changes the caller's array\n  return list;\n}",
+      "fix": "function add(list, item) {\n  return [...list, item];\n}",
+      "explanation": "push changes the original array. Spread creates a new one, and the caller's data stays as it was."
+    },
+    {
+      "title": "Expecting spread to copy nested data",
+      "wrong": "const a = { tags: [\"x\"] };\nconst b = { ...a };\nb.tags.push(\"y\");\nconsole.log(a.tags);   // [ 'x', 'y' ]",
+      "fix": "const a = { tags: [\"x\"] };\nconst b = { ...a, tags: [...a.tags, \"y\"] };\nconsole.log(a.tags);   // [ 'x' ]",
+      "explanation": "Spread is a shallow copy. Copy the nested array too, or use structuredClone, before changing it."
+    },
+    {
+      "title": "Putting the spread in the wrong order",
+      "wrong": "const settings = { ...options, ...defaults };   // defaults overwrite the choices",
+      "fix": "const settings = { ...defaults, ...options };",
+      "explanation": "A later property replaces an earlier one with the same key. Put the values that should win last."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js2-t4-x1",
+      "title": "Unpack a point",
+      "prompt": "Using destructuring, create the variables `x` and `y` from `point`, then print them in the form `3 4`.",
+      "starterCode": "const point = { x: 3, y: 4 };\n// destructure and print\n",
+      "expectedOutput": "3 4",
+      "hint": "Write const { x, y } = point; then console.log(x, y).",
+      "solution": "const point = { x: 3, y: 4 };\nconst { x, y } = point;\nconsole.log(x, y);"
+    },
+    {
+      "id": "js2-t4-x2",
+      "title": "Swap and rest",
+      "prompt": "Swap `a` and `b` with destructuring and print them. Then put the first item of `list` in `first` and the others in `others`, and print both.",
+      "starterCode": "let a = \"left\";\nlet b = \"right\";\nconst list = [1, 2, 3, 4];\n// swap and print, then destructure list and print\n",
+      "expectedOutput": "right left\n1 [ 2, 3, 4 ]",
+      "hint": "Swap with [a, b] = [b, a]; and collect with const [first, ...others] = list;",
+      "solution": "let a = \"left\";\nlet b = \"right\";\nconst list = [1, 2, 3, 4];\n[a, b] = [b, a];\nconsole.log(a, b);\nconst [first, ...others] = list;\nconsole.log(first, others);"
+    },
+    {
+      "id": "js2-t4-x3",
+      "title": "Add without mutating",
+      "prompt": "Create `withMilk`, a new array with \"milk\" added at the end of `items`, without changing `items`. Print `items` and then `withMilk`.",
+      "starterCode": "const items = [\"tea\", \"cake\"];\n// build withMilk and print both\n",
+      "expectedOutput": "[ 'tea', 'cake' ]\n[ 'tea', 'cake', 'milk' ]",
+      "hint": "Use [...items, \"milk\"] and do not call push.",
+      "solution": "const items = [\"tea\", \"cake\"];\nconst withMilk = [...items, \"milk\"];\nconsole.log(items);\nconsole.log(withMilk);"
+    },
+    {
+      "id": "js2-t4-x4",
+      "title": "Update a price",
+      "prompt": "Create `updated`, a new array in which the item with id 2 has price 9, without changing `products`. Print `updated` with JSON.stringify.",
+      "starterCode": "const products = [\n  { id: 1, price: 4 },\n  { id: 2, price: 6 }\n];\n// build updated and print it\n",
+      "expectedOutput": "[{\"id\":1,\"price\":4},{\"id\":2,\"price\":9}]",
+      "hint": "Use products.map. For the matching item return { ...p, price: 9 }, otherwise return p.",
+      "solution": "const products = [\n  { id: 1, price: 4 },\n  { id: 2, price: 6 }\n];\nconst updated = products.map(p => p.id === 2 ? { ...p, price: 9 } : p);\nconsole.log(JSON.stringify(updated));"
+    },
+    {
+      "id": "js2-t4-x5",
+      "title": "Sum anything",
+      "prompt": "Write a function `total` with a rest parameter that adds up all of its arguments. Print total(1, 2, 3) and total().",
+      "starterCode": "// write total and print the two calls\n",
+      "expectedOutput": "6\n0",
+      "hint": "function total(...nums) gives you an array of all arguments. Loop over it with for...of.",
+      "solution": "function total(...nums) {\n  let sum = 0;\n  for (const n of nums) {\n    sum += n;\n  }\n  return sum;\n}\nconsole.log(total(1, 2, 3));\nconsole.log(total());"
+    }
+  ],
+  "summaryPoints": [
+    "Array destructuring unpacks by position: const [a, b] = list. Object destructuring unpacks by name: const { name, age } = user.",
+    "Use = for defaults, a colon to rename ({ age: years }) and nested patterns to reach inside. [a, b] = [b, a] swaps two variables.",
+    "Function parameters can be destructured, so a function can take one object and say which properties it uses.",
+    "Spread (...) copies the items or properties of an array or object into a new array, object or function call. The copy is shallow.",
+    "Rest (...) collects the leftovers into an array or object, in function parameters and in destructuring. It must be last.",
+    "To update without mutating, add with [...items, x], remove with filter, update with map and { ...item, ... }, and merge with { ...a, ...b }."
+  ],
+  "nextStep": "You can now take data apart and build new data without changing the old. Next you will use these skills to work with collections in more depth.",
+  "quiz": [
+    {
+      "id": "js2-t4-q1",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const [a, b] = [1, 2];\nconsole.log(a + b);",
+      "options": [
+        "12",
+        "3",
+        "1",
+        "undefined"
+      ],
+      "answer": 1,
+      "explanation": "a is 1 and b is 2, so a + b is 3.",
+      "verified": true
+    },
+    {
+      "id": "js2-t4-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const { name } = { name: \"Mia\", age: 12 };\nconsole.log(name);",
+      "options": [
+        "{ name: 'Mia' }",
+        "12",
+        "Mia",
+        "undefined"
+      ],
+      "answer": 2,
+      "explanation": "The braces pick the property called name, which is \"Mia\".",
+      "verified": true
+    },
+    {
+      "id": "js2-t4-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const [x, , z] = [1, 2, 3];\nconsole.log(x, z);",
+      "options": [
+        "1 2",
+        "2 3",
+        "1 undefined",
+        "1 3"
+      ],
+      "answer": 3,
+      "explanation": "The empty slot skips the second item, so z gets the third.",
+      "verified": true
+    },
+    {
+      "id": "js2-t4-q4",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const { a = 5, b = 6 } = { a: 1 };\nconsole.log(a, b);",
+      "options": [
+        "5 6",
+        "1 6",
+        "1 undefined",
+        "1 5"
+      ],
+      "answer": 1,
+      "explanation": "a exists, so its default is ignored. b is missing, so it gets 6.",
+      "verified": true
+    },
+    {
+      "id": "js2-t4-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const { age: years } = { age: 12 };\nconsole.log(years);",
+      "options": [
+        "12",
+        "age",
+        "undefined",
+        "{ age: 12 }"
+      ],
+      "answer": 0,
+      "explanation": "age: years reads the property age and stores it in a variable named years.",
+      "verified": true
+    },
+    {
+      "id": "js2-t4-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "let a = 1;\nlet b = 2;\n[a, b] = [b, a];\nconsole.log(a, b);",
+      "options": [
+        "1 2",
+        "2 2",
+        "2 1",
+        "1 1"
+      ],
+      "answer": 2,
+      "explanation": "The right side is built first as [2, 1], then it is unpacked back into a and b.",
+      "verified": true
+    },
+    {
+      "id": "js2-t4-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const a = [1, 2];\nconst b = [...a, 3];\nconsole.log(b);",
+      "options": [
+        "[ [ 1, 2 ], 3 ]",
+        "[ 1, 2 ]",
+        "[ 3, 1, 2 ]",
+        "[ 1, 2, 3 ]"
+      ],
+      "answer": 3,
+      "explanation": "The spread puts the items of a one by one into the new array, then 3 follows.",
+      "verified": true
+    },
+    {
+      "id": "js2-t4-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log({ ...{ a: 1, b: 2 }, b: 3 });",
+      "options": [
+        "{ a: 1, b: 2 }",
+        "{ a: 1, b: 3 }",
+        "{ a: 1, b: 2, b: 3 }",
+        "{ b: 3 }"
+      ],
+      "answer": 1,
+      "explanation": "A later property wins over an earlier one with the same key, so b becomes 3.",
+      "verified": true
+    },
+    {
+      "id": "js2-t4-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const [h, ...t] = [1, 2, 3];\nconsole.log(h, t);",
+      "options": [
+        "1 2",
+        "[ 1 ] [ 2, 3 ]",
+        "1 [ 2, 3 ]",
+        "1 [ 2 ]"
+      ],
+      "answer": 2,
+      "explanation": "h takes the first item. The rest element t collects everything left in a new array.",
+      "verified": true
+    },
+    {
+      "id": "js2-t4-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "function f(a, ...r) {\n  return r.length;\n}\nconsole.log(f(1, 2, 3, 4));",
+      "options": [
+        "3",
+        "4",
+        "2",
+        "1"
+      ],
+      "answer": 0,
+      "explanation": "a is 1. The rest parameter r collects 2, 3 and 4, so its length is 3.",
+      "verified": true
+    },
+    {
+      "id": "js2-t4-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const { p: { x } } = { p: { x: 7, y: 8 } };\nconsole.log(x);",
+      "options": [
+        "8",
+        "{ x: 7, y: 8 }",
+        "undefined",
+        "7"
+      ],
+      "answer": 3,
+      "explanation": "The pattern goes into p and picks x, which is 7. The name p itself is not created.",
+      "verified": true
+    },
+    {
+      "id": "js2-t4-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const a = [1, 2];\nconst b = [...a];\nb.push(3);\nconsole.log(a.length, b.length);",
+      "options": [
+        "3 3",
+        "2 3",
+        "2 2",
+        "3 2"
+      ],
+      "answer": 1,
+      "explanation": "The spread made a new array, so pushing to b does not touch a.",
+      "verified": true
+    },
+    {
+      "id": "js2-t4-q13",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the spread syntax ... do when written in an array literal like [...list]?",
+      "options": [
+        "It deletes the list",
+        "It sorts the list",
+        "It spreads the items of list out into the new array",
+        "It counts the items in list"
+      ],
+      "answer": 2,
+      "explanation": "Spread takes the items of an iterable and places them one by one where it is written."
+    },
+    {
+      "id": "js2-t4-q14",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Where must a rest element, as in const [first, ...others], be placed?",
+      "options": [
+        "Anywhere in the pattern",
+        "First",
+        "In the middle only",
+        "Last"
+      ],
+      "answer": 3,
+      "explanation": "A rest element collects \"everything left over\", so it has to come last."
+    },
+    {
+      "id": "js2-t4-q15",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code crashes. Why?",
+      "code": "const [a, b] = { a: 1, b: 2 };",
+      "options": [
+        "An object is not iterable, so array destructuring does not work on it. Use { a, b } instead",
+        "const cannot declare two variables",
+        "The numbers need quotes",
+        "Destructuring only works with let"
+      ],
+      "answer": 0,
+      "explanation": "Square brackets unpack by position and need an array. Curly braces unpack by key and work with objects."
+    },
+    {
+      "id": "js2-t4-q16",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "The function should leave the original array alone, yet cart changes too. Why?",
+      "code": "function add(list, item) {\n  list.push(item);\n  return list;\n}\nconst cart = [1];\nadd(cart, 2);",
+      "options": [
+        "Functions always copy their arguments",
+        "push returns a new array",
+        "push changes the array that was passed in, and cart is that same array",
+        "return makes a copy"
+      ],
+      "answer": 2,
+      "explanation": "Write return [...list, item]; instead. It builds a new array and leaves the original alone."
+    },
+    {
+      "id": "js2-t4-q17",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which expression gives a new array without the item whose id is 2?",
+      "options": [
+        "items.filter(item => item.id !== 2)",
+        "items.pop(2)",
+        "items.delete(2)",
+        "items.splice(2)"
+      ],
+      "answer": 0,
+      "explanation": "filter keeps the items that pass the test and returns a new array. The original is not changed."
+    },
+    {
+      "id": "js2-t4-q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which line returns a new array where only the item with id 2 gets qty 5, without changing the original?",
+      "options": [
+        "items.push({ id: 2, qty: 5 })",
+        "items[1].qty = 5",
+        "items.filter(i => i.id === 2)",
+        "items.map(i => i.id === 2 ? { ...i, qty: 5 } : i)"
+      ],
+      "answer": 3,
+      "explanation": "map builds a new array. For the matching item a new object is made with the spread and the changed qty."
+    },
+    {
+      "id": "js2-t4-q19",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line merges defaults and options into a new object so that options wins on a conflict?",
+      "options": [
+        "{ ...options, ...defaults }",
+        "{ ...defaults, ...options }",
+        "[...defaults, ...options]",
+        "Object.keys(defaults, options)"
+      ],
+      "answer": 1,
+      "explanation": "Later spreads override earlier ones, so options must come last."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "destructuring",
+      "definition": "Unpacking values from an array or object into separate variables.",
+      "example": "const { name } = user;",
+      "category": "Syntax"
+    },
+    {
+      "term": "array destructuring",
+      "definition": "Unpacking items by position using square brackets.",
+      "example": "const [a, b] = list;",
+      "category": "Syntax"
+    },
+    {
+      "term": "object destructuring",
+      "definition": "Unpacking properties by name using curly braces.",
+      "example": "const { x, y } = point;",
+      "category": "Syntax"
+    },
+    {
+      "term": "default value",
+      "definition": "A value used in a pattern when the item is undefined.",
+      "example": "const { role = \"guest\" } = user;",
+      "category": "Syntax"
+    },
+    {
+      "term": "renaming",
+      "definition": "Storing a destructured property in a variable with a different name.",
+      "example": "const { age: years } = user;",
+      "category": "Syntax"
+    },
+    {
+      "term": "spread",
+      "definition": "The ... syntax that spreads the items or properties of a collection out in a new place.",
+      "example": "[...a, ...b]",
+      "category": "Syntax"
+    },
+    {
+      "term": "rest",
+      "definition": "The ... syntax that collects leftover items, properties or arguments.",
+      "example": "const [first, ...others] = list;",
+      "category": "Syntax"
+    },
+    {
+      "term": "rest parameter",
+      "definition": "A final function parameter that collects extra arguments into an array.",
+      "example": "function f(...args) { }",
+      "category": "Syntax"
+    },
+    {
+      "term": "swap",
+      "definition": "Exchanging the values of two variables, done neatly with destructuring.",
+      "example": "[a, b] = [b, a];",
+      "category": "Syntax"
+    },
+    {
+      "term": "immutable update",
+      "definition": "Producing a new array or object with a change, instead of changing the original.",
+      "example": "[...items, newItem]",
+      "category": "Collections"
+    },
+    {
+      "term": "merge",
+      "definition": "Combining several objects into one. Later keys win.",
+      "example": "{ ...defaults, ...options }",
+      "category": "Collections"
+    },
+    {
+      "term": "shallow copy",
+      "definition": "A copy of the top level only. Nested objects are still shared.",
+      "example": "{ ...user }",
+      "category": "Collections"
+    },
+    {
+      "term": "mutation",
+      "definition": "Changing an existing array or object in place.",
+      "example": "list.push(1)",
+      "category": "Collections"
+    },
+    {
+      "term": "nested pattern",
+      "definition": "A destructuring pattern placed inside another one to reach inner data.",
+      "example": "const { a: { b } } = obj;",
+      "category": "Syntax"
+    }
+  ]
+}

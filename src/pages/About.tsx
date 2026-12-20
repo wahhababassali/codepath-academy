@@ -1,16 +1,29 @@
 import { Link } from 'react-router-dom';
-import { PageHero } from '../components/PageHero';
-import { GLOSSARY, PROJECTS, TOPICS, TOTAL_QUESTIONS } from '../content';
-import { LEVELS } from '../content/curriculum';
-import { CHAPTERS } from '../content/classwork';
-import { levelTheme, themeVars } from '../lib/theme';
+import { ArrowRight, Award, BookOpen, CheckCircle2, Code2, Hammer, LineChart, ListChecks, Search, Trophy, Users, Target } from 'lucide-react';
+import '../about.css';
+import { Reveal, Stagger, StaggerItem } from '../lib/motion';
+import { LANGUAGES } from '../content/languages';
+import { LOGOS } from '../lib/langLogos';
 import { SOCIAL } from '../content/social';
 
-const PILLARS = [
-  { t: 'Learn', d: 'Plain-language lessons with complete, runnable code and line-by-line explanations.', i: 'M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z' },
-  { t: 'Practise', d: 'Write and run your own Java in the built-in editor and check your output against the expected result.', i: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16' },
-  { t: 'Test', d: 'Quizzes that explain every answer, show what you missed and track your scores over time.', i: 'M5 12l4 4 10-10' },
-  { t: 'Build', d: 'Small projects with a goal, steps, hints and an expected output, so you finish real programs.', i: 'M4 7h16v12H4zM9 7V4h6v3' },
+const STEPS = [
+  { t: 'Choose a course', d: 'Pick one of eight languages.', Icon: Search },
+  { t: 'Structured lessons', d: 'Short lessons, in order.', Icon: BookOpen },
+  { t: 'Topic quizzes', d: 'Check what you understood.', Icon: ListChecks },
+  { t: 'Coding exercises', d: 'Write code and compare results.', Icon: Code2 },
+  { t: 'Practical projects', d: 'Build small, real programs.', Icon: Hammer },
+  { t: 'Track progress', d: 'See your progress and earn certificates.', Icon: LineChart },
+];
+
+const FEATURES = [
+  { t: 'Structured lessons', d: 'Each course follows a clear order from basics to more advanced topics.', Icon: BookOpen, to: '/courses' },
+  { t: 'Topic quizzes', d: 'Quizzes explain the answers so mistakes become learning.', Icon: ListChecks, to: '/learn' },
+  { t: 'Coding exercises', d: 'Practice in the built-in editor and challenges.', Icon: Code2, to: '/editor' },
+  { t: 'Projects', d: 'Apply what you learned in small hands-on projects.', Icon: Hammer, to: '/projects' },
+  { t: 'Progress tracking', d: 'Your lessons, scores and activity in one dashboard.', Icon: LineChart, to: '/progress' },
+  { t: 'Achievements', d: 'Earn achievements as you complete milestones.', Icon: Trophy, to: '/dashboard' },
+  { t: 'Certificates', d: 'Finish a course and receive a certificate anyone can verify online.', Icon: Award, to: '/certificates' },
+  { t: 'Community', d: 'Ask questions and share what you are learning.', Icon: Users, to: '/community' },
 ];
 
 const ICONS: { key: keyof typeof SOCIAL; label: string; path: string }[] = [
@@ -21,43 +34,76 @@ const ICONS: { key: keyof typeof SOCIAL; label: string; path: string }[] = [
 
 export function About() {
   return (
-    <div className="about">
-      <PageHero art="info" eyebrow="About" title="About CodePath Academy" lede="CodePath Academy is a free Java learning platform designed to help students and beginners learn Java through structured lessons, practical coding, assessments, and projects.">
-        <Link className="btn yellow small" to="/learn">Start learning</Link>
-      </PageHero>
-
-      <div className="ab-stats" role="list">
-        {[[TOPICS.length, 'lessons'], [LEVELS.length, 'levels'], [TOTAL_QUESTIONS + CHAPTERS.reduce((n, c) => n + c.questions.length, 0), 'quiz questions'], [GLOSSARY.length, 'glossary terms'], [PROJECTS.length, 'projects']].map(([n, l]) => (
-          <div key={l as string} role="listitem" className="ab-stat"><b>{n}</b><span>{l}</span></div>
-        ))}
-      </div>
-
-      <section className="card ab-mission" aria-labelledby="mission-h">
-        <p className="eyebrow">Our mission</p>
-        <h2 id="mission-h">Make Java easier to understand</h2>
-        <p>To make Java easier to understand through structured learning and practical application. Every lesson explains an idea in plain language, shows complete code you can run, and checks your understanding with a quiz that explains each answer.</p>
+    <div className="about2">
+      <section className="ab2-hero" aria-labelledby="ab2-h">
+        <div className="ab2-hero-text">
+          <p className="ab2-eyebrow">About CodePath Academy</p>
+          <h1 id="ab2-h">Learn to code, one clear step at a time.</h1>
+          <p className="ab2-lead">A free learning platform with structured lessons, quizzes, coding exercises and projects across eight programming languages.</p>
+          <div className="ab2-cta">
+            <Link className="ab2-btn primary" to="/courses">Explore Courses <ArrowRight size={18} aria-hidden="true" /></Link>
+            <Link className="ab2-btn" to="/learn">Start Learning</Link>
+          </div>
+        </div>
+        <div className="ab2-visual" aria-hidden="true">
+          <div className="ab2-win">
+            <div className="ab2-dots"><i /><i /><i /></div>
+            <pre><code><span className="k">function</span> <span className="f">learn</span>(step) {'{'}{'\n'}  <span className="k">return</span> <span className="s">"practice"</span> + step;{'\n'}{'}'}{'\n\n'}<span className="c">// lesson → quiz → project</span></code></pre>
+          </div>
+          <div className="ab2-chip c1"><CheckCircle2 size={16} /> Quiz passed</div>
+          <div className="ab2-chip c2"><Award size={16} /> Certificate</div>
+        </div>
       </section>
 
-      <h2 className="ab-h">How learning works here</h2>
-      <div className="ab-pillars">
-        {PILLARS.map((p) => (
-          <article key={p.t} className="card ab-pillar">
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={p.i} /></svg>
-            <h3>{p.t}</h3>
-            <p className="muted">{p.d}</p>
-          </article>
-        ))}
-      </div>
+      <section className="ab2-sec ab2-about" aria-labelledby="ab2-what">
+        <Reveal>
+          <h2 id="ab2-what">What CodePath Academy is</h2>
+          <p>CodePath Academy is a place to learn programming through practice. Each course is organised into lessons, followed by quizzes, exercises and projects, so you read a little and then use it.</p>
+        </Reveal>
+        <div className="ab2-trio">
+          <Reveal delay={0.05}><div className="ab2-card"><Target size={22} aria-hidden="true" /><h3>Our mission</h3><p>Make learning to program clear and approachable for anyone, with an emphasis on doing rather than only reading.</p></div></Reveal>
+          <Reveal delay={0.1}><div className="ab2-card"><Users size={22} aria-hidden="true" /><h3>Who it is for</h3><p>Beginners starting out, students following a course, and learners who want to try another language.</p></div></Reveal>
+          <Reveal delay={0.15}><div className="ab2-card"><Hammer size={22} aria-hidden="true" /><h3>Practical focus</h3><p>Quizzes, coding exercises and projects keep every topic tied to something you can run and check.</p></div></Reveal>
+        </div>
+      </section>
 
-      <h2 className="ab-h">Your path through Java</h2>
-      <ol className="ab-path">
-        {LEVELS.map((lv) => (
-          <li key={lv.level} style={themeVars(lv.level)}>
-            <span className="ab-dot" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={levelTheme(lv.level).icon} /></svg></span>
-            <div><strong>Level {lv.level}: {lv.title}</strong><p className="muted">{lv.blurb}</p></div>
-          </li>
-        ))}
-      </ol>
+      <section className="ab2-sec" aria-labelledby="ab2-courses">
+        <Reveal><h2 id="ab2-courses">Eight courses</h2><p className="ab2-sub">Pick a language and start from the first lesson.</p></Reveal>
+        <Stagger className="ab2-courses" as="ul">
+          {LANGUAGES.map((l) => {
+            const logo = LOGOS[l.id];
+            return (
+              <StaggerItem key={l.id} as="li">
+                <Link className="ab2-course" to={l.path ?? '/courses'}>
+                  <span className="ab2-logo" aria-hidden="true">{logo ? <img src={logo} alt="" width="48" height="48" loading="lazy" /> : <b style={{ background: l.hue }}>{l.mark}</b>}</span>
+                  <strong>{l.name}</strong>
+                  <span className="ab2-blurb">{l.blurb}</span>
+                  <span className="ab2-go">Open course <ArrowRight size={16} aria-hidden="true" /></span>
+                </Link>
+              </StaggerItem>
+            );
+          })}
+        </Stagger>
+      </section>
+
+      <section className="ab2-sec" aria-labelledby="ab2-how">
+        <Reveal><h2 id="ab2-how">How learning works</h2></Reveal>
+        <ol className="ab2-steps">
+          {STEPS.map((s, i) => (
+            <li key={s.t}><span className="ab2-num">{i + 1}</span><s.Icon size={22} aria-hidden="true" /><strong>{s.t}</strong><span>{s.d}</span></li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="ab2-sec" aria-labelledby="ab2-feat">
+        <Reveal><h2 id="ab2-feat">What you get</h2></Reveal>
+        <Stagger className="ab2-feats" as="ul">
+          {FEATURES.map((f) => (
+            <StaggerItem key={f.t} as="li"><Link className="ab2-feat" to={f.to}><f.Icon size={22} aria-hidden="true" /><strong>{f.t}</strong><span>{f.d}</span></Link></StaggerItem>
+          ))}
+        </Stagger>
+        <p className="ab2-sub">Every certificate has a public verification page, so anyone can confirm it is genuine.</p>
+      </section>
 
       <section className="ab-creator" aria-labelledby="creator-h">
         <span className="ab-avatar" aria-hidden="true">WA</span>
@@ -84,10 +130,14 @@ export function About() {
         </div>
       </section>
 
-      <section className="card ab-next" aria-labelledby="next-h">
-        <h2 id="next-h">What is next</h2>
-        <p>Java is the first language on the Academy. The site is built to grow into a place where students can learn several programming languages. Those other languages are planned and are not available yet.</p>
-        <div className="btns"><Link className="btn" to="/learn">Start learning</Link><Link className="btn alt" to="/courses">See the languages</Link><Link className="btn alt" to="/glossary">Open the glossary</Link><Link className="btn alt" to="/feedback">Rate the Academy</Link></div>
+
+      <section className="ab2-close" aria-labelledby="ab2-end">
+        <h2 id="ab2-end">Ready to write your first line of code?</h2>
+        <p>Choose a course and begin with lesson one.</p>
+        <div className="ab2-cta center">
+          <Link className="ab2-btn primary" to="/courses">Explore Courses <ArrowRight size={18} aria-hidden="true" /></Link>
+          <Link className="ab2-btn" to="/learn">Start Learning</Link>
+        </div>
       </section>
     </div>
   );

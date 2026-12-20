@@ -1,0 +1,15 @@
+/* Home globe: a plain white stage with no grid lines, and country names that stay readable in both themes. */
+.home-hero.grid-bg, :root[data-theme] .home-hero.grid-bg { background-image: none !important; background-color: #ffffff; }
+.hero-globe {
+  --ink: #171e19; --muted: #44504a; --card: #ffffff; --line: rgba(23, 30, 25, 0.22);
+  color: var(--ink); background: #ffffff;
+}
+.home-hero .globe-caption { color: #0b4a8f; font-weight: 600; }
+.home-hero .pin-chip { color: #171e19; background: #ffffff; border: 1.5px solid rgba(23, 30, 25, 0.35); font-weight: 600; font-size: 0.9375rem; padding: 8px 16px; }
+.home-hero .pin-chip:hover { background: #eaf2ff; border-color: #0b4a8f; }
+.home-hero .pin-chip.on, :root[data-theme='dark'] .home-hero .pin-chip.on { background: #0b2a5c; color: #ffffff; border-color: #0b2a5c; }
+.home-hero .pin-chip.is-home { border-color: #e2563a; }
+.home-hero .globe-note { color: #44504a; }
+.home-hero .float-card { background: #ffffff; color: #171e19; border-color: rgba(23, 30, 25, 0.16); }
+.home-hero .globe-stage .fc1 { left: -18%; top: -6%; }
+@media (max-width: 640px) { .home-hero .globe-stage .fc1 { left: -4%; top: -10%; } }

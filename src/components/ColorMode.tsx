@@ -7,9 +7,9 @@ const ColorModeContext = createContext<{ mode: ColorMode; toggle: () => void } |
 
 function initialMode(): ColorMode {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark';
+    return localStorage.getItem(STORAGE_KEY) === 'dark' ? 'dark' : 'light';
   } catch {
-    return 'dark';
+    return 'light';
   }
 }
 

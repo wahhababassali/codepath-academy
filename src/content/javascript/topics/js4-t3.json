@@ -1,0 +1,692 @@
+{
+  "id": "js4-t3",
+  "language": "javascript",
+  "level": 4,
+  "order": 3,
+  "title": "Private fields, getters and setters",
+  "summary": "Protect the data inside your objects with #private fields, and control access with getters, setters, freeze and seal.",
+  "minutes": 45,
+  "objectives": [
+    "Explain encapsulation and why hiding data makes code safer.",
+    "Declare #private fields, private methods and static private fields in a class.",
+    "Write get and set accessors with validation, and read-only and computed getters.",
+    "Recognize the old underscore convention and why #private is stronger.",
+    "Use Object.defineProperty, Object.freeze and Object.seal to limit changes."
+  ],
+  "intro": [
+    "Imagine a bank account object with a balance property. If any code can write account.balance = 1000000, nothing protects your data. One small mistake anywhere can break the object.",
+    "Encapsulation solves this. The object keeps its data private and offers a few safe doors to use it. In this lesson you learn the tools JavaScript gives you: private fields, getters and setters, and ways to lock objects."
+  ],
+  "sections": [
+    {
+      "heading": "The idea of encapsulation",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Encapsulation** means bundling data and the code that works on it, and hiding the details from outside. Outside code uses a small, safe **public interface**. The inside can change without breaking anyone."
+        },
+        {
+          "type": "p",
+          "text": "Think of a car. You use the pedals and the wheel. You do not reach into the engine. The pedals are the interface, and the engine is hidden."
+        },
+        {
+          "type": "p",
+          "text": "Without hiding, any code can put the object into a bad state, such as a negative balance. With hiding, the object checks every change itself."
+        }
+      ]
+    },
+    {
+      "heading": "Private fields with #",
+      "body": [
+        {
+          "type": "p",
+          "text": "A name that starts with `#` inside a class is **private**. It can only be used in the code of that class. Declare it at the top of the class body, before you use it."
+        },
+        {
+          "type": "code",
+          "code": "class Counter {\n  #count = 0;\n\n  increment() {\n    this.#count++;\n  }\n\n  show() {\n    return this.#count;\n  }\n}",
+          "caption": "Not complete. #count lives only inside Counter"
+        },
+        {
+          "type": "p",
+          "text": "Code outside the class cannot read or write `#count`. Writing `counter.#count` outside the class is a **SyntaxError**, and the program does not even start. This is real privacy, enforced by the language."
+        },
+        {
+          "type": "p",
+          "text": "Private **methods** work the same way: `#check() { ... }`. Use them for helper steps that outside code should never call."
+        },
+        {
+          "type": "p",
+          "text": "A **static private** field belongs to the class itself, not to the objects: `static #count = 0;`. It is useful for a hidden counter shared by all objects."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Public fields and private fields can sit side by side. Make things private by default, and open only what others really need."
+        },
+        {
+          "type": "p",
+          "text": "The first example shows private fields, a private method and a static private counter."
+        }
+      ]
+    },
+    {
+      "heading": "Getters and setters",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sometimes you want a property that looks normal but runs code. A **getter** uses `get`, and a **setter** uses `set`. Outside code uses them like plain properties, without parentheses."
+        },
+        {
+          "type": "code",
+          "code": "class Temperature {\n  #celsius = 0;\n\n  get celsius() {\n    return this.#celsius;\n  }\n\n  set celsius(value) {\n    if (typeof value !== \"number\") {\n      throw new TypeError(\"Number needed\");\n    }\n    this.#celsius = value;\n  }\n}",
+          "caption": "Not complete. t.celsius = 20 calls the setter"
+        },
+        {
+          "type": "p",
+          "text": "A setter is the perfect place for **validation**. It can refuse bad values by throwing an error, so the object never holds a wrong state."
+        },
+        {
+          "type": "list",
+          "items": [
+            "A getter with no setter is **read-only**.",
+            "A getter can be **computed**: it calculates a value from other data each time.",
+            "A setter takes exactly one parameter."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "If you assign to a property that has only a getter, the new value is ignored in normal code, and it throws a TypeError in strict mode (classes and modules). Either way, the value does not change."
+        },
+        {
+          "type": "p",
+          "text": "The second example shows validation and a computed getter."
+        }
+      ]
+    },
+    {
+      "heading": "The old way: underscore names",
+      "body": [
+        {
+          "type": "p",
+          "text": "Before `#` existed, programmers wrote `_balance` to say \"please do not touch this\". It is only a **convention**. The language does not stop anyone from reading or changing `_balance`."
+        },
+        {
+          "type": "code",
+          "code": "class Old {\n  constructor() {\n    this._secret = 42; // only a polite request\n  }\n}",
+          "caption": "Not complete. Anyone can still write old._secret"
+        },
+        {
+          "type": "p",
+          "text": "You will see this style in older code. For new code, prefer `#private`, because it is truly protected."
+        }
+      ]
+    },
+    {
+      "heading": "defineProperty, freeze and seal",
+      "body": [
+        {
+          "type": "p",
+          "text": "Objects have tools to limit changes, even without classes."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`Object.defineProperty(obj, name, options)` creates a property with exact rules, such as `writable: false` or `enumerable: false`.",
+            "`Object.freeze(obj)` stops adding, removing and changing properties.",
+            "`Object.seal(obj)` stops adding and removing, but you can still change existing values."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Freeze is **shallow**. A frozen object cannot change its own properties, but an array or object inside it can still change."
+        },
+        {
+          "type": "p",
+          "text": "To see failed changes without errors, the third example uses `Reflect.set`. It returns `true` or `false` instead of throwing."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Freeze objects that hold constants, such as settings. Then nobody can change them by accident."
+        }
+      ]
+    },
+    {
+      "heading": "Putting it together",
+      "body": [
+        {
+          "type": "p",
+          "text": "A good class follows a simple recipe:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Keep the data in `#private` fields.",
+            "Offer methods and getters for safe reading.",
+            "Use setters or methods with checks for changing.",
+            "Throw clear errors for bad input."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The result is an object that protects itself. Other code cannot break it, even by mistake."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js4-t3-e1",
+      "title": "Private fields and methods",
+      "description": "A BankAccount with a private balance, a private helper and a static private counter.",
+      "code": "class BankAccount {\n  #balance = 0;\n  static #created = 0;\n\n  constructor(owner) {\n    this.owner = owner;\n    BankAccount.#created++;\n  }\n\n  #isValid(amount) {\n    return amount > 0;\n  }\n\n  deposit(amount) {\n    if (!this.#isValid(amount)) {\n      throw new RangeError(\"Amount must be positive\");\n    }\n    this.#balance += amount;\n  }\n\n  get balance() {\n    return this.#balance;\n  }\n\n  static get created() {\n    return BankAccount.#created;\n  }\n}\n\nconst acc = new BankAccount(\"Mia\");\nacc.deposit(50);\nacc.deposit(25);\nconsole.log(acc.owner, acc.balance);\ntry {\n  acc.deposit(-5);\n} catch (error) {\n  console.log(error.name + \": \" + error.message);\n}\nnew BankAccount(\"Leo\");\nconsole.log(BankAccount.created);",
+      "expectedOutput": "Mia 75\nRangeError: Amount must be positive\n2",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "#balance is a private field. #created is static private, shared by the class."
+        },
+        {
+          "lines": "5-8",
+          "text": "Each new account adds one to the hidden counter."
+        },
+        {
+          "lines": "10-12",
+          "text": "#isValid is a private method. Only code inside the class can call it."
+        },
+        {
+          "lines": "14-19",
+          "text": "deposit uses the private helper to check the amount before changing the balance."
+        },
+        {
+          "lines": "21-23",
+          "text": "The getter lets outside code read the balance, but not write it."
+        },
+        {
+          "lines": "25-27",
+          "text": "A static getter exposes the private counter as a read-only value."
+        },
+        {
+          "lines": "30-33",
+          "text": "Two valid deposits give a balance of 75."
+        },
+        {
+          "lines": "34-38",
+          "text": "A negative deposit throws a RangeError, which we catch and print."
+        },
+        {
+          "lines": "39-40",
+          "text": "A second account makes the counter 2."
+        }
+      ],
+      "runnable": true
+    },
+    {
+      "id": "js4-t3-e2",
+      "title": "Getters and setters",
+      "description": "A Temperature class with validation and a computed fahrenheit getter.",
+      "code": "class Temperature {\n  #celsius = 0;\n\n  get celsius() {\n    return this.#celsius;\n  }\n\n  set celsius(value) {\n    if (typeof value !== \"number\") {\n      throw new TypeError(\"Number needed\");\n    }\n    if (value < -273.15) {\n      throw new RangeError(\"Below absolute zero\");\n    }\n    this.#celsius = value;\n  }\n\n  get fahrenheit() {\n    return this.#celsius * 9 / 5 + 32;\n  }\n}\n\nconst t = new Temperature();\nt.celsius = 100;\nconsole.log(t.celsius, t.fahrenheit);\ntry {\n  t.celsius = -300;\n} catch (error) {\n  console.log(error.name);\n}\ntry {\n  t.celsius = \"hot\";\n} catch (error) {\n  console.log(error.name);\n}\nconsole.log(t.celsius);",
+      "expectedOutput": "100 212\nRangeError\nTypeError\n100",
+      "lineByLine": [
+        {
+          "lines": "4-6",
+          "text": "The getter returns the private value. It is used as t.celsius."
+        },
+        {
+          "lines": "8-16",
+          "text": "The setter checks the type and the range. Bad values throw, so the object stays valid."
+        },
+        {
+          "lines": "18-20",
+          "text": "fahrenheit is computed from celsius each time. It has no setter, so it is read-only."
+        },
+        {
+          "lines": "24-25",
+          "text": "Assigning calls the setter. 100 degrees is 212 in Fahrenheit."
+        },
+        {
+          "lines": "26-30",
+          "text": "-300 is below the limit, so a RangeError is thrown."
+        },
+        {
+          "lines": "31-35",
+          "text": "A string fails the type check with a TypeError."
+        },
+        {
+          "lines": "36",
+          "text": "Both bad values were refused, so celsius is still 100."
+        }
+      ],
+      "runnable": true
+    },
+    {
+      "id": "js4-t3-e3",
+      "title": "defineProperty, freeze and seal",
+      "description": "See which changes each tool refuses. Reflect.set returns false instead of throwing.",
+      "code": "const frozen = Object.freeze({ name: \"Mia\", tags: [\"a\"] });\nconsole.log(Reflect.set(frozen, \"name\", \"Zed\"));\nconsole.log(frozen.name);\nfrozen.tags.push(\"b\");\nconsole.log(frozen.tags.length);\n\nconst sealed = Object.seal({ level: 1 });\nconsole.log(Reflect.set(sealed, \"level\", 2), sealed.level);\nconsole.log(Reflect.set(sealed, \"extra\", 1));\nconsole.log(Reflect.deleteProperty(sealed, \"level\"));\n\nconst point = {};\nObject.defineProperty(point, \"x\", { value: 5, enumerable: true });\nconsole.log(Reflect.set(point, \"x\", 9), point.x);\nconsole.log(Object.isFrozen(frozen), Object.isSealed(sealed));",
+      "expectedOutput": "false\nMia\n2\ntrue 2\nfalse\nfalse\nfalse 5\ntrue true",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "A frozen object refuses changes. Reflect.set says false and the name stays Mia."
+        },
+        {
+          "lines": "4-5",
+          "text": "Freeze is shallow. The array inside can still grow, so its length is 2."
+        },
+        {
+          "lines": "7-8",
+          "text": "A sealed object still allows changing existing values."
+        },
+        {
+          "lines": "9-10",
+          "text": "But it refuses new properties and refuses delete."
+        },
+        {
+          "lines": "12-14",
+          "text": "defineProperty makes x with writable false by default, so setting it fails."
+        },
+        {
+          "lines": "15",
+          "text": "The checks isFrozen and isSealed confirm the state."
+        }
+      ],
+      "runnable": true
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Reading a private field from outside",
+      "wrong": "const acc = new BankAccount(\"Mia\");\nconsole.log(acc.#balance); // SyntaxError",
+      "fix": "console.log(acc.balance); // use a public getter",
+      "explanation": "Private names can only appear inside the class body. Outside, offer a getter or a method."
+    },
+    {
+      "title": "Using a private field without declaring it",
+      "wrong": "class Box {\n  constructor() {\n    this.#size = 5;\n  }\n}",
+      "fix": "class Box {\n  #size;\n  constructor() {\n    this.#size = 5;\n  }\n}",
+      "explanation": "Every private field must be declared at the top of the class body first. Otherwise it is a SyntaxError."
+    },
+    {
+      "title": "A getter that calls itself",
+      "wrong": "get name() {\n  return this.name;\n}",
+      "fix": "#name = \"Mia\";\nget name() {\n  return this.#name;\n}",
+      "explanation": "The getter reads the same property it defines, so it calls itself forever and crashes. Store the data under a different, private name."
+    },
+    {
+      "title": "Thinking freeze is deep",
+      "wrong": "const config = Object.freeze({ list: [1] });\nconfig.list.push(2); // still works",
+      "fix": "const config = Object.freeze({ list: Object.freeze([1]) });",
+      "explanation": "Freeze only locks the top level. Freeze inner objects too if they must not change."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js4-t3-x1",
+      "title": "A private counter",
+      "prompt": "Write `class Counter` with a private field `#value` starting at 0, a method `increment()` that adds 1, and a getter `value`. Create a counter, call increment three times and print `counter.value`.",
+      "starterCode": "// write class Counter here\n\nconst counter = new Counter();\ncounter.increment();\ncounter.increment();\ncounter.increment();\nconsole.log(counter.value);\n",
+      "expectedOutput": "3",
+      "hint": "Declare #value = 0 in the class. The getter is get value() { return this.#value; }.",
+      "solution": "class Counter {\n  #value = 0;\n\n  increment() {\n    this.#value++;\n  }\n\n  get value() {\n    return this.#value;\n  }\n}\n\nconst counter = new Counter();\ncounter.increment();\ncounter.increment();\ncounter.increment();\nconsole.log(counter.value);"
+    },
+    {
+      "id": "js4-t3-x2",
+      "title": "A validated age",
+      "prompt": "Write `class Person` with a private `#age`. The setter `age` must throw a `RangeError` when the value is below 0. Set the age to 30 and print it. Then try -1 inside try and catch, and print `error.name`.",
+      "starterCode": "// write class Person here, then use it\n",
+      "expectedOutput": "30\nRangeError",
+      "hint": "In set age(value), check if (value < 0) throw new RangeError(\"Age cannot be negative\"); then assign this.#age = value.",
+      "solution": "class Person {\n  #age = 0;\n\n  get age() {\n    return this.#age;\n  }\n\n  set age(value) {\n    if (value < 0) {\n      throw new RangeError(\"Age cannot be negative\");\n    }\n    this.#age = value;\n  }\n}\n\nconst person = new Person();\nperson.age = 30;\nconsole.log(person.age);\ntry {\n  person.age = -1;\n} catch (error) {\n  console.log(error.name);\n}"
+    }
+  ],
+  "summaryPoints": [
+    "Encapsulation hides data inside an object and exposes a small, safe interface.",
+    "Names that start with # are truly private: fields, methods and static members. Using them outside the class is a SyntaxError.",
+    "get and set accessors look like properties but run code. Use setters for validation, getters without setters for read-only values, and getters for computed values.",
+    "The underscore name _x is only a convention. Prefer #private in new code.",
+    "Object.freeze and Object.seal limit changes, and freeze is shallow. Object.defineProperty sets exact rules for one property."
+  ],
+  "nextStep": "Next you will look under the hood at prototypes, the mechanism that makes classes and inheritance work in JavaScript.",
+  "quiz": [
+    {
+      "id": "js4-t3-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does encapsulation mean?",
+      "options": [
+        "Copying an object many times",
+        "Hiding data inside an object and exposing a small safe interface",
+        "Writing all code in one file",
+        "Making every property public"
+      ],
+      "answer": 1,
+      "explanation": "Encapsulation bundles data with code and hides the details."
+    },
+    {
+      "id": "js4-t3-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which symbol marks a private field in a class?",
+      "options": [
+        "_",
+        "$",
+        "@",
+        "#"
+      ],
+      "answer": 3,
+      "explanation": "A name starting with # is private to the class."
+    },
+    {
+      "id": "js4-t3-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class A {\n  #x = 5;\n  get x() {\n    return this.#x;\n  }\n}\nconsole.log(new A().x);",
+      "options": [
+        "5",
+        "undefined",
+        "#x",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "The getter returns the private value, so 5 is printed.",
+      "verified": true
+    },
+    {
+      "id": "js4-t3-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class A {\n  _x = 1;\n}\nconst a = new A();\na._x = 9;\nconsole.log(a._x);",
+      "options": [
+        "1",
+        "undefined",
+        "9",
+        "Error"
+      ],
+      "answer": 2,
+      "explanation": "An underscore is only a convention. Nothing stops the change.",
+      "verified": true
+    },
+    {
+      "id": "js4-t3-q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What do you get if code outside a class reads obj.#secret?",
+      "options": [
+        "undefined",
+        "A SyntaxError",
+        "null",
+        "An empty string"
+      ],
+      "answer": 1,
+      "explanation": "Private names are only allowed inside the class body, so this is rejected before the program runs."
+    },
+    {
+      "id": "js4-t3-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class T {\n  #c = 20;\n  get f() {\n    return this.#c * 2;\n  }\n}\nconsole.log(new T().f);",
+      "options": [
+        "20",
+        "f",
+        "undefined",
+        "40"
+      ],
+      "answer": 3,
+      "explanation": "f is a computed getter: 20 times 2.",
+      "verified": true
+    },
+    {
+      "id": "js4-t3-q7",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class P {\n  #n = 0;\n  set n(v) {\n    if (v < 0) throw new RangeError(\"no\");\n    this.#n = v;\n  }\n  get n() {\n    return this.#n;\n  }\n}\nconst p = new P();\np.n = 4;\ntry {\n  p.n = -1;\n} catch (e) {\n  console.log(\"caught\");\n}\nconsole.log(p.n);",
+      "options": [
+        "caught\n4",
+        "4",
+        "caught\n-1",
+        "caught\n0"
+      ],
+      "answer": 0,
+      "explanation": "The bad value throws before the assignment, so n stays 4."
+    },
+    {
+      "id": "js4-t3-q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "A property has a getter and no setter. What is it?",
+      "options": [
+        "Private",
+        "Static",
+        "Read-only",
+        "Frozen"
+      ],
+      "answer": 2,
+      "explanation": "Without a setter the value cannot be changed through that property."
+    },
+    {
+      "id": "js4-t3-q9",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this getter crash with too much recursion?\n\nget age() {\n  return this.age;\n}",
+      "options": [
+        "Getters cannot return values",
+        "It reads the same property it defines, so it calls itself forever",
+        "age must be a number",
+        "get is not allowed in classes"
+      ],
+      "answer": 1,
+      "explanation": "Store the data in a differently named field such as #age."
+    },
+    {
+      "id": "js4-t3-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const o = Object.freeze({ a: 1 });\nconsole.log(Reflect.set(o, \"a\", 2), o.a);",
+      "options": [
+        "true 2",
+        "true 1",
+        "false 2",
+        "false 1"
+      ],
+      "answer": 3,
+      "explanation": "A frozen object refuses the change.",
+      "verified": true
+    },
+    {
+      "id": "js4-t3-q11",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the difference between freeze and seal?",
+      "options": [
+        "Freeze also stops changing values; seal only stops adding and removing",
+        "Seal also stops changing values; freeze only stops adding",
+        "They are the same",
+        "Freeze works only on arrays"
+      ],
+      "answer": 0,
+      "explanation": "A sealed object still lets you change existing values."
+    },
+    {
+      "id": "js4-t3-q12",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You want a property that always returns the full name from first and last. Which fits best?",
+      "options": [
+        "A static private field",
+        "A frozen object",
+        "A computed getter",
+        "A private method called from outside"
+      ],
+      "answer": 2,
+      "explanation": "A getter calculates the value each time it is read."
+    },
+    {
+      "id": "js4-t3-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class C {\n  static #n = 0;\n  constructor() {\n    C.#n++;\n  }\n  static get total() {\n    return C.#n;\n  }\n}\nnew C();\nnew C();\nnew C();\nconsole.log(C.total);",
+      "options": [
+        "0",
+        "3",
+        "1",
+        "undefined"
+      ],
+      "answer": 1,
+      "explanation": "The static private counter is shared by the class and grows with each new object.",
+      "verified": true
+    },
+    {
+      "id": "js4-t3-q14",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const o = Object.seal({ v: 1 });\nReflect.set(o, \"v\", 7);\nReflect.set(o, \"w\", 8);\nconsole.log(o.v, o.w);",
+      "options": [
+        "1 undefined",
+        "7 8",
+        "1 8",
+        "7 undefined"
+      ],
+      "answer": 3,
+      "explanation": "Seal allows changing v but refuses the new property w.",
+      "verified": true
+    },
+    {
+      "id": "js4-t3-q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This class throws a SyntaxError. What is the cause?\n\nclass Box {\n  constructor() {\n    this.#size = 5;\n  }\n}",
+      "options": [
+        "#size was never declared in the class body",
+        "constructor cannot use this",
+        "5 is not a valid value",
+        "Box must extend Object"
+      ],
+      "answer": 0,
+      "explanation": "Private fields must be declared before use."
+    },
+    {
+      "id": "js4-t3-q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why is Object.freeze called shallow?",
+      "options": [
+        "It works only on small objects",
+        "It hides properties from loops",
+        "It locks only the top level, so objects inside can still change",
+        "It freezes only the first property"
+      ],
+      "answer": 2,
+      "explanation": "A frozen object holding an array still lets you push to that array."
+    },
+    {
+      "id": "js4-t3-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which is the strongest way to keep a value hidden from outside code in a class?",
+      "options": [
+        "A property named _value",
+        "A #private field",
+        "A property with a long name",
+        "A public property with a comment"
+      ],
+      "answer": 1,
+      "explanation": "Only # is enforced by the language."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "encapsulation",
+      "definition": "Bundling data with code and hiding the details behind a small interface.",
+      "example": "class with #private data",
+      "category": "OOP"
+    },
+    {
+      "term": "private field",
+      "definition": "A class field that starts with # and is only usable inside the class.",
+      "example": "#balance = 0;",
+      "category": "OOP"
+    },
+    {
+      "term": "private method",
+      "definition": "A method that starts with # and can only be called inside the class.",
+      "example": "#check() { }",
+      "category": "OOP"
+    },
+    {
+      "term": "static private",
+      "definition": "A private member that belongs to the class itself, not to objects.",
+      "example": "static #count = 0;",
+      "category": "OOP"
+    },
+    {
+      "term": "getter",
+      "definition": "A method that runs when a property is read.",
+      "example": "get name() { return this.#name; }",
+      "category": "Language features"
+    },
+    {
+      "term": "setter",
+      "definition": "A method that runs when a property is assigned, often used to validate.",
+      "example": "set age(v) { }",
+      "category": "Language features"
+    },
+    {
+      "term": "accessor",
+      "definition": "A getter or setter, a property that runs code.",
+      "example": "get / set",
+      "category": "Language features"
+    },
+    {
+      "term": "read-only property",
+      "definition": "A property with a getter and no setter. Its value cannot be changed.",
+      "example": "get id() { }",
+      "category": "Language features"
+    },
+    {
+      "term": "computed property",
+      "definition": "A getter that calculates its value from other data each time.",
+      "example": "get area() { return this.w * this.h; }",
+      "category": "Language features"
+    },
+    {
+      "term": "validation",
+      "definition": "Checking that a value is acceptable before storing it.",
+      "example": "if (v < 0) throw new RangeError(\"no\")",
+      "category": "OOP"
+    },
+    {
+      "term": "public interface",
+      "definition": "The properties and methods that outside code is meant to use.",
+      "example": "deposit(), balance",
+      "category": "OOP"
+    },
+    {
+      "term": "Object.freeze",
+      "definition": "Makes an object unchangeable at the top level.",
+      "example": "Object.freeze({ a: 1 })",
+      "category": "Language features"
+    },
+    {
+      "term": "Object.seal",
+      "definition": "Stops adding and removing properties but allows changing values.",
+      "example": "Object.seal(obj)",
+      "category": "Language features"
+    },
+    {
+      "term": "Object.defineProperty",
+      "definition": "Creates or changes one property with exact rules such as writable.",
+      "example": "Object.defineProperty(o, \"x\", { value: 1 })",
+      "category": "Language features"
+    }
+  ]
+}

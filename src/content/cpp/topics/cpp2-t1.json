@@ -1,0 +1,68 @@
+{
+"id":"cpp2-t1","language":"cpp","level":2,"order":1,"title":"Pointers, references, dynamic memory, structs and enums",
+"summary":"Distinguish addresses, aliases and owned storage, then model data with structs and enum classes.",
+"minutes":50,
+"objectives":["Read pointer and reference declarations.","Dereference, take addresses and compare pointer state.","Recognize one clear owner of dynamic memory.","Define structs and enum classes.","Pass objects safely between functions.","Avoid dangling and null pointer mistakes."],
+"intro":["Pointers store addresses, references form aliases, and dynamic objects have lifetimes independent of ordinary automatic variables. Correct C++ code names an owner for every resource and ensures that no object is used after its lifetime ends. These concepts become useful only with precise reading of declarations and state.","A struct groups related values, and an enum class names finite states. Together they express data more safely than scattered variables. References cannot be rebound after initialization, but pointers may represent null or an address and require their own explicit checks.","All examples are illustrative local C++; the app does not compile or execute them."],
+"sections":[
+{"heading":"Addresses and pointers","body":[{"type":"p","text":"The address-of operator `&` obtains an address; the dereference operator `*` accesses the pointed-to object. A pointer declaration joins a type and indirection, for example `int* p`; it can be null, point to one object or become invalid."},{"type":"code","code":"int n = 42;\nint* p = &n;\n*p = 50;","caption":"n now contains 50"},{"type":"p","text":"A pointer must point to a valid object before dereference. `nullptr` explicitly means no pointee. Pointer arithmetic requires a suitable array or allocation range and strict bounds awareness."},{"type":"note","kind":"warning","text":"Never dereference nullptr or a pointer to a destroyed object."}]},
+{"heading":"References","body":[{"type":"p","text":"A reference is an alias for an existing object. Once initialized, it cannot be rebound to refer to another object. `T&` permits modification; `const T&` expresses read-only access."},{"type":"code","code":"int n = 3;\nint& alias = n;\nalias += 2;","caption":"n also becomes 5"},{"type":"p","text":"References are generally safer function parameters than pointers when a valid object is always required. Pointers are useful when null or address changes represent valid states."},{"type":"table","head":["View","Can be null","Can rebind","Used for"],"rows":[["T&","No","No","Valid existing object"],["T*","Yes","Yes","Optional or address state"],["const T&","No","No","Read-only existing object"]]}]},
+{"heading":"Dynamic memory","body":[{"type":"p","text":"`new` creates an object whose lifetime continues until `delete`. Arrays created with `new[]` require `delete[]`. Raw allocation is error-prone, so modern code prefers containers and smart pointers to manual ownership."},{"type":"code","code":"int* p = new int{42};\nstd::cout << *p;\ndelete p;","caption":"Raw allocation requires an exact matching delete"},{"type":"p","text":"An owner is responsible for destruction. An observer stores or borrows an address without claiming ownership. Mixing both roles in informal code quickly creates double deletion or dangling pointers."},{"type":"note","kind":"tip","text":"Do not use new for ordinary local objects; stack lifetime is automatic and safer."}]},
+{"heading":"Structs and enums","body":[{"type":"p","text":"A struct is a named collection of member variables and optionally member functions. It gives related values a type and lets function parameters stay coherent."},{"type":"code","code":"struct Point {\n    int x;\n    int y;\n};","caption":"A two-dimensional point"},{"type":"p","text":"An enum class names states and avoids implicit integer conversion. Switch statements can handle the finite set explicitly."},{"type":"code","code":"enum class Status { ready, busy, stopped };"}]}
+],
+"examples":[
+{"id":"cpp2-t1-e1","title":"Pointer to a local object","description":"Take an address and modify the named object through its pointer.","code":"int n = 42;\nint* p = &n;\n*p = 50;\nstd::cout << n;","runnable":false,"requires":"C++17 project with iostream and local n lifetime."},
+{"id":"cpp2-t1-e2","title":"Reference alias","description":"Demonstrate that a reference refers to the initialized object.","code":"int n = 3;\nint& alias = n;\nalias += 2;\nstd::cout << n;","runnable":false,"requires":"C++17 project with iostream."},
+{"id":"cpp2-t1-e3","title":"Struct and enum state","description":"Combine a position struct with a named state.","code":"struct Point { int x; int y; };\nenum class Status { ready, stopped };","runnable":false,"requires":"C++17 project; no runtime integration is provided."}
+],
+"mistakes":[
+{"title":"Dereferencing null","wrong":"int* p = nullptr; *p = 3;","fix":"Check p != nullptr before dereference","explanation":"Null has no pointee, so dereferencing it has undefined behavior."},
+{"title":"Deleting a pointer twice","wrong":"delete p; delete p;","fix":"Set clear ownership and delete exactly once","explanation":"Double deletion corrupts memory-management state and may crash."},
+{"title":"Returning a pointer to a local","wrong":"int* f() { int n=1; return &n; }","fix":"Return a value or allocate with explicit owner semantics","explanation":"The local object's lifetime ends after the function, making the address dangling."}
+],
+"exercises":[
+{"id":"cpp2-t1-ex1","title":"Update through a pointer","prompt":"Write a local C++ fragment that creates an int, obtains its address, and uses the pointer to set the value to 42.","starterCode":"#include <iostream>\nint main() {\n    // Create n and update it through a pointer.\n}","expectedOutput":"42","hint":"Use & for address and *p for pointee access.","solution":"#include <iostream>\nint main() {\n    int n = 0;\n    int* p = &n;\n    *p = 42;\n    std::cout << n << '\\n';\n}"},
+{"id":"cpp2-t1-ex2","title":"Model a point","prompt":"Define a Point struct with x and y, create a Point, and print x + y.","starterCode":"#include <iostream>\nint main() {\n    // Define and use Point.\n}","expectedOutput":"7","hint":"Initialize Point{3,4}, and combine aggregate data in a member expression.","solution":"#include <iostream>\nstruct Point { int x; int y; };\nint main() {\n    Point p{3, 4};\n    std::cout << p.x + p.y << '\\n';\n}"}
+],
+"summaryPoints":["Pointers store addresses and require valid lifetime before dereference.","References alias existing objects and cannot be rebound.","const reference communicates read-only borrowing.","Raw dynamic memory needs exact matching ownership and deletion.","Structs group data, and enum class names finite states.","A dangling pointer refers to an object whose lifetime has ended."],
+"nextStep":"Practice pointer and ownership diagrams, then model behavior and invariants inside C++ classes.",
+"quiz":[
+{"id":"cpp2-t1-q1","kind":"concept","difficulty":1,"question":"What does &x obtain?","options":["The address of x","The value of x","A reference count","A loop"],"answer":0,"explanation":"Address-of returns the location of x."},
+{"id":"cpp2-t1-q2","kind":"concept","difficulty":1,"question":"What does *p access?","options":["The pointed-to object","The pointer variable address","A header","A function name"],"answer":0,"explanation":"Dereference accesses the object p refers to."},
+{"id":"cpp2-t1-q3","kind":"concept","difficulty":2,"question":"Which view cannot be rebound after initialization?","options":["T&","T*","T&& after move only","T[]"],"answer":0,"explanation":"A reference aliases one object after initialization."},
+{"id":"cpp2-t1-q4","kind":"concept","difficulty":2,"question":"Which enum style avoids implicit integer conversion?","options":["enum class","plain int","union","typedef"],"answer":0,"explanation":"enum class is strongly scoped and typed."},
+{"id":"cpp2-t1-q5","kind":"trace","difficulty":1,"question":"int n=1; int* p=&n; *p=5. What is n?","options":["5","1","An address","undefined"],"answer":0,"explanation":"The pointer writes through n."},
+{"id":"cpp2-t1-q6","kind":"trace","difficulty":2,"question":"int n=3; int& r=n; r++; What is n?","options":["4","3","An address","No value"],"answer":0,"explanation":"r aliases n."},
+{"id":"cpp2-t1-q7","kind":"trace","difficulty":2,"question":"A pointer is nullptr. Which operation is forbidden?","options":["Dereference","Comparison to nullptr","Assignment of another pointer","Taking its address"],"answer":0,"explanation":"nullptr has no pointee."},
+{"id":"cpp2-t1-q8","kind":"trace","difficulty":3,"question":"A pointer returned after local n is destroyed becomes what?","options":["Dangling","Const","Copied","Null automatically"],"answer":0,"explanation":"Its address no longer names a live object."},
+{"id":"cpp2-t1-q9","kind":"debug","difficulty":1,"question":"p is nullptr and dereferenced. What is the best fix?","options":["Check p != nullptr","Delete p twice","Add an array","Change p to int"],"answer":0,"explanation":"The dereference must wait until p names a valid object."},
+{"id":"cpp2-t1-q10","kind":"debug","difficulty":2,"question":"An object is deleted twice. Which design is missing?","options":["One clear owner","One more pointer","A struct","A loop"],"answer":0,"explanation":"Ownership rules should ensure exactly one release."},
+{"id":"cpp2-t1-q11","kind":"debug","difficulty":2,"question":"A const reference parameter unexpectedly changes text. What is wrong?","options":["It is const, so mutation is forbidden","The pointer is null","The string is unsigned","The linker removed it"],"answer":0,"explanation":"You cannot modify the object through that const alias."},
+{"id":"cpp2-t1-q12","kind":"debug","difficulty":3,"question":"A pointer arithmetic loop reads past an array. Which check is needed?","options":["Index and array extent","Pointer count in comments","Enum size","A second include"],"answer":0,"explanation":"Pointer arithmetic must remain inside the allocated range."},
+{"id":"cpp2-t1-q13","kind":"output","difficulty":1,"question":"What does struct Point expose?","options":["Named related members","A pointer automatically","A template only","A file stream"],"answer":0,"explanation":"Struct fields represent related data."},
+{"id":"cpp2-t1-q14","kind":"output","difficulty":2,"question":"A Point p{3,4}; p.x + p.y equals?","options":["7","34","x+y","No result"],"answer":0,"explanation":"The two integer members sum to 7."},
+{"id":"cpp2-t1-q15","kind":"output","difficulty":2,"question":"A reference r aliases n and r=9. What is n?","options":["9","0","An address","Unknown"],"answer":0,"explanation":"Writing through r writes n."},
+{"id":"cpp2-t1-q16","kind":"output","difficulty":3,"question":"delete p is followed by *p. What is p?","options":["Dangling","Valid","Const","Rebound"],"answer":0,"explanation":"The pointee lifetime ended."},
+{"id":"cpp2-t1-q17","kind":"practical","difficulty":1,"question":"A function requires a valid existing object. Which parameter is strongest?","options":["T&","T*","T&&","T[]"],"answer":0,"explanation":"A reference cannot represent null."},
+{"id":"cpp2-t1-q18","kind":"practical","difficulty":2,"question":"An optional element is represented. Which type can model null?","options":["T*","T&","T","T&&"],"answer":0,"explanation":"A pointer can represent no pointee with nullptr."},
+{"id":"cpp2-t1-q19","kind":"practical","difficulty":2,"question":"Which state type is self-documenting?","options":["enum class Status","plain magic integers","boolean chain","raw string"],"answer":0,"explanation":"enum class names finite states."},
+{"id":"cpp2-t1-q20","kind":"practical","difficulty":3,"question":"Which allocation practice is safest?","options":["Prefer owner objects and smart pointers","Delete every pointer repeatedly","Return locals by address","Ignore lifetime"],"answer":0,"explanation":"Owner types localize destruction and prevent manual mismatch."}
+],
+"glossary":[
+{"term":"pointer","definition":"An object whose value is an address.","category":"Types"},
+{"term":"reference","definition":"An alias to an existing object.","category":"Types"},
+{"term":"address-of","definition":"The & operator used to obtain an object's address.","category":"Syntax"},
+{"term":"dereference","definition":"Using * to access or operate on a pointed-to object.","category":"Syntax"},
+{"term":"nullptr","definition":"A null pointer constant representing no pointee.","category":"Types"},
+{"term":"dangling pointer","definition":"A pointer whose target object lifetime has ended.","category":"Types"},
+{"term":"new","definition":"An operator that creates a dynamic object and returns an address.","category":"Types"},
+{"term":"delete","definition":"An operator that destroys a dynamically allocated object.","category":"Types"},
+{"term":"ownership","definition":"Responsibility for allocating and destroying a resource.","category":"Design"},
+{"term":"observer","definition":"Code that borrows an address or reference without owning lifetime.","category":"Design"},
+{"term":"struct","definition":"A user-defined aggregate with named members.","category":"OOP"},
+{"term":"member","definition":"A variable or function belonging to a struct or class.","category":"OOP"},
+{"term":"enum class","definition":"A strongly scoped named type for finite states.","category":"Types"},
+{"term":"aggregate","definition":"A type of related values that can be initialized as a unit.","category":"Collections"},
+{"term":"lifetime","definition":"The interval when an object is valid and usable.","category":"Language features"}
+]
+}

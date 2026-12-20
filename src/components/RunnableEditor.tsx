@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { normalizeOutput, runJava, RunnerError, type RunOutcome } from '../lib/runner';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
+import { CodeLang } from './CodeBlock';
+import { LANG } from '../lib/langs';
+import { normalizeOutput, runCode, RunnerError, type RunOutcome } from '../lib/runner';
 
 export type RunState =
   | { phase: 'idle' }
@@ -22,8 +24,10 @@ interface Props {
   resetKey?: string | number;
 }
 
-export function RunnableEditor({ initialCode, initialStdin = '', expectedOutput, onPass, label = 'Java code', rows, showStdin, resetKey }: Props) {
+export function RunnableEditor({ initialCode, initialStdin = '', expectedOutput, onPass, label, rows, showStdin, resetKey }: Props) {
   const id = useId();
+  const lang = useContext(CodeLang);
+  const fieldLabel = label ?? LANG[lang].codeLabel;
   const [code, setCode] = useState(initialCode);
   const [stdin, setStdin] = useState(initialStdin);
   const [state, setState] = useState<RunState>({ phase: 'idle' });
@@ -40,13 +44,13 @@ export function RunnableEditor({ initialCode, initialStdin = '', expectedOutput,
   }, [initialCode, initialStdin, resetKey]);
 
   const lines = Math.max(rows ?? 0, Math.min(26, code.split('\n').length + 1), 8);
-  const needsStdin = showStdin || /System\.in|Scanner|BufferedReader/.test(code);
+  const needsStdin = showStdin || LANG[lang].readsInput.test(code);
 
   const run = async () => {
     const mine = ++runId.current;
     setState({ phase: 'running' });
     try {
-      const outcome = await runJava(code, stdin);
+      const outcome = await runCode(lang, code, stdin);
       if (mine !== runId.current) return;
       let matched: boolean | null = null;
       if (expectedOutput !== undefined && outcome.kind === 'ok') {
@@ -93,7 +97,7 @@ export function RunnableEditor({ initialCode, initialStdin = '', expectedOutput,
 
   return (
     <div className="editor-box">
-      <label className="sr" htmlFor={`${id}-code`}>{label}</label>
+      <label className="sr" htmlFor={`${id}-code`}>{fieldLabel}</label>
       <textarea
         id={`${id}-code`}
         className="editor"
@@ -121,7 +125,7 @@ export function RunnableEditor({ initialCode, initialStdin = '', expectedOutput,
         <span className="hint">Ctrl+Enter runs · Tab indents · Esc then Tab leaves the editor</span>
       </div>
       <div aria-live="polite">
-        {state.phase === 'running' && <div className="out"><div className="lab">Compiling and running on a real Java compiler…</div></div>}
+        {state.phase === 'running' && <div className="out"><div className="lab">{LANG[lang].running}</div></div>}
         {state.phase === 'service-error' && (
           <div className="out err">
             <div className="lab">Could not run your code</div>

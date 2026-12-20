@@ -1,0 +1,806 @@
+{
+  "id": "py2-t1",
+  "language": "python",
+  "level": 2,
+  "order": 1,
+  "title": "Lists",
+  "summary": "Store many values in one ordered, changeable list, and learn to index, slice, add, remove, sort and loop over its items.",
+  "minutes": 35,
+  "objectives": [
+    "Create a list and read items with indexing and slicing.",
+    "Change a list with append, insert, extend, remove, pop, sort and reverse.",
+    "Use len, in, min, max and sum on a list.",
+    "Loop over a list with for.",
+    "Explain that lists are mutable and what aliasing means, and make a copy.",
+    "Build a simple list of lists."
+  ],
+  "intro": [
+    "So far each variable has held one value. Real programs often need many: a class of names, a week of temperatures, a shopping basket. A list holds many values in one variable, in order.",
+    "Lists are the most used collection in Python. Learn them well and almost every later topic will feel easier."
+  ],
+  "sections": [
+    {
+      "heading": "Creating lists",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **list** is written with square brackets, with items separated by commas. Items can be any type, and they can be mixed, although most lists hold one kind of thing."
+        },
+        {
+          "type": "code",
+          "code": "names = [\"Mia\", \"Sam\", \"Zoe\"]\nscores = [90, 75, 82]\nempty = []\n\nprint(names)\nprint(len(scores))",
+          "caption": "Output:\n['Mia', 'Sam', 'Zoe']\n3"
+        },
+        {
+          "type": "p",
+          "text": "`len()` tells you how many items a list has. An empty list `[]` has length 0, and it is the usual starting point when you plan to add items later."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You can turn other things into a list with `list()`. For example `list(\"abc\")` gives `['a', 'b', 'c']`."
+        }
+      ]
+    },
+    {
+      "heading": "Indexing and slicing",
+      "body": [
+        {
+          "type": "p",
+          "text": "Every item has a position called its **index**. Counting starts at 0, just like with strings. Negative numbers count from the end."
+        },
+        {
+          "type": "code",
+          "code": "colors = [\"red\", \"green\", \"blue\", \"pink\"]\nprint(colors[0])    # red\nprint(colors[2])    # blue\nprint(colors[-1])   # pink"
+        },
+        {
+          "type": "p",
+          "text": "A **slice** takes a piece of the list. `list[start:stop]` includes `start` but stops before `stop`, and the result is a new list."
+        },
+        {
+          "type": "code",
+          "code": "nums = [10, 20, 30, 40, 50]\nprint(nums[1:4])    # [20, 30, 40]\nprint(nums[:2])     # [10, 20]\nprint(nums[3:])     # [40, 50]\nprint(nums[::2])    # [10, 30, 50]"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Asking for an index that does not exist, such as `nums[5]` on a list of five items, raises an IndexError. The last valid index is `len(nums) - 1`. Slices are forgiving and never raise this error."
+        }
+      ]
+    },
+    {
+      "heading": "Changing a list",
+      "body": [
+        {
+          "type": "p",
+          "text": "Unlike strings, lists can be changed after they are made. Assign to an index to replace an item, or use a method to add and remove items."
+        },
+        {
+          "type": "code",
+          "code": "fruit = [\"apple\", \"pear\"]\nfruit[0] = \"plum\"      # replace\nfruit.append(\"kiwi\")   # add at the end\nfruit.insert(1, \"fig\") # add at position 1\nprint(fruit)           # ['plum', 'fig', 'pear', 'kiwi']"
+        },
+        {
+          "type": "p",
+          "text": "`extend` adds all the items of another list. Notice how it differs from `append`, which adds its argument as one single item."
+        },
+        {
+          "type": "code",
+          "code": "a = [1, 2]\na.extend([3, 4])\nprint(a)          # [1, 2, 3, 4]\na.append([5, 6])\nprint(a)          # [1, 2, 3, 4, [5, 6]]"
+        },
+        {
+          "type": "p",
+          "text": "To take items out, use `remove(value)` to delete the first matching value, or `pop()` to remove an item by position and get it back. Without a number, `pop()` removes the last item."
+        },
+        {
+          "type": "code",
+          "code": "letters = [\"a\", \"b\", \"c\", \"d\"]\nletters.remove(\"b\")\nlast = letters.pop()\nfirst = letters.pop(0)\nprint(letters, last, first)   # ['c'] d a"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`remove` raises a ValueError if the value is not in the list. Check with `in` first if you are not sure."
+        }
+      ]
+    },
+    {
+      "heading": "Sorting and reversing",
+      "body": [
+        {
+          "type": "p",
+          "text": "`sort()` puts the items in order, changing the list itself. `reverse()` flips the order. Add `reverse=True` to sort from biggest to smallest."
+        },
+        {
+          "type": "code",
+          "code": "nums = [3, 1, 2]\nnums.sort()\nprint(nums)            # [1, 2, 3]\nnums.sort(reverse=True)\nprint(nums)            # [3, 2, 1]\nnums.reverse()\nprint(nums)            # [1, 2, 3]"
+        },
+        {
+          "type": "p",
+          "text": "If you want a sorted copy and want to keep the original as it is, use the function `sorted()`. It returns a new list."
+        },
+        {
+          "type": "code",
+          "code": "words = [\"pear\", \"apple\", \"fig\"]\nprint(sorted(words))   # ['apple', 'fig', 'pear']\nprint(words)           # ['pear', 'apple', 'fig']"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`sort()` and `reverse()` return `None`. Writing `nums = nums.sort()` throws your list away and leaves `None`."
+        }
+      ]
+    },
+    {
+      "heading": "Useful functions and looping",
+      "body": [
+        {
+          "type": "p",
+          "text": "A few built-in functions work on whole lists: `len` counts items, `min` and `max` find the smallest and biggest, `sum` adds up numbers, and `in` checks whether a value is present."
+        },
+        {
+          "type": "code",
+          "code": "temps = [12, 18, 15, 20]\nprint(len(temps))      # 4\nprint(min(temps))      # 12\nprint(max(temps))      # 20\nprint(sum(temps))      # 65\nprint(18 in temps)     # True\nprint(99 in temps)     # False"
+        },
+        {
+          "type": "p",
+          "text": "To do something with every item, use a `for` loop. The loop variable takes each item in turn."
+        },
+        {
+          "type": "code",
+          "code": "for name in [\"Mia\", \"Sam\"]:\n    print(\"Hi,\", name)"
+        },
+        {
+          "type": "p",
+          "text": "If you also need the position, use `enumerate`, which gives you the index and the item together."
+        },
+        {
+          "type": "code",
+          "code": "for i, name in enumerate([\"Mia\", \"Sam\"]):\n    print(i, name)   # 0 Mia, then 1 Sam"
+        }
+      ]
+    },
+    {
+      "heading": "Lists are mutable: aliasing and copies",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Mutable** means a value can be changed in place. A list is mutable. This has a surprising side effect: assigning a list to a second name does not copy it. Both names point at the same list."
+        },
+        {
+          "type": "code",
+          "code": "a = [1, 2, 3]\nb = a          # b is another name for the same list\nb.append(4)\nprint(a)       # [1, 2, 3, 4]"
+        },
+        {
+          "type": "p",
+          "text": "This is called **aliasing**. To get an independent list, make a copy with `.copy()` or with the slice `[:]`."
+        },
+        {
+          "type": "code",
+          "code": "a = [1, 2, 3]\nb = a.copy()\nb.append(4)\nprint(a)       # [1, 2, 3]\nprint(b)       # [1, 2, 3, 4]"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Remember: `b = a` shares, `b = a.copy()` copies. The same thing happens when you pass a list to a function, because the function receives the same list and can change it."
+        }
+      ]
+    },
+    {
+      "heading": "Lists of lists",
+      "body": [
+        {
+          "type": "p",
+          "text": "A list can contain other lists. This is a simple way to store a table of rows and columns. Use two indexes: the first picks the row, the second picks the item inside it."
+        },
+        {
+          "type": "code",
+          "code": "grid = [[1, 2, 3],\n        [4, 5, 6]]\nprint(grid[0])       # [1, 2, 3]\nprint(grid[1][2])    # 6\nfor row in grid:\n    print(sum(row))  # 6, then 15"
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py2-t1-e1",
+      "title": "Shopping list",
+      "description": "Create a list, add and remove items, and read it back.",
+      "code": "basket = [\"milk\", \"eggs\"]\nbasket.append(\"bread\")\nbasket.insert(0, \"tea\")\nbasket.remove(\"eggs\")\nprint(basket)\nprint(len(basket))\nprint(basket[-1])",
+      "runnable": true,
+      "expectedOutput": "['tea', 'milk', 'bread']\n3\nbread",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Start with two items."
+        },
+        {
+          "lines": "2",
+          "text": "`append` adds to the end."
+        },
+        {
+          "lines": "3",
+          "text": "`insert(0, ...)` puts tea at the front."
+        },
+        {
+          "lines": "4",
+          "text": "`remove` deletes the first \"eggs\"."
+        },
+        {
+          "lines": "5-7",
+          "text": "Show the list, its length and its last item."
+        }
+      ]
+    },
+    {
+      "id": "py2-t1-e2",
+      "title": "Scores summary",
+      "description": "Use len, sum, max and min, then loop over the list.",
+      "code": "scores = [70, 85, 92, 60]\ntotal = sum(scores)\nprint(\"Count:\", len(scores))\nprint(\"Average:\", total / len(scores))\nprint(\"Best:\", max(scores), \"Worst:\", min(scores))\nfor s in sorted(scores):\n    print(s)",
+      "runnable": true,
+      "expectedOutput": "Count: 4\nAverage: 76.75\nBest: 92 Worst: 60\n60\n70\n85\n92",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "`sum` adds all the scores."
+        },
+        {
+          "lines": "4",
+          "text": "The average is the total divided by the count."
+        },
+        {
+          "lines": "6-7",
+          "text": "`sorted` gives a new ordered list to loop over; `scores` itself is unchanged."
+        }
+      ]
+    },
+    {
+      "id": "py2-t1-e3",
+      "title": "Slicing",
+      "description": "Take pieces of a list with slices.",
+      "code": "nums = [5, 10, 15, 20, 25, 30]\nprint(nums[:3])\nprint(nums[-2:])\nprint(nums[1:5:2])\nprint(nums[::-1])",
+      "runnable": true,
+      "expectedOutput": "[5, 10, 15]\n[25, 30]\n[10, 20]\n[30, 25, 20, 15, 10, 5]",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "The first three items."
+        },
+        {
+          "lines": "3",
+          "text": "The last two items."
+        },
+        {
+          "lines": "4",
+          "text": "From index 1 up to 4, taking every second item."
+        },
+        {
+          "lines": "5",
+          "text": "A step of -1 walks backwards, which reverses the list."
+        }
+      ]
+    },
+    {
+      "id": "py2-t1-e4",
+      "title": "Alias or copy?",
+      "description": "See the difference between sharing a list and copying it.",
+      "code": "original = [1, 2, 3]\nalias = original\ncopy = original.copy()\nalias.append(4)\ncopy.append(99)\nprint(original)\nprint(alias)\nprint(copy)",
+      "runnable": true,
+      "expectedOutput": "[1, 2, 3, 4]\n[1, 2, 3, 4]\n[1, 2, 3, 99]",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "`alias` is the same list under a second name."
+        },
+        {
+          "lines": "3",
+          "text": "`copy` is a new, separate list."
+        },
+        {
+          "lines": "4",
+          "text": "This changes the shared list, so `original` sees it."
+        },
+        {
+          "lines": "5",
+          "text": "This only changes the copy."
+        }
+      ]
+    },
+    {
+      "id": "py2-t1-e5",
+      "title": "Table of rows",
+      "description": "A list of lists, read with two indexes.",
+      "code": "table = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\nprint(table[1][1])\nfor row in table:\n    print(row[0], row[-1])\nprint(sum(table[2]))",
+      "runnable": true,
+      "expectedOutput": "5\n1 3\n4 6\n7 9\n24",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Row 1, item 1 is the middle value, 5."
+        },
+        {
+          "lines": "3-4",
+          "text": "Each row is a list; print its first and last items."
+        },
+        {
+          "lines": "5",
+          "text": "Add up the whole last row."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using an index that is too big",
+      "wrong": "items = [\"a\", \"b\", \"c\"]\nprint(items[3])   # IndexError",
+      "fix": "items = [\"a\", \"b\", \"c\"]\nprint(items[2])    # c\nprint(items[-1])   # c",
+      "explanation": "A list of three items has indexes 0, 1 and 2. The last item is always at len(items) - 1, or at -1."
+    },
+    {
+      "title": "Saving the result of sort()",
+      "wrong": "nums = [3, 1, 2]\nnums = nums.sort()\nprint(nums)   # None",
+      "fix": "nums = [3, 1, 2]\nnums.sort()\nprint(nums)   # [1, 2, 3]",
+      "explanation": "sort() changes the list in place and returns None. Call it on its own line, or use sorted(nums) if you want a new list."
+    },
+    {
+      "title": "Thinking that b = a makes a copy",
+      "wrong": "a = [1, 2]\nb = a\nb.append(3)\nprint(a)   # [1, 2, 3], surprise!",
+      "fix": "a = [1, 2]\nb = a.copy()\nb.append(3)\nprint(a)   # [1, 2]",
+      "explanation": "Assignment only gives the same list a second name. Use copy() when you need a separate list."
+    },
+    {
+      "title": "Changing a list while looping over it",
+      "wrong": "nums = [2, 4, 6, 8]\nfor n in nums:\n    nums.remove(n)\nprint(nums)   # [4, 8], not empty!",
+      "fix": "nums = [2, 4, 6, 8]\nfor n in list(nums):\n    nums.remove(n)\nprint(nums)   # []",
+      "explanation": "Removing items shifts the rest along, so the loop can skip some. Loop over a copy, or build a new list instead."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py2-t1-x1",
+      "title": "Add and count",
+      "prompt": "Start with the list `[4, 8, 15]`. Append 16 and 23, then print the length of the list followed by its sum on the next line.",
+      "starterCode": "numbers = [4, 8, 15]\n# add 16 and 23, then print len and sum\n",
+      "expectedOutput": "5\n66",
+      "hint": "Use numbers.append(...) twice, then print(len(numbers)) and print(sum(numbers)).",
+      "solution": "numbers = [4, 8, 15]\nnumbers.append(16)\nnumbers.append(23)\nprint(len(numbers))\nprint(sum(numbers))"
+    },
+    {
+      "id": "py2-t1-x2",
+      "title": "Biggest first",
+      "prompt": "Sort the list from biggest to smallest and print it.",
+      "starterCode": "nums = [7, 2, 9, 4]\n# sort from biggest to smallest and print\n",
+      "expectedOutput": "[9, 7, 4, 2]",
+      "hint": "Use nums.sort(reverse=True), then print(nums).",
+      "solution": "nums = [7, 2, 9, 4]\nnums.sort(reverse=True)\nprint(nums)"
+    },
+    {
+      "id": "py2-t1-x3",
+      "title": "Middle three",
+      "prompt": "Print the middle three items of the list as a slice.",
+      "starterCode": "days = [\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\"]\n# print the middle three\n",
+      "expectedOutput": "['Tue', 'Wed', 'Thu']",
+      "hint": "The middle three are at indexes 1, 2 and 3, so use days[1:4].",
+      "solution": "days = [\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\"]\nprint(days[1:4])"
+    },
+    {
+      "id": "py2-t1-x4",
+      "title": "Evens only",
+      "prompt": "Read the numbers 1 to 6 from the list and build a new list called `evens` holding only the even ones. Print `evens`.",
+      "starterCode": "nums = [1, 2, 3, 4, 5, 6]\n# build evens with a loop\n",
+      "expectedOutput": "[2, 4, 6]",
+      "hint": "Start with evens = [], loop over nums, and append when n % 2 == 0.",
+      "solution": "nums = [1, 2, 3, 4, 5, 6]\nevens = []\nfor n in nums:\n    if n % 2 == 0:\n        evens.append(n)\nprint(evens)"
+    }
+  ],
+  "summaryPoints": [
+    "A list is an ordered collection written with square brackets, and indexes start at 0.",
+    "Slices like nums[1:4] give a new list; negative indexes count from the end.",
+    "append, insert, extend, remove and pop change a list; sort and reverse change it in place and return None.",
+    "len, in, min, max and sum work on whole lists, and a for loop visits every item.",
+    "Lists are mutable, so b = a shares one list; use copy() for an independent one.",
+    "A list can hold other lists, read with two indexes such as grid[1][2]."
+  ],
+  "nextStep": "Lists can be changed, which is powerful but sometimes risky. In the next lesson you will meet tuples, which cannot be changed, and sets, which keep only unique values.",
+  "quiz": [
+    {
+      "id": "py2-t1-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which brackets create a list?",
+      "options": [
+        "Square brackets [ ]",
+        "Round brackets ( )",
+        "Curly brackets { }",
+        "Angle brackets < >"
+      ],
+      "answer": 0,
+      "explanation": "Lists are written with square brackets, such as [1, 2, 3]."
+    },
+    {
+      "id": "py2-t1-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "colors = [\"red\", \"green\", \"blue\", \"pink\"]\nprint(colors[2])",
+      "options": [
+        "red",
+        "green",
+        "blue",
+        "pink"
+      ],
+      "answer": 2,
+      "explanation": "Indexes start at 0, so index 2 is the third item, blue.",
+      "verified": true
+    },
+    {
+      "id": "py2-t1-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(len([\"a\", \"b\", \"c\"]))",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "len counts the items, and there are three.",
+      "verified": true
+    },
+    {
+      "id": "py2-t1-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "colors = [\"red\", \"green\", \"blue\", \"pink\"]\nprint(colors[-1])",
+      "options": [
+        "pink",
+        "red",
+        "blue",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "Index -1 is the last item.",
+      "verified": true
+    },
+    {
+      "id": "py2-t1-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "nums = [10, 20, 30, 40, 50]\nprint(nums[1:4])",
+      "options": [
+        "[10, 20, 30]",
+        "[20, 30, 40, 50]",
+        "[10, 20, 30, 40]",
+        "[20, 30, 40]"
+      ],
+      "answer": 3,
+      "explanation": "The slice starts at index 1 and stops before index 4.",
+      "verified": true
+    },
+    {
+      "id": "py2-t1-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "a = [1, 2, 3]\na.append([4, 5])\nprint(a)",
+      "options": [
+        "[1, 2, 3, [4, 5]]",
+        "[1, 2, 3, 4, 5]",
+        "[1, 2, 3]",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "append adds its argument as one single item, so the list [4, 5] sits inside the list.",
+      "verified": true
+    },
+    {
+      "id": "py2-t1-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "a = [1, 2, 3]\na.extend([4, 5])\nprint(a)",
+      "options": [
+        "[1, 2, 3, [4, 5]]",
+        "[1, 2, 3, 4, 5]",
+        "[1, 2, 3]",
+        "[4, 5]"
+      ],
+      "answer": 1,
+      "explanation": "extend adds each item of the other list separately.",
+      "verified": true
+    },
+    {
+      "id": "py2-t1-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "a = [1, 2, 3, 4]\na.remove(2)\nprint(a)",
+      "options": [
+        "[1, 2, 4]",
+        "[2, 3, 4]",
+        "[1, 3, 4]",
+        "[1, 3]"
+      ],
+      "answer": 2,
+      "explanation": "remove(2) deletes the value 2, not the item at index 2.",
+      "verified": true
+    },
+    {
+      "id": "py2-t1-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "items = [\"a\", \"b\", \"c\"]\nlast = items.pop()\nprint(last, \"[\" + \", \".join(items) + \"]\")",
+      "options": [
+        "c [a, b]",
+        "c [a, b, c]",
+        "b [a, c]",
+        "a [b, c]"
+      ],
+      "answer": 0,
+      "explanation": "pop() removes and returns the last item, c, leaving a and b.",
+      "verified": true
+    },
+    {
+      "id": "py2-t1-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "a = [1, 2, 3]\nb = a\nb.append(4)\nprint(a)",
+      "options": [
+        "[1, 2, 3]",
+        "[4]",
+        "Error",
+        "[1, 2, 3, 4]"
+      ],
+      "answer": 3,
+      "explanation": "b is another name for the same list, so appending through b changes a too.",
+      "verified": true
+    },
+    {
+      "id": "py2-t1-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "a = [1, 2, 3]\nb = a.copy()\nb.append(4)\nprint(a)",
+      "options": [
+        "[1, 2, 3, 4]",
+        "[1, 2, 3]",
+        "[4]",
+        "None"
+      ],
+      "answer": 1,
+      "explanation": "b is a copy, so appending to b leaves a alone.",
+      "verified": true
+    },
+    {
+      "id": "py2-t1-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "nums = [3, 1, 2]\nnums = nums.sort()\nprint(nums)",
+      "options": [
+        "[1, 2, 3]",
+        "[3, 2, 1]",
+        "None",
+        "Error"
+      ],
+      "answer": 2,
+      "explanation": "sort() returns None, so nums is now None.",
+      "verified": true
+    },
+    {
+      "id": "py2-t1-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "nums = [1, 2, 3]\nnew = sorted(nums, reverse=True)\nprint(new, nums)",
+      "options": [
+        "[1, 2, 3] [1, 2, 3]",
+        "[3, 2, 1] [1, 2, 3]",
+        "[3, 2, 1] [3, 2, 1]",
+        "[1, 2, 3] [3, 2, 1]"
+      ],
+      "answer": 1,
+      "explanation": "sorted returns a new list, so the original stays as it was. The first value is the sorted list in reverse order and the second is the untouched original.",
+      "verified": true
+    },
+    {
+      "id": "py2-t1-q14",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code raise an IndexError?",
+      "code": "items = [\"a\", \"b\", \"c\"]\nprint(items[3])",
+      "options": [
+        "print cannot show lists",
+        "Lists cannot hold strings",
+        "The list needs a comma at the end",
+        "The list has indexes 0 to 2, so 3 does not exist"
+      ],
+      "answer": 3,
+      "explanation": "The last valid index is len(items) - 1, which is 2 here."
+    },
+    {
+      "id": "py2-t1-q15",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "A learner wrote this and got None. What is wrong?",
+      "code": "nums = [3, 1, 2]\nnums = nums.sort()\nprint(nums)",
+      "options": [
+        "sort() changes the list and returns None, so it should not be assigned",
+        "sort needs brackets around nums",
+        "nums must be a string",
+        "The list has too few items"
+      ],
+      "answer": 0,
+      "explanation": "Call nums.sort() on its own line, or use sorted(nums)."
+    },
+    {
+      "id": "py2-t1-q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The learner wanted to keep a untouched but it changed. Why?",
+      "code": "a = [1, 2]\nb = a\nb.append(3)\nprint(a)",
+      "options": [
+        "append is not allowed on lists",
+        "a was never printed",
+        "b = a does not copy; both names point at one list",
+        "b must be a string"
+      ],
+      "answer": 2,
+      "explanation": "Use b = a.copy() to get an independent list."
+    },
+    {
+      "id": "py2-t1-q17",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "After this code, what is the value of nums?",
+      "code": "nums = [5, 10, 15]\nnums.append(20)",
+      "options": [
+        "[5, 10, 15, 20]",
+        "[10, 15, 20]",
+        "[5, 10, 15]",
+        "[5, 10, 20]"
+      ],
+      "answer": 0,
+      "explanation": "append(20) adds 20 to the end of the list."
+    },
+    {
+      "id": "py2-t1-q18",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What is total after this loop?",
+      "code": "total = 0\nfor n in [1, 2, 3]:\n    total = total + n",
+      "options": [
+        "3",
+        "5",
+        "6",
+        "0"
+      ],
+      "answer": 2,
+      "explanation": "The loop adds 1, then 2, then 3, so total ends at 6."
+    },
+    {
+      "id": "py2-t1-q19",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line adds the item \"kiwi\" to the end of the list fruit?",
+      "options": [
+        "fruit.add(\"kiwi\")",
+        "fruit.append(\"kiwi\")",
+        "fruit.push(\"kiwi\")",
+        "fruit.insert(\"kiwi\")"
+      ],
+      "answer": 1,
+      "explanation": "append is the list method that adds one item at the end."
+    },
+    {
+      "id": "py2-t1-q20",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "How do you make a separate copy of a list called scores?",
+      "options": [
+        "scores = scores",
+        "scores.same()",
+        "list.copy",
+        "scores.copy()"
+      ],
+      "answer": 3,
+      "explanation": "scores.copy() (or scores[:]) builds a new list. Plain assignment only adds a second name."
+    },
+    {
+      "id": "py2-t1-q21",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does it mean that a list is mutable?",
+      "options": [
+        "It cannot be changed",
+        "It can only hold numbers",
+        "It can be changed after it is created",
+        "It is always sorted"
+      ],
+      "answer": 2,
+      "explanation": "Mutable values can be changed in place, for example with append or by assigning to an index."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "list",
+      "definition": "An ordered collection of items written in square brackets.",
+      "example": "names = [\"Mia\", \"Sam\"]",
+      "category": "Collections"
+    },
+    {
+      "term": "item",
+      "definition": "One value stored inside a list.",
+      "example": "In [4, 5, 6] the item 5 is in the middle.",
+      "category": "Collections"
+    },
+    {
+      "term": "index",
+      "definition": "The position of an item in a list, counted from 0.",
+      "example": "names[0]",
+      "category": "Collections"
+    },
+    {
+      "term": "slice",
+      "definition": "A piece of a list taken with start:stop, giving a new list.",
+      "example": "nums[1:4]",
+      "category": "Collections"
+    },
+    {
+      "term": "append",
+      "definition": "A list method that adds one item at the end.",
+      "example": "nums.append(7)",
+      "category": "Methods"
+    },
+    {
+      "term": "insert",
+      "definition": "A list method that adds an item at a chosen position.",
+      "example": "nums.insert(0, 7)",
+      "category": "Methods"
+    },
+    {
+      "term": "extend",
+      "definition": "A list method that adds every item of another list at the end.",
+      "example": "a.extend([3, 4])",
+      "category": "Methods"
+    },
+    {
+      "term": "pop",
+      "definition": "A list method that removes an item by position and returns it.",
+      "example": "last = nums.pop()",
+      "category": "Methods"
+    },
+    {
+      "term": "sort",
+      "definition": "A list method that puts the items in order, changing the list itself.",
+      "example": "nums.sort()",
+      "category": "Methods"
+    },
+    {
+      "term": "mutable",
+      "definition": "Able to be changed after it is created. Lists are mutable.",
+      "example": "a[0] = 99",
+      "category": "Collections"
+    },
+    {
+      "term": "alias",
+      "definition": "A second name for the same list, made by plain assignment.",
+      "example": "b = a",
+      "category": "Collections"
+    },
+    {
+      "term": "copy",
+      "definition": "A new, independent list with the same items.",
+      "example": "b = a.copy()",
+      "category": "Methods"
+    },
+    {
+      "term": "list of lists",
+      "definition": "A list whose items are lists, used for tables.",
+      "example": "[[1, 2], [3, 4]]",
+      "category": "Collections"
+    }
+  ]
+}

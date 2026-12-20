@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SkFeed, SkPage, SkeletonRegion } from '../components/Skeleton';
 import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/auth';
-import { LEVELS } from '../content/curriculum';
-import { codeChoices, formatMs, questionPool, specTitle, type ChallengeSpec } from '../lib/challenge';
+import { challengeProblem, compatibleChallengeSpec, formatMs, specTitle, type ChallengeSpec } from '../lib/challenge';
+import { useChallengePicker } from '../components/ChallengePicker';
 import {
   allFinished, canJoin, formatCountdown, friendCodeFor, makeIcs, makeRoomCode, normalizeCode, normalizeFriendCode, phaseOf, prettyCode, rankPlayers, roomLink,
   startFromPreset, START_PRESETS, toLocalInput, winners, type MyRoom, type PlayerDoc, type RoomDoc,
@@ -62,12 +63,9 @@ export function LivePanel() {
 
 function Home({ onOpen }: { onOpen: (id: string) => void }) {
   const me = useIdentity();
-  const choices = useMemo(() => codeChoices(), []);
   const [name, setName] = useState(me?.name ?? '');
   const [kind, setKind] = useState<'quiz' | 'code'>('quiz');
-  const [scope, setScope] = useState('all');
-  const [n, setN] = useState(10);
-  const [ex, setEx] = useState(choices[0]?.ref ?? '');
+  const picker = useChallengePicker(kind, 'lv');
   const [preset, setPreset] = useState('10');
   const [custom, setCustom] = useState(() => toLocalInput(Date.now() + 3600_000));
   const [max, setMax] = useState(4);
@@ -85,21 +83,15 @@ function Home({ onOpen }: { onOpen: (id: string) => void }) {
   }, [me?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!me) return null;
-  const poolSize = questionPool(scope).length;
-
   const create = async () => {
     setErr('');
+    if (!picker.picked) { setErr(picker.problem ?? 'Pick something to play first.'); return; }
     const startAt = startFromPreset(preset, live.now(), custom);
     if (startAt === null) { setErr('Pick a valid start date and time.'); return; }
     if (startAt < live.now() - 60_000) { setErr('That start time has already passed.'); return; }
     const id = makeRoomCode();
     const host = (name.trim() || me.name).slice(0, 40);
-    const count = Math.min(n, poolSize);
-    const spec: ChallengeSpec = {
-      v: 1, id, kind, host, seed: (Math.random() * 2 ** 31) >>> 0, n: kind === 'quiz' ? count : 1,
-      scope: kind === 'quiz' ? scope : 'all', ex: kind === 'code' ? ex : '',
-      pool: questionPool(kind === 'quiz' ? scope : 'all').length, at: Date.now(),
-    };
+    const spec: ChallengeSpec = { v: 1, id, kind, host, seed: (Math.random() * 2 ** 31) >>> 0, at: Date.now(), ...picker.picked };
     setBusy(true);
     try {
       await live.createRoom({ id, spec, hostUid: me.uid, hostName: host, title: specTitle(spec), startAt, maxPlayers: max, state: 'lobby' });
@@ -129,20 +121,7 @@ function Home({ onOpen }: { onOpen: (id: string) => void }) {
             <button type="button" role="radio" aria-checked={kind === 'quiz'} className={kind === 'quiz' ? 'on' : ''} onClick={() => setKind('quiz')}>Quiz race</button>
             <button type="button" role="radio" aria-checked={kind === 'code'} className={kind === 'code' ? 'on' : ''} onClick={() => setKind('code')}>Code challenge</button>
           </div>
-          {kind === 'quiz' ? (
-            <>
-              <div className="field"><label htmlFor="lv-scope">Topics</label>
-                <select id="lv-scope" value={scope} onChange={(e) => setScope(e.target.value)}>
-                  <option value="all">All topics</option>
-                  {LEVELS.map((l) => <option key={l.level} value={`L${l.level}`}>{`Level ${l.level}: ${l.title}`}</option>)}
-                </select></div>
-              <div className="field"><label htmlFor="lv-n">Number of questions</label>
-                <select id="lv-n" value={n} onChange={(e) => setN(Number(e.target.value))}>{[5, 10, 15, 20].map((v) => <option key={v} value={v}>{v}</option>)}</select></div>
-            </>
-          ) : (
-            <div className="field"><label htmlFor="lv-ex">Exercise</label>
-              <select id="lv-ex" value={ex} onChange={(e) => setEx(e.target.value)}>{choices.map((c) => <option key={c.ref} value={c.ref}>{c.label}</option>)}</select></div>
-          )}
+          {picker.fields}
           <div className="field"><label htmlFor="lv-start">Start</label>
             <select id="lv-start" value={preset} onChange={(e) => setPreset(e.target.value)}>{START_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></div>
           {preset === 'custom' && (
@@ -150,7 +129,7 @@ function Home({ onOpen }: { onOpen: (id: string) => void }) {
           )}
           <div className="field"><label htmlFor="lv-max">Most players</label>
             <select id="lv-max" value={max} onChange={(e) => setMax(Number(e.target.value))}>{[2, 3, 4, 5, 6, 8, 10].map((v) => <option key={v} value={v}>{v} players</option>)}</select></div>
-          <button type="button" className="btn yellow" disabled={busy || (kind === 'quiz' ? poolSize < 1 : !ex)} onClick={() => void create()}>{busy ? 'Creating…' : 'Create match'}</button>
+          <button type="button" className="btn yellow" disabled={busy || !picker.picked} onClick={() => void create()}>{busy ? 'Creating…' : 'Create match'}</button>
         </section>
 
         <section className="card" aria-labelledby="lv-jn">
@@ -167,7 +146,7 @@ function Home({ onOpen }: { onOpen: (id: string) => void }) {
       </div>
 
       <h2 className="section-h">Your matches</h2>
-      {rooms === null ? <p className="muted">Loading…</p> : rooms.length === 0 ? <p className="empty">No live matches yet. Create one above, or join with a code.</p> : (
+      {rooms === null ? <SkeletonRegion label="Loading your matches"><SkFeed rows={2} /></SkeletonRegion> : rooms.length === 0 ? <p className="empty">No live matches yet. Create one above, or join with a code.</p> : (
         <ul className="ch-list">
           {rooms.map((r) => (
             <li key={r.id}><button type="button" onClick={() => onOpen(r.id)}>
@@ -209,7 +188,8 @@ function Room({ id, onLeave }: { id: string; onLeave: () => void }) {
   const mine = me ? players.find((p) => p.uid === me.uid) : undefined;
   // The questions must not be rebuilt every time a score changes, so keep one stable copy of the spec.
   const sp = room?.spec;
-  const spec = useMemo(() => sp, [sp?.id, sp?.seed, sp?.n, sp?.scope, sp?.ex, sp?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const spec = useMemo(() => sp, [sp?.id, sp?.seed, sp?.n, sp?.scope, sp?.ex, sp?.kind, sp?.courseId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const compatible = spec ? compatibleChallengeSpec(spec) : true;
   const phase = room ? phaseOf(room, now) : 'lobby';
 
   // When the match starts, everyone who has joined is taken straight into the questions.
@@ -218,12 +198,21 @@ function Room({ id, onLeave }: { id: string; onLeave: () => void }) {
   }, [room, mine, phase, submitted]);
 
   if (!me) return null;
-  if (room === undefined) return <p className="loading" role="status">Opening the match…</p>;
+  if (room === undefined) return <SkeletonRegion label="Opening the match"><SkPage cards={2} /></SkeletonRegion>;
   if (room === null) {
     return (
       <>
         <h1>Match not found</h1>
         {err ? <p className="ch-note bad" role="alert">{err}</p> : <p className="ch-note bad" role="alert">There is no match with the code {prettyCode(id)}. Check the code with the host.</p>}
+        <button type="button" className="btn" onClick={onLeave}>Back to matches</button>
+      </>
+    );
+  }
+  if (spec && !compatible) {
+    return (
+      <>
+        <h1>Match unavailable</h1>
+        <p className="ch-note bad" role="alert">{challengeProblem(spec) ?? 'This match cannot be played in this version of the site.'}</p>
         <button type="button" className="btn" onClick={onLeave}>Back to matches</button>
       </>
     );
@@ -263,17 +252,23 @@ function Room({ id, onLeave }: { id: string; onLeave: () => void }) {
 
   // ---- playing ----
   if (playing && mine && !mine.finished && !ended && spec) {
-    const finishWith = (correct: number, total: number, ms: number) => {
+    const finishWith = (correct: number, total: number, ms: number, answers: number[] = []) => {
       setSubmitted(true);
       setPlaying(false);
-      live.finish(id, me.uid, { answered: total, correct, total, ms }).catch((e) => { setErr(friendly(e)); setSubmitted(false); started.current = false; });
+      live.finish(id, me.uid, { answered: total, correct, total, ms, answers }).catch((e) => { setErr(friendly(e)); setSubmitted(false); started.current = false; });
     };
     return (
       <>
         <p className="eyebrow">{room.title} · live</p>
         {err && <p className="ch-note bad" role="alert">{err}</p>}
         {spec.kind === 'quiz'
-          ? <QuizRace spec={spec} onProgress={(a, c) => void live.progress(id, me.uid, a, c).catch(() => undefined)} onDone={(s, t, ms) => finishWith(s, t, ms)} />
+          ? <QuizRace
+              key={spec.id}
+              spec={spec}
+              initialAnswers={mine.answers ?? []}
+              onProgress={(answered, correct, answers) => void live.progress(id, me.uid, answered, correct, answers).catch((e) => setErr(friendly(e)))}
+              onDone={(score, total, ms, answers) => finishWith(score, total, ms, answers)}
+            />
           : <CodeRace spec={spec} onDone={(s, ms) => finishWith(s, 1, ms)} />}
         <Board ranked={ranked} meUid={me.uid} hostUid={room.hostUid} total={room.spec.kind === 'quiz' ? room.spec.n : 1} compact />
       </>

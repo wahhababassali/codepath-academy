@@ -1,0 +1,794 @@
+{
+  "id": "py1-t7",
+  "language": "python",
+  "level": 1,
+  "order": 7,
+  "title": "Functions",
+  "summary": "Write your own functions with def, pass in parameters, send results back with return, and keep variables tidy with local scope.",
+  "minutes": 30,
+  "objectives": [
+    "Define and call a function with def.",
+    "Explain the difference between a parameter and an argument.",
+    "Use return to hand a value back, and explain how it differs from print.",
+    "Use default and keyword arguments.",
+    "Write a docstring for a function.",
+    "Explain local scope and what None means."
+  ],
+  "intro": [
+    "Until now every line of your program ran once, from top to bottom. Functions change that. You can wrap some code in a name and run it as often as you like.",
+    "Functions are the main tool for keeping programs short, readable and free of copy and paste. Learn them well and everything later gets easier."
+  ],
+  "sections": [
+    {
+      "heading": "Why functions?",
+      "body": [
+        {
+          "type": "p",
+          "text": "You have already used functions such as `print()`, `len()` and `input()`. A function is a named block of code that you can run whenever you want, as many times as you want."
+        },
+        {
+          "type": "p",
+          "text": "You can also write your own. This saves you from copying the same lines again and again, and it gives a piece of code a name that says what it does."
+        },
+        {
+          "type": "p",
+          "text": "You create a function with the word `def` (short for \"define\"), a name, brackets, a colon, and an indented body."
+        },
+        {
+          "type": "code",
+          "code": "def say_hello():\n    print(\"Hello!\")\n    print(\"Welcome to the course.\")\n\nsay_hello()\nsay_hello()",
+          "caption": "Output:\nHello!\nWelcome to the course.\nHello!\nWelcome to the course."
+        },
+        {
+          "type": "p",
+          "text": "Defining a function does not run it. The body only runs when you **call** the function by writing its name with brackets."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Forgetting the brackets, as in `say_hello`, does not call the function. Python just looks at the name and does nothing visible."
+        }
+      ]
+    },
+    {
+      "heading": "Parameters and arguments",
+      "body": [
+        {
+          "type": "p",
+          "text": "A function becomes much more useful when you can give it information. Names written inside the brackets of the `def` line are **parameters**. They act like variables that get their value when the function is called."
+        },
+        {
+          "type": "code",
+          "code": "def greet(name):\n    print(\"Hello,\", name)\n\ngreet(\"Mia\")\ngreet(\"Sam\")",
+          "caption": "Output:\nHello, Mia\nHello, Sam"
+        },
+        {
+          "type": "p",
+          "text": "The actual values you pass in when calling are **arguments**. Here `\"Mia\"` is the argument and `name` is the parameter."
+        },
+        {
+          "type": "p",
+          "text": "A function can have several parameters, separated by commas. Arguments are matched to parameters by position, so the order matters."
+        },
+        {
+          "type": "code",
+          "code": "def show_rectangle(width, height):\n    print(\"Area:\", width * height)\n\nshow_rectangle(3, 4)   # Area: 12"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Give parameters meaningful names. `width` and `height` explain themselves; `a` and `b` do not."
+        }
+      ]
+    },
+    {
+      "heading": "return versus print",
+      "body": [
+        {
+          "type": "p",
+          "text": "Printing shows a value on the screen. **Returning** hands a value back to the code that called the function, so it can be stored and used."
+        },
+        {
+          "type": "code",
+          "code": "def add(a, b):\n    return a + b\n\ntotal = add(2, 3)\nprint(total)         # 5\nprint(add(10, 20) * 2)   # 60"
+        },
+        {
+          "type": "p",
+          "text": "The moment Python reaches `return`, the function ends and the value goes back. Any lines after it inside the function are skipped."
+        },
+        {
+          "type": "code",
+          "code": "def check():\n    return \"first\"\n    print(\"never runs\")\n\nprint(check())   # first"
+        },
+        {
+          "type": "p",
+          "text": "A function that only prints gives you nothing to work with afterwards. Compare these two:"
+        },
+        {
+          "type": "code",
+          "code": "def add_print(a, b):\n    print(a + b)\n\ndef add_return(a, b):\n    return a + b\n\nx = add_return(2, 3) * 10   # x is 50\ny = add_print(2, 3)         # shows 5, but y is None"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A good habit: let functions calculate and `return` a result, and let the main part of your program do the printing."
+        }
+      ]
+    },
+    {
+      "heading": "Default and keyword arguments",
+      "body": [
+        {
+          "type": "p",
+          "text": "A parameter can have a **default value**. If the caller leaves that argument out, the default is used."
+        },
+        {
+          "type": "code",
+          "code": "def greet(name, greeting=\"Hello\"):\n    return greeting + \", \" + name + \"!\"\n\nprint(greet(\"Mia\"))            # Hello, Mia!\nprint(greet(\"Mia\", \"Hi\"))      # Hi, Mia!"
+        },
+        {
+          "type": "p",
+          "text": "You can also pass arguments **by name**. These are called **keyword arguments**. They can be written in any order, which makes calls easier to read."
+        },
+        {
+          "type": "code",
+          "code": "def power(base, exponent=2):\n    return base ** exponent\n\nprint(power(3))                     # 9\nprint(power(2, exponent=3))         # 8\nprint(power(exponent=4, base=2))    # 16"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Parameters with defaults must come after the ones without. `def f(a=1, b):` is a SyntaxError."
+        }
+      ]
+    },
+    {
+      "heading": "Docstrings",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **docstring** is a short description placed in triple quotes as the first thing inside a function. It tells readers what the function does."
+        },
+        {
+          "type": "code",
+          "code": "def area(width, height):\n    \"\"\"Return the area of a rectangle.\"\"\"\n    return width * height\n\nprint(area(3, 4))   # 12\nprint(area.__doc__) # Return the area of a rectangle."
+        },
+        {
+          "type": "p",
+          "text": "Docstrings are not comments to be ignored. Python keeps them, and tools show them to you as help. Write one for every function that is not completely obvious."
+        }
+      ]
+    },
+    {
+      "heading": "Local scope",
+      "body": [
+        {
+          "type": "p",
+          "text": "Variables created inside a function, including its parameters, are **local**. They exist only while the function runs and cannot be seen from outside."
+        },
+        {
+          "type": "code",
+          "code": "def make_total():\n    total = 5 + 5\n    return total\n\nprint(make_total())   # 10\nprint(total)          # NameError: total is not defined"
+        },
+        {
+          "type": "p",
+          "text": "This is helpful. Two functions can both use a variable called `total` without disturbing each other, and without disturbing a variable of the same name outside."
+        },
+        {
+          "type": "code",
+          "code": "x = 10\n\ndef change():\n    x = 99      # a new local x\n    print(x)\n\nchange()      # 99\nprint(x)      # 10, the outer x is untouched"
+        },
+        {
+          "type": "p",
+          "text": "A function can read a variable defined outside it, but it is cleaner to pass what it needs in as parameters and return what it produces."
+        }
+      ]
+    },
+    {
+      "heading": "Functions calling functions, and None",
+      "body": [
+        {
+          "type": "p",
+          "text": "Functions can call other functions. This lets you build big jobs from small, simple pieces."
+        },
+        {
+          "type": "code",
+          "code": "def double(n):\n    return n * 2\n\ndef quadruple(n):\n    return double(double(n))\n\nprint(quadruple(3))   # 12"
+        },
+        {
+          "type": "p",
+          "text": "Remember that a function without a `return` still gives something back: the special value **`None`**. It means \"no value\". You will see it when you print the result of a function that only prints."
+        },
+        {
+          "type": "code",
+          "code": "def hello():\n    print(\"Hi\")\n\nresult = hello()   # prints Hi\nprint(result)      # None"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "If you see `None` appear in your output, you probably forgot a `return`, or you printed the result of a function that already prints."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py1-t7-e1",
+      "title": "Your first function",
+      "description": "Define a function with a parameter and call it twice.",
+      "code": "def greet(name):\n    print(\"Hello,\", name)\n    print(\"Nice to meet you.\")\n\ngreet(\"Mia\")\ngreet(\"Sam\")",
+      "runnable": true,
+      "expectedOutput": "Hello, Mia\nNice to meet you.\nHello, Sam\nNice to meet you.",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "`def` starts the function and `name` is its parameter."
+        },
+        {
+          "lines": "2-3",
+          "text": "The indented lines are the body."
+        },
+        {
+          "lines": "5-6",
+          "text": "Each call runs the body with a different argument."
+        }
+      ]
+    },
+    {
+      "id": "py1-t7-e2",
+      "title": "Returning a value",
+      "description": "Use return so the answer can be reused.",
+      "code": "def area(width, height):\n    \"\"\"Return the area of a rectangle.\"\"\"\n    return width * height\n\nsmall = area(2, 3)\nbig = area(10, 20)\nprint(\"Small:\", small)\nprint(\"Big:\", big)\nprint(\"Both:\", small + big)",
+      "runnable": true,
+      "expectedOutput": "Small: 6\nBig: 200\nBoth: 206",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "The docstring describes the function."
+        },
+        {
+          "lines": "3",
+          "text": "`return` sends the result back."
+        },
+        {
+          "lines": "5-6",
+          "text": "The returned values are stored in variables."
+        },
+        {
+          "lines": "9",
+          "text": "Because the values were returned, we can add them."
+        }
+      ]
+    },
+    {
+      "id": "py1-t7-e3",
+      "title": "Defaults and keywords",
+      "description": "Default and keyword arguments in action.",
+      "code": "def describe(name, age=10, city=\"Paris\"):\n    return f\"{name} is {age} and lives in {city}\"\n\nprint(describe(\"Mia\"))\nprint(describe(\"Sam\", 12))\nprint(describe(\"Zoe\", city=\"Rome\"))\nprint(describe(age=9, name=\"Leo\"))",
+      "runnable": true,
+      "expectedOutput": "Mia is 10 and lives in Paris\nSam is 12 and lives in Paris\nZoe is 10 and lives in Rome\nLeo is 9 and lives in Paris",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "`age` and `city` have default values."
+        },
+        {
+          "lines": "4",
+          "text": "Only `name` is given, so both defaults are used."
+        },
+        {
+          "lines": "6",
+          "text": "Keyword argument `city` skips over `age`."
+        },
+        {
+          "lines": "7",
+          "text": "Keyword arguments may come in any order."
+        }
+      ]
+    },
+    {
+      "id": "py1-t7-e4",
+      "title": "Small functions working together",
+      "description": "A shout function that calls clean_up, plus scope and None.",
+      "code": "def clean_up(text):\n    return text.strip().lower()\n\ndef shout(text):\n    return clean_up(text).upper() + \"!\"\n\ndef show(text):\n    print(text)\n\nword = input(\"Word: \")\nprint(shout(word))\nresult = show(\"done\")\nprint(result)",
+      "runnable": true,
+      "expectedOutput": "Word: HELLO!\ndone\nNone",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "`clean_up` strips spaces and makes the text lowercase."
+        },
+        {
+          "lines": "4-5",
+          "text": "`shout` calls `clean_up`, then adds capitals and an exclamation mark."
+        },
+        {
+          "lines": "7-8",
+          "text": "`show` prints but returns nothing."
+        },
+        {
+          "lines": "12-13",
+          "text": "Its result is `None`."
+        }
+      ],
+      "stdin": "  HeLLo \n"
+    },
+    {
+      "id": "py1-t7-e5",
+      "title": "Local variables stay local",
+      "description": "The x inside the function is a different variable.",
+      "code": "x = 10\n\ndef change():\n    x = 99\n    return x * 2\n\nprint(change())\nprint(x)",
+      "runnable": true,
+      "expectedOutput": "198\n10",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The outer `x` is 10."
+        },
+        {
+          "lines": "4",
+          "text": "This `x` is a new local variable."
+        },
+        {
+          "lines": "8",
+          "text": "The outer `x` is unchanged."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Printing instead of returning",
+      "wrong": "def add(a, b):\n    print(a + b)\n\ntotal = add(2, 3)\nprint(total * 2)   # TypeError: None * 2",
+      "fix": "def add(a, b):\n    return a + b\n\ntotal = add(2, 3)\nprint(total * 2)   # 10",
+      "explanation": "print only shows a value. Without return the function gives back None, which you cannot do maths with."
+    },
+    {
+      "title": "Forgetting the brackets when calling",
+      "wrong": "def hello():\n    print(\"Hi\")\n\nhello   # nothing happens",
+      "fix": "def hello():\n    print(\"Hi\")\n\nhello()   # Hi",
+      "explanation": "A function only runs when you call it with brackets."
+    },
+    {
+      "title": "Using a local variable outside its function",
+      "wrong": "def make():\n    total = 5\n\nmake()\nprint(total)   # NameError",
+      "fix": "def make():\n    total = 5\n    return total\n\nprint(make())   # 5",
+      "explanation": "Variables made inside a function vanish when it ends. Return the value you need."
+    },
+    {
+      "title": "Putting code after return",
+      "wrong": "def f():\n    return 1\n    print(\"done\")   # never runs",
+      "fix": "def f():\n    print(\"done\")\n    return 1",
+      "explanation": "return ends the function immediately, so anything after it is skipped."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py1-t7-x1",
+      "title": "Square it",
+      "prompt": "Finish the function `square` so it returns the number multiplied by itself. The last line should print `25`.",
+      "starterCode": "def square(n):\n    pass\n\nprint(square(5))\n",
+      "expectedOutput": "25",
+      "hint": "Replace pass with return n * n.",
+      "solution": "def square(n):\n    return n * n\n\nprint(square(5))"
+    },
+    {
+      "id": "py1-t7-x2",
+      "title": "Price with tax",
+      "prompt": "Write a function `with_tax(price, rate=0.2)` that returns the price plus tax. Print the result for a price of 50 with the default rate, in the form `Total: 60.00`.",
+      "starterCode": "# write with_tax here\n",
+      "expectedOutput": "Total: 60.00",
+      "hint": "Return price + price * rate, and format with :.2f in an f-string.",
+      "solution": "def with_tax(price, rate=0.2):\n    return price + price * rate\n\nprint(f\"Total: {with_tax(50):.2f}\")"
+    },
+    {
+      "id": "py1-t7-x3",
+      "title": "Initials",
+      "prompt": "Write a function `initials(first, last)` that returns the two first letters in capitals. Read two names from input and print the result, such as `AL`.",
+      "starterCode": "first = input()\nlast = input()\n# write initials and print its result\n",
+      "expectedOutput": "AL",
+      "hint": "Use first[0] + last[0], then .upper().",
+      "solution": "def initials(first, last):\n    return (first[0] + last[0]).upper()\n\nfirst = input()\nlast = input()\nprint(initials(first, last))",
+      "stdin": "ada\nlovelace\n"
+    },
+    {
+      "id": "py1-t7-x4",
+      "title": "Two helpers",
+      "prompt": "Write `cube(n)` that returns n * n * n and `cube_plus_one(n)` that calls `cube`. Print cube_plus_one(3), which is `28`.",
+      "starterCode": "# write cube and cube_plus_one\n",
+      "expectedOutput": "28",
+      "hint": "cube_plus_one should return cube(n) + 1.",
+      "solution": "def cube(n):\n    return n * n * n\n\ndef cube_plus_one(n):\n    return cube(n) + 1\n\nprint(cube_plus_one(3))"
+    }
+  ],
+  "summaryPoints": [
+    "def name(parameters): starts a function, and the body is indented.",
+    "Parameters are the names in the def line; arguments are the values you pass in.",
+    "return sends a value back and ends the function; print only shows it.",
+    "Default values and keyword arguments make calls flexible and readable.",
+    "Variables created in a function are local and disappear when it ends.",
+    "A function without return gives back None, and functions can call other functions."
+  ],
+  "nextStep": "You can now name and reuse your own code. In the next lesson you will start working with collections of values, so your functions can handle many items at once.",
+  "quiz": [
+    {
+      "id": "py1-t7-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which keyword starts a function definition?",
+      "options": [
+        "def",
+        "func",
+        "define",
+        "function"
+      ],
+      "answer": 0,
+      "explanation": "Python uses def, short for define."
+    },
+    {
+      "id": "py1-t7-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In greet(\"Mia\"), what is \"Mia\" called?",
+      "options": [
+        "A parameter",
+        "An argument",
+        "A docstring",
+        "A return value"
+      ],
+      "answer": 1,
+      "explanation": "The value you pass when calling is an argument. The name in the def line is the parameter."
+    },
+    {
+      "id": "py1-t7-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "def add(a, b):\n    return a + b\n\nprint(add(2, 3))",
+      "options": [
+        "23",
+        "None",
+        "5",
+        "Error"
+      ],
+      "answer": 2,
+      "explanation": "add returns 2 + 3, which is 5.",
+      "verified": true
+    },
+    {
+      "id": "py1-t7-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "def greet(name=\"friend\"):\n    return \"Hi \" + name\n\nprint(greet())",
+      "options": [
+        "Hi",
+        "friend",
+        "Error",
+        "Hi friend"
+      ],
+      "answer": 3,
+      "explanation": "No argument was given, so the default \"friend\" is used.",
+      "verified": true
+    },
+    {
+      "id": "py1-t7-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def greet(name=\"friend\"):\n    return \"Hi \" + name\n\nprint(greet(\"Sam\"))",
+      "options": [
+        "Hi Sam",
+        "Hi friend",
+        "Sam",
+        "Hi name"
+      ],
+      "answer": 0,
+      "explanation": "The argument replaces the default value.",
+      "verified": true
+    },
+    {
+      "id": "py1-t7-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def power(base, exponent=2):\n    return base ** exponent\n\nprint(power(3))",
+      "options": [
+        "6",
+        "9",
+        "8",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "exponent defaults to 2, so power(3) is 3 ** 2, which is 9.",
+      "verified": true
+    },
+    {
+      "id": "py1-t7-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def power(base, exponent=2):\n    return base ** exponent\n\nprint(power(2, exponent=3))",
+      "options": [
+        "6",
+        "9",
+        "8",
+        "5"
+      ],
+      "answer": 2,
+      "explanation": "The keyword argument sets exponent to 3, so 2 ** 3 is 8.",
+      "verified": true
+    },
+    {
+      "id": "py1-t7-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "x = 10\n\ndef change():\n    x = 99\n\nchange()\nprint(x)",
+      "options": [
+        "99",
+        "None",
+        "Error",
+        "10"
+      ],
+      "answer": 3,
+      "explanation": "The x inside change is a separate local variable. The outer x stays 10.",
+      "verified": true
+    },
+    {
+      "id": "py1-t7-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def twice(n):\n    return n * 2\n\ndef four_times(n):\n    return twice(twice(n))\n\nprint(four_times(3))",
+      "options": [
+        "12",
+        "6",
+        "9",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "twice(3) is 6, and twice(6) is 12.",
+      "verified": true
+    },
+    {
+      "id": "py1-t7-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def f():\n    return 1\n    return 2\n\nprint(f())",
+      "options": [
+        "2",
+        "1",
+        "1 2",
+        "None"
+      ],
+      "answer": 1,
+      "explanation": "return ends the function straight away, so the second return never runs.",
+      "verified": true
+    },
+    {
+      "id": "py1-t7-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print when the user types hey?",
+      "code": "def shout(text):\n    return text.upper() + \"!\"\n\nprint(shout(input()))",
+      "options": [
+        "hey?",
+        "HEY",
+        "HEY!",
+        "None"
+      ],
+      "answer": 2,
+      "explanation": "shout returns the capital version plus an exclamation mark.",
+      "verified": true,
+      "stdin": "hey\n"
+    },
+    {
+      "id": "py1-t7-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "def add(a, b):\n    a + b\n\nprint(add(2, 3))",
+      "options": [
+        "5",
+        "Error",
+        "0",
+        "None"
+      ],
+      "answer": 3,
+      "explanation": "add only prints and has no return, so the call gives back None.",
+      "verified": true
+    },
+    {
+      "id": "py1-t7-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code raise a NameError?",
+      "code": "def make_total():\n    total = 5 + 5\n\nmake_total()\nprint(total)",
+      "options": [
+        "print cannot show numbers",
+        "total is local to the function and does not exist outside it",
+        "total must be a string",
+        "The function needs a docstring"
+      ],
+      "answer": 1,
+      "explanation": "Variables created inside a function disappear when it ends. Return the value instead."
+    },
+    {
+      "id": "py1-t7-q14",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this print None instead of 6?",
+      "code": "def double(n):\n    print(n * 3)\n\nresult = double(2)\nprint(result)",
+      "options": [
+        "The multiplication is wrong",
+        "double is a reserved word",
+        "The function prints but never returns the value",
+        "print needs two arguments"
+      ],
+      "answer": 2,
+      "explanation": "Use return n * 2 so the answer goes back to the caller."
+    },
+    {
+      "id": "py1-t7-q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why is this a SyntaxError?",
+      "code": "def greet(greeting=\"Hi\", name):\n    return greeting + name",
+      "options": [
+        "Two parameters are not allowed",
+        "greeting is a bad name",
+        "There is no return",
+        "A parameter without a default follows one with a default"
+      ],
+      "answer": 3,
+      "explanation": "Parameters with defaults must come after those without them."
+    },
+    {
+      "id": "py1-t7-q16",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is stored in result after this code runs?",
+      "code": "def hello():\n    print(\"Hi\")\n\nresult = hello()",
+      "options": [
+        "None",
+        "\"Hi\"",
+        "0",
+        "An error occurs"
+      ],
+      "answer": 0,
+      "explanation": "hello prints Hi but returns nothing, so result is None."
+    },
+    {
+      "id": "py1-t7-q17",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What does c hold at the end?",
+      "code": "def add(a, b):\n    return a + b\n\nc = add(3, 4)",
+      "options": [
+        "3",
+        "7",
+        "4",
+        "12"
+      ],
+      "answer": 1,
+      "explanation": "Arguments match by position, so a is 3 and b is 4. add returns 3 + 4, which is 7."
+    },
+    {
+      "id": "py1-t7-q18",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line defines a function with one parameter called size?",
+      "options": [
+        "def box(size)",
+        "function box(size):",
+        "def box(size):",
+        "box(size) = def:"
+      ],
+      "answer": 2,
+      "explanation": "A definition needs def, a name, the parameter in brackets and a colon."
+    },
+    {
+      "id": "py1-t7-q19",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Where does a docstring go?",
+      "options": [
+        "On the line before def, after #",
+        "At the end of the function",
+        "Inside the brackets of def",
+        "As the first line inside the function, in triple quotes"
+      ],
+      "answer": 3,
+      "explanation": "A docstring is a string placed right at the top of the function body."
+    },
+    {
+      "id": "py1-t7-q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is the main difference between print and return in a function?",
+      "options": [
+        "return gives a value back to the caller; print only shows it",
+        "print gives a value back; return only shows it",
+        "They are exactly the same",
+        "return can only be used with numbers"
+      ],
+      "answer": 0,
+      "explanation": "A returned value can be stored and reused. A printed value only appears on the screen."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "function",
+      "definition": "A named block of code that you can run again whenever you need it.",
+      "example": "def hello():\n    print(\"Hi\")",
+      "category": "Methods"
+    },
+    {
+      "term": "def",
+      "definition": "The keyword that starts the definition of a function.",
+      "example": "def greet(name):",
+      "category": "Methods"
+    },
+    {
+      "term": "call",
+      "definition": "Running a function by writing its name followed by brackets.",
+      "example": "greet(\"Mia\")",
+      "category": "Methods"
+    },
+    {
+      "term": "parameter",
+      "definition": "A variable name in the def line that receives a value when the function is called.",
+      "example": "def greet(name):",
+      "category": "Methods"
+    },
+    {
+      "term": "argument",
+      "definition": "The actual value you pass to a function when you call it.",
+      "example": "greet(\"Mia\")",
+      "category": "Methods"
+    },
+    {
+      "term": "return",
+      "definition": "Sends a value back to the caller and ends the function.",
+      "example": "return a + b",
+      "category": "Methods"
+    },
+    {
+      "term": "None",
+      "definition": "The special value meaning no value. A function without return gives it back.",
+      "example": "result = print(\"hi\")",
+      "category": "Types"
+    },
+    {
+      "term": "default argument",
+      "definition": "A parameter value used when the caller does not supply one.",
+      "example": "def greet(name=\"friend\"):",
+      "category": "Methods"
+    },
+    {
+      "term": "keyword argument",
+      "definition": "An argument passed by name, so the order does not matter.",
+      "example": "power(2, exponent=3)",
+      "category": "Methods"
+    },
+    {
+      "term": "docstring",
+      "definition": "A triple-quoted description placed first inside a function.",
+      "example": "\"\"\"Return the area.\"\"\"",
+      "category": "Methods"
+    },
+    {
+      "term": "local variable",
+      "definition": "A variable created inside a function that only exists while it runs.",
+      "example": "def f():\n    x = 1",
+      "category": "Methods"
+    },
+    {
+      "term": "scope",
+      "definition": "The part of a program where a variable name can be used.",
+      "example": "x inside a function is local",
+      "category": "Syntax"
+    }
+  ]
+}

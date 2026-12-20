@@ -1,0 +1,716 @@
+{
+  "id": "py3-t5",
+  "language": "python",
+  "level": 3,
+  "order": 5,
+  "title": "Testing your code",
+  "summary": "Check that your code works with assert, small test functions, a tiny test runner and unittest, and learn why edge cases matter.",
+  "minutes": 35,
+  "objectives": [
+    "Explain why testing code is useful.",
+    "Use assert and recognise an AssertionError.",
+    "Write small test functions and a simple test runner.",
+    "Choose edge cases such as empty and zero inputs.",
+    "Write a unittest TestCase and read its result.",
+    "Describe what pytest looks like."
+  ],
+  "intro": [
+    "How do you know your function really works? Running it once and looking at the answer is a start, but it does not last. A test turns that quick check into something that you can run again at any time.",
+    "In this lesson you will start with the humble assert, build a tiny test runner of your own, and then meet unittest. Writing tests is a habit that real programmers rely on every day."
+  ],
+  "sections": [
+    {
+      "heading": "Why we test our code",
+      "body": [
+        {
+          "type": "p",
+          "text": "You write a function, run it once, it prints the right answer, and you move on. Later you change something small, and the function quietly breaks. Nobody notices until it matters."
+        },
+        {
+          "type": "p",
+          "text": "A **test** is a small piece of code that checks another piece of code. You tell the test what answer you expect, the test runs your function, and it compares the **actual result** with the **expected result**. If they match, the test passes. If not, it fails and tells you."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Tests catch bugs early, while the code is still fresh in your head.",
+            "Tests let you change code with confidence, because you can re-run them in a second.",
+            "Tests are living examples of how a function should behave.",
+            "Checking by hand gets slower with every feature. Tests run themselves."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Think of a test as a question with a known answer. If add(2, 3) should give 5, then asking add(2, 3) and comparing with 5 is a test."
+        }
+      ]
+    },
+    {
+      "heading": "assert and AssertionError",
+      "body": [
+        {
+          "type": "p",
+          "text": "The simplest testing tool in Python is the **assert** statement. You write `assert` followed by a condition. If the condition is `True`, nothing happens and the program carries on. If it is `False`, Python raises an **AssertionError** and stops."
+        },
+        {
+          "type": "code",
+          "code": "def add(a, b):\n    return a + b\n\nassert add(2, 3) == 5\nprint(\"first check passed\")\nassert add(-1, 1) == 0\nprint(\"second check passed\")",
+          "caption": "Output:\nfirst check passed\nsecond check passed"
+        },
+        {
+          "type": "p",
+          "text": "You can add a message after a comma. It is shown when the assertion fails, so you know which check broke."
+        },
+        {
+          "type": "code",
+          "code": "def add(a, b):\n    return a + b\n\ntry:\n    assert add(2, 2) == 5, \"2 + 2 should be 5 (a deliberately wrong check)\"\nexcept AssertionError as error:\n    print(\"AssertionError:\", error)",
+          "caption": "Output:\nAssertionError: 2 + 2 should be 5 (a deliberately wrong check)"
+        },
+        {
+          "type": "p",
+          "text": "Without the `try` and `except`, the program would stop with a traceback ending in `AssertionError`. That is the signal that a test failed. Here we catch it only so that the lesson can continue."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Never put a tuple in an assert: `assert (x == 1, \"message\")` always passes, because a non-empty tuple is truthy. Write `assert x == 1, \"message\"` with no brackets around both parts."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "assert is for checking your own expectations while you test and develop. For problems in user input, use if and proper errors instead."
+        }
+      ]
+    },
+    {
+      "heading": "Small test functions and a hand-made runner",
+      "body": [
+        {
+          "type": "p",
+          "text": "Putting asserts loose in a file works, but it stops at the first failure. A better habit is to put each check in its own small function. By convention, the names start with `test_` and describe what is checked."
+        },
+        {
+          "type": "code",
+          "code": "def double(n):\n    return n * 2\n\ndef test_double_of_positive():\n    assert double(4) == 8\n\ndef test_double_of_zero():\n    assert double(0) == 0\n\ndef test_double_of_negative():\n    assert double(-3) == -6\n\ntest_double_of_positive()\ntest_double_of_zero()\ntest_double_of_negative()\nprint(\"all tests passed\")"
+        },
+        {
+          "type": "p",
+          "text": "Calling each one by hand gets boring. A **test runner** is a program that finds the tests, runs each one, and reports. We can build a tiny one with a list, a loop and `try` and `except`."
+        },
+        {
+          "type": "code",
+          "code": "def double(n):\n    return n * 2\n\ndef test_positive():\n    assert double(4) == 8\n\ndef test_zero():\n    assert double(0) == 0\n\ndef test_wrong_on_purpose():\n    assert double(5) == 11\n\ntests = [test_positive, test_zero, test_wrong_on_purpose]\nfor test in tests:\n    try:\n        test()\n        print(\"PASS\", test.__name__)\n    except AssertionError:\n        print(\"FAIL\", test.__name__)",
+          "caption": "Output:\nPASS test_positive\nPASS test_zero\nFAIL test_wrong_on_purpose"
+        },
+        {
+          "type": "p",
+          "text": "Each test runs inside its own `try`, so one failure does not stop the others. This is the same idea that real test tools use, just much bigger."
+        }
+      ]
+    },
+    {
+      "heading": "Edge cases",
+      "body": [
+        {
+          "type": "p",
+          "text": "Testing `double(4)` is a good start, but bugs love the unusual inputs. An **edge case** is an input at the border of what a function should handle: zero, a negative number, an empty list, an empty string, one item, a very large value."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Numbers: 0, 1, -1, a big number.",
+            "Text: an empty string, a single character, spaces.",
+            "Lists: empty, one item, items that repeat.",
+            "Boundaries: for a rule like age >= 18, test 17, 18 and 19."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Imagine a function that finds the average of a list. The normal case is easy, but what about an empty list? Dividing by zero crashes the program. Writing the edge case test makes you decide what should happen."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "For every function, ask: what is the smallest input, the biggest input, and the strangest input? Write one test for each."
+        }
+      ]
+    },
+    {
+      "heading": "unittest: the built-in testing tool",
+      "body": [
+        {
+          "type": "p",
+          "text": "Python ships with a testing module called **unittest**. You write a class that inherits from `unittest.TestCase`. Every method whose name starts with `test` is a test, and you check things with methods like `self.assertEqual(actual, expected)` and `self.assertTrue(condition)`."
+        },
+        {
+          "type": "code",
+          "code": "import unittest\n\ndef double(n):\n    return n * 2\n\nclass DoubleTests(unittest.TestCase):\n    def test_positive(self):\n        self.assertEqual(double(4), 8)\n\n    def test_zero(self):\n        self.assertEqual(double(0), 0)\n\nif __name__ == \"__main__\":\n    unittest.main()"
+        },
+        {
+          "type": "p",
+          "text": "Run as a normal file, `unittest.main()` prints a report that includes a line with the running time, so the text changes a little each run. When we need a fixed output, we can run the tests ourselves and print only the numbers we care about. A runner object returns a **result** with `testsRun` and `wasSuccessful()`."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A method that does not start with test is silently ignored. A test that never runs can never fail, so double-check the names."
+        },
+        {
+          "type": "p",
+          "text": "Common checks: `assertEqual(a, b)`, `assertNotEqual(a, b)`, `assertTrue(x)`, `assertFalse(x)`, `assertIn(item, container)` and `assertRaises(SomeError)`."
+        }
+      ]
+    },
+    {
+      "heading": "pytest in a few words",
+      "body": [
+        {
+          "type": "p",
+          "text": "Many Python projects use a third-party tool called **pytest**. It is not part of Python, so you install it with `pip install pytest`. It is not available in our online sandbox, so here we only read how it looks."
+        },
+        {
+          "type": "p",
+          "text": "With pytest you write plain functions that start with `test_` and use plain `assert`. No class needed. You save the file as `test_something.py` and run the command `pytest` in a terminal."
+        },
+        {
+          "type": "code",
+          "code": "# file: test_double.py\ndef double(n):\n    return n * 2\n\ndef test_double_positive():\n    assert double(4) == 8\n\ndef test_double_zero():\n    assert double(0) == 0"
+        },
+        {
+          "type": "code",
+          "code": "$ pytest\n=================== test session starts ===================\ncollected 2 items\n\ntest_double.py ..                                     [100%]\n\n==================== 2 passed in 0.01s ===================="
+        },
+        {
+          "type": "p",
+          "text": "Each dot is a passing test. When one fails, pytest shows the line, the expected value and the actual value. The ideas you learned here (small tests, clear names, edge cases) carry over unchanged."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Re-run your tests every time you change the code. Catching a feature you broke by accident is called finding a **regression**."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py3-t5-e1",
+      "title": "assert passing and failing",
+      "description": "Two passing asserts, then one failing assert caught on purpose.",
+      "code": "def add(a, b):\n    return a + b\n\nassert add(2, 3) == 5\nprint(\"first check passed\")\nassert add(-1, 1) == 0\nprint(\"second check passed\")\n\ntry:\n    assert add(2, 2) == 5, \"2 + 2 is not 5\"\nexcept AssertionError as error:\n    print(\"AssertionError:\", error)",
+      "runnable": true,
+      "expectedOutput": "first check passed\nsecond check passed\nAssertionError: 2 + 2 is not 5",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "A passing assert prints nothing and the program carries on."
+        },
+        {
+          "lines": "6",
+          "text": "Another passing check, using a negative number."
+        },
+        {
+          "lines": "8-11",
+          "text": "This assert is wrong on purpose. It raises AssertionError, and except prints the message."
+        }
+      ]
+    },
+    {
+      "id": "py3-t5-e2",
+      "title": "A tiny test runner",
+      "description": "Run several test functions and print PASS or FAIL for each.",
+      "code": "def is_even(n):\n    return n % 2 == 0\n\ndef test_even_number():\n    assert is_even(4)\n\ndef test_odd_number():\n    assert not is_even(7)\n\ndef test_zero_is_even():\n    assert is_even(0)\n\ndef test_buggy_expectation():\n    assert is_even(3)\n\ntests = [test_even_number, test_odd_number, test_zero_is_even, test_buggy_expectation]\npassed = 0\nfor test in tests:\n    try:\n        test()\n        print(\"PASS\", test.__name__)\n        passed += 1\n    except AssertionError:\n        print(\"FAIL\", test.__name__)\nprint(passed, \"of\", len(tests), \"passed\")",
+      "runnable": true,
+      "expectedOutput": "PASS test_even_number\nPASS test_odd_number\nPASS test_zero_is_even\nFAIL test_buggy_expectation\n3 of 4 passed",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "The function under test."
+        },
+        {
+          "lines": "4-11",
+          "text": "Three test functions. Each uses assert on its own."
+        },
+        {
+          "lines": "13-14",
+          "text": "This one expects the wrong thing, so it will fail."
+        },
+        {
+          "lines": "16-17",
+          "text": "All tests are put in a list, and passed counts the successes."
+        },
+        {
+          "lines": "18-24",
+          "text": "Each test runs in try. No error means PASS, an AssertionError means FAIL."
+        },
+        {
+          "lines": "25",
+          "text": "The summary line."
+        }
+      ]
+    },
+    {
+      "id": "py3-t5-e3",
+      "title": "Edge cases",
+      "description": "A safe average function and tests for the tricky inputs.",
+      "code": "def average(numbers):\n    if not numbers:\n        return 0\n    return sum(numbers) / len(numbers)\n\ncases = [\n    (\"normal list\", [2, 4, 6], 4),\n    (\"one item\", [5], 5),\n    (\"negative numbers\", [-2, -4], -3),\n    (\"empty list\", [], 0),\n]\nfor name, data, expected in cases:\n    actual = average(data)\n    status = \"PASS\" if actual == expected else \"FAIL\"\n    print(status, name, actual)",
+      "runnable": true,
+      "expectedOutput": "PASS normal list 4.0\nPASS one item 5.0\nPASS negative numbers -3.0\nPASS empty list 0",
+      "lineByLine": [
+        {
+          "lines": "1-4",
+          "text": "Without the if, an empty list would divide by zero. The edge case decides what to do: return 0."
+        },
+        {
+          "lines": "6-11",
+          "text": "Each case has a name, an input and the expected answer. The last one is the edge case."
+        },
+        {
+          "lines": "12-15",
+          "text": "Compare the actual result with the expected one and print a status line."
+        }
+      ]
+    },
+    {
+      "id": "py3-t5-e4",
+      "title": "unittest with a fixed report",
+      "description": "Run a TestCase ourselves and print the number of tests and whether all passed.",
+      "code": "import io\nimport unittest\n\ndef double(n):\n    return n * 2\n\nclass DoubleTests(unittest.TestCase):\n    def test_positive(self):\n        self.assertEqual(double(4), 8)\n\n    def test_zero(self):\n        self.assertEqual(double(0), 0)\n\n    def test_wrong_on_purpose(self):\n        self.assertEqual(double(5), 11)\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(DoubleTests)\nrunner = unittest.TextTestRunner(stream=io.StringIO())\nresult = runner.run(suite)\nprint(\"tests run:\", result.testsRun)\nprint(\"failures:\", len(result.failures))\nprint(\"all passed:\", result.wasSuccessful())",
+      "runnable": true,
+      "expectedOutput": "tests run: 3\nfailures: 1\nall passed: False",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "io gives us StringIO, a place to send text instead of the screen."
+        },
+        {
+          "lines": "7-15",
+          "text": "A TestCase class. Each method that starts with test is one test. The last one is wrong on purpose."
+        },
+        {
+          "lines": "17",
+          "text": "The loader collects the tests from the class into a suite."
+        },
+        {
+          "lines": "18",
+          "text": "The runner writes its long report into StringIO, so nothing noisy is printed."
+        },
+        {
+          "lines": "19-22",
+          "text": "We print only the facts we want from the result."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Testing only the happy path",
+      "wrong": "def average(numbers):\n    return sum(numbers) / len(numbers)\n\nassert average([2, 4, 6]) == 4\nprint(average([]))   # ZeroDivisionError",
+      "fix": "def average(numbers):\n    if not numbers:\n        return 0\n    return sum(numbers) / len(numbers)\n\nassert average([2, 4, 6]) == 4\nassert average([]) == 0",
+      "explanation": "One normal test is not enough. Add tests for the edge cases such as an empty list, and the bug shows up before your users find it."
+    },
+    {
+      "title": "Putting the whole assert in brackets",
+      "wrong": "x = 5\nassert (x == 6, \"x should be 6\")   # never fails",
+      "fix": "x = 5\nassert x == 6, \"x should be 6\"   # AssertionError",
+      "explanation": "Brackets around both parts make a non-empty tuple, and a non-empty tuple is always True. Write the condition, a comma, then the message."
+    },
+    {
+      "title": "A test method that does not start with test",
+      "wrong": "class T(unittest.TestCase):\n    def check_double(self):\n        self.assertEqual(double(2), 5)   # never runs",
+      "fix": "class T(unittest.TestCase):\n    def test_double(self):\n        self.assertEqual(double(2), 4)",
+      "explanation": "unittest only runs methods whose names start with test. A badly named test is skipped without any warning."
+    },
+    {
+      "title": "Changing the test to match the bug",
+      "wrong": "def double(n):\n    return n + 2\n\nassert double(5) == 7   # passes, but double should give 10",
+      "fix": "def double(n):\n    return n * 2\n\nassert double(5) == 10",
+      "explanation": "Decide the expected value from what the function is meant to do, not from what it currently prints. Otherwise the test just agrees with the bug."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py3-t5-x1",
+      "title": "Two asserts",
+      "prompt": "The function `is_even` is given. Write two asserts: `is_even(10)` must be True and `is_even(7)` must be False. After them, print `all tests passed`.",
+      "starterCode": "def is_even(n):\n    return n % 2 == 0\n\n# write your two asserts, then print\n",
+      "expectedOutput": "all tests passed",
+      "hint": "Use assert is_even(10) and assert not is_even(7).",
+      "solution": "def is_even(n):\n    return n % 2 == 0\n\nassert is_even(10)\nassert not is_even(7)\nprint(\"all tests passed\")"
+    },
+    {
+      "id": "py3-t5-x2",
+      "title": "PASS or FAIL",
+      "prompt": "The function `triple` and a list of (input, expected) cases are given. For each case print `PASS` if the function gives the expected value, otherwise `FAIL`. One case is wrong on purpose.",
+      "starterCode": "def triple(n):\n    return n * 3\n\ncases = [(2, 6), (0, 0), (5, 14)]\n# loop over cases and print PASS or FAIL\n",
+      "expectedOutput": "PASS\nPASS\nFAIL",
+      "hint": "Unpack each pair with for number, expected in cases, then compare triple(number) with expected.",
+      "solution": "def triple(n):\n    return n * 3\n\ncases = [(2, 6), (0, 0), (5, 14)]\nfor number, expected in cases:\n    if triple(number) == expected:\n        print(\"PASS\")\n    else:\n        print(\"FAIL\")"
+    },
+    {
+      "id": "py3-t5-x3",
+      "title": "Handle the empty list",
+      "prompt": "`largest` crashes on an empty list. Change it so it returns None for an empty list, then print `largest([])` and `largest([3, 9, 4])`.",
+      "starterCode": "def largest(items):\n    return max(items)\n\nprint(largest([]))\nprint(largest([3, 9, 4]))\n",
+      "expectedOutput": "None\n9",
+      "hint": "Check if not items: first and return None.",
+      "solution": "def largest(items):\n    if not items:\n        return None\n    return max(items)\n\nprint(largest([]))\nprint(largest([3, 9, 4]))"
+    }
+  ],
+  "summaryPoints": [
+    "A test runs code with a known input and compares the actual result with the expected result.",
+    "assert condition, message raises AssertionError when the condition is False.",
+    "Put each check in a small test_ function and run them in try and except to see PASS or FAIL for each.",
+    "Test edge cases: zero, negative, empty, one item and boundaries.",
+    "unittest uses a TestCase class, methods that start with test, and checks like assertEqual.",
+    "pytest is a third-party tool with plain functions and assert. Re-run your tests after every change."
+  ],
+  "nextStep": "You can now check your own code with tests. In the next lesson you will learn style, type hints and clean code, so the code you test is also easy to read.",
+  "quiz": [
+    {
+      "id": "py3-t5-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is an automated test?",
+      "options": [
+        "Code that checks other code and reports pass or fail",
+        "A way to make a program run faster",
+        "A comment that explains a function",
+        "A rule for naming variables"
+      ],
+      "answer": 0,
+      "explanation": "A test runs your code with known inputs and compares the result with the answer you expect."
+    },
+    {
+      "id": "py3-t5-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does assert do when its condition is False?",
+      "options": [
+        "Prints the word False",
+        "Does nothing",
+        "Raises an AssertionError",
+        "Restarts the program"
+      ],
+      "answer": 2,
+      "explanation": "A failed assert raises AssertionError, which stops the program unless it is caught."
+    },
+    {
+      "id": "py3-t5-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "assert 1 + 1 == 2\nprint(\"ok\")",
+      "options": [
+        "AssertionError",
+        "ok",
+        "2",
+        "Nothing is printed"
+      ],
+      "answer": 1,
+      "explanation": "The condition is True, so assert does nothing and the next line prints ok.",
+      "verified": true
+    },
+    {
+      "id": "py3-t5-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "try:\n    assert 2 > 3\nexcept AssertionError:\n    print(\"failed\")",
+      "options": [
+        "passed",
+        "AssertionError",
+        "Nothing is printed",
+        "failed"
+      ],
+      "answer": 3,
+      "explanation": "2 > 3 is False, so the assert raises AssertionError and the except block prints failed.",
+      "verified": true
+    },
+    {
+      "id": "py3-t5-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "try:\n    assert len(\"abc\") == 4, \"wrong length\"\nexcept AssertionError as e:\n    print(e)",
+      "options": [
+        "abc",
+        "AssertionError",
+        "wrong length",
+        "4"
+      ],
+      "answer": 2,
+      "explanation": "The text after the comma becomes the message of the AssertionError.",
+      "verified": true
+    },
+    {
+      "id": "py3-t5-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def double(n):\n    return n * 2\n\nresults = [double(2) == 4, double(0) == 1]\nprint(results)",
+      "options": [
+        "[True, True]",
+        "[True, False]",
+        "[False, False]",
+        "[4, 0]"
+      ],
+      "answer": 1,
+      "explanation": "double(2) == 4 is True, and double(0) == 1 is False because double(0) is 0.",
+      "verified": true
+    },
+    {
+      "id": "py3-t5-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "checks = [1 + 1 == 2, 2 * 2 == 5, \"a\" == \"a\"]\nprint(sum(checks))",
+      "options": [
+        "2",
+        "3",
+        "1",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "True counts as 1 and False as 0, so two passing checks add up to 2.",
+      "verified": true
+    },
+    {
+      "id": "py3-t5-q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why should you test edge cases such as an empty list?",
+      "options": [
+        "Because they are the easiest to write",
+        "Because unusual inputs are where bugs often hide",
+        "Because normal inputs never work",
+        "Because Python requires it"
+      ],
+      "answer": 1,
+      "explanation": "Functions often work for normal input and break at the borders, such as zero, empty or negative values."
+    },
+    {
+      "id": "py3-t5-q9",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this assert never fail?",
+      "code": "x = 5\nassert (x == 6, \"x should be 6\")\nprint(\"done\")",
+      "options": [
+        "Assert only works with numbers",
+        "The message must come first",
+        "Brackets around both parts make a non-empty tuple, which is always True",
+        "x is not defined"
+      ],
+      "answer": 2,
+      "explanation": "A non-empty tuple is truthy. Write assert x == 6, \"message\" without brackets around both parts."
+    },
+    {
+      "id": "py3-t5-q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "The test below is never run by unittest. Why?",
+      "code": "class T(unittest.TestCase):\n    def check_double(self):\n        self.assertEqual(double(2), 4)",
+      "options": [
+        "The class name is too short",
+        "assertEqual does not exist",
+        "The method name does not start with test",
+        "double must be defined inside the class"
+      ],
+      "answer": 2,
+      "explanation": "unittest only runs methods whose names start with test."
+    },
+    {
+      "id": "py3-t5-q11",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "How many cases fail?",
+      "code": "def is_even(n):\n    return n % 2 == 0\n\ncases = [(2, True), (3, True), (4, False)]\nbad = 0\nfor n, expected in cases:\n    if is_even(n) != expected:\n        bad += 1",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "answer": 2,
+      "explanation": "is_even(3) is False but True was expected, and is_even(4) is True but False was expected. Two cases fail."
+    },
+    {
+      "id": "py3-t5-q12",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "Which numbers are printed before the program stops?",
+      "code": "for n in [2, 4, 5, 6]:\n    assert n % 2 == 0\n    print(n)",
+      "options": [
+        "Only 2",
+        "2 and 4",
+        "2, 4 and 6",
+        "Nothing is printed"
+      ],
+      "answer": 1,
+      "explanation": "2 and 4 pass the assert and print. 5 is odd, so the assert raises AssertionError and the loop never reaches 6."
+    },
+    {
+      "id": "py3-t5-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "def check(test):\n    try:\n        test()\n        return \"PASS\"\n    except AssertionError:\n        return \"FAIL\"\n\ndef t1():\n    assert 1 == 1\n\ndef t2():\n    assert 1 == 2\n\nprint(check(t1), check(t2))",
+      "options": [
+        "FAIL PASS",
+        "PASS PASS",
+        "PASS FAIL",
+        "FAIL FAIL"
+      ],
+      "answer": 2,
+      "explanation": "t1 passes, and t2 raises AssertionError, which check turns into FAIL.",
+      "verified": true
+    },
+    {
+      "id": "py3-t5-q14",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You write largest(items) that returns the biggest item. Which edge case matters most to test?",
+      "options": [
+        "A list of three small numbers",
+        "A list in sorted order",
+        "An empty list",
+        "A list that contains the number 5"
+      ],
+      "answer": 2,
+      "explanation": "max() raises an error on an empty list, so an empty list is the key edge case to decide and test."
+    },
+    {
+      "id": "py3-t5-q15",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You changed a function that other code uses. What is the best next step?",
+      "options": [
+        "Re-run all your tests",
+        "Delete the old tests",
+        "Hope nothing broke",
+        "Rename the function"
+      ],
+      "answer": 0,
+      "explanation": "Re-running the tests quickly shows if something that used to work is now broken (a regression)."
+    },
+    {
+      "id": "py3-t5-q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is the main difference in style between pytest and unittest?",
+      "options": [
+        "pytest cannot check equality",
+        "pytest uses plain functions named test_ and plain assert, unittest uses a TestCase class with assert methods",
+        "unittest only works on Windows",
+        "pytest needs no test names"
+      ],
+      "answer": 1,
+      "explanation": "pytest keeps tests short with plain functions and assert. unittest is built in and uses classes."
+    },
+    {
+      "id": "py3-t5-q17",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which unittest method checks that two values are equal?",
+      "options": [
+        "self.assertSame",
+        "self.checkEqual",
+        "self.assertEqual",
+        "self.equals"
+      ],
+      "answer": 2,
+      "explanation": "assertEqual(actual, expected) is the standard equality check in unittest."
+    },
+    {
+      "id": "py3-t5-q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import io\nimport unittest\n\nclass T(unittest.TestCase):\n    def test_a(self):\n        self.assertEqual(1 + 1, 2)\n\n    def test_b(self):\n        self.assertTrue(3 < 2)\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(T)\nresult = unittest.TextTestRunner(stream=io.StringIO()).run(suite)\nprint(result.testsRun, result.wasSuccessful())",
+      "options": [
+        "2 True",
+        "1 False",
+        "1 True",
+        "2 False"
+      ],
+      "answer": 3,
+      "explanation": "Two tests run, and test_b fails, so wasSuccessful() is False.",
+      "verified": true
+    }
+  ],
+  "glossary": [
+    {
+      "term": "test",
+      "definition": "A small piece of code that checks that other code gives the expected result.",
+      "example": "assert add(2, 3) == 5",
+      "category": "Tooling"
+    },
+    {
+      "term": "assert",
+      "definition": "A statement that raises AssertionError when its condition is False.",
+      "example": "assert x > 0, \"x must be positive\"",
+      "category": "Syntax"
+    },
+    {
+      "term": "AssertionError",
+      "definition": "The error raised when an assert condition is False.",
+      "example": "assert 1 == 2",
+      "category": "Tooling"
+    },
+    {
+      "term": "expected result",
+      "definition": "The answer a test says the code should produce.",
+      "example": "8 in assertEqual(double(4), 8)",
+      "category": "Tooling"
+    },
+    {
+      "term": "actual result",
+      "definition": "The answer the code really produces when the test runs.",
+      "example": "double(4)",
+      "category": "Tooling"
+    },
+    {
+      "term": "edge case",
+      "definition": "An unusual input at the border of what a function should handle, such as zero or an empty list.",
+      "example": "average([])",
+      "category": "Tooling"
+    },
+    {
+      "term": "test runner",
+      "definition": "A program that finds tests, runs them and reports which passed and failed.",
+      "example": "for test in tests: test()",
+      "category": "Tooling"
+    },
+    {
+      "term": "unittest",
+      "definition": "The testing module that is built into Python, based on TestCase classes.",
+      "example": "import unittest",
+      "category": "Tooling"
+    },
+    {
+      "term": "TestCase",
+      "definition": "The unittest class you inherit from to group test methods.",
+      "example": "class T(unittest.TestCase):",
+      "category": "Tooling"
+    },
+    {
+      "term": "assertEqual",
+      "definition": "A unittest method that fails the test if two values are not equal.",
+      "example": "self.assertEqual(double(4), 8)",
+      "category": "Tooling"
+    },
+    {
+      "term": "pytest",
+      "definition": "A popular third-party testing tool that uses plain test_ functions and plain assert.",
+      "example": "def test_double(): assert double(2) == 4",
+      "category": "Tooling"
+    },
+    {
+      "term": "regression",
+      "definition": "A bug where something that used to work stops working after a change.",
+      "example": "A fixed bug that returns",
+      "category": "Tooling"
+    }
+  ]
+}

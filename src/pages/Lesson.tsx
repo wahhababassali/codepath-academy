@@ -1,105 +1,50 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../lib/auth';
-import { getTopic, TOPICS } from '../content';
-import { OUTLINE } from '../content/curriculum';
-import type { Block, Example, Exercise } from '../types';
+import { getTopic } from '../content';
+import type { Block, Lang } from '../types';
 import { Inline } from '../lib/markup';
-import { CodeBlock, NumberedCode } from '../components/CodeBlock';
-import { RunnableEditor } from '../components/RunnableEditor';
+import { CodeBlock, CodeLang } from '../components/CodeBlock';
+import { BlockView, ExampleView, ExerciseView } from '../components/LessonViews';
+import { LessonPlayer } from '../components/LessonPlayer';
 import { bestScore, percentOf } from '../lib/progress';
 import { NotFound } from './NotFound';
 import { PageHero } from '../components/PageHero';
 import { levelTheme, themeVars } from '../lib/theme';
-import { LEVELS } from '../content/curriculum';
+import { PLAIN } from '../content/plain';
+import { LANG } from '../lib/langs';
+import { COURSES, outlineTitle } from '../content/courses';
+import { Scene } from '../components/Scene';
 
-function BlockView({ b }: { b: Block }) {
-  switch (b.type) {
-    case 'p': return <p><Inline text={b.text} /></p>;
-    case 'list': {
-      const items = b.items.map((it, i) => <li key={i}><Inline text={it} /></li>);
-      return b.ordered ? <ol>{items}</ol> : <ul>{items}</ul>;
-    }
-    case 'code': return <figure className="captioned"><CodeBlock code={b.code} />{b.caption && <figcaption className="caption">{b.caption}</figcaption>}</figure>;
-    case 'note': {
-      const label = b.kind === 'tip' ? 'Tip' : b.kind === 'warning' ? 'Watch out' : 'Java version';
-      const icon = b.kind === 'tip' ? 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z' : b.kind === 'warning' ? 'M12 3l10 18H2zM12 10v5M12 18h.01' : 'M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 8h.01M11 12h1v5h1';
-      return <aside className={`note ${b.kind}`}><svg className="note-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg><div><span className="lab">{label}</span><p><Inline text={b.text} /></p></div></aside>;
-    }
-    case 'table':
-      return (
-        <div className="tablewrap" tabIndex={0} role="region" aria-label="Reference table">
-          <table>
-            <thead><tr>{b.head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
-            <tbody>{b.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}><Inline text={c} /></td>)}</tr>)}</tbody>
-          </table>
-        </div>
-      );
-  }
+type LessonStyle = 'steps' | 'page';
+const STYLE_KEY = 'codepath.lessonstyle';
+function loadStyle(): LessonStyle {
+  try { return localStorage.getItem(STYLE_KEY) === 'page' ? 'page' : 'steps'; } catch { return 'steps'; }
 }
 
-function ExampleView({ ex }: { ex: Example }) {
-  const nav = useNavigate();
-  const [notes, setNotes] = useState(false);
-  const [expected, setExpected] = useState(false);
-  const Code = ex.lineByLine ? NumberedCode : CodeBlock;
-  return (
-    <article className="example card" aria-labelledby={`ex-${ex.id}`}>
-      <h3 id={`ex-${ex.id}`}>{ex.title}</h3>
-      <p><Inline text={ex.description} /></p>
-      <Code code={ex.code}>
-        {ex.runnable && (
-          <button type="button" className="mini" onClick={() => nav('/editor', { state: { code: ex.code, stdin: ex.stdin ?? '', title: ex.title } })}>Open in editor</button>
-        )}
-      </Code>
-      {ex.runnable ? (
-        <>
-          <button type="button" className="linkish" onClick={() => setExpected((v) => !v)} aria-expanded={expected}>{expected ? 'Hide expected output' : 'Show expected output'}</button>
-          {expected && (
-            <div className="out static">
-              <div className="lab">Expected output <i>checked with a real JDK</i></div>
-              {ex.stdin && <p className="stdin-note">Program input: {ex.stdin.trim().split('\n').join(' ⏎ ')}</p>}
-              <pre>{ex.expectedOutput}</pre>
-            </div>
-          )}
-        </>
-      ) : (
-        <aside className="note version"><span className="lab">Needs setup</span><p><Inline text={ex.requires ?? 'This example needs extra setup.'} /></p>
-          {ex.verifiedLocally && ex.expectedOutput && (
-            <div className="out static"><div className="lab">Output when run on your computer <i>checked with a real JDK</i></div><pre>{ex.expectedOutput}</pre></div>
-          )}
-        </aside>
-      )}
-      {ex.lineByLine && (
-        <>
-          <button type="button" className="linkish" onClick={() => setNotes((v) => !v)} aria-expanded={notes}>{notes ? 'Hide line-by-line explanation' : 'Show line-by-line explanation'}</button>
-          {notes && (
-            <ol className="lines">
-              {ex.lineByLine.map((n, i) => <li key={i}><span className="range">Line {n.lines}</span><span><Inline text={n.text} /></span></li>)}
-            </ol>
-          )}
-        </>
-      )}
-    </article>
-  );
+type ReadMode = 'short' | 'full';
+const MODE_KEY = 'codepath.readmode';
+function loadMode(): ReadMode {
+  try { return localStorage.getItem(MODE_KEY) === 'full' ? 'full' : 'short'; } catch { return 'short'; }
 }
 
-function ExerciseView({ ex, index }: { ex: Exercise; index: number }) {
-  const [hint, setHint] = useState(false);
-  const [solution, setSolution] = useState(false);
-  const [done, setDone] = useState(false);
+/** Short mode keeps the first paragraph, every code sample and every tip, and tucks the rest behind one button. */
+function SectionBody({ blocks, short }: { blocks: Block[]; short: boolean }) {
+  if (!short) return <>{blocks.map((b, j) => <BlockView key={j} b={b} />)}</>;
+  const firstP = blocks.findIndex((b) => b.type === 'p');
+  const shown: { b: Block; i: number }[] = [];
+  const hidden: { b: Block; i: number }[] = [];
+  blocks.forEach((b, i) => ((b.type === 'code' || b.type === 'note' || i === firstP) ? shown : hidden).push({ b, i }));
   return (
-    <article className="exercise card" aria-labelledby={`exr-${ex.id}`}>
-      <h3 id={`exr-${ex.id}`}>Exercise {index + 1}: {ex.title} {done && <span className="chip good">Solved</span>}</h3>
-      <p><Inline text={ex.prompt} /></p>
-      <RunnableEditor initialCode={ex.starterCode} initialStdin={ex.stdin} expectedOutput={ex.expectedOutput} label={`Code for exercise ${index + 1}`} onPass={() => setDone(true)} />
-      <div className="btns">
-        <button type="button" className="mini dark" onClick={() => setHint((v) => !v)} aria-expanded={hint}>{hint ? 'Hide hint' : 'Show hint'}</button>
-        <button type="button" className="mini dark" onClick={() => setSolution((v) => !v)} aria-expanded={solution}>{solution ? 'Hide solution' : 'Show solution'}</button>
-      </div>
-      {hint && <aside className="note tip"><span className="lab">Hint</span><p><Inline text={ex.hint} /></p></aside>}
-      {solution && <CodeBlock code={ex.solution} title="Solution" />}
-    </article>
+    <>
+      {shown.map(({ b, i }) => <BlockView key={i} b={b} />)}
+      {hidden.length > 0 && (
+        <details className="more-detail">
+          <summary>Explain it more</summary>
+          <div className="more-body">{hidden.map(({ b, i }) => <BlockView key={i} b={b} />)}</div>
+        </details>
+      )}
+    </>
   );
 }
 
@@ -123,13 +68,18 @@ export function Lesson() {
   const { id } = useParams();
   const topic = getTopic(id);
   const { progress, completeTopic, visitTopic } = useApp();
+  const [style, setStyle] = useState<LessonStyle>(loadStyle);
+  const pickStyle = (m: LessonStyle) => { setStyle(m); try { localStorage.setItem(STYLE_KEY, m); } catch { /* not saved */ } };
+  const [mode, setMode] = useState<ReadMode>(loadMode);
+  const short = mode === 'short';
+  const pickMode = (m: ReadMode) => { setMode(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* not saved */ } };
 
   useEffect(() => {
     if (topic) visitTopic(topic.id);
   }, [topic, visitTopic]);
 
   if (!topic) {
-    const title = id ? OUTLINE[id] : undefined;
+    const title = id ? outlineTitle(id) : undefined;
     return title ? (
       <>
         <PageHero art="book" title={title} lede="This lesson is being written and is not available yet." />
@@ -138,13 +88,21 @@ export function Lesson() {
     ) : <NotFound />;
   }
 
-  const idx = TOPICS.findIndex((t) => t.id === topic.id);
-  const prev = TOPICS[idx - 1];
-  const next = TOPICS[idx + 1];
+  const lang: Lang = topic.language ?? 'java';
+  const course = COURSES[lang];
+  const list = course.topics;
+  const idx = list.findIndex((t) => t.id === topic.id);
+  const prev = list[idx - 1];
+  const next = list[idx + 1];
+  const home = LANG[lang].path;
   const best = bestScore(progress, topic.id);
   const done = Boolean(progress.completed[topic.id]);
 
-  const lv = LEVELS.find((l) => l.level === topic.level);
+  if (style === 'steps') {
+    return <LessonPlayer key={topic.id} topic={topic} lang={lang} exitTo={home} onFullPage={() => pickStyle('page')} nextId={next?.id} nextTitle={next?.title} />;
+  }
+
+  const lv = course.levels.find((l) => l.level === topic.level);
   const th = levelTheme(topic.level);
   const outline: { id: string; label: string }[] = [
     { id: 'obj-h', label: 'What you will learn' },
@@ -156,10 +114,11 @@ export function Lesson() {
   ];
 
   return (
+    <CodeLang.Provider value={lang}>
     <div className="lesson-wrap" style={themeVars(topic.level)}>
       <ReadingBar />
       <article className="lesson">
-      <Link to="/learn" className="back">← Learning paths</Link>
+      <Link to={home} className="back">← {lang === 'java' ? 'Learning paths' : `${LANG[lang].name} learning path`}</Link>
       <PageHero art="code" from={th.from} to={th.to}
         eyebrow={`Level ${topic.level} · ${lv?.title ?? ''} · Lesson ${topic.order}`}
         title={topic.title} lede={topic.summary}>
@@ -171,17 +130,56 @@ export function Lesson() {
         {done && <span className="phero-stat ok">✓ Completed</span>}
       </PageHero>
 
-      <section className="card obj" aria-labelledby="obj-h">
-        <h2 id="obj-h">What you will learn</h2>
-        <ul className="checks">{topic.objectives.map((o, i) => <li key={i}><Inline text={o} /></li>)}</ul>
-      </section>
+      {PLAIN[topic.id] && (
+        <section className="nutshell" aria-labelledby="nut-h">
+          <h2 id="nut-h">In a nutshell</h2>
+          <Scene scene={PLAIN[topic.id].scene} layout={PLAIN[topic.id].layout} title={`Picture story: ${topic.title}`} />
+          <p className="idea">{PLAIN[topic.id].idea}</p>
+          <ul className="tags">{PLAIN[topic.id].tags.map((t) => <li key={t}>{t}</li>)}</ul>
+        </section>
+      )}
 
-      <div className="intro">{topic.intro.map((p, i) => <p key={i}><Inline text={p} /></p>)}</div>
+      <div className="readmode" role="group" aria-label="Lesson style">
+        <span>Lesson style:</span>
+        <span className="seg">
+          <button type="button" aria-pressed={false} onClick={() => pickStyle('steps')}>Step by step</button>
+          <button type="button" aria-pressed={true}>Full page</button>
+        </span>
+      </div>
+      <div className="readmode" role="group" aria-label="Reading mode">
+        <span>Reading mode:</span>
+        <span className="seg">
+          <button type="button" aria-pressed={short} onClick={() => pickMode('short')}>Short</button>
+          <button type="button" aria-pressed={!short} onClick={() => pickMode('full')}>Full lesson</button>
+        </span>
+        <span>{short ? 'Shows the main idea and the code. Tap "Explain it more" for detail.' : 'Shows everything.'}</span>
+      </div>
+
+      {short ? (
+        <details className="card obj more-detail" aria-labelledby="obj-h">
+          <summary id="obj-h">What you will learn ({topic.objectives.length})</summary>
+          <ul className="checks more-body">{topic.objectives.map((o, i) => <li key={i}><Inline text={o} /></li>)}</ul>
+        </details>
+      ) : (
+        <section className="card obj" aria-labelledby="obj-h">
+          <h2 id="obj-h">What you will learn</h2>
+          <ul className="checks">{topic.objectives.map((o, i) => <li key={i}><Inline text={o} /></li>)}</ul>
+        </section>
+      )}
+
+      {short ? (
+        <details className="more-detail">
+          <summary>Read the introduction</summary>
+          <div className="more-body intro">{topic.intro.map((p, i) => <p key={i}><Inline text={p} /></p>)}</div>
+        </details>
+      ) : (
+        <div className="intro">{topic.intro.map((p, i) => <p key={i}><Inline text={p} /></p>)}</div>
+      )}
 
       {topic.sections.map((s, i) => (
         <section key={i} className="lsec" aria-labelledby={`sec-${i}`}>
           <h2 id={`sec-${i}`}><span className="secno" aria-hidden="true">{i + 1}</span>{s.heading}</h2>
-          {s.body.map((b, j) => <BlockView key={j} b={b} />)}
+          <SectionBody blocks={s.body} short={short} />
         </section>
       ))}
 
@@ -206,8 +204,12 @@ export function Lesson() {
 
       <section className="band exr-band" aria-labelledby="exr-h">
         <h2 id="exr-h"><span className="bandico" aria-hidden="true">✎</span>Practice exercises</h2>
-        <p className="muted">Edit the starter code, press Run, and your output is compared with the expected output.</p>
-        {topic.exercises.map((e, i) => <ExerciseView key={e.id} ex={e} index={i} />)}
+        <p className="muted">{topic.exercises.every((exercise) => exercise.interactive === false)
+          ? 'Complete each practical task in your local development environment; CodePath Academy does not run or verify these programs.'
+          : topic.exercises.some((exercise) => exercise.interactive === false)
+            ? 'Run the available browser exercises here. Tasks marked self-assessed are completed in your local development environment.'
+            : 'Edit the starter code, press Run, and your output is compared with the expected output.'}</p>
+        {topic.exercises.map((e, i) => <ExerciseView key={e.id} ex={e} index={i} courseId={lang} topicId={topic.id} />)}
       </section>
 
       <section className="card" aria-labelledby="sum-h">
@@ -227,7 +229,7 @@ export function Lesson() {
 
       <nav className="pager" aria-label="Lessons">
         {prev ? <Link to={`/lesson/${prev.id}`}>← {prev.title}</Link> : <span />}
-        {next ? <Link to={`/lesson/${next.id}`}>{next.title} →</Link> : <Link to="/learn">All learning paths →</Link>}
+        {next ? <Link to={`/lesson/${next.id}`}>{next.title} →</Link> : <Link to={home}>All learning paths →</Link>}
       </nav>
       </article>
       <nav className="outline" aria-label="On this page">
@@ -235,5 +237,6 @@ export function Lesson() {
         <ol>{outline.map((o) => <li key={o.id}><a href={`#${o.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(o.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{o.label}</a></li>)}</ol>
       </nav>
     </div>
+    </CodeLang.Provider>
   );
 }

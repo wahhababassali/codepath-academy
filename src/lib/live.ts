@@ -21,6 +21,7 @@ export interface PlayerDoc {
   joinedAt: number;
   answered: number;
   correct: number;
+  answers: number[];
   finished: boolean;
   score: number;
   total: number;
@@ -59,8 +60,8 @@ export interface LiveBackend {
   watchPlayers(id: string, cb: (p: PlayerDoc[]) => void, onError: (e: unknown) => void): Unsub;
   join(room: RoomDoc, uid: string, name: string): Promise<void>;
   leave(roomId: string, uid: string): Promise<void>;
-  progress(roomId: string, uid: string, answered: number, correct: number): Promise<void>;
-  finish(roomId: string, uid: string, r: { answered: number; correct: number; total: number; ms: number }): Promise<void>;
+  progress(roomId: string, uid: string, answered: number, correct: number, answers: number[]): Promise<void>;
+  finish(roomId: string, uid: string, r: { answered: number; correct: number; total: number; ms: number; answers: number[] }): Promise<void>;
   setStart(roomId: string, startAt: number): Promise<void>;
   endRoom(roomId: string): Promise<void>;
   myRooms(uid: string): Promise<MyRoom[]>;

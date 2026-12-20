@@ -1,0 +1,855 @@
+{
+  "id": "py1-t2",
+  "language": "python",
+  "level": 1,
+  "order": 2,
+  "title": "Variables, numbers and text",
+  "summary": "Store values in variables, learn the basic types, and do maths and text work with operators and f-strings.",
+  "minutes": 25,
+  "objectives": [
+    "Create variables with assignment and follow Python's naming rules.",
+    "Tell int, float, str and bool apart and check a type with type().",
+    "Use + - * / // % ** and explain the order of operations.",
+    "Print values and calculations with f-strings.",
+    "Update variables with shortcuts such as += and *=."
+  ],
+  "intro": [
+    "Programs are all about remembering things: a score, a name, a price. Variables are how Python remembers them.",
+    "In this lesson you will store values, learn the basic kinds of value, and do arithmetic. By the end you will be able to write small calculators that print neat results."
+  ],
+  "sections": [
+    {
+      "heading": "Variables: names for values",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **variable** is a name that points to a value. Think of it as a labelled box. You write the label, an equals sign, and the value you want to keep. This is called an **assignment**."
+        },
+        {
+          "type": "code",
+          "code": "name = \"Mia\"\nage = 12\nprint(name)\nprint(age)",
+          "caption": "Output:\nMia\n12"
+        },
+        {
+          "type": "p",
+          "text": "The `=` sign does not mean \"is equal to\" like in maths. It means \"store the value on the right under the name on the left\". Python first works out the right-hand side, then stores the result."
+        },
+        {
+          "type": "p",
+          "text": "You can change what a variable holds at any time by assigning again. The old value is simply forgotten."
+        },
+        {
+          "type": "code",
+          "code": "score = 5\nscore = score + 1\nprint(score)   # 6",
+          "caption": "The right side is worked out first: 5 + 1, and the answer 6 is stored back in score."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Pick names that describe the value, like `price` or `player_name`. Future you will thank you."
+        }
+      ]
+    },
+    {
+      "heading": "Naming rules",
+      "body": [
+        {
+          "type": "p",
+          "text": "Python is strict about what you may call a variable. Follow these rules and you will never see a naming error:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Use only letters, digits and underscores `_`. No spaces and no dashes.",
+            "A name cannot start with a digit. `score1` is fine, `1score` is not.",
+            "Names are case sensitive. `score`, `Score` and `SCORE` are three different variables.",
+            "You cannot use a **keyword** such as `if`, `for`, `class` or `True` as a name. Python already uses those words."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "By convention, Python programmers write names in lowercase with underscores between words, for example `total_price`. This style is called **snake_case**."
+        },
+        {
+          "type": "code",
+          "code": "total_price = 9.99      # good\nplayer_name = \"Ana\"    # good\n# my score = 3        # bad: space\n# 2fast = 1           # bad: starts with a digit"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Using a name before you assign it gives a `NameError`. A misspelled or wrongly capitalised name causes the same error."
+        }
+      ]
+    },
+    {
+      "heading": "The four basic types",
+      "body": [
+        {
+          "type": "p",
+          "text": "Every value in Python has a **type**. For now you need four of them."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Type",
+            "Meaning",
+            "Examples"
+          ],
+          "rows": [
+            [
+              "`int`",
+              "Whole numbers",
+              "`7`, `-3`, `0`"
+            ],
+            [
+              "`float`",
+              "Numbers with a decimal point",
+              "`3.5`, `-0.25`, `2.0`"
+            ],
+            [
+              "`str`",
+              "Text, written in quotes",
+              "`\"hello\"`, `'42'`"
+            ],
+            [
+              "`bool`",
+              "Truth values",
+              "`True`, `False`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Notice that `2.0` is a float even though it looks whole, and `\"42\"` is a string because of the quotes. The type decides what you are allowed to do with the value."
+        },
+        {
+          "type": "p",
+          "text": "You can ask Python for the type of any value with `type()`. This is handy when something behaves strangely."
+        },
+        {
+          "type": "code",
+          "code": "print(type(42))\nprint(type(4.2))\nprint(type(\"42\"))\nprint(type(True))",
+          "caption": "Output:\n<class 'int'>\n<class 'float'>\n<class 'str'>\n<class 'bool'>"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "`True` and `False` start with a capital letter. `true` is just an unknown name to Python."
+        }
+      ]
+    },
+    {
+      "heading": "Doing maths with operators",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **operator** is a symbol that does something to values. Python has seven arithmetic operators."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Operator",
+            "Name",
+            "Example",
+            "Result"
+          ],
+          "rows": [
+            [
+              "`+`",
+              "Add",
+              "`7 + 2`",
+              "`9`"
+            ],
+            [
+              "`-`",
+              "Subtract",
+              "`7 - 2`",
+              "`5`"
+            ],
+            [
+              "`*`",
+              "Multiply",
+              "`7 * 2`",
+              "`14`"
+            ],
+            [
+              "`/`",
+              "Divide (always a float)",
+              "`7 / 2`",
+              "`3.5`"
+            ],
+            [
+              "`//`",
+              "Floor division (drops the remainder)",
+              "`7 // 2`",
+              "`3`"
+            ],
+            [
+              "`%`",
+              "Modulo (the remainder)",
+              "`7 % 2`",
+              "`1`"
+            ],
+            [
+              "`**`",
+              "Power",
+              "`2 ** 3`",
+              "`8`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Regular `/` always gives a float, even when the answer is whole: `10 / 2` is `5.0`. Use `//` when you want a whole-number answer. `%` is useful for questions like \"how many are left over?\" or \"is this number even?\"."
+        },
+        {
+          "type": "p",
+          "text": "The `+` and `*` signs also work on text. `+` joins two strings, and `*` repeats a string."
+        },
+        {
+          "type": "code",
+          "code": "print(\"Hello, \" + \"world\")\nprint(\"ha\" * 3)",
+          "caption": "Output:\nHello, world\nhahaha"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Floats are stored approximately. `0.1 + 0.2` gives `0.30000000000000004`. This is normal for every programming language, not a bug in Python."
+        }
+      ]
+    },
+    {
+      "heading": "Order of operations",
+      "body": [
+        {
+          "type": "p",
+          "text": "When an expression has several operators, Python follows the same order you learned in maths class. From first to last:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Brackets `( )`",
+            "Power `**`",
+            "Multiply, divide, floor divide, modulo: `*  /  //  %`",
+            "Add and subtract: `+  -`"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Operators at the same level are worked out from left to right. So `10 - 4 - 3` is `(10 - 4) - 3`, which is `3`."
+        },
+        {
+          "type": "code",
+          "code": "print(2 + 3 * 4)     # 14, multiplication first\nprint((2 + 3) * 4)   # 20, brackets first"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "When in doubt, add brackets. They cost nothing and make your intention clear to the next reader."
+        }
+      ]
+    },
+    {
+      "heading": "Printing values with f-strings",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **f-string** lets you put variables right inside text. Write an `f` before the opening quote, and put any value or calculation inside curly braces `{ }`."
+        },
+        {
+          "type": "code",
+          "code": "name = \"Mia\"\nage = 12\nprint(f\"{name} is {age} years old.\")\nprint(f\"Next year: {age + 1}\")",
+          "caption": "Output:\nMia is 12 years old.\nNext year: 13"
+        },
+        {
+          "type": "p",
+          "text": "Anything inside the braces is worked out first, then turned into text. This is much easier than joining pieces with `+` and `str()`."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "f-strings need Python 3.6 or newer. Everything here works in Python 3.12 and later."
+        }
+      ]
+    },
+    {
+      "heading": "Updating a variable: augmented assignment",
+      "body": [
+        {
+          "type": "p",
+          "text": "Changing a variable based on its own value is so common that Python has a shortcut. `x += 1` means `x = x + 1`."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Shortcut",
+            "Same as"
+          ],
+          "rows": [
+            [
+              "`x += 5`",
+              "`x = x + 5`"
+            ],
+            [
+              "`x -= 5`",
+              "`x = x - 5`"
+            ],
+            [
+              "`x *= 5`",
+              "`x = x * 5`"
+            ],
+            [
+              "`x /= 5`",
+              "`x = x / 5`"
+            ],
+            [
+              "`x //= 5`",
+              "`x = x // 5`"
+            ],
+            [
+              "`x %= 5`",
+              "`x = x % 5`"
+            ],
+            [
+              "`x **= 2`",
+              "`x = x ** 2`"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "coins = 10\ncoins += 5\ncoins *= 2\nprint(coins)   # 30"
+        },
+        {
+          "type": "p",
+          "text": "The variable must already exist before you update it this way. Python needs something to add to."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py1-t2-e1",
+      "title": "Variables and changing them",
+      "description": "Store values of different types, then update one.",
+      "code": "name = \"Mia\"\nage = 12\nheight = 1.5\nis_student = True\nprint(name, age, height, is_student)\nage = age + 1\nprint(name, \"is now\", age)",
+      "runnable": true,
+      "expectedOutput": "Mia 12 1.5 True\nMia is now 13",
+      "lineByLine": [
+        {
+          "lines": "1-4",
+          "text": "Four variables, one of each basic type."
+        },
+        {
+          "lines": "5",
+          "text": "`print()` can show several values separated by spaces."
+        },
+        {
+          "lines": "6-7",
+          "text": "Assigning again replaces the old value of `age`."
+        }
+      ]
+    },
+    {
+      "id": "py1-t2-e2",
+      "title": "The arithmetic operators",
+      "description": "Try every operator on the same two numbers.",
+      "code": "a = 17\nb = 5\nprint(f\"{a} + {b} = {a + b}\")\nprint(f\"{a} - {b} = {a - b}\")\nprint(f\"{a} * {b} = {a * b}\")\nprint(f\"{a} / {b} = {a / b}\")\nprint(f\"{a} // {b} = {a // b}\")\nprint(f\"{a} % {b} = {a % b}\")\nprint(f\"2 ** 10 = {2 ** 10}\")",
+      "runnable": true,
+      "expectedOutput": "17 + 5 = 22\n17 - 5 = 12\n17 * 5 = 85\n17 / 5 = 3.4\n17 // 5 = 3\n17 % 5 = 2\n2 ** 10 = 1024",
+      "lineByLine": [
+        {
+          "lines": "3-5",
+          "text": "The basic three give whole numbers."
+        },
+        {
+          "lines": "6",
+          "text": "`/` gives a decimal answer."
+        },
+        {
+          "lines": "7-8",
+          "text": "5 fits into 17 three times with 2 left over: `//` gives the 3, `%` gives the 2."
+        },
+        {
+          "lines": "9",
+          "text": "`**` raises 2 to the power of 10."
+        }
+      ]
+    },
+    {
+      "id": "py1-t2-e3",
+      "title": "Order of operations and types",
+      "description": "See brackets change the answer and check some types.",
+      "code": "print(2 + 3 * 4)\nprint((2 + 3) * 4)\nprint(10 - 4 - 3)\nprint(type(10 / 2))\nprint(type(10 // 2))",
+      "runnable": true,
+      "expectedOutput": "14\n20\n3\n<class 'float'>\n<class 'int'>",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Multiplication happens before addition."
+        },
+        {
+          "lines": "2",
+          "text": "Brackets go first."
+        },
+        {
+          "lines": "3",
+          "text": "Same-level operators run left to right."
+        },
+        {
+          "lines": "4-5",
+          "text": "`/` always makes a float, `//` on two ints makes an int."
+        }
+      ]
+    },
+    {
+      "id": "py1-t2-e4",
+      "title": "Shortcuts and f-strings",
+      "description": "Update a variable step by step and print with f-strings.",
+      "code": "score = 10\nscore += 5\nscore *= 2\nscore -= 4\nscore //= 3\nprint(f\"Score: {score}\")\nprice = 3.5\nqty = 4\nprint(f\"{qty} items cost {price * qty}\")\nprint(\"ha\" * 3)",
+      "runnable": true,
+      "expectedOutput": "Score: 8\n4 items cost 14.0\nhahaha",
+      "lineByLine": [
+        {
+          "lines": "1-5",
+          "text": "`score` goes 10, 15, 30, 26, then 8."
+        },
+        {
+          "lines": "6",
+          "text": "The f-string puts the final value into the text."
+        },
+        {
+          "lines": "9",
+          "text": "A float times an int gives a float, so the total is `14.0`."
+        },
+        {
+          "lines": "10",
+          "text": "`*` repeats text."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Breaking the naming rules",
+      "wrong": "my score = 10\n2fast = 5\nclass = \"A\"",
+      "fix": "my_score = 10\nfast2 = 5\nclass_name = \"A\"",
+      "explanation": "Names cannot contain spaces, start with a digit or be a keyword like class. Use underscores between words."
+    },
+    {
+      "title": "Wrong capitalisation",
+      "wrong": "total = 5\nprint(Total)   # NameError",
+      "fix": "total = 5\nprint(total)",
+      "explanation": "Python is case sensitive. Total and total are different names, and Total was never created."
+    },
+    {
+      "title": "Expecting / to give a whole number",
+      "wrong": "pages = 10 / 2\nprint(pages)   # 5.0",
+      "fix": "pages = 10 // 2\nprint(pages)   # 5",
+      "explanation": "The / operator always returns a float. Use // when you need a whole number."
+    },
+    {
+      "title": "Updating a variable that does not exist yet",
+      "wrong": "count += 1   # NameError",
+      "fix": "count = 0\ncount += 1",
+      "explanation": "+= needs an existing value to add to. Give the variable a starting value first."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py1-t2-x1",
+      "title": "Seconds in a day",
+      "prompt": "Use the variables to work out and print the seconds in one day, in the form `Seconds in a day: 86400`.",
+      "starterCode": "hours = 24\nminutes = 60\nseconds = 60\n# work out and print the answer here\n",
+      "expectedOutput": "Seconds in a day: 86400",
+      "hint": "Multiply the three variables together, then print with an f-string.",
+      "solution": "hours = 24\nminutes = 60\nseconds = 60\ntotal = hours * minutes * seconds\nprint(f\"Seconds in a day: {total}\")"
+    },
+    {
+      "id": "py1-t2-x2",
+      "title": "Average of three scores",
+      "prompt": "Work out the average of the three scores and print it in the form `Average: 80.0`.",
+      "starterCode": "a = 80\nb = 90\nc = 70\n# print the average here\n",
+      "expectedOutput": "Average: 80.0",
+      "hint": "Add the scores inside brackets before dividing by 3.",
+      "solution": "a = 80\nb = 90\nc = 70\naverage = (a + b + c) / 3\nprint(f\"Average: {average}\")"
+    },
+    {
+      "id": "py1-t2-x3",
+      "title": "Hours and minutes",
+      "prompt": "Read a number of minutes as a whole number. Print the hours and the leftover minutes on two lines, like `Hours: 2` and `Minutes: 15`.",
+      "starterCode": "total = int(input())\n# print the hours and the leftover minutes\n",
+      "expectedOutput": "Hours: 2\nMinutes: 15",
+      "hint": "Use // 60 for the hours and % 60 for what is left over.",
+      "solution": "total = int(input())\nprint(f\"Hours: {total // 60}\")\nprint(f\"Minutes: {total % 60}\")",
+      "stdin": "135\n"
+    }
+  ],
+  "summaryPoints": [
+    "A variable is a name for a value, created with = (assignment).",
+    "Names use letters, digits and underscores, cannot start with a digit, are case sensitive and cannot be keywords.",
+    "The basic types are int, float, str and bool. type() tells you which one a value has.",
+    "The operators are + - * / // % **. Division with / always gives a float.",
+    "Python works out brackets first, then **, then * / // %, then + -.",
+    "f\"{x}\" puts values and calculations inside text, and += -= *= and friends update a variable in place."
+  ],
+  "nextStep": "You can now store and calculate with values. In the next lesson you will make programs listen as well: reading what the user types and converting it into numbers.",
+  "quiz": [
+    {
+      "id": "py1-t2-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which line stores the number 5 in a variable called score?",
+      "options": [
+        "score = 5",
+        "5 = score",
+        "score == 5",
+        "store score 5"
+      ],
+      "answer": 0,
+      "explanation": "Assignment puts the name on the left of = and the value on the right."
+    },
+    {
+      "id": "py1-t2-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which of these is a valid variable name?",
+      "options": [
+        "2total",
+        "my-score",
+        "total_2",
+        "for"
+      ],
+      "answer": 2,
+      "explanation": "Names cannot start with a digit, contain dashes or be keywords such as for. Underscores and digits after the first character are fine."
+    },
+    {
+      "id": "py1-t2-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(7 // 2)",
+      "options": [
+        "3.5",
+        "3",
+        "4",
+        "1"
+      ],
+      "answer": 1,
+      "explanation": "// is floor division. 2 fits into 7 three times, and the remainder is dropped.",
+      "verified": true
+    },
+    {
+      "id": "py1-t2-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(7 % 2)",
+      "options": [
+        "3",
+        "0.5",
+        "2",
+        "1"
+      ],
+      "answer": 3,
+      "explanation": "% gives the remainder. 7 divided by 2 is 3 with 1 left over.",
+      "verified": true
+    },
+    {
+      "id": "py1-t2-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(2 ** 3)",
+      "options": [
+        "8",
+        "6",
+        "9",
+        "23"
+      ],
+      "answer": 0,
+      "explanation": "** is the power operator, so 2 ** 3 means 2 * 2 * 2.",
+      "verified": true
+    },
+    {
+      "id": "py1-t2-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(2 + 3 * 4)",
+      "options": [
+        "20",
+        "24",
+        "14",
+        "9"
+      ],
+      "answer": 2,
+      "explanation": "Multiplication happens before addition: 3 * 4 is 12, then 2 + 12 is 14.",
+      "verified": true
+    },
+    {
+      "id": "py1-t2-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(10 / 2)",
+      "options": [
+        "5",
+        "5.0",
+        "2",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "/ always returns a float, even when the answer is a whole number.",
+      "verified": true
+    },
+    {
+      "id": "py1-t2-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "x = 4\nx += 3\nx *= 2\nprint(x)",
+      "options": [
+        "7",
+        "11",
+        "10",
+        "14"
+      ],
+      "answer": 3,
+      "explanation": "x goes from 4 to 7, then 7 * 2 gives 14.",
+      "verified": true
+    },
+    {
+      "id": "py1-t2-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(f\"{3 + 4} apples\")",
+      "options": [
+        "3 + 4 apples",
+        "34 apples",
+        "7 apples",
+        "Error"
+      ],
+      "answer": 2,
+      "explanation": "The calculation inside the braces is worked out first, giving 7.",
+      "verified": true
+    },
+    {
+      "id": "py1-t2-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(\"ab\" * 3)",
+      "options": [
+        "ababab",
+        "ab3",
+        "ab ab ab",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "* repeats a string the given number of times.",
+      "verified": true
+    },
+    {
+      "id": "py1-t2-q11",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code fail?",
+      "code": "my score = 10\nprint(my score)",
+      "options": [
+        "10 is not a valid number",
+        "Variable names cannot contain spaces",
+        "= must be ==",
+        "score needs quotes"
+      ],
+      "answer": 1,
+      "explanation": "A name is one word. Write my_score instead."
+    },
+    {
+      "id": "py1-t2-q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code raises a NameError. Why?",
+      "code": "total = 5\nprint(Total)",
+      "options": [
+        "print cannot show numbers",
+        "total must be a string",
+        "5 is too small",
+        "Python is case sensitive, so Total is not the same name as total"
+      ],
+      "answer": 3,
+      "explanation": "Only total was created. Total is a different, unknown name."
+    },
+    {
+      "id": "py1-t2-q13",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is the value of b after the last line?",
+      "code": "a = 5\nb = a\na = 9",
+      "options": [
+        "9",
+        "14",
+        "5",
+        "0"
+      ],
+      "answer": 2,
+      "explanation": "b = a copies the value 5 at that moment. Changing a later does not change b."
+    },
+    {
+      "id": "py1-t2-q14",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What is the value of n after the last line?",
+      "code": "n = 20\nn //= 3\nn %= 4",
+      "options": [
+        "2",
+        "6",
+        "20",
+        "4"
+      ],
+      "answer": 0,
+      "explanation": "20 // 3 is 6, then 6 % 4 is 2 (6 divided by 4 is 1 with 2 left over)."
+    },
+    {
+      "id": "py1-t2-q15",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You have minutes = 150. Which expression gives the whole number of hours?",
+      "options": [
+        "minutes / 60",
+        "minutes // 60",
+        "minutes % 60",
+        "minutes * 60"
+      ],
+      "answer": 1,
+      "explanation": "150 // 60 is 2. Plain / would give 2.5, and % would give the 30 minutes left over."
+    },
+    {
+      "id": "py1-t2-q16",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which expression correctly finds the average of a and b?",
+      "options": [
+        "a + b / 2",
+        "a + b // 2",
+        "a / 2 + b",
+        "(a + b) / 2"
+      ],
+      "answer": 3,
+      "explanation": "Without brackets, the division would happen first and only b would be halved."
+    },
+    {
+      "id": "py1-t2-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does print(0.1 + 0.2) show, and why?",
+      "options": [
+        "0.3, because Python rounds for you",
+        "0.30, because floats have two decimals",
+        "0.30000000000000004, because floats are stored approximately",
+        "An error, because 0.1 is a string"
+      ],
+      "answer": 2,
+      "explanation": "Computers store decimals in binary, so some values are tiny bit off. It is normal in every language."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "variable",
+      "definition": "A name that refers to a stored value.",
+      "example": "score = 10",
+      "category": "Syntax"
+    },
+    {
+      "term": "assignment",
+      "definition": "Storing a value in a variable with the = sign.",
+      "example": "age = 12",
+      "category": "Syntax"
+    },
+    {
+      "term": "keyword",
+      "definition": "A word Python reserves for itself, so it cannot be used as a variable name.",
+      "example": "if, for, class",
+      "category": "Syntax"
+    },
+    {
+      "term": "snake_case",
+      "definition": "The Python style of writing names in lowercase with underscores between words.",
+      "example": "total_price",
+      "category": "Syntax"
+    },
+    {
+      "term": "operator",
+      "definition": "A symbol that performs an operation on values.",
+      "example": "+",
+      "category": "Syntax"
+    },
+    {
+      "term": "floor division",
+      "definition": "Division with // that drops the remainder and keeps only the whole part.",
+      "example": "7 // 2",
+      "category": "Syntax"
+    },
+    {
+      "term": "modulo",
+      "definition": "The % operator, which gives the remainder after division.",
+      "example": "7 % 2",
+      "category": "Syntax"
+    },
+    {
+      "term": "exponent",
+      "definition": "The ** operator, which raises a number to a power.",
+      "example": "2 ** 3",
+      "category": "Syntax"
+    },
+    {
+      "term": "operator precedence",
+      "definition": "The order in which Python works out operators: brackets, then **, then * / // %, then + -.",
+      "example": "2 + 3 * 4",
+      "category": "Syntax"
+    },
+    {
+      "term": "augmented assignment",
+      "definition": "A shortcut that updates a variable using its own value.",
+      "example": "x += 1",
+      "category": "Syntax"
+    },
+    {
+      "term": "integer",
+      "definition": "A whole number without decimals. Its type is int.",
+      "example": "42",
+      "category": "Types"
+    },
+    {
+      "term": "float",
+      "definition": "A number with a decimal point. Its type is float.",
+      "example": "3.5",
+      "category": "Types"
+    },
+    {
+      "term": "string",
+      "definition": "Text written between quotes. Its type is str.",
+      "example": "\"hello\"",
+      "category": "Types"
+    },
+    {
+      "term": "boolean",
+      "definition": "A value that is either True or False. Its type is bool.",
+      "example": "True",
+      "category": "Types"
+    },
+    {
+      "term": "type()",
+      "definition": "A function that tells you the type of a value.",
+      "example": "type(3.5)",
+      "category": "Methods"
+    },
+    {
+      "term": "f-string",
+      "definition": "A string starting with f that holds values and calculations inside curly braces.",
+      "example": "f\"{a + b}\"",
+      "category": "Syntax"
+    }
+  ]
+}

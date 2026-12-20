@@ -1,0 +1,356 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Check and initialize Git repository",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"where git && (git -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" rev-parse --is-inside-work-tree >nul 2>&1 || git -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" init) && git -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" status --short --branch"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Find Git executable on D drive",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"where /r D:\\ git.exe"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Initialize project Git repository",
+			"type": "shell",
+			"command": "\"D:\\Program Files\\Git\\cmd\\git.exe\"",
+			"args": [
+				"-C",
+				"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy",
+				"init"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Initialize Git via short path",
+			"type": "shell",
+			"command": "D:\\PROGRA~1\\Git\\cmd\\git.exe",
+			"args": [
+				"-C",
+				"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy",
+				"init"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Initialize Git with quoted executable",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"\"\"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" init\""
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Verify Git repository status",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"\"\"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" status --short --branch\""
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Inspect Git before pushing",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"\"\"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" status --short --branch && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" remote -v && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" log -1 --oneline && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" ls-files | findstr /i \"\\.env\"\""
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Push main to GitHub",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"\"\"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" push -u origin main\""
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check GitHub auth tools",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"where gh 2>nul & where git-credential-manager 2>nul & \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" status --short --branch & \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" ls-remote --heads origin"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Locate Git credential manager",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"where /r \"D:\\Program Files\\Git\" git-credential-manager.exe"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check Git credential manager options",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"\"D:\\Program Files\\Git\\ucrt64\\bin\\git-credential-manager.exe\" --help"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Read Git credential manager help",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"set \"PATH=D:\\Program Files\\Git\\cmd;D:\\Program Files\\Git\\ucrt64\\bin;%PATH%\" && \"D:\\Program Files\\Git\\ucrt64\\bin\\git-credential-manager.exe\" --help"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check credential manager commands",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"set \"PATH=D:\\Program Files\\Git\\cmd;D:\\Program Files\\Git\\ucrt64\\bin;%PATH%\" && git-credential-manager.exe --version && git-credential-manager.exe --help"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check GitHub auth options",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"set \"PATH=D:\\Program Files\\Git\\cmd;D:\\Program Files\\Git\\ucrt64\\bin;%PATH%\" && git-credential-manager.exe github --help"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check GitHub login options",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"set \"PATH=D:\\Program Files\\Git\\cmd;D:\\Program Files\\Git\\ucrt64\\bin;%PATH%\" && git-credential-manager.exe github login --help"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Authenticate GitHub for push",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"set \"PATH=D:\\Program Files\\Git\\cmd;D:\\Program Files\\Git\\ucrt64\\bin;%PATH%\" && git-credential-manager.exe github login --device"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Start text-mode GitHub auth",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"set \"PATH=D:\\Program Files\\Git\\cmd;D:\\Program Files\\Git\\ucrt64\\bin;%PATH%\" && git-credential-manager.exe --no-ui github login --device"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Request fresh GitHub device code",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"set \"PATH=D:\\Program Files\\Git\\cmd;D:\\Program Files\\Git\\ucrt64\\bin;%PATH%\" && git-credential-manager.exe --no-ui github login --device --force"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Push project to GitHub",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"set \"PATH=D:\\Program Files\\Git\\cmd;D:\\Program Files\\Git\\ucrt64\\bin;%PATH%\" && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" push -u origin main"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Retry push to GitHub",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"set \"PATH=D:\\Program Files\\Git\\cmd;D:\\Program Files\\Git\\ucrt64\\bin;%PATH%\" && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" push -u origin main"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Push and verify GitHub main",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"set \"PATH=D:\\Program Files\\Git\\cmd;D:\\Program Files\\Git\\ucrt64\\bin;%PATH%\" && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" push -u origin main && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" status --short --branch"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Push main branch to origin",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"push",
+				"-u",
+				"origin",
+				"main"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Push main and verify status",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/d",
+				"/s",
+				"/c",
+				"\"\"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" push -u origin main && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" status --short --branch\""
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify pushed auth revision",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"set \"PATH=D:\\Program Files\\Git\\cmd;D:\\Program Files\\Git\\ucrt64\\bin;%PATH%\" && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" status --short --branch && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" rev-parse HEAD && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" remote -v && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" show HEAD:src/pages/Auth.tsx | findstr /i \"Continue with Google Continue with GitHub\" && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" show HEAD:src/lib/auth.tsx | findstr /i \"GoogleAuthProvider GithubAuthProvider signInWithGitHub\""
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Verify GitHub branch contents",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"set \"PATH=D:\\Program Files\\Git\\cmd;D:\\Program Files\\Git\\ucrt64\\bin;%PATH%\" && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" log -1 --format=\"%H %ci %s\" && \"D:\\Program Files\\Git\\cmd\\git.exe\" ls-remote \"https://github.com/wahhababassali/codepath-academy.git\" refs/heads/main"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Inspect deployment configuration",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"\"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" remote -v && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" ls-files .github firebase.json vercel.json netlify.toml package.json vite.config.ts README.md && \"D:\\Program Files\\Git\\cmd\\git.exe\" -C \"D:\\LOGGER PC\\WEB_DEV_PROJETCS\\codepath-academy\" branch --show-current"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check Netlify CLI setup",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"where netlify 2>nul & if exist .netlify\\state.json (echo NETLIFY_LINKED) else (echo NOT_LINKED) & for %V in (VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_STORAGE_BUCKET VITE_FIREBASE_MESSAGING_SENDER_ID VITE_FIREBASE_APP_ID) do @findstr /b /c:\"%V=\" .env.local >nul && echo %V=present || echo %V=missing"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Check Vercel project access",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"where vercel 2>nul & where npm 2>nul & if exist .vercel\\project.json (echo VERCEL_LINKED) else (echo NOT_LINKED)"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Start Vercel CLI authorization",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"npx --yes vercel@latest login"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+	]
+}

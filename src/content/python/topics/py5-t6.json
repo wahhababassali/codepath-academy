@@ -1,0 +1,793 @@
+{
+  "id": "py5-t6",
+  "language": "python",
+  "level": 5,
+  "order": 6,
+  "title": "Automating tasks and scripts",
+  "summary": "Turn Python into a helper that reads arguments, manages files and folders, logs what it does and runs on a schedule.",
+  "minutes": 45,
+  "objectives": [
+    "Read command-line arguments with sys.argv and argparse.",
+    "Create, list, rename, copy, move and delete files with pathlib and shutil.",
+    "Visit every file in a folder tree with os.walk.",
+    "Write a small script that organises files.",
+    "Report progress with the logging module.",
+    "Use exit codes and explain how cron and Task Scheduler run scripts."
+  ],
+  "intro": [
+    "So far your programs ran when you pressed a button. A script is a program that does a chore for you: renaming photos, sorting downloads, making backups. Once it works, you can run it again and again, or let the computer run it on a schedule.",
+    "In this lesson you will give scripts inputs, work with files and folders safely, write messages with logging and report success or failure with an exit code. In this sandbox, every example builds its own folder and cleans up afterwards, so it runs anywhere."
+  ],
+  "sections": [
+    {
+      "heading": "Scripts and sys.argv",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **script** is a Python file you run to get a job done. On a real computer you start it in a terminal, such as `python greet.py Ana 3`. The words after the file name are **command-line arguments**."
+        },
+        {
+          "type": "p",
+          "text": "Python gives them to you in **`sys.argv`**, a list of strings. Item 0 is the script name. The real arguments start at item 1. In an online sandbox you cannot type arguments, so in this lesson we use a list of our own that looks like `sys.argv`."
+        },
+        {
+          "type": "code",
+          "code": "fake_argv = [\"greet.py\", \"Ana\", \"3\"]\nprint(fake_argv[1])\nprint(int(fake_argv[2]) + 1)",
+          "caption": "Output:\nAna\n4"
+        },
+        {
+          "type": "p",
+          "text": "Everything in `sys.argv` is text. That is why `int(...)` is needed for the 3. If the user types nothing, `argv[1]` does not exist and gives an `IndexError`, so check `len(argv)` first."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Write your script as a function `main(argv)` that takes the list. Then you can test it with a made-up list, and run it for real by passing `sys.argv`."
+        }
+      ]
+    },
+    {
+      "heading": "argparse: friendly command-line tools",
+      "body": [
+        {
+          "type": "p",
+          "text": "Handling `sys.argv` by hand gets messy. The **`argparse`** module does the hard work: it reads the arguments, converts them, adds defaults and even writes `--help` for you."
+        },
+        {
+          "type": "p",
+          "text": "You create a parser, describe the arguments and call `parse_args`. A word like `name` is a **positional** argument. A word starting with dashes, like `--times`, is an **option**. A switch such as `--shout` that is either on or off uses `action=\"store_true\"`."
+        },
+        {
+          "type": "code",
+          "code": "import argparse\n\nparser = argparse.ArgumentParser()\nparser.add_argument(\"name\")\nparser.add_argument(\"--times\", type=int, default=1)\nargs = parser.parse_args([\"Ana\", \"--times\", \"2\"])\nprint(args.name, args.times)",
+          "caption": "Output:\nAna 2"
+        },
+        {
+          "type": "p",
+          "text": "Normally you write `parser.parse_args()` with nothing inside, and argparse reads the real `sys.argv`. If you pass a **list**, as we do here, it parses that instead. This makes the code easy to test and lets it run in a sandbox."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "If the arguments are wrong, argparse prints a message and ends the program with exit code 2. That is useful in a real terminal, but it also means a bad list ends your sandbox program."
+        }
+      ]
+    },
+    {
+      "heading": "Files and folders with pathlib and shutil",
+      "body": [
+        {
+          "type": "p",
+          "text": "The **`pathlib`** module treats a location on disk as a **`Path`** object. You join parts with `/`, and ask questions with attributes such as `.name`, `.suffix` and `.stem`. Prefer **relative paths** like `Path(\"demo_files\")`, which start in the current folder."
+        },
+        {
+          "type": "code",
+          "code": "from pathlib import Path\n\np = Path(\"photos\") / \"cat.jpg\"\nprint(p.name, p.stem, p.suffix)",
+          "caption": "Output:\ncat.jpg cat .jpg"
+        },
+        {
+          "type": "p",
+          "text": "A Path can also act on the disk. `mkdir(exist_ok=True)` creates a folder, `write_text()` creates a file, `iterdir()` lists a folder, `glob(\"*.txt\")` finds files by pattern, `rename()` changes a name and `exists()` asks whether something is there."
+        },
+        {
+          "type": "p",
+          "text": "For bigger jobs use **`shutil`**: `shutil.copy(a, b)` copies a file, `shutil.move(a, b)` moves one and `shutil.rmtree(folder)` deletes a folder with everything inside. `rmtree` cannot be undone, so double-check the path."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Sort listings with `sorted()`. The operating system may return files in any order, and sorting makes your script behave the same every time."
+        },
+        {
+          "type": "p",
+          "text": "To visit a whole folder tree, use **`os.walk(root)`**. For each folder it gives you three things: the folder's path, a list of its sub-folder names and a list of its file names. It then goes into each sub-folder in turn."
+        }
+      ]
+    },
+    {
+      "heading": "A small file organiser",
+      "body": [
+        {
+          "type": "p",
+          "text": "Now put the pieces together. An organiser looks at each file in a folder, decides where it belongs from its extension and moves it into a matching sub-folder. Because you only need a dictionary, a loop and `shutil.move`, it is shorter than you might expect."
+        },
+        {
+          "type": "code",
+          "code": "from pathlib import Path\n\nKINDS = {\".jpg\": \"images\", \".txt\": \"docs\"}\nprint(KINDS.get(Path(\"a.JPG\").suffix.lower(), \"other\"))\nprint(KINDS.get(Path(\"notes\").suffix.lower(), \"other\"))",
+          "caption": "Output:\nimages\nother"
+        },
+        {
+          "type": "p",
+          "text": "`.get(key, default)` gives \"other\" when the extension is not in the dictionary, and `lower()` makes `.JPG` and `.jpg` the same. The full script is in the examples below. A good script is safe: it skips folders, creates target folders only if needed and, in this lesson, removes its practice files at the end."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Test a script that moves or deletes files on a copy of your data first. A small bug can move hundreds of files to the wrong place."
+        }
+      ]
+    },
+    {
+      "heading": "Logging and exit codes",
+      "body": [
+        {
+          "type": "p",
+          "text": "Scripts often run without anyone watching, so they must report what happened. `print` works, but the **`logging`** module is better. Each message has a **log level**: DEBUG, INFO, WARNING, ERROR and CRITICAL, from least to most serious."
+        },
+        {
+          "type": "p",
+          "text": "A **handler** decides where messages go. `logging.StreamHandler(sys.stdout)` sends them to the screen, and `logging.FileHandler(\"app.log\")` would write them to a file. A **Formatter** controls the look. Setting a level hides everything less serious."
+        },
+        {
+          "type": "code",
+          "code": "import logging, sys\n\nlog = logging.getLogger(\"demo\")\nlog.propagate = False\nlog.setLevel(logging.INFO)\nlog.addHandler(logging.StreamHandler(sys.stdout))\nlog.info(\"hello\")\nlog.debug(\"hidden\")",
+          "caption": "Output:\nhello"
+        },
+        {
+          "type": "p",
+          "text": "When a script ends, it hands the system an **exit code**. `0` means success and any other number means a problem, often `1` for a general failure and `2` for wrong usage. Call `sys.exit(code)` to choose it. Other tools, such as a scheduler or a shell script, read this number to see whether your script worked."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Write `logger.info(\"read %d files\", n)` rather than building the string yourself. Logging only formats the message if it will really be shown."
+        }
+      ]
+    },
+    {
+      "heading": "Running scripts on a schedule",
+      "body": [
+        {
+          "type": "p",
+          "text": "The real power of scripts is that nobody has to start them. Every operating system has a scheduler. On Linux and macOS it is **cron**; on Windows it is **Task Scheduler**."
+        },
+        {
+          "type": "p",
+          "text": "A cron entry has five fields followed by the command: minute, hour, day of month, month and day of week. A star means \"every\". For example `30 2 * * * python /home/me/backup.py` runs the backup every day at 02:30, and `0 9 * * 1 python report.py` runs a report every Monday at 09:00. You edit your entries with `crontab -e`."
+        },
+        {
+          "type": "p",
+          "text": "Task Scheduler does the same with a window: you choose a trigger (daily, at start-up, at log-on), an action (the Python program and the script file) and the folder to start in. You cannot try either in an online sandbox, but you can prepare for it."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A scheduled script runs with no one to read its screen. Use absolute paths, log to a file and return a clear exit code, so you can find out later what happened."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py5-t6-e1",
+      "title": "Reading arguments from a list",
+      "description": "A list stands in for sys.argv, so the idea runs in a sandbox.",
+      "code": "import sys\n\nfake_argv = [\"greet.py\", \"Ana\", \"3\"]\n\nscript = fake_argv[0]\nname = fake_argv[1]\ntimes = int(fake_argv[2])\n\nprint(\"script:\", script)\nfor i in range(times):\n    print(\"Hello,\", name)\nprint(type(sys.argv).__name__, len(sys.argv) >= 1)",
+      "runnable": true,
+      "expectedOutput": "script: greet.py\nHello, Ana\nHello, Ana\nHello, Ana\nlist True",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "A made-up argv: script name first, then the arguments."
+        },
+        {
+          "lines": "5-7",
+          "text": "Pick the pieces by index. Everything arrives as text, so convert the count with int()."
+        },
+        {
+          "lines": "9-11",
+          "text": "Use the values like any other variables."
+        },
+        {
+          "lines": "12",
+          "text": "The real sys.argv is a list. It always has at least the script name."
+        }
+      ]
+    },
+    {
+      "id": "py5-t6-e2",
+      "title": "argparse with parse_args(list)",
+      "description": "Passing a list to parse_args lets you test a command-line tool without a terminal.",
+      "code": "import argparse\n\nparser = argparse.ArgumentParser(description=\"Greet someone\")\nparser.add_argument(\"name\")\nparser.add_argument(\"--times\", type=int, default=1)\nparser.add_argument(\"--shout\", action=\"store_true\")\n\nargs = parser.parse_args([\"Ana\", \"--times\", \"2\", \"--shout\"])\nfor _ in range(args.times):\n    text = \"Hello, \" + args.name\n    print(text.upper() if args.shout else text)\n\nargs = parser.parse_args([\"Bo\"])\nprint(args.name, args.times, args.shout)",
+      "runnable": true,
+      "expectedOutput": "HELLO, ANA\nHELLO, ANA\nBo 1 False",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "Create the parser."
+        },
+        {
+          "lines": "4-6",
+          "text": "A positional name, a --times option converted to int, and a --shout switch."
+        },
+        {
+          "lines": "8",
+          "text": "Parse a list instead of the real command line."
+        },
+        {
+          "lines": "9-11",
+          "text": "Use the results as attributes of args."
+        },
+        {
+          "lines": "13-14",
+          "text": "With fewer words the defaults apply: times is 1, shout is False."
+        }
+      ]
+    },
+    {
+      "id": "py5-t6-e3",
+      "title": "Create, list and rename files with pathlib",
+      "description": "A folder is made, filled, listed, renamed in and removed again.",
+      "code": "from pathlib import Path\nimport shutil\n\nfolder = Path(\"demo_files\")\nfolder.mkdir(exist_ok=True)\n\n(folder / \"notes.txt\").write_text(\"hello\")\n(folder / \"b.txt\").write_text(\"bee\")\n(folder / \"a.txt\").write_text(\"ay\")\n\nfor p in sorted(folder.iterdir()):\n    print(p.name, p.stat().st_size)\n\n(folder / \"notes.txt\").rename(folder / \"old_notes.txt\")\nprint(sorted(p.name for p in folder.glob(\"*.txt\")))\nprint((folder / \"a.txt\").exists(), (folder / \"zzz.txt\").exists())\n\nshutil.rmtree(folder)\nprint(folder.exists())",
+      "runnable": true,
+      "expectedOutput": "a.txt 2\nb.txt 3\nnotes.txt 5\n['a.txt', 'b.txt', 'old_notes.txt']\nTrue False\nFalse",
+      "lineByLine": [
+        {
+          "lines": "4-5",
+          "text": "A relative folder, created only if it is missing."
+        },
+        {
+          "lines": "7-9",
+          "text": "write_text makes a file and writes into it."
+        },
+        {
+          "lines": "11-12",
+          "text": "sorted() keeps the listing in a fixed order."
+        },
+        {
+          "lines": "14-16",
+          "text": "rename moves a file to a new name. glob finds files by pattern. exists() answers True or False."
+        },
+        {
+          "lines": "18-19",
+          "text": "rmtree deletes the folder and everything in it, so the program leaves no mess."
+        }
+      ]
+    },
+    {
+      "id": "py5-t6-e4",
+      "title": "Walk a folder tree and use shutil",
+      "description": "os.walk visits every folder, shutil copies and moves files.",
+      "code": "import os\nimport shutil\nfrom pathlib import Path\n\nroot = Path(\"walk_demo\")\n(root / \"sub\" / \"deep\").mkdir(parents=True, exist_ok=True)\n(root / \"top.txt\").write_text(\"1\")\n(root / \"sub\" / \"mid.txt\").write_text(\"22\")\n(root / \"sub\" / \"deep\" / \"low.txt\").write_text(\"333\")\n\nfor folder, dirs, files in os.walk(root):\n    dirs.sort()\n    print(Path(folder).relative_to(root).as_posix(), sorted(files))\n\nshutil.copy(root / \"top.txt\", root / \"sub\" / \"copy.txt\")\nshutil.move(str(root / \"sub\" / \"copy.txt\"), str(root / \"moved.txt\"))\nprint(sorted(p.name for p in root.iterdir()))\n\nshutil.rmtree(root)",
+      "runnable": true,
+      "expectedOutput": ". ['top.txt']\nsub ['mid.txt']\nsub/deep ['low.txt']\n['moved.txt', 'sub', 'top.txt']",
+      "lineByLine": [
+        {
+          "lines": "5-9",
+          "text": "Build a small tree with a sub-folder inside a sub-folder."
+        },
+        {
+          "lines": "11-13",
+          "text": "os.walk gives folder, sub-folder names and file names. Sorting dirs fixes the visiting order."
+        },
+        {
+          "lines": "15-17",
+          "text": "copy duplicates a file, move relocates it."
+        },
+        {
+          "lines": "19",
+          "text": "Clean up."
+        }
+      ]
+    },
+    {
+      "id": "py5-t6-e5",
+      "title": "A tiny file organiser",
+      "description": "Sort files into folders by extension, then show the result.",
+      "code": "from pathlib import Path\nimport shutil\n\ninbox = Path(\"inbox\")\ninbox.mkdir(exist_ok=True)\nfor name in [\"a.jpg\", \"b.txt\", \"c.jpg\", \"d.csv\", \"notes\"]:\n    (inbox / name).write_text(\"x\")\n\nKINDS = {\".jpg\": \"images\", \".txt\": \"docs\", \".csv\": \"data\"}\n\ndef organise(folder):\n    moved = 0\n    for f in sorted(folder.iterdir()):\n        if not f.is_file():\n            continue\n        kind = KINDS.get(f.suffix.lower(), \"other\")\n        target = folder / kind\n        target.mkdir(exist_ok=True)\n        shutil.move(str(f), str(target / f.name))\n        moved += 1\n    return moved\n\nprint(\"moved\", organise(inbox))\nfor p in sorted(inbox.rglob(\"*\")):\n    if p.is_file():\n        print(p.relative_to(inbox).as_posix())\n\nshutil.rmtree(inbox)",
+      "runnable": true,
+      "expectedOutput": "moved 5\ndata/d.csv\ndocs/b.txt\nimages/a.jpg\nimages/c.jpg\nother/notes",
+      "lineByLine": [
+        {
+          "lines": "4-7",
+          "text": "Make an inbox with five pretend files."
+        },
+        {
+          "lines": "9",
+          "text": "A dictionary maps an extension to a folder name."
+        },
+        {
+          "lines": "11-20",
+          "text": "For each file pick a folder, create it if needed and move the file there. Unknown types go to other."
+        },
+        {
+          "lines": "22-25",
+          "text": "Print every file's new place, then clean up."
+        }
+      ]
+    },
+    {
+      "id": "py5-t6-e6",
+      "title": "Logging to stdout",
+      "description": "Messages with levels, a format and a handler.",
+      "code": "import logging\nimport sys\n\nlogger = logging.getLogger(\"tool\")\nlogger.setLevel(logging.DEBUG)\nlogger.propagate = False\n\nhandler = logging.StreamHandler(sys.stdout)\nhandler.setFormatter(logging.Formatter(\"%(levelname)s: %(message)s\"))\nlogger.addHandler(handler)\n\nlogger.debug(\"starting\")\nlogger.info(\"read %d files\", 3)\nlogger.warning(\"file %s is empty\", \"a.txt\")\nlogger.error(\"could not open b.txt\")\n\nhandler.setLevel(logging.WARNING)\nlogger.info(\"hidden now\")\nlogger.warning(\"still shown\")",
+      "runnable": true,
+      "expectedOutput": "DEBUG: starting\nINFO: read 3 files\nWARNING: file a.txt is empty\nERROR: could not open b.txt\nWARNING: still shown",
+      "lineByLine": [
+        {
+          "lines": "4-6",
+          "text": "A named logger that does not also pass messages to the root logger."
+        },
+        {
+          "lines": "8-10",
+          "text": "A StreamHandler sends messages to stdout. The Formatter sets how they look."
+        },
+        {
+          "lines": "12-15",
+          "text": "Four levels: debug, info, warning, error. %d and %s are filled by the extra arguments."
+        },
+        {
+          "lines": "17-19",
+          "text": "Raising the handler's level hides lower messages."
+        }
+      ]
+    },
+    {
+      "id": "py5-t6-e7",
+      "title": "Exit codes",
+      "description": "A main function returns a code, and sys.exit raises SystemExit.",
+      "code": "import sys\n\ndef main(argv):\n    if len(argv) < 2:\n        print(\"usage: tool.py NAME\")\n        return 2\n    print(\"hello\", argv[1])\n    return 0\n\nfor args in ([\"tool.py\"], [\"tool.py\", \"Ana\"]):\n    code = main(args)\n    print(\"exit code\", code)\n\ntry:\n    sys.exit(3)\nexcept SystemExit as e:\n    print(\"caught\", e.code)",
+      "runnable": true,
+      "expectedOutput": "usage: tool.py NAME\nexit code 2\nhello Ana\nexit code 0\ncaught 3",
+      "lineByLine": [
+        {
+          "lines": "3-8",
+          "text": "Too few arguments gives usage text and the code 2. Otherwise 0 for success."
+        },
+        {
+          "lines": "10-12",
+          "text": "Call main twice and show each code."
+        },
+        {
+          "lines": "14-17",
+          "text": "sys.exit(3) works by raising SystemExit. A real script would stop here with status 3."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting that arguments are strings",
+      "wrong": "argv = [\"calc.py\", \"4\"]\nn = argv[1]\nprint(n + 1)   # TypeError",
+      "fix": "argv = [\"calc.py\", \"4\"]\nn = int(argv[1])\nprint(n + 1)   # 5",
+      "explanation": "Everything typed on the command line arrives as text. Convert with int() yourself, or let argparse do it with type=int."
+    },
+    {
+      "title": "Creating a folder that already exists",
+      "wrong": "from pathlib import Path\nPath(\"out\").mkdir()\nPath(\"out\").mkdir()   # FileExistsError",
+      "fix": "from pathlib import Path\nPath(\"out\").mkdir(exist_ok=True)\nPath(\"out\").mkdir(exist_ok=True)   # fine",
+      "explanation": "mkdir raises an error when the folder is there. Scripts are run many times, so use exist_ok=True."
+    },
+    {
+      "title": "Reading argv[1] when no argument was given",
+      "wrong": "argv = [\"tool.py\"]\nname = argv[1]   # IndexError",
+      "fix": "argv = [\"tool.py\"]\nif len(argv) < 2:\n    print(\"usage: tool.py NAME\")\nelse:\n    name = argv[1]",
+      "explanation": "The user may forget an argument. Check the length first, or use argparse, which prints a helpful message for you."
+    },
+    {
+      "title": "Using print for everything in a bigger script",
+      "wrong": "print(\"DEBUG: x is\", x)\nprint(\"ERROR: failed\")   # cannot switch off or filter",
+      "fix": "import logging\nlogging.getLogger(\"tool\").debug(\"x is %s\", x)",
+      "explanation": "print has no levels. With logging you can hide debug messages or send them elsewhere without editing every line."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py5-t6-x1",
+      "title": "Square from an argument",
+      "prompt": "A parser with a required integer argument `num` is set up. Parse the list `[\"4\"]` and print the square of the number.",
+      "starterCode": "import argparse\n\nparser = argparse.ArgumentParser()\nparser.add_argument(\"num\", type=int)\n\n# parse [\"4\"] and print the square\n",
+      "expectedOutput": "16",
+      "hint": "Call parser.parse_args([\"4\"]) and use args.num * args.num.",
+      "solution": "import argparse\n\nparser = argparse.ArgumentParser()\nparser.add_argument(\"num\", type=int)\n\nargs = parser.parse_args([\"4\"])\nprint(args.num * args.num)"
+    },
+    {
+      "id": "py5-t6-x2",
+      "title": "Make, list and remove",
+      "prompt": "Create a folder `tmp_ex`, write two files `b.txt` and `a.txt` into it, print their names in sorted order (one per line), then delete the folder with everything in it.",
+      "starterCode": "from pathlib import Path\nimport shutil\n\nfolder = Path(\"tmp_ex\")\n# your code here\n",
+      "expectedOutput": "a.txt\nb.txt",
+      "hint": "Use mkdir(exist_ok=True), write_text, sorted(folder.iterdir()) and shutil.rmtree.",
+      "solution": "from pathlib import Path\nimport shutil\n\nfolder = Path(\"tmp_ex\")\nfolder.mkdir(exist_ok=True)\n(folder / \"b.txt\").write_text(\"b\")\n(folder / \"a.txt\").write_text(\"a\")\nfor p in sorted(folder.iterdir()):\n    print(p.name)\nshutil.rmtree(folder)"
+    },
+    {
+      "id": "py5-t6-x3",
+      "title": "A warning on stdout",
+      "prompt": "Finish the logger so that `logger.warning(\"disk low\")` prints `WARNING: disk low` on standard output.",
+      "starterCode": "import logging\nimport sys\n\nlogger = logging.getLogger(\"app\")\nlogger.propagate = False\n\nlogger.warning(\"disk low\")\n",
+      "expectedOutput": "WARNING: disk low",
+      "hint": "Add a StreamHandler(sys.stdout) with a Formatter(\"%(levelname)s: %(message)s\") before logging.",
+      "solution": "import logging\nimport sys\n\nlogger = logging.getLogger(\"app\")\nlogger.propagate = False\nhandler = logging.StreamHandler(sys.stdout)\nhandler.setFormatter(logging.Formatter(\"%(levelname)s: %(message)s\"))\nlogger.addHandler(handler)\n\nlogger.warning(\"disk low\")"
+    }
+  ],
+  "summaryPoints": [
+    "`sys.argv` is a list of strings: the script name first, then the arguments. Convert numbers with `int()`.",
+    "`argparse` reads, converts and documents arguments; `parse_args(list)` parses a list so you can test it.",
+    "`pathlib.Path` creates, lists, renames and checks files; `mkdir(exist_ok=True)` is safe to repeat.",
+    "`shutil` copies, moves and deletes whole folders; `os.walk` visits a whole tree.",
+    "Use `sorted()` on listings and clean up practice files so a script behaves the same each run.",
+    "The `logging` module has levels, handlers and formatters; `StreamHandler(sys.stdout)` prints to the screen.",
+    "An exit code of 0 means success and anything else means failure; cron and Task Scheduler run scripts on a timetable."
+  ],
+  "nextStep": "You can now write scripts that take input, work with files, report what they do and run on their own. That finishes the Python toolbox. Level 6 turns these skills into real projects, starting with data analysis.",
+  "quiz": [
+    {
+      "id": "py5-t6-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is sys.argv?",
+      "options": [
+        "A list of the words typed after python on the command line, as strings",
+        "A dictionary of environment variables",
+        "A function that reads a file",
+        "A number counting the arguments"
+      ],
+      "answer": 0,
+      "explanation": "sys.argv is a list of strings. The first item is the script name."
+    },
+    {
+      "id": "py5-t6-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "You run `python tool.py a b`. What is sys.argv[0]?",
+      "options": [
+        "python",
+        "tool.py",
+        "a",
+        "b"
+      ],
+      "answer": 1,
+      "explanation": "Index 0 holds the script name. The real arguments start at index 1."
+    },
+    {
+      "id": "py5-t6-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "argv = [\"tool.py\", \"5\"]\nprint(argv[1] + argv[1])",
+      "options": [
+        "10",
+        "5",
+        "55",
+        "An error"
+      ],
+      "answer": 2,
+      "explanation": "Arguments are strings, so + joins the text instead of adding numbers.",
+      "verified": true
+    },
+    {
+      "id": "py5-t6-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which standard module builds a friendly command-line interface with help text?",
+      "options": [
+        "pathlib",
+        "shutil",
+        "logging",
+        "argparse"
+      ],
+      "answer": 3,
+      "explanation": "argparse reads the arguments, converts them and prints usage and errors for you."
+    },
+    {
+      "id": "py5-t6-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "import argparse\nparser = argparse.ArgumentParser()\nparser.add_argument(\"--n\", type=int, default=3)\nprint(parser.parse_args([]).n)",
+      "options": [
+        "None",
+        "3",
+        "--n",
+        "An error"
+      ],
+      "answer": 1,
+      "explanation": "No arguments were given, so the default 3 is used.",
+      "verified": true
+    },
+    {
+      "id": "py5-t6-q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does type=int do in parser.add_argument?",
+      "options": [
+        "Makes the argument optional",
+        "Prints the argument as an integer",
+        "Converts the text to an integer and rejects bad input",
+        "Sets the default value to 0"
+      ],
+      "answer": 2,
+      "explanation": "argparse applies the type to the text. If it cannot convert, it prints an error and stops."
+    },
+    {
+      "id": "py5-t6-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from pathlib import Path\np = Path(\"data\") / \"notes\" / \"todo.txt\"\nprint(p.name)\nprint(p.suffix)\nprint(p.stem)",
+      "options": [
+        "todo\n.txt\ntodo.txt",
+        "todo.txt\ntxt\ntodo",
+        "data\n.txt\ntodo",
+        "todo.txt\n.txt\ntodo"
+      ],
+      "answer": 3,
+      "explanation": "name is the full file name, suffix includes the dot, and stem is the name without the suffix.",
+      "verified": true
+    },
+    {
+      "id": "py5-t6-q8",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code raises an error on its second line. Why?",
+      "code": "from pathlib import Path\nPath(\"out\").mkdir()\nPath(\"out\").mkdir()",
+      "options": [
+        "The folder already exists, so use mkdir(exist_ok=True)",
+        "mkdir needs an absolute path",
+        "Path cannot create folders",
+        "os must be imported first"
+      ],
+      "answer": 0,
+      "explanation": "mkdir raises FileExistsError for an existing folder unless exist_ok=True is given."
+    },
+    {
+      "id": "py5-t6-q9",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What value does main return here?",
+      "code": "def main(argv):\n    if len(argv) < 2:\n        return 2\n    return 0\n\nprint(main([\"tool.py\"]))",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "None"
+      ],
+      "answer": 2,
+      "explanation": "The list has one item, so len(argv) < 2 is True and the function returns 2 at once."
+    },
+    {
+      "id": "py5-t6-q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which call deletes a folder together with everything inside it?",
+      "options": [
+        "folder.unlink()",
+        "shutil.rmtree(folder)",
+        "os.remove(folder)",
+        "folder.rename(None)"
+      ],
+      "answer": 1,
+      "explanation": "shutil.rmtree removes a whole folder tree. unlink and remove only work on single files."
+    },
+    {
+      "id": "py5-t6-q11",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does an exit code of 0 normally mean?",
+      "options": [
+        "The script failed",
+        "The arguments were wrong",
+        "The script was not found",
+        "The script finished successfully"
+      ],
+      "answer": 3,
+      "explanation": "0 means success. Any other number signals some kind of failure."
+    },
+    {
+      "id": "py5-t6-q12",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import logging, sys\nlog = logging.getLogger(\"x\")\nlog.propagate = False\nlog.setLevel(logging.INFO)\nlog.addHandler(logging.StreamHandler(sys.stdout))\nlog.debug(\"a\")\nlog.info(\"b\")\nlog.warning(\"c\")",
+      "options": [
+        "b\nc",
+        "a\nb\nc",
+        "c",
+        "a"
+      ],
+      "answer": 0,
+      "explanation": "The logger level is INFO, so debug is dropped but info and warning pass through.",
+      "verified": true
+    },
+    {
+      "id": "py5-t6-q13",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why is logging often better than print in a script?",
+      "options": [
+        "It runs faster than print",
+        "print cannot show text",
+        "Levels, format and destination can change without editing every message",
+        "logging encrypts the messages"
+      ],
+      "answer": 2,
+      "explanation": "Logging adds levels, timestamps and handlers, so you control the output in one place."
+    },
+    {
+      "id": "py5-t6-q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A script is run as `python x.py 4`, so argv is [\"x.py\", \"4\"]. What goes wrong?",
+      "code": "import sys\n\ndef main():\n    n = sys.argv[1]\n    print(n + 1)",
+      "options": [
+        "argv[1] raises IndexError",
+        "n is the string \"4\", so n + 1 raises TypeError",
+        "print cannot show numbers",
+        "n is the number 4 but it is too small"
+      ],
+      "answer": 1,
+      "explanation": "Command-line arguments are text. Convert with int(sys.argv[1])."
+    },
+    {
+      "id": "py5-t6-q15",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import os, shutil\nfrom pathlib import Path\nroot = Path(\"t\")\n(root / \"a\" / \"b\").mkdir(parents=True, exist_ok=True)\n(root / \"x.txt\").write_text(\"1\")\n(root / \"a\" / \"y.txt\").write_text(\"2\")\n(root / \"a\" / \"b\" / \"z.txt\").write_text(\"3\")\ncount = 0\nfor folder, dirs, files in os.walk(root):\n    count += len(files)\nprint(count)\nshutil.rmtree(root)",
+      "options": [
+        "1",
+        "2",
+        "4",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "os.walk visits every folder in the tree, so all three files are counted.",
+      "verified": true
+    },
+    {
+      "id": "py5-t6-q16",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "What does the cron schedule `30 2 * * *` mean?",
+      "options": [
+        "Every day at 02:30",
+        "Every 30 minutes during hour 2",
+        "On the 2nd of each month at 30 minutes",
+        "Every 2 hours and 30 seconds"
+      ],
+      "answer": 0,
+      "explanation": "The five fields are minute, hour, day of month, month and weekday. 30 2 * * * means minute 30 of hour 2, every day."
+    },
+    {
+      "id": "py5-t6-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why pass a list to parser.parse_args(list)?",
+      "options": [
+        "It makes parsing faster",
+        "It lets you test the parser without a real command line",
+        "Python 3.12 requires it",
+        "It hides errors"
+      ],
+      "answer": 1,
+      "explanation": "Normally parse_args reads sys.argv. A list lets you try arguments in a sandbox or in tests."
+    },
+    {
+      "id": "py5-t6-q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "from pathlib import Path\nfiles = [\"a.JPG\", \"b.txt\", \"c.jpg\"]\nprint([f for f in files if Path(f).suffix.lower() == \".jpg\"])",
+      "options": [
+        "['c.jpg']",
+        "['a.JPG', 'b.txt', 'c.jpg']",
+        "['a.JPG', 'c.jpg']",
+        "[]"
+      ],
+      "answer": 2,
+      "explanation": "lower() makes the suffix check ignore capital letters, so both .JPG and .jpg match.",
+      "verified": true
+    }
+  ],
+  "glossary": [
+    {
+      "term": "script",
+      "definition": "A Python file written to do a job when you run it, often from the command line.",
+      "example": "python tidy.py",
+      "category": "Tooling"
+    },
+    {
+      "term": "command-line argument",
+      "definition": "A word typed after the script name to tell the script what to do.",
+      "example": "python greet.py Ana",
+      "category": "Tooling"
+    },
+    {
+      "term": "sys.argv",
+      "definition": "A list of strings holding the script name and its command-line arguments.",
+      "example": "sys.argv[1]",
+      "category": "Tooling"
+    },
+    {
+      "term": "argparse",
+      "definition": "A standard module that reads, converts and documents command-line arguments.",
+      "example": "parser.parse_args([\"Ana\"])",
+      "category": "Tooling"
+    },
+    {
+      "term": "pathlib",
+      "definition": "A standard module that treats file and folder paths as objects.",
+      "example": "Path(\"data\") / \"a.txt\"",
+      "category": "I/O"
+    },
+    {
+      "term": "Path",
+      "definition": "The pathlib class for a file or folder location. It can create, read, rename and list.",
+      "example": "Path(\"out\").mkdir(exist_ok=True)",
+      "category": "I/O"
+    },
+    {
+      "term": "shutil",
+      "definition": "A standard module for higher-level file jobs such as copying, moving and deleting folders.",
+      "example": "shutil.copy(a, b)",
+      "category": "I/O"
+    },
+    {
+      "term": "os.walk",
+      "definition": "A function that visits every folder under a starting folder and lists its sub-folders and files.",
+      "example": "for folder, dirs, files in os.walk(root):",
+      "category": "I/O"
+    },
+    {
+      "term": "logging",
+      "definition": "A standard module for messages with levels, formats and destinations.",
+      "example": "logger.warning(\"disk low\")",
+      "category": "Tooling"
+    },
+    {
+      "term": "log level",
+      "definition": "The importance of a log message: DEBUG, INFO, WARNING, ERROR or CRITICAL.",
+      "example": "logging.WARNING",
+      "category": "Tooling"
+    },
+    {
+      "term": "handler",
+      "definition": "A logging object that decides where messages go, such as the screen or a file.",
+      "example": "logging.StreamHandler(sys.stdout)",
+      "category": "Tooling"
+    },
+    {
+      "term": "exit code",
+      "definition": "A number a program returns to the system when it ends. 0 means success.",
+      "example": "sys.exit(2)",
+      "category": "Tooling"
+    },
+    {
+      "term": "cron",
+      "definition": "A scheduler on Linux and macOS that runs commands at set times.",
+      "example": "30 2 * * * python backup.py",
+      "category": "Tooling"
+    },
+    {
+      "term": "Task Scheduler",
+      "definition": "The Windows tool that runs programs at set times or events.",
+      "category": "Tooling"
+    },
+    {
+      "term": "relative path",
+      "definition": "A path that starts from the current folder instead of the root of the disk.",
+      "example": "Path(\"data/a.txt\")",
+      "category": "I/O"
+    }
+  ]
+}

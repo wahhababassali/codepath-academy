@@ -1,0 +1,111 @@
+{
+ "indexes": [
+  {
+   "collectionGroup": "communityPosts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "likeCount",
+     "order": "DESCENDING"
+    },
+    {
+     "fieldPath": "createdAt",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "communityPosts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "courseId",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "createdAt",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "communityPosts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "courseId",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "likeCount",
+     "order": "DESCENDING"
+    },
+    {
+     "fieldPath": "createdAt",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "communityPosts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "uid",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "createdAt",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "communityPosts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "uid",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "courseId",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "createdAt",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "follows",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "followerUid",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "createdAt",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "follows",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "targetUid",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "createdAt",
+     "order": "DESCENDING"
+    }
+   ]
+  }
+ ],
+ "fieldOverrides": []
+}

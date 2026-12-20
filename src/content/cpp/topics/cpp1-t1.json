@@ -1,0 +1,120 @@
+{
+  "id": "cpp1-t1",
+  "language": "cpp",
+  "level": 1,
+  "order": 1,
+  "title": "C++ toolchain, first program and input/output",
+  "summary": "Build a mental model of C++ source, preprocessing, compilation, linking and local input and output.",
+  "minutes": 35,
+  "objectives": [
+    "Describe source files, preprocessing, compilation and linking.",
+    "Write a minimal C++ program with an entry point.",
+    "Send text and values to standard output.",
+    "Read text and numbers from standard input.",
+    "Recognize the role of headers and separate compilation.",
+    "Choose a local toolchain without claiming browser execution."
+  ],
+  "intro": [
+    "C++ is a compiled language that gives a program explicit control over types, memory and execution. Source code is first processed and compiled, then compiled units and libraries are linked into a native executable. The exact commands vary by compiler and operating system.",
+    "The main function is the conventional entry point for a standalone C++ program. Standard input and output are exposed through the iostream library. Local input is often a terminal; file input and output use the same general stream ideas.",
+    "Examples here are intentionally marked non-runnable: this application displays C++ as learning material and does not provide a C++ compiler. A student should compile examples locally when they have an appropriate toolchain."
+  ],
+  "sections": [
+    {
+      "heading": "Source, compile and link",
+      "body": [
+        {"type":"p","text":"A preprocessor handles directives such as `#include`, and the compiler translates a translation unit into object code. A linker combines object files and required libraries into an executable or library. This sequence differs from a browser interpreting JavaScript directly."},
+        {"type":"p","text":"A header declares interfaces, while a `.cpp` file usually supplies definitions. The C++ standard library provides declarations through headers such as `<iostream>`, `<string>` and `<vector>`."},
+        {"type":"list","items":["Create a clear source file ending in `.cpp`.","Compile it with a modern C++ compiler and inspect diagnostics.","Link required standard and third-party libraries.","Run the resulting executable from a terminal or debugger."]},
+        {"type":"note","kind":"tip","text":"Read a compiler diagnostic from its first error forward; later messages may repeat or cascade from the first failure."}
+      ]
+    },
+    {
+      "heading": "Your first program",
+      "body": [
+        {"type":"p","text":"The following fragment is complete enough to illustrate the entry point and standard output. C++ spelling and capitalization matter, and statements normally end with a semicolon."},
+        {"type":"code","code":"#include <iostream>\n\nint main() {\n    std::cout << \"Hello, C++!\" << '\\n';\n    return 0;\n}","caption":"A minimal C++ program"},
+        {"type":"p","text":"`std::cout` represents standard output. The insertion operator `<<` sends data to the stream. Returning zero conventionally reports successful completion; a nonzero value can report failure."},
+        {"type":"table","head":["Part","Purpose"],"rows":[["`#include <iostream>`","Provides declarations for standard streams"],["`int main()`","Defines the program entry point"],["`std::cout`","Writes to standard output"],["`return 0;`","Reports successful completion"]]}
+      ]
+    },
+    {
+      "heading": "Reading input",
+      "body": [
+        {"type":"p","text":"`std::cin` represents standard input, and `>>` extracts a value into a variable. Extraction skips whitespace for formatted input, but text containing spaces requires `std::getline` instead."},
+        {"type":"code","code":"#include <iostream>\n#include <string>\n\nint main() {\n    std::string name;\n    std::getline(std::cin, name);\n    std::cout << \"Hello, \" << name << '\\n';\n}","caption":"Read a full line"},
+        {"type":"p","text":"Check stream state before trusting a value. `std::cin` becomes failed or bad if extraction encounters incompatible input or end-of-file. In a larger program, validate input rather than assuming a successful conversion."},
+        {"type":"note","kind":"warning","text":"Mixing `>>` and `getline` can leave a newline in the input buffer. Clear or restructure input deliberately instead of applying a guess."}
+      ]
+    },
+    {
+      "heading":"A safe toolchain workflow",
+      "body":[
+        {"type":"p","text":"Choose a compiler, debugger and build tool that support the C++ standard required by a project. Modern compilers provide different warning flags, but enabling warnings and warnings-as-errors is useful in learning environments."},
+        {"type":"list","items":["Save source in a project directory.","Configure the desired language standard explicitly.","Build through a build system or an exact command.","Run and test the executable locally.","Treat warnings as review items, not harmless decoration."]},
+        {"type":"p","text":"No example in this lesson was executed by the app. This distinction is important: printed output is instructional, while real verification requires a local compiler and environment."}
+      ]
+    }
+  ],
+  "examples":[
+    {"id":"cpp1-t1-e1","title":"Output to the terminal","description":"Print a greeting and explain the stream insertion operations.","code":"#include <iostream>\nint main() {\n    std::cout << \"Hello\" << ' ' << \"C++\" << '\\n';\n}","runnable":false,"requires":"C++17 compiler and terminal project; the app only displays this example.","lineByLine":[{"lines":"1","text":"Includes declarations for standard output."},{"lines":"3-4","text":"The main function sends text and a newline to cout."}]},
+    {"id":"cpp1-t1-e2","title":"Read and echo a line","description":"Use getline for text that may contain whitespace.","code":"#include <iostream>\n#include <string>\nint main() {\n    std::string input;\n    if (std::getline(std::cin, input))\n        std::cout << input << '\\n';\n}","runnable":false,"requires":"C++17 compiler with stdin available; input is not supplied by the app."},
+    {"id":"cpp1-t1-e3","title":"Inspect an integer extraction","description":"Read an integer and report whether extraction succeeded.","code":"#include <iostream>\nint main() {\n    int n;\n    if (std::cin >> n)\n        std::cout << n * 2 << '\\n';\n}","runnable":false,"requires":"C++17 compiler and terminal stdin for the integer test."}
+  ],
+  "mistakes":[
+    {"title":"Forgetting the iostream header","wrong":"std::cout << \"Hi\";","fix":"#include <iostream>\nstd::cout << \"Hi\" << '\\n';","explanation":"Without the declaration from iostream, the compiler cannot recognize cout or its stream operators reliably."},
+    {"title":"Confusing standard input with arguments","wrong":"Using argv as if every terminal input were already loaded","fix":"Read interactive input with cin or getline","explanation":"Command-line arguments and interactive stdin are separate sources. Decide which interface a program requirement specifies."},
+    {"title":"Ignoring extraction failure","wrong":"int n; std::cin >> n; std::cout << n;","fix":"int n; if (std::cin >> n) std::cout << n;","explanation":"A failed extraction leaves stream state and possibly an indeterminate value that should not be assumed valid."}
+  ],
+  "exercises":[
+    {"id":"cpp1-t1-ex1","title":"Echo a user line","prompt":"Create a local C++ program that reads one full line from standard input and prints a greeting containing that line.","starterCode":"#include <iostream>\n#include <string>\nint main() {\n    // Read a line and print a greeting.\n    return 0;\n}","expectedOutput":"Greeting: Ada","hint":"Declare a std::string, call getline, and use cout only after extraction succeeds.","solution":"#include <iostream>\n#include <string>\nint main() {\n    std::string name;\n    if (std::getline(std::cin, name))\n        std::cout << \"Greeting: \" << name << '\\n';\n}"},
+    {"id":"cpp1-t1-ex2","title":"Read a valid integer","prompt":"Write a local program that extracts an integer and prints it doubled only if extraction succeeded.","starterCode":"#include <iostream>\nint main() {\n    // Read an integer safely.\n    return 0;\n}","expectedOutput":"10","hint":"Check the return of the extraction expression before using the number.","solution":"#include <iostream>\nint main() {\n    int number;\n    if (std::cin >> number)\n        std::cout << number * 2 << '\\n';\n}"}
+  ],
+  "summaryPoints":[
+    "C++ source is preprocessed, compiled and linked.",
+    "main is the conventional entry point of a standalone program.",
+    "iostream supplies standard input and output streams.",
+    "getline reads a complete line and extraction state should be checked.",
+    "The app displays C++ but does not execute it."
+  ],
+  "nextStep":"Write and compile the two exercises locally, then learn how C++ types and operators describe values.",
+  "quiz":[
+    {"id":"cpp1-t1-q1","kind":"concept","difficulty":1,"question":"Which stage combines object files into an executable?","options":["Preprocessing","Compilation","Linking","Syntax highlighting"],"answer":2,"explanation":"The linker combines object files and libraries; compilation creates object code."},
+    {"id":"cpp1-t1-q2","kind":"concept","difficulty":1,"question":"What does std::cout represent?","options":["Standard input","Standard output","A source header","An integer type"],"answer":1,"explanation":"cout is a standard output stream."},
+    {"id":"cpp1-t1-q3","kind":"concept","difficulty":2,"question":"Which header provides standard stream classes?","options":["<array>","<iostream>","<cmath>","<vector>"],"answer":1,"explanation":"iostream declares standard input and output stream facilities."},
+    {"id":"cpp1-t1-q4","kind":"concept","difficulty":2,"question":"Why check a stream extraction?","options":["It changes the source file","It may fail and leave no valid value","It always throws","It prints twice"],"answer":1,"explanation":"Extraction can fail when input type or format is incompatible."},
+    {"id":"cpp1-t1-q5","kind":"trace","difficulty":1,"question":"Trace: #include <iostream>; int main(){std::cout<<\"Hi\"<<'\\n';} What does it do?","options":["Prints Hi and a newline","Reads a line","Defines a header","Creates a file"],"answer":0,"explanation":"The insertion operators send text and newline to cout."},
+    {"id":"cpp1-t1-q6","kind":"trace","difficulty":2,"question":"Trace: std::getline(std::cin, name). What state is needed?","options":["cin must be open to input","name must be an int","A file must be closed","cout must be deleted"],"answer":0,"explanation":"getline reads a line from cin into a std::string."},
+    {"id":"cpp1-t1-q7","kind":"trace","difficulty":2,"question":"A program returns 7 from main. What is conventionally indicated?","options":["Failure or a status code","A compilation success only","A string input","A header include"],"answer":0,"explanation":"Zero conventionally means success; nonzero values communicate failure or status."},
+    {"id":"cpp1-t1-q8","kind":"trace","difficulty":3,"question":"After extraction fails, why avoid using the number?","options":["The compiler deletes types","The value may not be a valid extracted result","It becomes a pointer","It is automatically zero"],"answer":1,"explanation":"Stream failure means extraction did not produce a reliable value."},
+    {"id":"cpp1-t1-q9","kind":"debug","difficulty":1,"question":"Compiler says cout is not declared. Which fix should you inspect?","options":["Add <iostream>","Remove main","Add a loop","Change cout to cin"],"answer":0,"explanation":"iostream provides the declaration and standard stream objects."},
+    {"id":"cpp1-t1-q10","kind":"debug","difficulty":2,"question":"A line read omits the first word after formatted extraction. What is the likely concern?","options":["A newline remains in the stream","The compiler optimized source","cout is const","The OS changed types"],"answer":0,"explanation":"This is a common mixing issue between >> and getline."},
+    {"id":"cpp1-t1-q11","kind":"debug","difficulty":2,"question":"Input \"abc\" is extracted into int n and no check follows. What can happen?","options":["Extraction fails and n is not trusted","It converts to infinity","It becomes a valid pointer","The OS exits"],"answer":0,"explanation":"Checking stream state is essential after incompatible input."},
+    {"id":"cpp1-t1-q12","kind":"debug","difficulty":3,"question":"The executable is missing a library symbol at build time. Which stage needs attention?","options":["Linking","Only the user interface","Preprocessor comments","Source encoding"],"answer":0,"explanation":"An unresolved external symbol is a link-stage problem."},
+    {"id":"cpp1-t1-q13","kind":"output","difficulty":1,"question":"What does std::cout << 5 << '\\n'; conceptually print?","options":["A newline only","The character n","The value 5 followed by newline","The text 5\\n literally"],"answer":2,"explanation":"The integer is formatted as 5 and the escape sequence produces newline."},
+    {"id":"cpp1-t1-q14","kind":"output","difficulty":2,"question":"If getline reads \"Ada Lovelace\", what is stored?","options":["Ada","Ada Lovelace","A pointer","A compile error"],"answer":1,"explanation":"getline accepts whitespace within the line."},
+    {"id":"cpp1-t1-q15","kind":"output","difficulty":2,"question":"A successful cin >> n with input 12 stores which value?","options":["12","\"12\"","No result","An address"],"answer":0,"explanation":"Formatted extraction converts textual 12 into an int."},
+    {"id":"cpp1-t1-q16","kind":"output","difficulty":3,"question":"What is the typical meaning of return 0 from main?","options":["Successful completion","Invalid input","No header","Memory is freed twice"],"answer":0,"explanation":"The C++ convention for standalone success is zero."},
+    {"id":"cpp1-t1-q17","kind":"practical","difficulty":1,"question":"A program must print a measured value. What is the first choice?","options":["std::cout and formatted text","A source comment","A second header","A compiler flag only"],"answer":0,"explanation":"cout is the standard stream for terminal output."},
+    {"id":"cpp1-t1-q18","kind":"practical","difficulty":2,"question":"A program must read a sentence. Which function fits?","options":["std::getline","std::sort","std::cin >> only","std::move"],"answer":0,"explanation":"getline reads whitespace through end of line as a string."},
+    {"id":"cpp1-t1-q19","kind":"practical","difficulty":2,"question":"A build supports C++17 features. How should this be handled?","options":["Configure and document the compiler standard","Assume every compiler is C++17","Use comments to enable features","Ignore the build system"],"answer":0,"explanation":"Language features require a supported and configured compiler mode."},
+    {"id":"cpp1-t1-q20","kind":"practical","difficulty":3,"question":"Input extraction fails. What is the robust response?","options":["Check stream state and report or reject input","Print the indeterminate value","Delete cin","Retry forever without state"],"answer":0,"explanation":"The program should handle failure explicitly instead of trusting the target value."}
+  ],
+  "glossary":[
+    {"term":"toolchain","definition":"The set of tools that preprocess, compile, link and run C++ programs.","category":"Tooling","related":["compiler","linker"]},
+    {"term":"preprocessor","definition":"A stage that handles directives and expands source text before compilation.","category":"Tooling"},
+    {"term":"compiler","definition":"A program that translates C++ source into object code or intermediate code.","category":"Tooling"},
+    {"term":"linker","definition":"A tool that combines object code and libraries into an executable or library.","category":"Tooling"},
+    {"term":"header","definition":"A file that exposes declarations for interfaces and library facilities.","category":"Syntax"},
+    {"term":"main","definition":"The conventional entry point called for a standalone C++ program.","category":"Methods"},
+    {"term":"std::cout","definition":"The standard output stream used with insertion operations.","category":"I/O","related":["ostream"]},
+    {"term":"std::cin","definition":"The standard input stream used with extraction operations.","category":"I/O","related":["istream"]},
+    {"term":"std::getline","definition":"An input function that reads a complete line into a string.","category":"I/O","related":["string"]},
+    {"term":"stream state","definition":"Flags that indicate good, failed or end-of-file input/output status.","category":"I/O"},
+    {"term":"translation unit","definition":"A source file after preprocessing and ready for compilation.","category":"Tooling"},
+    {"term":"entry point","definition":"The function where a standalone executable begins execution.","category":"Methods"},
+    {"term":"object code","definition":"Compiler output that a linker can combine with other object code.","category":"Tooling"},
+    {"term":"standard output","definition":"The conventional destination for normal program text.","category":"I/O"},
+    {"term":"C++ standard","definition":"The language specification revision such as C++17 or C++20.","category":"Language features"}
+  ]
+}

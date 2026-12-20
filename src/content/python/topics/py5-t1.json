@@ -1,0 +1,703 @@
+{
+  "id": "py5-t1",
+  "language": "python",
+  "level": 5,
+  "order": 1,
+  "title": "The standard library tour",
+  "summary": "Meet the ready-made modules that come with Python: maths, random numbers, counting, itertools, text tools and where to find the docs.",
+  "minutes": 40,
+  "objectives": [
+    "Import a module and use its functions.",
+    "Use math, random (with a seed) and statistics for numbers.",
+    "Count and group data with Counter, defaultdict and deque.",
+    "Use itertools, string, textwrap and pprint for common jobs.",
+    "Use os and sys for simple, safe tasks.",
+    "Find help with dir(), help() and docs.python.org."
+  ],
+  "intro": [
+    "You have already used print, len and range, which are built into Python. But Python also ships with hundreds of extra modules that you can import for free. This is called the standard library.",
+    "In this lesson you take a quick tour of the most useful parts. You will not memorise everything. The goal is to know what exists, so that next time you reach for a ready-made tool instead of writing your own."
+  ],
+  "sections": [
+    {
+      "heading": "What is the standard library?",
+      "body": [
+        {
+          "type": "p",
+          "text": "When you install Python you also get a large collection of ready-made tools called the **standard library**. Python is often described as having \"batteries included\" because of it: maths, random numbers, dates, files, text tools and much more are already there. You do not need to download anything."
+        },
+        {
+          "type": "p",
+          "text": "To use a tool from the library you **import** its **module**. A module is just a Python file full of useful functions. You can import the whole module, or only the names you need."
+        },
+        {
+          "type": "code",
+          "code": "import math\nfrom math import sqrt\n\nprint(math.pi)\nprint(sqrt(16))",
+          "caption": "Output:\n3.141592653589793\n4.0"
+        },
+        {
+          "type": "p",
+          "text": "`import math` means you write `math.` before each name. `from math import sqrt` lets you use `sqrt` on its own. Both work; the first makes it clear where a name comes from."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Do not name your own file after a standard module. A file called `random.py` or `math.py` hides the real module and causes confusing errors."
+        }
+      ]
+    },
+    {
+      "heading": "math, random and statistics",
+      "body": [
+        {
+          "type": "p",
+          "text": "The **`math`** module holds number tools: `sqrt`, `floor`, `ceil`, `pow`, `pi`, `gcd` and more. `math.floor(x)` rounds down and `math.ceil(x)` rounds up."
+        },
+        {
+          "type": "code",
+          "code": "import math\n\nprint(math.floor(3.7))\nprint(math.ceil(3.2))\nprint(math.sqrt(49))\nprint(math.gcd(12, 18))\nprint(round(math.pi, 2))",
+          "caption": "Output:\n3\n4\n7.0\n6\n3.14"
+        },
+        {
+          "type": "p",
+          "text": "The **`random`** module makes random choices: `random.randint(a, b)` gives a whole number from a to b (both included), `random.choice(items)` picks one item and `random.shuffle(items)` mixes a list in place."
+        },
+        {
+          "type": "p",
+          "text": "Random numbers are not truly random. They come from a formula that starts from a **seed**. If you call `random.seed(n)` first, you get the same sequence every time. This is very useful for testing, because the output becomes predictable."
+        },
+        {
+          "type": "code",
+          "code": "import random\n\nrandom.seed(7)\nfirst = [random.randint(1, 6) for _ in range(5)]\nrandom.seed(7)\nsecond = [random.randint(1, 6) for _ in range(5)]\nprint(first == second)\nprint(len(first))",
+          "caption": "Output:\nTrue\n5"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "The `random` module is fine for games and examples, but never use it for passwords or security. Python has a separate `secrets` module for that."
+        },
+        {
+          "type": "p",
+          "text": "The **`statistics`** module works out averages for a list of numbers: `mean`, `median`, `mode` and more."
+        },
+        {
+          "type": "code",
+          "code": "import statistics\n\nscores = [4, 8, 6, 6, 10]\nprint(statistics.mean(scores))\nprint(statistics.median(scores))\nprint(statistics.mode(scores))",
+          "caption": "Output:\n6.8\n6\n6"
+        }
+      ]
+    },
+    {
+      "heading": "collections: Counter, defaultdict and deque",
+      "body": [
+        {
+          "type": "p",
+          "text": "The **`collections`** module adds smarter containers. The first is **`Counter`**. Give it any iterable and it counts how many times each item appears, giving you a dictionary-like result."
+        },
+        {
+          "type": "code",
+          "code": "from collections import Counter\n\nletters = Counter(\"banana\")\nprint(letters)\nprint(letters[\"a\"])\nprint(letters.most_common(1))",
+          "caption": "Output:\nCounter({'a': 3, 'n': 2, 'b': 1})\n3\n[('a', 3)]"
+        },
+        {
+          "type": "p",
+          "text": "**`defaultdict`** is a dictionary that creates a missing value for you. You give it a function such as `list` or `int`. When you use a key that does not exist yet, it starts with `list()` (an empty list) or `int()` (zero). That removes the \"is the key there yet?\" check."
+        },
+        {
+          "type": "code",
+          "code": "from collections import defaultdict\n\ngroups = defaultdict(list)\nfor word in [\"apple\", \"avocado\", \"banana\", \"blueberry\", \"cherry\"]:\n    groups[word[0]].append(word)\nprint(dict(groups))",
+          "caption": "Output:\n{'a': ['apple', 'avocado'], 'b': ['banana', 'blueberry'], 'c': ['cherry']}"
+        },
+        {
+          "type": "p",
+          "text": "**`deque`** (say \"deck\") is a list that is fast to change at both ends. Use `append` and `appendleft` to add, and `pop` and `popleft` to remove. It is a good choice for queues, where the first item in is the first out."
+        },
+        {
+          "type": "code",
+          "code": "from collections import deque\n\nline = deque([\"Ann\", \"Ben\"])\nline.append(\"Cy\")\nline.appendleft(\"Zoe\")\nprint(line.popleft())\nprint(list(line))",
+          "caption": "Output:\nZoe\n['Ann', 'Ben', 'Cy']"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A normal list is slow when you remove from the front, because every other item has to shift along. A `deque` does it quickly."
+        }
+      ]
+    },
+    {
+      "heading": "itertools, string, textwrap and pprint",
+      "body": [
+        {
+          "type": "p",
+          "text": "The **`itertools`** module builds loops for you. `itertools.chain(a, b)` walks through several lists as if they were one. `itertools.combinations(items, 2)` gives every pair, without repeats. `itertools.permutations` gives every ordering. These return **iterators**, so wrap them in `list(...)` to see all the values."
+        },
+        {
+          "type": "code",
+          "code": "import itertools\n\nprint(list(itertools.chain([1, 2], [3])))\nprint(list(itertools.combinations(\"ABC\", 2)))\nprint(len(list(itertools.permutations([1, 2, 3]))))",
+          "caption": "Output:\n[1, 2, 3]\n[('A', 'B'), ('A', 'C'), ('B', 'C')]\n6"
+        },
+        {
+          "type": "p",
+          "text": "The **`string`** module is not the same as the `str` type. It holds handy text constants such as `string.ascii_lowercase`, `string.ascii_uppercase`, `string.digits` and `string.punctuation`."
+        },
+        {
+          "type": "code",
+          "code": "import string\n\nprint(string.ascii_lowercase[:5])\nprint(string.digits)\nprint(\"k\" in string.ascii_lowercase)",
+          "caption": "Output:\nabcde\n0123456789\nTrue"
+        },
+        {
+          "type": "p",
+          "text": "**`textwrap`** breaks long text into lines of a fixed width. **`pprint`** (pretty print) prints big nested data over several tidy lines, with dictionary keys in sorted order."
+        },
+        {
+          "type": "code",
+          "code": "import textwrap\nfrom pprint import pprint\n\ntext = \"Python comes with many tools ready to use\"\nprint(textwrap.fill(text, width=20))\npprint({\"b\": [1, 2], \"a\": {\"x\": 1}})",
+          "caption": "Output:\nPython comes with\nmany tools ready to\nuse\n{'a': {'x': 1}, 'b': [1, 2]}"
+        }
+      ]
+    },
+    {
+      "heading": "os, sys and finding the docs",
+      "body": [
+        {
+          "type": "p",
+          "text": "The **`os`** module talks to the operating system, and **`sys`** talks to Python itself. Many of their values depend on the computer that runs the code, so beginners mostly use a few safe ones."
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            "`os.path.join(\"a\", \"b.txt\")` builds a file path with the right separator for your system.",
+            "`os.path.splitext(\"photo.png\")` splits a name into the name and the extension.",
+            "`sys.argv` is the list of words typed after the program name on the command line.",
+            "`sys.exit()` stops the program straight away."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "import os\nimport sys\n\nname, ext = os.path.splitext(\"photo.png\")\nprint(name)\nprint(ext)\nprint(type(sys.argv).__name__)\nprint(os.path.basename(\"docs/notes/todo.txt\"))",
+          "caption": "Output:\nphoto\n.png\nlist\ntodo.txt"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not print things like `os.getcwd()` or `sys.version` in lessons or tests. They change from computer to computer, so the output is not predictable."
+        },
+        {
+          "type": "p",
+          "text": "You will not remember every module, and nobody does. Python gives you three ways to explore. `dir(math)` lists every name in a module. `help(math.floor)` shows the built-in manual for one name. And the official documentation at **docs.python.org**, under \"Library Reference\", has a page for every module with examples."
+        },
+        {
+          "type": "code",
+          "code": "import math\n\nnames = [n for n in dir(math) if n.startswith(\"fac\")]\nprint(names)\nprint(math.factorial.__doc__.split(\"\\n\")[0])",
+          "caption": "Output:\n['factorial']\nFind n!."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Before writing your own helper, search the library docs. If a module already does the job, it is usually faster, safer and better tested than your own version."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py5-t1-e1",
+      "title": "Counting words",
+      "description": "Counter turns a list of words into counts.",
+      "code": "from collections import Counter\n\ntext = \"the cat and the hat and the bat\"\ncounts = Counter(text.split())\nfor word, n in counts.most_common(2):\n    print(word, n)\nprint(len(counts))",
+      "runnable": true,
+      "expectedOutput": "the 3\nand 2\n5",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Split the sentence into words and count each one."
+        },
+        {
+          "lines": "4-5",
+          "text": "`most_common(2)` gives the two biggest counts, highest first."
+        },
+        {
+          "lines": "6",
+          "text": "`len` tells us how many different words there are."
+        }
+      ]
+    },
+    {
+      "id": "py5-t1-e2",
+      "title": "Seeded random and statistics",
+      "description": "With a seed, the random numbers repeat, so we can work with them.",
+      "code": "import random\nimport statistics\n\nrandom.seed(1)\nrolls = [random.randint(1, 6) for _ in range(6)]\nprint(rolls)\nprint(max(rolls))\nprint(statistics.mean(rolls))\nrandom.seed(1)\nprint(random.randint(1, 6) == rolls[0])",
+      "runnable": true,
+      "expectedOutput": "[2, 5, 1, 3, 1, 4]\n5\n2.6666666666666665\nTrue",
+      "lineByLine": [
+        {
+          "lines": "4-6",
+          "text": "Seed 1 always gives the same six dice rolls."
+        },
+        {
+          "lines": "7-8",
+          "text": "Largest roll and the average of the rolls."
+        },
+        {
+          "lines": "9-10",
+          "text": "Seeding again restarts the sequence, so the first number matches."
+        }
+      ]
+    },
+    {
+      "id": "py5-t1-e3",
+      "title": "Grouping and queues",
+      "description": "defaultdict groups words by length, deque serves a line of people.",
+      "code": "from collections import defaultdict, deque\n\nby_length = defaultdict(list)\nfor word in [\"sun\", \"moon\", \"sky\", \"star\", \"cloud\"]:\n    by_length[len(word)].append(word)\nprint(dict(by_length))\n\nqueue = deque([\"A\", \"B\", \"C\"])\nqueue.append(\"D\")\nprint(queue.popleft())\nprint(queue.popleft())\nprint(list(queue))",
+      "runnable": true,
+      "expectedOutput": "{3: ['sun', 'sky'], 4: ['moon', 'star'], 5: ['cloud']}\nA\nB\n['C', 'D']",
+      "lineByLine": [
+        {
+          "lines": "3-6",
+          "text": "Each missing length starts as an empty list, so we can append straight away."
+        },
+        {
+          "lines": "8-9",
+          "text": "A queue is first in, first out."
+        },
+        {
+          "lines": "10-12",
+          "text": "Two people leave from the front, two remain."
+        }
+      ]
+    },
+    {
+      "id": "py5-t1-e4",
+      "title": "Pairs and neat text",
+      "description": "itertools makes pairs, textwrap and string tidy up text.",
+      "code": "import itertools\nimport string\nimport textwrap\n\nteam = [\"Ann\", \"Ben\", \"Cy\"]\nfor a, b in itertools.combinations(team, 2):\n    print(a + \" & \" + b)\nprint(string.ascii_uppercase[:3])\nprint(textwrap.shorten(\"Standard library tour for beginners\", width=22))",
+      "runnable": true,
+      "expectedOutput": "Ann & Ben\nAnn & Cy\nBen & Cy\nABC\nStandard library [...]",
+      "lineByLine": [
+        {
+          "lines": "5-7",
+          "text": "Every pair of people appears once."
+        },
+        {
+          "lines": "8",
+          "text": "The first three capital letters from the string module."
+        },
+        {
+          "lines": "9",
+          "text": "`shorten` cuts the text to fit and adds [...] at the end."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Naming your file after a module",
+      "wrong": "# saved as random.py\nimport random\nprint(random.randint(1, 6))",
+      "fix": "# saved as dice.py\nimport random\nprint(random.randint(1, 6))",
+      "explanation": "Python looks in your own folder first, so your `random.py` is imported instead of the real module and `randint` is not found. Pick a different file name."
+    },
+    {
+      "title": "Forgetting the module name",
+      "wrong": "import math\nprint(sqrt(25))",
+      "fix": "import math\nprint(math.sqrt(25))",
+      "explanation": "After `import math` the name `sqrt` lives inside `math`, so you write `math.sqrt`. Use `from math import sqrt` if you want to write `sqrt` alone."
+    },
+    {
+      "title": "Printing an iterator and expecting values",
+      "wrong": "import itertools\nprint(itertools.combinations(\"AB\", 2))",
+      "fix": "import itertools\nprint(list(itertools.combinations(\"AB\", 2)))",
+      "explanation": "itertools functions return iterators, which print as an object description. Wrap them in `list(...)` to see the values."
+    },
+    {
+      "title": "Expecting different output after a seed",
+      "wrong": "import random\nrandom.seed(5)\nprint(random.randint(1, 100))\nprint(random.randint(1, 100))   # expecting the same number again",
+      "fix": "import random\nrandom.seed(5)\nprint(random.randint(1, 100))\nrandom.seed(5)\nprint(random.randint(1, 100))",
+      "explanation": "A seed fixes the whole sequence, not each single call. To get the same number again, set the seed again."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py5-t1-x1",
+      "title": "Most common letter",
+      "prompt": "Use `Counter` to find the most common letter in the word \"mississippi\" and print it together with its count, like `i 4`. (Ties go to the letter seen first.)",
+      "starterCode": "from collections import Counter\n\nword = \"mississippi\"\n# count the letters and print the most common one\n",
+      "expectedOutput": "i 4",
+      "hint": "most_common(1) returns a list holding one pair, so take item [0] and unpack it.",
+      "solution": "from collections import Counter\n\nword = \"mississippi\"\nletter, n = Counter(word).most_common(1)[0]\nprint(letter, n)"
+    },
+    {
+      "id": "py5-t1-x2",
+      "title": "Average and middle",
+      "prompt": "Use the `statistics` module to print the mean and then the median of [3, 9, 4, 8, 6] on two lines.",
+      "starterCode": "import statistics\n\nnumbers = [3, 9, 4, 8, 6]\n# print the mean, then the median\n",
+      "expectedOutput": "6\n6",
+      "hint": "Call statistics.mean(numbers) and statistics.median(numbers).",
+      "solution": "import statistics\n\nnumbers = [3, 9, 4, 8, 6]\nprint(statistics.mean(numbers))\nprint(statistics.median(numbers))"
+    },
+    {
+      "id": "py5-t1-x3",
+      "title": "Group by first letter",
+      "prompt": "Use a `defaultdict(list)` to group the names Ann, Alex, Bo, Cleo, Cam by first letter. Then print the list stored under \"A\", then the list stored under \"C\".",
+      "starterCode": "from collections import defaultdict\n\nnames = [\"Ann\", \"Alex\", \"Bo\", \"Cleo\", \"Cam\"]\n# group the names, then print the lists for A and C\n",
+      "expectedOutput": "['Ann', 'Alex']\n['Cleo', 'Cam']",
+      "hint": "Use name[0] as the key and append the name to groups[key].",
+      "solution": "from collections import defaultdict\n\nnames = [\"Ann\", \"Alex\", \"Bo\", \"Cleo\", \"Cam\"]\ngroups = defaultdict(list)\nfor name in names:\n    groups[name[0]].append(name)\nprint(groups[\"A\"])\nprint(groups[\"C\"])"
+    }
+  ],
+  "summaryPoints": [
+    "The standard library is a set of modules that comes with Python. Load one with `import`.",
+    "`math` has number tools, `random` makes choices (use `random.seed()` for repeatable results) and `statistics` finds the mean, median and mode.",
+    "`collections` gives you `Counter` for counting, `defaultdict` for automatic default values and `deque` for fast queues.",
+    "`itertools` returns iterators, so wrap them in `list()` to see the values. `string`, `textwrap` and `pprint` help with text.",
+    "Never name your own file after a standard module, such as `random.py`.",
+    "Use `dir()`, `help()` and docs.python.org to find what a module can do."
+  ],
+  "nextStep": "You now know your way around the toolbox that ships with Python. In the next lesson you will learn how to add tools written by other people, using virtual environments and pip.",
+  "quiz": [
+    {
+      "id": "py5-t1-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the standard library?",
+      "options": [
+        "Packages you must download with pip",
+        "Modules that come installed with Python",
+        "A library where you borrow books",
+        "Only the built-in functions such as print"
+      ],
+      "answer": 1,
+      "explanation": "The standard library is the set of modules that ships with Python, so you only need to import them."
+    },
+    {
+      "id": "py5-t1-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which line lets you write sqrt(9) without math. in front?",
+      "options": [
+        "import math",
+        "import sqrt from math",
+        "use math.sqrt",
+        "from math import sqrt"
+      ],
+      "answer": 3,
+      "explanation": "`from math import sqrt` copies the name sqrt into your program so you can use it directly."
+    },
+    {
+      "id": "py5-t1-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "import math\nprint(math.ceil(2.1))",
+      "options": [
+        "2",
+        "2.1",
+        "3",
+        "4"
+      ],
+      "answer": 2,
+      "explanation": "`ceil` always rounds up, so 2.1 becomes 3.",
+      "verified": true
+    },
+    {
+      "id": "py5-t1-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Why call random.seed(5) before using random?",
+      "options": [
+        "To make the numbers truly unpredictable",
+        "To speed up the program",
+        "To get the same sequence of numbers every run",
+        "To import the module"
+      ],
+      "answer": 2,
+      "explanation": "A seed starts the formula in the same place, so the 'random' numbers repeat. That makes tests predictable."
+    },
+    {
+      "id": "py5-t1-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from collections import Counter\nc = Counter(\"hello\")\nprint(c[\"l\"])",
+      "options": [
+        "2",
+        "1",
+        "3",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "The letter l appears twice in hello, so the Counter holds 2 for it.",
+      "verified": true
+    },
+    {
+      "id": "py5-t1-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import statistics\nprint(statistics.median([9, 1, 5]))",
+      "options": [
+        "9",
+        "1",
+        "15",
+        "5"
+      ],
+      "answer": 3,
+      "explanation": "Median is the middle value after sorting: 1, 5, 9. The middle one is 5.",
+      "verified": true
+    },
+    {
+      "id": "py5-t1-q7",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from collections import deque\nnums = deque([1, 2])\nnums.appendleft(0)\nnums.append(3)\nprint(list(nums))",
+      "options": [
+        "[1, 2, 3]",
+        "[0, 1, 2, 3]",
+        "[1, 2]",
+        "[2, 1, 0]"
+      ],
+      "answer": 1,
+      "explanation": "appendleft puts 0 at the front, before 1 and 2. Then append puts 3 at the end."
+    },
+    {
+      "id": "py5-t1-q8",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This program crashes with a NameError. What is the fix?",
+      "code": "import math\nprint(sqrt(16))",
+      "options": [
+        "Rename the file to math.py",
+        "Change import math to import sqrt",
+        "Write math.sqrt(16)",
+        "Add random.seed(1)"
+      ],
+      "answer": 2,
+      "explanation": "Importing math does not create the bare name sqrt. Use math.sqrt, or import the name with `from math import sqrt`."
+    },
+    {
+      "id": "py5-t1-q9",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You want to count how often each word appears in a list. Which tool is made for this?",
+      "options": [
+        "string.digits",
+        "textwrap.fill",
+        "os.path.join",
+        "collections.Counter"
+      ],
+      "answer": 3,
+      "explanation": "Counter counts items for you and can show the most common ones."
+    },
+    {
+      "id": "py5-t1-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from collections import defaultdict\nd = defaultdict(int)\nd[\"a\"] += 1\nd[\"a\"] += 1\nd[\"b\"] += 1\nprint(d[\"a\"], d[\"b\"], d[\"z\"])",
+      "options": [
+        "2 1 0",
+        "2 1 1",
+        "2 1 KeyError",
+        "3 0 0"
+      ],
+      "answer": 0,
+      "explanation": "Missing keys start at int(), which is 0. The key z is created with 0 when it is read.",
+      "verified": true
+    },
+    {
+      "id": "py5-t1-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import itertools\nprint(len(list(itertools.combinations(\"ABCD\", 2))))",
+      "options": [
+        "12",
+        "4",
+        "6",
+        "8"
+      ],
+      "answer": 2,
+      "explanation": "Choosing 2 letters from 4 without repeats gives 6 pairs.",
+      "verified": true
+    },
+    {
+      "id": "py5-t1-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import os\nprint(os.path.splitext(\"report.final.pdf\")[1])",
+      "options": [
+        "pdf",
+        ".pdf",
+        ".final",
+        ".final.pdf"
+      ],
+      "answer": 1,
+      "explanation": "`splitext` splits at the last dot, so the extension is .pdf.",
+      "verified": true
+    },
+    {
+      "id": "py5-t1-q13",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "from collections import deque\nd = deque([\"a\", \"b\", \"c\"])\nd.popleft()\nprint(list(d))",
+      "options": [
+        "['a', 'b']",
+        "['b', 'c']",
+        "['a', 'c']",
+        "['c']"
+      ],
+      "answer": 1,
+      "explanation": "popleft removes the first item, a. The list then holds b and c."
+    },
+    {
+      "id": "py5-t1-q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The code below is saved as random.py and fails with an AttributeError. Why?",
+      "code": "import random\nprint(random.randint(1, 6))",
+      "options": [
+        "The file name hides the real random module",
+        "Python has no randint function",
+        "randint needs a seed first",
+        "The range is wrong"
+      ],
+      "answer": 0,
+      "explanation": "Python imports your own random.py instead of the standard module, which has no randint. Rename your file."
+    },
+    {
+      "id": "py5-t1-q15",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Where can you read the full list of functions in the math module?",
+      "options": [
+        "Only in a book",
+        "docs.python.org under the Library Reference",
+        "In the file name of your program",
+        "Python does not document its modules"
+      ],
+      "answer": 1,
+      "explanation": "The official docs list every module. You can also use dir(math) and help(math.floor) inside Python."
+    },
+    {
+      "id": "py5-t1-q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import string\nprint(string.ascii_lowercase[-3:])",
+      "options": [
+        "abc",
+        "zyx",
+        "wxy",
+        "xyz"
+      ],
+      "answer": 3,
+      "explanation": "Slicing with [-3:] takes the last three letters, which are x, y and z.",
+      "verified": true
+    },
+    {
+      "id": "py5-t1-q17",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why use a deque instead of a list for a queue?",
+      "options": [
+        "It can remove items from the front quickly",
+        "It sorts items automatically",
+        "It stores only numbers",
+        "It cannot hold duplicates"
+      ],
+      "answer": 0,
+      "explanation": "A deque is fast at both ends, while removing from the front of a list makes every other item shift."
+    },
+    {
+      "id": "py5-t1-q18",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which module would you use to find the average of a list of numbers?",
+      "options": [
+        "statistics",
+        "string",
+        "sys",
+        "textwrap"
+      ],
+      "answer": 0,
+      "explanation": "The statistics module has mean, median and mode."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "module",
+      "definition": "A Python file full of functions and values that you can import and use.",
+      "example": "import math",
+      "category": "Tooling"
+    },
+    {
+      "term": "standard library",
+      "definition": "The set of modules that comes installed with Python.",
+      "example": "import random",
+      "category": "Tooling"
+    },
+    {
+      "term": "import",
+      "definition": "A statement that loads a module so you can use it.",
+      "example": "import math",
+      "category": "Syntax"
+    },
+    {
+      "term": "seed",
+      "definition": "A starting number that makes a random sequence repeat the same way every time.",
+      "example": "random.seed(7)",
+      "category": "Language features"
+    },
+    {
+      "term": "Counter",
+      "definition": "A collections class that counts how many times each item appears.",
+      "example": "Counter(\"banana\")",
+      "category": "Collections"
+    },
+    {
+      "term": "defaultdict",
+      "definition": "A dictionary that makes a default value for a missing key.",
+      "example": "defaultdict(list)",
+      "category": "Collections"
+    },
+    {
+      "term": "deque",
+      "definition": "A list-like container that is fast to add to and remove from both ends.",
+      "example": "deque([1, 2])",
+      "category": "Collections"
+    },
+    {
+      "term": "itertools",
+      "definition": "A module of tools that build and combine loops, such as chain and combinations.",
+      "example": "itertools.chain(a, b)",
+      "category": "Tooling"
+    },
+    {
+      "term": "iterator",
+      "definition": "An object that gives you its values one at a time. Wrap it in list() to see them all.",
+      "example": "list(itertools.permutations(\"AB\"))",
+      "category": "Language features"
+    },
+    {
+      "term": "pprint",
+      "definition": "A module that prints nested data in a tidy, readable layout.",
+      "example": "pprint({\"a\": 1})",
+      "category": "I/O"
+    },
+    {
+      "term": "textwrap",
+      "definition": "A module that breaks long text into lines of a chosen width.",
+      "example": "textwrap.fill(text, 20)",
+      "category": "Tooling"
+    },
+    {
+      "term": "sys.argv",
+      "definition": "The list of words typed after the program name on the command line.",
+      "example": "sys.argv[0]",
+      "category": "Tooling"
+    }
+  ]
+}

@@ -1,0 +1,739 @@
+{
+  "id": "js3-t2",
+  "language": "javascript",
+  "level": 3,
+  "order": 2,
+  "title": "The this keyword and function tools",
+  "summary": "Learn how this is decided, why it gets lost, and how arrow functions, call, apply, bind, callbacks, currying and composition help.",
+  "minutes": 50,
+  "objectives": [
+    "Explain that this depends on how a function is called.",
+    "Predict this in a method call and in a plain call in strict mode.",
+    "Spot and fix a lost this in a callback.",
+    "Explain how arrow functions handle this.",
+    "Use call, apply and bind to set this.",
+    "Write higher-order functions, callbacks, curried and composed functions.",
+    "Read a function name and length, and use default and rest parameters."
+  ],
+  "intro": [
+    "The word this confuses almost every beginner. The good news is that it follows a simple rule: look at how the function is called.",
+    "In this lesson you learn that rule, see where this goes missing, and then meet the tools that fix it. You also look at functions as values: callbacks, currying and composition."
+  ],
+  "sections": [
+    {
+      "heading": "What this means",
+      "body": [
+        {
+          "type": "p",
+          "text": "Inside a function, `this` is a special value. It is not decided by where the function is written. It is decided by **how the function is called**."
+        },
+        {
+          "type": "p",
+          "text": "When you call a method with a dot, like `user.hi()`, `this` is the object before the dot."
+        },
+        {
+          "type": "p",
+          "text": "When you call a plain function, like `whoAmI()`, there is no object. In strict mode (the mode used by modules, classes and this course) `this` is `undefined`."
+        },
+        {
+          "type": "code",
+          "code": "const user = {\n  name: \"Mia\",\n  hi() {\n    console.log(\"Hi, \" + this.name);\n  }\n};\n\nuser.hi();\n\nfunction whoAmI() {\n  return this;\n}\nconsole.log(whoAmI());",
+          "caption": "Output:\nHi, Mia\nundefined"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Ask one question: what is to the left of the dot at the moment of the call? That object is this. If there is nothing, this is undefined."
+        }
+      ]
+    },
+    {
+      "heading": "Losing this",
+      "body": [
+        {
+          "type": "p",
+          "text": "A method is just a function. If you copy it into a variable or pass it as a callback, the dot is gone and so is `this`."
+        },
+        {
+          "type": "p",
+          "text": "This is the most common `this` bug. The fix is to keep the dot call inside a small arrow function, or to use `bind`."
+        },
+        {
+          "type": "code",
+          "code": "const user = {\n  name: \"Mia\",\n  hi() {\n    console.log(\"Hi, \" + this.name);\n  }\n};\n\nconst loose = user.hi;\ntry {\n  loose();\n} catch (e) {\n  console.log(e.name);\n}\n\nconst safe = user.hi.bind(user);\nsafe();\n[1].forEach(() => user.hi());",
+          "caption": "Output:\nTypeError\nHi, Mia\nHi, Mia"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Passing user.hi without brackets, like setTimeout(user.hi, 100), loses this in the same way."
+        }
+      ]
+    },
+    {
+      "heading": "Arrow functions and this",
+      "body": [
+        {
+          "type": "p",
+          "text": "An arrow function does not make its own `this`. It uses the `this` of the code around it, like a closure uses outer variables."
+        },
+        {
+          "type": "p",
+          "text": "That makes arrows perfect for callbacks inside methods. It also means you should not use an arrow as a method itself, because there is no object for it to use."
+        },
+        {
+          "type": "code",
+          "code": "const team = {\n  name: \"Reds\",\n  players: [\"Ann\", \"Bo\"],\n  list() {\n    this.players.forEach((p) => {\n      console.log(p + \" plays for \" + this.name);\n    });\n  }\n};\n\nteam.list();",
+          "caption": "Output:\nAnn plays for Reds\nBo plays for Reds"
+        }
+      ]
+    },
+    {
+      "heading": "call, apply and bind",
+      "body": [
+        {
+          "type": "p",
+          "text": "Every function has three helpers that let you choose `this` yourself."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`fn.call(obj, a, b)` runs the function now with `this` set to `obj`. Arguments come one by one.",
+            "`fn.apply(obj, [a, b])` is the same, but the arguments come in an array.",
+            "`fn.bind(obj, a)` does not run anything. It returns a new function with `this` (and optionally the first arguments) fixed."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "function intro(greeting, punct) {\n  return greeting + \", I am \" + this.name + punct;\n}\n\nconst mia = { name: \"Mia\" };\nconst leo = { name: \"Leo\" };\n\nconsole.log(intro.call(mia, \"Hi\", \"!\"));\nconsole.log(intro.apply(leo, [\"Hello\", \".\"]));\n\nconst miaIntro = intro.bind(mia, \"Hey\");\nconsole.log(miaIntro(\"?\"));",
+          "caption": "Output:\nHi, I am Mia!\nHello, I am Leo.\nHey, I am Mia?"
+        }
+      ]
+    },
+    {
+      "heading": "Higher-order functions and callbacks",
+      "body": [
+        {
+          "type": "p",
+          "text": "Functions are values. You can store them, pass them in and return them. A **higher-order function** takes a function as an argument, returns a function, or both."
+        },
+        {
+          "type": "p",
+          "text": "A function you hand to another function to be called later is a **callback**. `map`, `filter` and `forEach` all take callbacks."
+        },
+        {
+          "type": "code",
+          "code": "function repeat(times, action) {\n  for (let i = 0; i < times; i++) {\n    action(i);\n  }\n}\n\nrepeat(3, (n) => console.log(\"round\", n));",
+          "caption": "Output:\nround 0\nround 1\nround 2"
+        },
+        {
+          "type": "p",
+          "text": "The function `repeat` does not know what the action is. That is what makes callbacks flexible."
+        }
+      ]
+    },
+    {
+      "heading": "Currying and composition",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Currying** turns a function of two arguments into two functions of one argument each. You can fix the first value and reuse the result."
+        },
+        {
+          "type": "p",
+          "text": "**Composition** joins small functions so that the output of one becomes the input of the next."
+        },
+        {
+          "type": "code",
+          "code": "const add = (a) => (b) => a + b;\nconst add5 = add(5);\nconsole.log(add5(3));\n\nconst compose = (f, g) => (x) => f(g(x));\nconst double = (n) => n * 2;\nconst inc = (n) => n + 1;\n\nconsole.log(compose(double, inc)(4));\nconsole.log(compose(inc, double)(4));",
+          "caption": "Output:\n8\n10\n9"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Small single-purpose functions that you combine are easier to test and reuse than one big function."
+        }
+      ]
+    },
+    {
+      "heading": "Default, rest and function properties",
+      "body": [
+        {
+          "type": "p",
+          "text": "A quick recap: a **default parameter** is used when the argument is missing. A **rest parameter** (`...nums`) collects extra arguments into a real array."
+        },
+        {
+          "type": "p",
+          "text": "Functions are also objects. Every function has a `name` and a `length`. The `length` is the number of parameters before the first default or rest parameter."
+        },
+        {
+          "type": "code",
+          "code": "function total(label, ...nums) {\n  return label + \": \" + nums.reduce((a, b) => a + b, 0);\n}\nfunction greet(name = \"friend\", punct = \"!\") {\n  return \"Hi \" + name + punct;\n}\n\nconsole.log(total(\"sum\", 1, 2, 3));\nconsole.log(greet());\nconsole.log(total.name, total.length);\nconsole.log(greet.name, greet.length);",
+          "caption": "Output:\nsum: 6\nHi friend!\ntotal 1\ngreet 0"
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js3-t2-e1",
+      "title": "this in a method and in a function",
+      "description": "A method gets this from the dot call. A plain call gets undefined.",
+      "code": "const user = {\n  name: \"Mia\",\n  hi() {\n    console.log(\"Hi, \" + this.name);\n  }\n};\n\nuser.hi();\n\nfunction whoAmI() {\n  return this;\n}\nconsole.log(whoAmI());",
+      "runnable": true,
+      "expectedOutput": "Hi, Mia\nundefined",
+      "lineByLine": [
+        {
+          "lines": "1-6",
+          "text": "user has a method that reads this.name."
+        },
+        {
+          "lines": "8",
+          "text": "user.hi() has the object before the dot, so this is user."
+        },
+        {
+          "lines": "10-12",
+          "text": "whoAmI just returns its this."
+        },
+        {
+          "lines": "13",
+          "text": "Called without an object in strict mode, this is undefined."
+        }
+      ]
+    },
+    {
+      "id": "js3-t2-e2",
+      "title": "Losing this and getting it back",
+      "description": "Copying a method away from its object loses this.",
+      "code": "const user = {\n  name: \"Mia\",\n  hi() {\n    console.log(\"Hi, \" + this.name);\n  }\n};\n\nconst loose = user.hi;\ntry {\n  loose();\n} catch (e) {\n  console.log(e.name);\n}\n\nconst safe = user.hi.bind(user);\nsafe();\n[1].forEach(() => user.hi());",
+      "runnable": true,
+      "expectedOutput": "TypeError\nHi, Mia\nHi, Mia",
+      "lineByLine": [
+        {
+          "lines": "8",
+          "text": "loose is the same function, but stored in a variable."
+        },
+        {
+          "lines": "9-13",
+          "text": "Called plainly, this is undefined, so this.name throws a TypeError."
+        },
+        {
+          "lines": "15-16",
+          "text": "bind makes a new function with this fixed to user."
+        },
+        {
+          "lines": "17",
+          "text": "An arrow function calling user.hi() keeps the dot call, so it works too."
+        }
+      ]
+    },
+    {
+      "id": "js3-t2-e3",
+      "title": "Arrow functions and this",
+      "description": "An arrow function uses the this of the code around it.",
+      "code": "const team = {\n  name: \"Reds\",\n  players: [\"Ann\", \"Bo\"],\n  list() {\n    this.players.forEach((p) => {\n      console.log(p + \" plays for \" + this.name);\n    });\n  }\n};\n\nteam.list();",
+      "runnable": true,
+      "expectedOutput": "Ann plays for Reds\nBo plays for Reds",
+      "lineByLine": [
+        {
+          "lines": "4-8",
+          "text": "list is a method, so this is team inside it."
+        },
+        {
+          "lines": "5-7",
+          "text": "The arrow function has no this of its own. It reuses the one from list."
+        },
+        {
+          "lines": "11",
+          "text": "The dot call gives this to list."
+        }
+      ]
+    },
+    {
+      "id": "js3-t2-e4",
+      "title": "call, apply and bind",
+      "description": "Three ways to choose this by hand.",
+      "code": "function intro(greeting, punct) {\n  return greeting + \", I am \" + this.name + punct;\n}\n\nconst mia = { name: \"Mia\" };\nconst leo = { name: \"Leo\" };\n\nconsole.log(intro.call(mia, \"Hi\", \"!\"));\nconsole.log(intro.apply(leo, [\"Hello\", \".\"]));\n\nconst miaIntro = intro.bind(mia, \"Hey\");\nconsole.log(miaIntro(\"?\"));",
+      "runnable": true,
+      "expectedOutput": "Hi, I am Mia!\nHello, I am Leo.\nHey, I am Mia?",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "intro uses this.name, so it needs an object."
+        },
+        {
+          "lines": "8",
+          "text": "call sets this and then passes the arguments one by one."
+        },
+        {
+          "lines": "9",
+          "text": "apply sets this and takes the arguments as an array."
+        },
+        {
+          "lines": "11-12",
+          "text": "bind returns a new function with this and the first argument already fixed."
+        }
+      ]
+    },
+    {
+      "id": "js3-t2-e5",
+      "title": "Currying and composition",
+      "description": "Small functions built from other functions.",
+      "code": "const add = (a) => (b) => a + b;\nconst add5 = add(5);\nconsole.log(add5(3));\n\nconst compose = (f, g) => (x) => f(g(x));\nconst double = (n) => n * 2;\nconst inc = (n) => n + 1;\n\nconsole.log(compose(double, inc)(4));\nconsole.log(compose(inc, double)(4));",
+      "runnable": true,
+      "expectedOutput": "8\n10\n9",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "add takes one argument and returns a function that takes the next. This is currying."
+        },
+        {
+          "lines": "5",
+          "text": "compose joins two functions into one."
+        },
+        {
+          "lines": "9",
+          "text": "double(inc(4)) is 10."
+        },
+        {
+          "lines": "10",
+          "text": "inc(double(4)) is 9. The order matters."
+        }
+      ]
+    },
+    {
+      "id": "js3-t2-e6",
+      "title": "Rest, defaults and function properties",
+      "description": "Functions are objects with a name and a length.",
+      "code": "function total(label, ...nums) {\n  return label + \": \" + nums.reduce((a, b) => a + b, 0);\n}\nfunction greet(name = \"friend\", punct = \"!\") {\n  return \"Hi \" + name + punct;\n}\n\nconsole.log(total(\"sum\", 1, 2, 3));\nconsole.log(greet());\nconsole.log(total.name, total.length);\nconsole.log(greet.name, greet.length);",
+      "runnable": true,
+      "expectedOutput": "sum: 6\nHi friend!\ntotal 1\ngreet 0",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "...nums collects the extra arguments into an array."
+        },
+        {
+          "lines": "4-6",
+          "text": "Defaults are used when an argument is missing."
+        },
+        {
+          "lines": "8-9",
+          "text": "total adds the rest values, and greet() with no argument uses both defaults."
+        },
+        {
+          "lines": "10",
+          "text": "length counts the parameters before the first rest or default one, so total has 1."
+        },
+        {
+          "lines": "11",
+          "text": "greet has defaults from the start, so its length is 0."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Passing a method as a callback",
+      "wrong": "const user = {\n  name: \"Mia\",\n  hi() { console.log(this.name); }\n};\n[1].forEach(user.hi);   // this is lost",
+      "fix": "const user = {\n  name: \"Mia\",\n  hi() { console.log(this.name); }\n};\n[1].forEach(() => user.hi());",
+      "explanation": "user.hi without a call is just a function. Wrap it in an arrow function or use user.hi.bind(user) so the dot call stays."
+    },
+    {
+      "title": "Using an arrow function as an object method",
+      "wrong": "const user = {\n  name: \"Mia\",\n  hi: () => console.log(this.name)\n};",
+      "fix": "const user = {\n  name: \"Mia\",\n  hi() { console.log(this.name); }\n};",
+      "explanation": "An arrow function has no this of its own, so it cannot see the object. Use the shorthand method form."
+    },
+    {
+      "title": "Forgetting that bind does not run the function",
+      "wrong": "function hi() { console.log(this.name); }\nhi.bind({ name: \"Mia\" });   // prints nothing",
+      "fix": "function hi() { console.log(this.name); }\nhi.bind({ name: \"Mia\" })();   // or use call",
+      "explanation": "bind returns a new function. Call it, or use call or apply to run it right away."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js3-t2-x1",
+      "title": "Fix the lost this",
+      "prompt": "The starter code loses this. Keep the object and print `Mia` by changing how the method is called, without changing the object.",
+      "starterCode": "const user = {\n  name: \"Mia\",\n  hi() {\n    return this.name;\n  }\n};\nconst fn = user.hi;\nconsole.log(fn());",
+      "expectedOutput": "Mia",
+      "hint": "Use bind: const fn = user.hi.bind(user);",
+      "solution": "const user = {\n  name: \"Mia\",\n  hi() {\n    return this.name;\n  }\n};\nconst fn = user.hi.bind(user);\nconsole.log(fn());"
+    },
+    {
+      "id": "js3-t2-x2",
+      "title": "Borrow a method with call",
+      "prompt": "The function `describe` uses this.name and this.age. Use `call` to print a description for `dog` and then for `cat`.",
+      "starterCode": "function describe() {\n  return this.name + \" is \" + this.age;\n}\nconst dog = { name: \"Rex\", age: 3 };\nconst cat = { name: \"Tom\", age: 5 };\n// print both descriptions\n",
+      "expectedOutput": "Rex is 3\nTom is 5",
+      "hint": "describe.call(dog) runs describe with this set to dog.",
+      "solution": "function describe() {\n  return this.name + \" is \" + this.age;\n}\nconst dog = { name: \"Rex\", age: 3 };\nconst cat = { name: \"Tom\", age: 5 };\nconsole.log(describe.call(dog));\nconsole.log(describe.call(cat));"
+    },
+    {
+      "id": "js3-t2-x3",
+      "title": "Write a curried multiplier",
+      "prompt": "Write `multiply(a)` that returns a function taking `b` and returning a * b. Create `triple` from `multiply(3)` and print `triple(7)`.",
+      "starterCode": "// write multiply and print triple(7)\n",
+      "expectedOutput": "21",
+      "hint": "const multiply = (a) => (b) => a * b;",
+      "solution": "const multiply = (a) => (b) => a * b;\nconst triple = multiply(3);\nconsole.log(triple(7));"
+    }
+  ],
+  "summaryPoints": [
+    "this is set by how a function is called. In a method call it is the object before the dot. In a plain call in strict mode it is undefined.",
+    "Copying a method into a variable or passing it as a callback loses this. Wrap it in an arrow function or use bind.",
+    "Arrow functions have no own this. They use the one from the surrounding code, so they suit callbacks but not object methods.",
+    "call and apply run a function with a chosen this. bind returns a new function with this fixed.",
+    "Functions are values. Higher-order functions and callbacks let you pass behaviour around, and currying and composition build new functions from small ones.",
+    "Functions have a name and a length. Default and rest parameters make arguments flexible."
+  ],
+  "nextStep": "Next you will learn how JavaScript handles things that take time, starting with timers and callbacks. Everything you learned about scope and this will help you read that code.",
+  "quiz": [
+    {
+      "id": "js3-t2-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In strict mode, what is this inside a plain function call like f()?",
+      "options": [
+        "undefined",
+        "The global object",
+        "The function itself",
+        "An empty object"
+      ],
+      "answer": 0,
+      "explanation": "With no object before the dot, strict mode sets this to undefined."
+    },
+    {
+      "id": "js3-t2-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const user = { name: \"Mia\", get() { return this.name; } };\nconsole.log(user.get());",
+      "options": [
+        "undefined",
+        "Mia",
+        "Hi",
+        "null"
+      ],
+      "answer": 1,
+      "explanation": "The dot call user.get() makes this equal to user.",
+      "verified": true
+    },
+    {
+      "id": "js3-t2-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What decides the value of this in a normal function?",
+      "options": [
+        "Where the function is written",
+        "The name of the function",
+        "How the function is called",
+        "The number of parameters"
+      ],
+      "answer": 2,
+      "explanation": "The same function can have different this values depending on the call."
+    },
+    {
+      "id": "js3-t2-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const add = (a) => (b) => a + b;\nconsole.log(add(5)(3));",
+      "options": [
+        "5",
+        "3",
+        "1 2",
+        "8"
+      ],
+      "answer": 3,
+      "explanation": "Currying passes the arguments one at a time, and a + b is 8.",
+      "verified": true
+    },
+    {
+      "id": "js3-t2-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "function f(a, b) {}\nconsole.log(f.length, f.name);",
+      "options": [
+        "2 f",
+        "f 2",
+        "2 0",
+        "0 f"
+      ],
+      "answer": 0,
+      "explanation": "length is the number of parameters (2) and name is the function name, f.",
+      "verified": true
+    },
+    {
+      "id": "js3-t2-q6",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does a callback mean?",
+      "options": [
+        "A function that calls itself",
+        "A function passed to another function to be called later",
+        "A function that returns nothing",
+        "A function with no name"
+      ],
+      "answer": 1,
+      "explanation": "The receiving function decides when to call it. forEach and map use callbacks."
+    },
+    {
+      "id": "js3-t2-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const u = { name: \"Mia\", hi() { return this.name; } };\nconst f = u.hi;\ntry {\n  f();\n} catch (e) {\n  console.log(e.name);\n}",
+      "options": [
+        "Mia",
+        "Error",
+        "TypeError",
+        "undefined"
+      ],
+      "answer": 2,
+      "explanation": "The method was copied away from its object, so this is undefined and reading name throws a TypeError.",
+      "verified": true
+    },
+    {
+      "id": "js3-t2-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "function hi() { return \"Hi, \" + this.name; }\nconst b = hi.bind({ name: \"Leo\" });\nconsole.log(b());",
+      "options": [
+        "Hi, undefined",
+        "Hi, Mia",
+        "TypeError",
+        "Hi, Leo"
+      ],
+      "answer": 3,
+      "explanation": "bind fixes this to the object for good. Calling it later still uses Leo.",
+      "verified": true
+    },
+    {
+      "id": "js3-t2-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const compose = (f, g) => (x) => f(g(x));\nconst d = (n) => n * 2;\nconst i = (n) => n + 1;\nconsole.log(compose(d, i)(4), compose(i, d)(4));",
+      "options": [
+        "10 9",
+        "9 10",
+        "10 10",
+        "9 9"
+      ],
+      "answer": 0,
+      "explanation": "compose(f, g) runs g first. double(inc(4)) is 10, inc(double(4)) is 9.",
+      "verified": true
+    },
+    {
+      "id": "js3-t2-q10",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What does the arrow function in forEach use for this?",
+      "code": "const team = {\n  name: \"Reds\",\n  list() {\n    [1].forEach(() => console.log(this.name));\n  }\n};\nteam.list();",
+      "options": [
+        "undefined",
+        "The this of the method that contains it",
+        "The array being looped",
+        "The global object"
+      ],
+      "answer": 1,
+      "explanation": "An arrow function has no own this, so it uses the this from list, which is team."
+    },
+    {
+      "id": "js3-t2-q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "function f(first, ...rest) {\n  return rest;\n}\nconsole.log(f(1, 2, 3));",
+      "options": [
+        "[ 1, 2, 3 ]",
+        "3",
+        "[ 2, 3 ]",
+        "[]"
+      ],
+      "answer": 2,
+      "explanation": "The rest parameter collects every argument after the first into an array.",
+      "verified": true
+    },
+    {
+      "id": "js3-t2-q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code prints undefined instead of Mia. What is the best fix?",
+      "code": "const user = {\n  name: \"Mia\",\n  hi: () => console.log(this.name)\n};",
+      "options": [
+        "Change const to var",
+        "Add return before console.log",
+        "Call hi twice",
+        "Use a shorthand method: hi() { ... }"
+      ],
+      "answer": 3,
+      "explanation": "An arrow function has no this of its own, so it cannot read the object. A shorthand method does get this."
+    },
+    {
+      "id": "js3-t2-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "function sum(a, b) {\n  return this.base + a + b;\n}\nconsole.log(sum.call({ base: 1 }, 2, 3), sum.apply({ base: 0 }, [1, 2]));",
+      "options": [
+        "3 6",
+        "6 3",
+        "6 6",
+        "3 3"
+      ],
+      "answer": 1,
+      "explanation": "call passes arguments one by one and apply takes an array. Both set this. The first sums 1 + 2 + 3 = 6, the second 0 + 1 + 2 = 3.",
+      "verified": true
+    },
+    {
+      "id": "js3-t2-q14",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "function f(a, b = 2, ...c) {}\nfunction g(a = 1, b) {}\nconsole.log(f.length, g.length);",
+      "options": [
+        "2 1",
+        "1 1",
+        "1 0",
+        "0 0"
+      ],
+      "answer": 2,
+      "explanation": "Only the parameters before the first default count. a counts, b = 2 and ...c do not.",
+      "verified": true
+    },
+    {
+      "id": "js3-t2-q15",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You pass obj.method to setTimeout and it breaks. What is the best fix?",
+      "options": [
+        "setTimeout(() => obj.method(), 100)",
+        "setTimeout(obj.method, 100, this)",
+        "setTimeout(obj.method(), 100)",
+        "setTimeout(obj, 100)"
+      ],
+      "answer": 0,
+      "explanation": "The arrow function keeps the dot call obj.method(), so this is obj when it runs."
+    },
+    {
+      "id": "js3-t2-q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "How are call and bind different?",
+      "options": [
+        "call returns a new function. bind runs it now",
+        "call only works on arrow functions",
+        "They are identical",
+        "call runs the function now. bind returns a new function to run later"
+      ],
+      "answer": 3,
+      "explanation": "Both set this, but only call runs the function immediately."
+    },
+    {
+      "id": "js3-t2-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which is a higher-order function?",
+      "options": [
+        "A function with many parameters",
+        "A function that takes another function as an argument",
+        "A function that returns a number",
+        "A function declared at the top of the file"
+      ],
+      "answer": 1,
+      "explanation": "Higher-order means it works with functions: it takes one, returns one, or both."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "this",
+      "definition": "A special value inside a function, set by how the function is called.",
+      "example": "user.hi()  // this is user",
+      "category": "Syntax"
+    },
+    {
+      "term": "method",
+      "definition": "A function stored as a property of an object.",
+      "example": "const o = { hi() { } };",
+      "category": "Methods"
+    },
+    {
+      "term": "strict mode",
+      "definition": "A stricter mode of JavaScript, where a plain call gives this as undefined.",
+      "example": "\"use strict\";",
+      "category": "Language features"
+    },
+    {
+      "term": "arrow function",
+      "definition": "A short function form that has no this of its own.",
+      "example": "const f = (x) => x * 2;",
+      "category": "Syntax"
+    },
+    {
+      "term": "call",
+      "definition": "Runs a function now with a chosen this and arguments one by one.",
+      "example": "fn.call(obj, 1, 2)",
+      "category": "Methods"
+    },
+    {
+      "term": "apply",
+      "definition": "Like call, but the arguments come in an array.",
+      "example": "fn.apply(obj, [1, 2])",
+      "category": "Methods"
+    },
+    {
+      "term": "bind",
+      "definition": "Returns a new function with this (and some arguments) fixed.",
+      "example": "const g = fn.bind(obj);",
+      "category": "Methods"
+    },
+    {
+      "term": "higher-order function",
+      "definition": "A function that takes a function, returns a function, or both.",
+      "example": "arr.map(fn)",
+      "category": "Language features"
+    },
+    {
+      "term": "callback",
+      "definition": "A function passed to another function to be called later.",
+      "example": "arr.forEach((x) => { })",
+      "category": "Language features"
+    },
+    {
+      "term": "currying",
+      "definition": "Turning a function of many arguments into a chain of one-argument functions.",
+      "example": "const add = (a) => (b) => a + b;",
+      "category": "Language features"
+    },
+    {
+      "term": "composition",
+      "definition": "Joining functions so the output of one is the input of the next.",
+      "example": "const h = (x) => f(g(x));",
+      "category": "Language features"
+    },
+    {
+      "term": "rest parameter",
+      "definition": "A last parameter written with ... that collects extra arguments in an array.",
+      "example": "function f(...args) { }",
+      "category": "Syntax"
+    },
+    {
+      "term": "default parameter",
+      "definition": "A value used when the argument is missing.",
+      "example": "function f(a = 1) { }",
+      "category": "Syntax"
+    },
+    {
+      "term": "function length",
+      "definition": "The number of parameters before the first default or rest parameter.",
+      "example": "f.length",
+      "category": "Methods"
+    }
+  ]
+}

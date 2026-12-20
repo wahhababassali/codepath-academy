@@ -1,0 +1,781 @@
+{
+  "id": "js2-t6",
+  "language": "javascript",
+  "level": 2,
+  "order": 6,
+  "title": "JSON and dates",
+  "summary": "Turn data into JSON text and back, handle bad JSON safely, and work with dates using fixed UTC values.",
+  "minutes": 40,
+  "objectives": [
+    "Explain what JSON is and how its rules differ from an object literal.",
+    "Use JSON.stringify with indentation and a replacer array, and know what it drops.",
+    "Use JSON.parse with try...catch and a reviver.",
+    "Understand the deep-copy trick and its caveats.",
+    "Create dates from fixed ISO strings and read their UTC parts, remembering that months start at 0.",
+    "Add days to a date and find the number of days between two dates."
+  ],
+  "intro": [
+    "Programs need to save data and share it with other programs. To do that they turn objects into text and back again. The most common text format is **JSON**.",
+    "Another thing every real program deals with is **dates**. They look simple, but they have a few surprises. In this lesson you will learn JSON and dates together, using fixed values so that your results are always the same."
+  ],
+  "sections": [
+    {
+      "heading": "What JSON is",
+      "body": [
+        {
+          "type": "p",
+          "text": "**JSON** (JavaScript Object Notation) is a text format for data. Programs use it to save data to a file or send it to another program. Because it is just text, any language can read it."
+        },
+        {
+          "type": "p",
+          "text": "JSON looks like a JavaScript object, but the rules are stricter:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Keys must be in **double quotes**.",
+            "Strings must use **double quotes**. Single quotes are not allowed.",
+            "No trailing commas, no comments, and no functions or `undefined`.",
+            "Values can only be strings, numbers, `true`, `false`, `null`, arrays and objects."
+          ]
+        },
+        {
+          "type": "table",
+          "head": [
+            "Object literal in code",
+            "JSON text"
+          ],
+          "rows": [
+            [
+              "`{ name: 'Mia', age: 12 }`",
+              "`{\"name\":\"Mia\",\"age\":12}`"
+            ],
+            [
+              "`{ ok: true, }`",
+              "`{\"ok\":true}`"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Think of JSON as a string. An object lives inside your running program. JSON is a piece of text that describes an object."
+        }
+      ]
+    },
+    {
+      "heading": "JSON.stringify: object to text",
+      "body": [
+        {
+          "type": "p",
+          "text": "`JSON.stringify(value)` turns a value into a JSON string. Add a third argument to get nicely indented text, which is easier to read."
+        },
+        {
+          "type": "code",
+          "code": "const user = { name: \"Mia\", age: 12, tags: [\"a\", \"b\"] };\nconsole.log(JSON.stringify(user));\nconsole.log(JSON.stringify(user, null, 2));",
+          "caption": "Output:\n{\"name\":\"Mia\",\"age\":12,\"tags\":[\"a\",\"b\"]}\n{\n  \"name\": \"Mia\",\n  \"age\": 12,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ]\n}"
+        },
+        {
+          "type": "p",
+          "text": "The second argument is called the **replacer**. If you give it an array of names, only those properties are kept. That is why we pass `null` when we only want the indent."
+        },
+        {
+          "type": "code",
+          "code": "const person = { name: \"Mia\", password: \"secret\", age: 12 };\nconsole.log(JSON.stringify(person, [\"name\", \"age\"]));",
+          "caption": "Output:\n{\"name\":\"Mia\",\"age\":12}"
+        },
+        {
+          "type": "p",
+          "text": "Some things do not fit in JSON, so `stringify` handles them in its own way:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Properties with the value `undefined` or with a function are **left out**.",
+            "Inside an array, `undefined` and functions become `null`.",
+            "A **Date** becomes a string in ISO format, and it stays a string when you parse it back."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "const data = { a: 1, b: undefined, c: () => 1, d: [undefined, 2] };\nconsole.log(JSON.stringify(data));",
+          "caption": "Output:\n{\"a\":1,\"d\":[null,2]}"
+        }
+      ]
+    },
+    {
+      "heading": "JSON.parse: text to object",
+      "body": [
+        {
+          "type": "p",
+          "text": "`JSON.parse(text)` does the opposite. It reads a JSON string and builds the value. After that you can use dots and brackets as usual."
+        },
+        {
+          "type": "code",
+          "code": "const text = '{\"score\": 10, \"tags\": [\"x\", \"y\"]}';\nconst data = JSON.parse(text);\nconsole.log(data.score + 5);\nconsole.log(data.tags[1]);",
+          "caption": "Output:\n15\ny"
+        },
+        {
+          "type": "p",
+          "text": "If the text is not valid JSON, `JSON.parse` throws a **SyntaxError**. Data from files and users is often broken, so wrap the call in `try...catch` to stop your program from crashing."
+        },
+        {
+          "type": "code",
+          "code": "try {\n  JSON.parse(\"{name: 'Mia'}\");\n} catch (error) {\n  console.log(\"Bad JSON:\", error.name);\n}\nconsole.log(\"Still running\");",
+          "caption": "Output:\nBad JSON: SyntaxError\nStill running"
+        },
+        {
+          "type": "p",
+          "text": "`JSON.parse` also accepts a **reviver**, a function that is called for each key and value. It can change values on the way in. A common use is turning date strings back into Date objects."
+        },
+        {
+          "type": "code",
+          "code": "const text = '{\"name\":\"Mia\",\"born\":\"2012-05-01T00:00:00.000Z\"}';\nconst back = JSON.parse(text, (key, value) =>\n  key === \"born\" ? new Date(value) : value\n);\nconsole.log(back.born.getUTCFullYear());",
+          "caption": "Output:\n2012"
+        }
+      ]
+    },
+    {
+      "heading": "The deep copy trick and its limits",
+      "body": [
+        {
+          "type": "p",
+          "text": "When you copy an object with `const copy = obj`, you only copy the reference, so both names point to the same object. A popular trick for a real **deep copy** is `JSON.parse(JSON.stringify(obj))`. It turns the object into text and builds a brand new one from it."
+        },
+        {
+          "type": "code",
+          "code": "const original = { name: \"Mia\", scores: [1, 2] };\nconst copy = JSON.parse(JSON.stringify(original));\ncopy.scores.push(3);\nconsole.log(original.scores);\nconsole.log(copy.scores);",
+          "caption": "Output:\n[ 1, 2 ]\n[ 1, 2, 3 ]"
+        },
+        {
+          "type": "p",
+          "text": "The trick has **caveats**. Because the copy goes through JSON, `undefined` values and functions are lost, a Date turns into a string, and values such as `Map` and `Set` do not survive. For these cases modern JavaScript has `structuredClone(obj)`, which copies Dates, Maps and Sets correctly (but still not functions)."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Use the JSON trick only for plain data made of strings, numbers, booleans, arrays and plain objects."
+        }
+      ]
+    },
+    {
+      "heading": "Working with dates",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **Date** object stores one moment in time. You can create one from an ISO string. A string that ends with `Z` means UTC, the world reference time, so the result is the same on every computer."
+        },
+        {
+          "type": "code",
+          "code": "const d = new Date(\"2024-03-15T10:30:00Z\");\nconsole.log(d.toISOString());\nconsole.log(d.getUTCFullYear());\nconsole.log(d.getUTCMonth());\nconsole.log(d.getUTCDate());\nconsole.log(d.getUTCDay());",
+          "caption": "Output:\n2024-03-15T10:30:00.000Z\n2024\n2\n15\n5"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "**Months are 0-based**: January is 0 and March is 2. But the day of the month starts at 1. `getUTCDay()` gives the weekday, where 0 is Sunday and 5 is Friday."
+        },
+        {
+          "type": "p",
+          "text": "The `getUTC...` methods always give UTC values. The versions without UTC use the computer's own time zone, so they can give different answers on different computers. In this course we use the UTC ones."
+        },
+        {
+          "type": "p",
+          "text": "To **add days**, read the day of the month, add to it and set it back with `setUTCDate`. JavaScript fixes the month and year for you. To find the **difference** between two dates, subtract them. You get milliseconds, so divide by the number of milliseconds in a day."
+        },
+        {
+          "type": "code",
+          "code": "const start = new Date(\"2024-02-27T00:00:00Z\");\nstart.setUTCDate(start.getUTCDate() + 3);\nconsole.log(start.toISOString());\n\nconst a = new Date(\"2024-03-15T00:00:00Z\");\nconst b = new Date(\"2024-03-20T00:00:00Z\");\nconsole.log((b - a) / (24 * 60 * 60 * 1000));",
+          "caption": "Output:\n2024-03-01T00:00:00.000Z\n5"
+        },
+        {
+          "type": "p",
+          "text": "Notice that 2024 is a leap year, so February has 29 days, and 27 + 3 days lands on March 1. For showing dates to people in their language and time zone, JavaScript has the `Intl` tools such as `Intl.DateTimeFormat`. They give different text on different computers, so we only mention them here."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "`new Date()` with no argument gives the current time, which changes every run. For repeatable programs and tests, always use a fixed date string."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js2-t6-e1",
+      "title": "Stringify an object",
+      "description": "Turn an object into JSON, plain and indented, and see what is dropped.",
+      "code": "const user = { name: \"Mia\", age: 12, tags: [\"a\", \"b\"], skip: undefined, greet() {} };\nconst text = JSON.stringify(user);\nconsole.log(text);\nconsole.log(typeof text);\nconsole.log(JSON.stringify(user, null, 2));",
+      "runnable": true,
+      "expectedOutput": "{\"name\":\"Mia\",\"age\":12,\"tags\":[\"a\",\"b\"]}\nstring\n{\n  \"name\": \"Mia\",\n  \"age\": 12,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ]\n}",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "An object with an undefined property and a function."
+        },
+        {
+          "lines": "2-3",
+          "text": "stringify gives text. skip and greet are left out."
+        },
+        {
+          "lines": "4",
+          "text": "The result is a string, not an object."
+        },
+        {
+          "lines": "5",
+          "text": "The third argument 2 indents the text with two spaces."
+        }
+      ]
+    },
+    {
+      "id": "js2-t6-e2",
+      "title": "Parse and handle errors",
+      "description": "Read good JSON, then catch broken JSON.",
+      "code": "const good = '{\"score\": 10, \"ok\": true}';\nconst data = JSON.parse(good);\nconsole.log(data.score + 5);\n\ntry {\n  JSON.parse(\"{name: 'Mia'}\");\n} catch (error) {\n  console.log(\"Bad JSON:\", error.name);\n}\nconsole.log(\"Still running\");",
+      "runnable": true,
+      "expectedOutput": "15\nBad JSON: SyntaxError\nStill running",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "parse turns the text into a real object."
+        },
+        {
+          "lines": "3",
+          "text": "The score is a number, so we can add to it."
+        },
+        {
+          "lines": "5-9",
+          "text": "The text breaks the JSON rules (no quotes on the key, single quotes), so parse throws and catch handles it."
+        },
+        {
+          "lines": "10",
+          "text": "The program keeps going."
+        }
+      ]
+    },
+    {
+      "id": "js2-t6-e3",
+      "title": "Replacer and reviver",
+      "description": "Keep only some properties, and rebuild a Date while parsing.",
+      "code": "const person = { name: \"Mia\", password: \"secret\", age: 12 };\nconsole.log(JSON.stringify(person, [\"name\", \"age\"]));\n\nconst text = '{\"name\":\"Mia\",\"born\":\"2012-05-01T00:00:00.000Z\"}';\nconst back = JSON.parse(text, (key, value) =>\n  key === \"born\" ? new Date(value) : value\n);\nconsole.log(back.born.getUTCFullYear());\nconsole.log(back.born instanceof Date);",
+      "runnable": true,
+      "expectedOutput": "{\"name\":\"Mia\",\"age\":12}\n2012\ntrue",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "The replacer array keeps only name and age. The password is not written."
+        },
+        {
+          "lines": "4",
+          "text": "JSON text with a date inside a string."
+        },
+        {
+          "lines": "5-7",
+          "text": "The reviver is called for each key. For born it makes a Date, and for others it returns the value unchanged."
+        },
+        {
+          "lines": "8-9",
+          "text": "Now born is a real Date, so Date methods work."
+        }
+      ]
+    },
+    {
+      "id": "js2-t6-e4",
+      "title": "Read a date",
+      "description": "Get the parts of a fixed date in UTC.",
+      "code": "const d = new Date(\"2024-03-15T10:30:00Z\");\nconsole.log(d.toISOString());\nconsole.log(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCDay());\nconsole.log(d.getUTCMonth() + 1);\nconsole.log(d.getTime());",
+      "runnable": true,
+      "expectedOutput": "2024-03-15T10:30:00.000Z\n2024 2 15 5\n3\n1710498600000",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "A fixed moment in UTC, so the output never changes."
+        },
+        {
+          "lines": "2",
+          "text": "The ISO text of the date."
+        },
+        {
+          "lines": "3",
+          "text": "Year, month (0-based, so 2 means March), day of month and weekday (5 is Friday)."
+        },
+        {
+          "lines": "4",
+          "text": "Add 1 to turn the month into a human month number."
+        },
+        {
+          "lines": "5",
+          "text": "getTime gives milliseconds since 1 January 1970 UTC."
+        }
+      ]
+    },
+    {
+      "id": "js2-t6-e5",
+      "title": "Add days and count days",
+      "description": "Move a date forward and measure the gap between two dates.",
+      "code": "const start = new Date(\"2024-02-27T00:00:00Z\");\nstart.setUTCDate(start.getUTCDate() + 3);\nconsole.log(start.toISOString());\n\nconst a = new Date(\"2024-03-15T00:00:00Z\");\nconst b = new Date(\"2024-12-25T00:00:00Z\");\nconst days = (b - a) / (24 * 60 * 60 * 1000);\nconsole.log(days);",
+      "runnable": true,
+      "expectedOutput": "2024-03-01T00:00:00.000Z\n285",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Adding 3 days to 27 February in a leap year gives 1 March."
+        },
+        {
+          "lines": "5-6",
+          "text": "Two fixed dates."
+        },
+        {
+          "lines": "7",
+          "text": "Subtracting dates gives milliseconds. Divide by the milliseconds in a day."
+        },
+        {
+          "lines": "8",
+          "text": "There are 285 days between them."
+        }
+      ]
+    },
+    {
+      "id": "js2-t6-e6",
+      "title": "Deep copy and its caveats",
+      "description": "Copy with JSON and see what is lost.",
+      "code": "const original = {\n  name: \"Mia\",\n  scores: [1, 2],\n  when: new Date(\"2024-01-01T00:00:00Z\"),\n  nope: undefined,\n};\nconst copy = JSON.parse(JSON.stringify(original));\ncopy.scores.push(3);\nconsole.log(original.scores, copy.scores);\nconsole.log(typeof copy.when, \"nope\" in copy);",
+      "runnable": true,
+      "expectedOutput": "[ 1, 2 ] [ 1, 2, 3 ]\nstring false",
+      "lineByLine": [
+        {
+          "lines": "1-6",
+          "text": "An object with an array, a Date and an undefined value."
+        },
+        {
+          "lines": "7",
+          "text": "Stringify then parse builds a new, separate object."
+        },
+        {
+          "lines": "8-9",
+          "text": "Changing the copy's array does not touch the original."
+        },
+        {
+          "lines": "10",
+          "text": "The Date became a string, and nope is gone."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using single quotes or bare keys in JSON text",
+      "wrong": "JSON.parse(\"{'a': 1}\");   // SyntaxError\nJSON.parse(\"{a: 1}\");     // SyntaxError",
+      "fix": "JSON.parse('{\"a\": 1}');",
+      "explanation": "JSON needs double quotes around keys and strings. An object literal in code is more relaxed than JSON text."
+    },
+    {
+      "title": "Forgetting that months start at 0",
+      "wrong": "const d = new Date(\"2024-03-15T10:30:00Z\");\nconsole.log(d.getUTCMonth());   // 2, not 3",
+      "fix": "console.log(d.getUTCMonth() + 1);   // 3",
+      "explanation": "getUTCMonth gives 0 for January and 11 for December. Add 1 when you show a month number to people."
+    },
+    {
+      "title": "Expecting a Date to survive JSON",
+      "wrong": "const copy = JSON.parse(JSON.stringify({ when: new Date(\"2024-01-01T00:00:00Z\") }));\nconsole.log(copy.when.getUTCFullYear());   // TypeError",
+      "fix": "const copy = JSON.parse(JSON.stringify({ when: new Date(\"2024-01-01T00:00:00Z\") }));\nconsole.log(new Date(copy.when).getUTCFullYear());",
+      "explanation": "A Date becomes a plain string in JSON. Make it a Date again with new Date(text), or use a reviver."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js2-t6-x1",
+      "title": "Save and load",
+      "prompt": "Turn the object `book` into JSON text, parse it back into `copy`, and print the title of the copy followed by the JSON text.",
+      "starterCode": "const book = { title: \"Dune\", pages: 412 };\n// stringify, parse, and print\n",
+      "expectedOutput": "Dune\n{\"title\":\"Dune\",\"pages\":412}",
+      "hint": "Use JSON.stringify(book) to get the text and JSON.parse(text) to get the copy.",
+      "solution": "const book = { title: \"Dune\", pages: 412 };\nconst text = JSON.stringify(book);\nconst copy = JSON.parse(text);\nconsole.log(copy.title);\nconsole.log(text);"
+    },
+    {
+      "id": "js2-t6-x2",
+      "title": "Safe parse",
+      "prompt": "Write a function `safeParse(text)` that returns the parsed value, or null if the text is not valid JSON. Print the results for the two inputs.",
+      "starterCode": "function safeParse(text) {\n  // your code here\n}\nconsole.log(safeParse('{\"a\":1}'));\nconsole.log(safeParse(\"oops\"));\n",
+      "expectedOutput": "{ a: 1 }\nnull",
+      "hint": "Put JSON.parse(text) inside try, return its result, and return null inside catch.",
+      "solution": "function safeParse(text) {\n  try {\n    return JSON.parse(text);\n  } catch (error) {\n    return null;\n  }\n}\nconsole.log(safeParse('{\"a\":1}'));\nconsole.log(safeParse(\"oops\"));"
+    },
+    {
+      "id": "js2-t6-x3",
+      "title": "Days until the party",
+      "prompt": "Print the number of days from 1 March 2024 to 20 March 2024, and then the date that is 10 days after 20 March 2024, as an ISO string.",
+      "starterCode": "const from = new Date(\"2024-03-01T00:00:00Z\");\nconst party = new Date(\"2024-03-20T00:00:00Z\");\n// print the days, then the date 10 days later\n",
+      "expectedOutput": "19\n2024-03-30T00:00:00.000Z",
+      "hint": "Subtract the dates and divide by 24 * 60 * 60 * 1000. For the later date, use setUTCDate(party.getUTCDate() + 10) and then toISOString().",
+      "solution": "const from = new Date(\"2024-03-01T00:00:00Z\");\nconst party = new Date(\"2024-03-20T00:00:00Z\");\nconsole.log((party - from) / (24 * 60 * 60 * 1000));\nparty.setUTCDate(party.getUTCDate() + 10);\nconsole.log(party.toISOString());"
+    }
+  ],
+  "summaryPoints": [
+    "JSON is text. JSON.stringify turns a value into text, with an optional replacer array and indent. JSON.parse turns text back into a value.",
+    "stringify drops undefined values and functions, and turns a Date into a string. Wrap JSON.parse in try...catch because bad text throws a SyntaxError.",
+    "JSON.parse(JSON.stringify(x)) is a quick deep copy for plain data only. Use structuredClone for Dates, Maps and Sets.",
+    "Create dates from fixed ISO strings ending in Z and use the getUTC... methods. Months are 0-based, and getUTCDay gives 0 for Sunday.",
+    "Add days with setUTCDate(getUTCDate() + n). Subtract two dates to get milliseconds, then divide by 24 * 60 * 60 * 1000 for days."
+  ],
+  "nextStep": "You can now store, share and copy data, and work with dates. In Level 3, 'Writing Better Code', you will learn to organise programs well and handle errors with care.",
+  "quiz": [
+    {
+      "id": "js2-t6-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does JSON.stringify do?",
+      "options": [
+        "Turns JSON text into an object",
+        "Turns a value into a JSON text string",
+        "Prints a value on the screen",
+        "Checks that a value is a string"
+      ],
+      "answer": 1,
+      "explanation": "stringify converts a value into JSON text. parse does the opposite."
+    },
+    {
+      "id": "js2-t6-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(JSON.stringify({ a: 1, b: \"x\" }));",
+      "options": [
+        "{\"a\":1,\"b\":\"x\"}",
+        "{ a: 1, b: 'x' }",
+        "{a:1,b:x}",
+        "[\"a\",1,\"b\",\"x\"]"
+      ],
+      "answer": 0,
+      "explanation": "stringify writes JSON with double quotes and no spaces.",
+      "verified": true
+    },
+    {
+      "id": "js2-t6-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(JSON.parse('{\"n\":4}').n + 1);",
+      "options": [
+        "4",
+        "41",
+        "undefined",
+        "5"
+      ],
+      "answer": 3,
+      "explanation": "parse builds an object, so n is the number 4, and 4 + 1 is 5.",
+      "verified": true
+    },
+    {
+      "id": "js2-t6-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const d = new Date(\"2024-03-15T10:30:00Z\");\nconsole.log(d.getUTCMonth());",
+      "options": [
+        "3",
+        "4",
+        "2",
+        "15"
+      ],
+      "answer": 2,
+      "explanation": "Months are 0-based, so March is 2.",
+      "verified": true
+    },
+    {
+      "id": "js2-t6-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(JSON.stringify([1, \"a\", true, null]));",
+      "options": [
+        "[1, 'a', true, null]",
+        "[1,\"a\",true,null]",
+        "[ 1, 'a', true, null ]",
+        "[1,a,true,null]"
+      ],
+      "answer": 1,
+      "explanation": "JSON text has no spaces by default and uses double quotes for strings.",
+      "verified": true
+    },
+    {
+      "id": "js2-t6-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(JSON.stringify({ a: undefined, b: () => 1, c: 2 }));",
+      "options": [
+        "{\"c\":2}",
+        "{\"a\":undefined,\"b\":null,\"c\":2}",
+        "{\"a\":null,\"b\":null,\"c\":2}",
+        "{}"
+      ],
+      "answer": 0,
+      "explanation": "Properties whose value is undefined or a function are left out.",
+      "verified": true
+    },
+    {
+      "id": "js2-t6-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(typeof JSON.parse(\"42\"), typeof JSON.stringify(42));",
+      "options": [
+        "string number",
+        "number number",
+        "string string",
+        "number string"
+      ],
+      "answer": 3,
+      "explanation": "parse(\"42\") gives the number 42, while stringify(42) gives the text \"42\".",
+      "verified": true
+    },
+    {
+      "id": "js2-t6-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const d = new Date(\"2024-01-31T00:00:00Z\");\nd.setUTCDate(d.getUTCDate() + 1);\nconsole.log(d.toISOString().slice(0, 10));",
+      "options": [
+        "2024-01-32",
+        "2024-01-31",
+        "2024-02-01",
+        "2024-03-01"
+      ],
+      "answer": 2,
+      "explanation": "setUTCDate moves past the end of January, and JavaScript rolls over to 1 February.",
+      "verified": true
+    },
+    {
+      "id": "js2-t6-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(JSON.stringify({ d: new Date(\"2024-03-15T10:30:00Z\") }));",
+      "options": [
+        "{\"d\":{}}",
+        "{\"d\":\"2024-03-15T10:30:00.000Z\"}",
+        "{\"d\":1710498600000}",
+        "{\"d\":\"Fri Mar 15 2024\"}"
+      ],
+      "answer": 1,
+      "explanation": "A Date turns into its ISO string inside JSON.",
+      "verified": true
+    },
+    {
+      "id": "js2-t6-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const a = new Date(\"2024-03-10T00:00:00Z\");\nconst b = new Date(\"2024-03-01T00:00:00Z\");\nconsole.log((a - b) / 86400000);",
+      "options": [
+        "9",
+        "10",
+        "8",
+        "777600000"
+      ],
+      "answer": 0,
+      "explanation": "Subtracting dates gives milliseconds. Dividing by the milliseconds in a day gives 9 days.",
+      "verified": true
+    },
+    {
+      "id": "js2-t6-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(new Date(\"2024-03-15T10:30:00Z\").getUTCDay());",
+      "options": [
+        "4",
+        "15",
+        "3",
+        "5"
+      ],
+      "answer": 3,
+      "explanation": "15 March 2024 was a Friday, and getUTCDay gives 5 for Friday (Sunday is 0).",
+      "verified": true
+    },
+    {
+      "id": "js2-t6-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(JSON.stringify(\"hi\"));",
+      "options": [
+        "hi",
+        "'hi'",
+        "\"hi\"",
+        "[\"hi\"]"
+      ],
+      "answer": 2,
+      "explanation": "A JSON string includes its double quotes, so the output has the quotes.",
+      "verified": true
+    },
+    {
+      "id": "js2-t6-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this crash?",
+      "code": "JSON.parse(\"{'a':1}\");",
+      "options": [
+        "parse only works on arrays",
+        "JSON needs double quotes around keys and strings",
+        "The text must end with a semicolon",
+        "The number 1 is not valid JSON"
+      ],
+      "answer": 1,
+      "explanation": "Single quotes are not valid in JSON. Write '{\"a\":1}' with double quotes inside."
+    },
+    {
+      "id": "js2-t6-q14",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "The author expects 3 for March but gets 2. What is the fix?",
+      "code": "const d = new Date(\"2024-03-15T10:30:00Z\");\nconsole.log(d.getUTCMonth());",
+      "options": [
+        "Add 1 to getUTCMonth()",
+        "Use getUTCDay() instead",
+        "Use getUTCDate() instead",
+        "Parse the date twice"
+      ],
+      "answer": 0,
+      "explanation": "Months count from 0, so add 1 to show a normal month number."
+    },
+    {
+      "id": "js2-t6-q15",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which is true about JSON compared to a JavaScript object literal?",
+      "options": [
+        "JSON allows comments",
+        "JSON can hold functions",
+        "JSON allows single-quoted strings",
+        "JSON keys must be in double quotes"
+      ],
+      "answer": 3,
+      "explanation": "JSON is stricter. It allows only a few value types and needs double quotes."
+    },
+    {
+      "id": "js2-t6-q16",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "After this code runs, what type is copy.when?",
+      "code": "const o = { when: new Date(\"2024-01-01T00:00:00Z\") };\nconst copy = JSON.parse(JSON.stringify(o));",
+      "options": [
+        "Date",
+        "number",
+        "string",
+        "object"
+      ],
+      "answer": 2,
+      "explanation": "The Date was turned into text by stringify, and parse does not turn it back into a Date."
+    },
+    {
+      "id": "js2-t6-q17",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Data comes from a file and may be broken. How do you read it safely?",
+      "options": [
+        "Call JSON.stringify first",
+        "Wrap JSON.parse in try...catch",
+        "Use an if statement on typeof",
+        "Add a semicolon after the text"
+      ],
+      "answer": 1,
+      "explanation": "JSON.parse throws a SyntaxError for bad text, and try...catch lets your program handle it."
+    },
+    {
+      "id": "js2-t6-q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "In JSON.stringify(obj, null, 2), what does the 2 do?",
+      "options": [
+        "Indents the output with two spaces",
+        "Limits the output to 2 properties",
+        "Repeats the output twice",
+        "Turns on the replacer"
+      ],
+      "answer": 0,
+      "explanation": "The third argument sets the indentation. The second argument is the replacer, and null means keep everything."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "JSON",
+      "definition": "A text format for data that many languages can read, with strict rules such as double-quoted keys.",
+      "example": "{\"a\":1}",
+      "category": "Types"
+    },
+    {
+      "term": "stringify",
+      "definition": "Turn a value into a JSON string with JSON.stringify.",
+      "example": "JSON.stringify({ a: 1 })",
+      "category": "Data access"
+    },
+    {
+      "term": "parse",
+      "definition": "Turn a JSON string into a value with JSON.parse.",
+      "example": "JSON.parse('{\"a\":1}')",
+      "category": "Data access"
+    },
+    {
+      "term": "replacer",
+      "definition": "The second argument of stringify. An array of names or a function that chooses what is written.",
+      "example": "JSON.stringify(o, [\"name\"])",
+      "category": "Data access"
+    },
+    {
+      "term": "reviver",
+      "definition": "A function given to parse that can change each value as it is read.",
+      "example": "JSON.parse(t, (k, v) => v)",
+      "category": "Data access"
+    },
+    {
+      "term": "indent",
+      "definition": "The spaces added at the start of lines in pretty JSON, set by the third argument of stringify.",
+      "example": "JSON.stringify(o, null, 2)",
+      "category": "Syntax"
+    },
+    {
+      "term": "deep copy",
+      "definition": "A copy where nested arrays and objects are copied too, so changes do not affect the original.",
+      "example": "structuredClone(obj)",
+      "category": "Collections"
+    },
+    {
+      "term": "structuredClone",
+      "definition": "A built-in function that makes a deep copy, including Dates, Maps and Sets.",
+      "example": "structuredClone({ a: [1] })",
+      "category": "Collections"
+    },
+    {
+      "term": "Date",
+      "definition": "An object that stores one moment in time.",
+      "example": "new Date(\"2024-03-15T10:30:00Z\")",
+      "category": "Types"
+    },
+    {
+      "term": "UTC",
+      "definition": "The world reference time. UTC methods give the same answer on every computer.",
+      "example": "d.getUTCFullYear()",
+      "category": "Types"
+    },
+    {
+      "term": "ISO string",
+      "definition": "A standard text form of a date, such as 2024-03-15T10:30:00.000Z.",
+      "example": "d.toISOString()",
+      "category": "Types"
+    },
+    {
+      "term": "timestamp",
+      "definition": "The number of milliseconds since 1 January 1970 UTC.",
+      "example": "d.getTime()",
+      "category": "Types"
+    },
+    {
+      "term": "0-based month",
+      "definition": "Months in Date methods count from 0, so January is 0 and December is 11.",
+      "example": "d.getUTCMonth()",
+      "category": "Data access"
+    }
+  ]
+}

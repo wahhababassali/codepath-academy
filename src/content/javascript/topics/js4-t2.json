@@ -1,0 +1,830 @@
+{
+  "id": "js4-t2",
+  "language": "javascript",
+  "level": 4,
+  "order": 2,
+  "title": "Inheritance and polymorphism",
+  "summary": "Let one class build on another with extends and super, override methods, and treat different objects through the same interface.",
+  "minutes": 45,
+  "objectives": [
+    "Use extends to create a subclass and super() to call the parent constructor.",
+    "Override methods and call the parent version with super.method().",
+    "Use instanceof to check the family of an object.",
+    "Explain polymorphism and use it with a list of shapes or animals.",
+    "Choose between inheritance and composition, and describe mixins briefly.",
+    "Write an abstract-like base class with throw, and avoid using this before super()."
+  ],
+  "intro": [
+    "A Dog is an Animal. A Circle is a Shape. When two kinds of things share most of their behavior, it is wasteful to write that behavior twice.",
+    "Inheritance lets a class reuse another class and add or change things. Polymorphism lets you treat many different objects in the same way. In this lesson you learn both, and also when not to use inheritance."
+  ],
+  "sections": [
+    {
+      "heading": "Extending a class",
+      "body": [
+        {
+          "type": "p",
+          "text": "The `extends` keyword makes a **subclass** from a **parent class** (also called a superclass). The subclass gets all the methods of the parent for free."
+        },
+        {
+          "type": "code",
+          "code": "class Animal {\n  speak() {\n    return \"sound\";\n  }\n}\n\nclass Fish extends Animal {}\n\nconsole.log(new Fish().speak());   // sound",
+          "caption": "Not complete. Fish has no code of its own and still can speak"
+        },
+        {
+          "type": "p",
+          "text": "If the subclass has no constructor, JavaScript passes all the arguments to the parent constructor for you."
+        },
+        {
+          "type": "p",
+          "text": "When the subclass needs its own fields, it writes a constructor. There it must call `super(...)` first. `super(...)` runs the parent constructor."
+        },
+        {
+          "type": "code",
+          "code": "class Dog extends Animal {\n  constructor(name, trick) {\n    super(name);          // parent sets this.name\n    this.trick = trick;   // now Dog adds its own field\n  }\n}",
+          "caption": "Not complete. The full program is in the first example"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "In a subclass constructor you must call super() before you use this. Otherwise JavaScript throws a ReferenceError."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Use `extends` for an **is-a** relationship: a Dog is an Animal.",
+            "The parent holds what is common. The subclass holds what is special.",
+            "A class can extend only one parent."
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Overriding and super",
+      "body": [
+        {
+          "type": "p",
+          "text": "A subclass can write a method with the same name as one in the parent. This is called **overriding**. When you call the method on a subclass instance, the subclass version runs."
+        },
+        {
+          "type": "p",
+          "text": "Sometimes you want the parent version and more. Inside a method, `super.methodName()` calls the parent version."
+        },
+        {
+          "type": "code",
+          "code": "describe() {\n  return `${super.describe()} I know ${this.trick}.`;\n}",
+          "caption": "Not complete. This is Dog.describe in the first example"
+        },
+        {
+          "type": "p",
+          "text": "JavaScript looks for a method on the instance's class first, then on the parent, then on the parent of the parent. This chain is the **prototype chain**."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use super.method() to extend behavior and not to copy it. If you copy the parent code, a later fix in the parent will not reach the child."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "If you override a method and forget to call super.method(), the parent logic is skipped. Sometimes that is right, but be sure it is on purpose."
+        }
+      ]
+    },
+    {
+      "heading": "instanceof and the family tree",
+      "body": [
+        {
+          "type": "p",
+          "text": "`obj instanceof Class` is `true` if the object was made by that class or by any subclass of it."
+        },
+        {
+          "type": "p",
+          "text": "A Dog is an instance of Dog and also of Animal. But an Animal is not an instance of Dog, because the relationship goes only one way."
+        },
+        {
+          "type": "p",
+          "text": "You can read the real class name with `obj.constructor.name`. This is handy for printing."
+        },
+        {
+          "type": "code",
+          "code": "const d = new Dog(\"Rex\", \"sit\");\nconsole.log(d instanceof Animal);        // true\nconsole.log(d.constructor.name);         // Dog",
+          "caption": "Not complete. Assume the classes from the first example"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Do not fill your code with instanceof checks to decide what to do. Let the objects do it through polymorphism, as in the next section."
+        }
+      ]
+    },
+    {
+      "heading": "Polymorphism",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Polymorphism** means \"many forms\". Different classes have a method with the same name, and each does it in its own way. The caller does not need to know which class it has."
+        },
+        {
+          "type": "p",
+          "text": "Think of shapes. A Circle, a Rect and a Triangle all have an `area()` method. A function can loop over a list of shapes and call `area()` on each one, without any if statements."
+        },
+        {
+          "type": "code",
+          "code": "for (const shape of shapes) {\n  console.log(shape.area());   // each shape runs its own area\n}",
+          "caption": "Not complete. The shapes come from the second example"
+        },
+        {
+          "type": "p",
+          "text": "Adding a new shape later is easy. Write a new class with an `area()` method, and the loop works without changes."
+        },
+        {
+          "type": "list",
+          "items": [
+            "One interface: the method name, such as area().",
+            "Many forms: each class has its own code.",
+            "The caller stays simple."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "This works in JavaScript even without inheritance, as long as the objects have the method. This idea is often called duck typing. Inheritance makes the contract explicit."
+        }
+      ]
+    },
+    {
+      "heading": "Abstract-like base classes",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sometimes a parent class only makes sense as a base for others. A `Shape` has no real area. JavaScript has no `abstract` keyword, but you can get the same effect with `throw`."
+        },
+        {
+          "type": "list",
+          "items": [
+            "In the base method, throw an Error that says the method must be implemented.",
+            "In the constructor, check `new.target === Shape` to block `new Shape()` itself.",
+            "Subclasses override the method and do the real work."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "class Shape {\n  constructor() {\n    if (new.target === Shape) {\n      throw new Error(\"Shape is abstract\");\n    }\n  }\n  area() {\n    throw new Error(\"area() must be implemented\");\n  }\n}",
+          "caption": "Not complete. The full program is in the second example"
+        },
+        {
+          "type": "p",
+          "text": "`new.target` is the class that was called with `new`. For `new Circle()` it is `Circle`, even while the Shape constructor is running."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "The error is a safety net. If you forget to write area() in a subclass, you get a clear message at once, and not a strange bug later."
+        }
+      ]
+    },
+    {
+      "heading": "Composition and mixins",
+      "body": [
+        {
+          "type": "p",
+          "text": "Inheritance is strong, but it ties classes together tightly. A deep family tree is hard to change. A common advice is: **favor composition over inheritance**."
+        },
+        {
+          "type": "p",
+          "text": "**Composition** means a class holds another object in a field. This is a **has-a** relationship. A Car has an Engine. A Car is not an Engine."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Question",
+            "Use",
+            "Example"
+          ],
+          "rows": [
+            [
+              "Is X a kind of Y?",
+              "Inheritance (extends)",
+              "Dog extends Animal"
+            ],
+            [
+              "Does X have a Y?",
+              "Composition (field)",
+              "Car has an Engine"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A **mixin** adds abilities to a class without a long family tree. A simple mixin is a function that takes a class and returns a new class that extends it."
+        },
+        {
+          "type": "code",
+          "code": "const Flyer = (Base) =>\n  class extends Base {\n    fly() {\n      return `${this.name} flies`;\n    }\n  };\n\nclass Eagle extends Flyer(Bird) {}",
+          "caption": "Not complete. The full program is in the third example"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "If you can say \"is a\" out loud and it sounds right, use extends. If you must say \"has a\" or \"can do\", use composition or a mixin."
+        }
+      ]
+    },
+    {
+      "heading": "Pitfalls",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Using this before super().** In a subclass constructor, the object does not exist until `super()` has run. Touching `this` earlier throws a ReferenceError."
+        },
+        {
+          "type": "p",
+          "text": "**Forgetting super.method().** The parent behavior is lost if you override and do not call it."
+        },
+        {
+          "type": "p",
+          "text": "**Deep hierarchies.** Five levels of classes are hard to follow. Keep the tree shallow, often just one or two levels."
+        },
+        {
+          "type": "p",
+          "text": "**Wrong relationship.** A Stack is not a kind of Array just because it uses one inside. Hold the array in a field instead."
+        },
+        {
+          "type": "p",
+          "text": "**Overusing instanceof.** Many checks of the form \"if Dog, do this; if Cat, do that\" mean that polymorphism is missing."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Changing a parent class changes every subclass. Test the children when you edit the parent."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js4-t2-e1",
+      "title": "Animal, Dog and Fish",
+      "description": "Inherit, override and call the parent with super.",
+      "code": "class Animal {\n  constructor(name) {\n    this.name = name;\n  }\n\n  speak() {\n    return `${this.name} makes a sound.`;\n  }\n\n  describe() {\n    return `I am ${this.name}.`;\n  }\n}\n\nclass Dog extends Animal {\n  constructor(name, trick) {\n    super(name);\n    this.trick = trick;\n  }\n\n  speak() {\n    return `${this.name} barks.`;\n  }\n\n  describe() {\n    return `${super.describe()} I know ${this.trick}.`;\n  }\n}\n\nclass Fish extends Animal {}\n\nconst d = new Dog(\"Rex\", \"sit\");\nconst f = new Fish(\"Bubbles\");\nconsole.log(d.speak());\nconsole.log(d.describe());\nconsole.log(f.speak());\nconsole.log(d instanceof Dog, d instanceof Animal, f instanceof Dog);",
+      "runnable": true,
+      "expectedOutput": "Rex barks.\nI am Rex. I know sit.\nBubbles makes a sound.\ntrue true false",
+      "lineByLine": [
+        {
+          "lines": "1-13",
+          "text": "The parent class Animal. It has a name and two methods."
+        },
+        {
+          "lines": "15-19",
+          "text": "Dog extends Animal. Its constructor calls super(name) first and then sets its own field."
+        },
+        {
+          "lines": "21-23",
+          "text": "speak is overridden. Dogs bark."
+        },
+        {
+          "lines": "25-27",
+          "text": "describe calls the parent version with super.describe() and adds more text."
+        },
+        {
+          "lines": "30",
+          "text": "Fish has no code. It inherits everything, including the constructor."
+        },
+        {
+          "lines": "32-33",
+          "text": "Create a dog and a fish."
+        },
+        {
+          "lines": "34-36",
+          "text": "The dog uses its own speak and describe. The fish uses the speak of Animal."
+        },
+        {
+          "lines": "37",
+          "text": "A dog is a Dog and an Animal. A fish is not a Dog."
+        }
+      ]
+    },
+    {
+      "id": "js4-t2-e2",
+      "title": "Shapes and polymorphism",
+      "description": "An abstract-like base class and a loop that works with any shape.",
+      "code": "class Shape {\n  constructor() {\n    if (new.target === Shape) {\n      throw new Error(\"Shape is abstract\");\n    }\n  }\n\n  area() {\n    throw new Error(\"area() must be implemented\");\n  }\n\n  toString() {\n    return `${this.constructor.name} with area ${this.area().toFixed(2)}`;\n  }\n}\n\nclass Circle extends Shape {\n  constructor(radius) {\n    super();\n    this.radius = radius;\n  }\n\n  area() {\n    return Math.PI * this.radius ** 2;\n  }\n}\n\nclass Rect extends Shape {\n  constructor(width, height) {\n    super();\n    this.width = width;\n    this.height = height;\n  }\n\n  area() {\n    return this.width * this.height;\n  }\n}\n\nclass Blob extends Shape {}\n\nconst shapes = [new Circle(1), new Rect(2, 3)];\nfor (const shape of shapes) {\n  console.log(String(shape));\n}\nconst total = shapes.reduce((sum, s) => sum + s.area(), 0);\nconsole.log(total.toFixed(2));\n\ntry {\n  new Shape();\n} catch (error) {\n  console.log(error.message);\n}\ntry {\n  new Blob().area();\n} catch (error) {\n  console.log(error.message);\n}",
+      "runnable": true,
+      "expectedOutput": "Circle with area 3.14\nRect with area 6.00\n9.14\nShape is abstract\narea() must be implemented",
+      "lineByLine": [
+        {
+          "lines": "1-5",
+          "text": "The constructor blocks new Shape(), because new.target is Shape only then."
+        },
+        {
+          "lines": "8-10",
+          "text": "The base area throws, so subclasses must provide their own."
+        },
+        {
+          "lines": "12-14",
+          "text": "toString uses this.constructor.name and calls area(). It works for every subclass."
+        },
+        {
+          "lines": "17-26",
+          "text": "Circle calls super() and overrides area."
+        },
+        {
+          "lines": "28-38",
+          "text": "Rect does the same with width and height."
+        },
+        {
+          "lines": "40",
+          "text": "Blob forgets to write area."
+        },
+        {
+          "lines": "42-45",
+          "text": "One loop handles both shapes. Each runs its own area. This is polymorphism."
+        },
+        {
+          "lines": "46-47",
+          "text": "The total is 3.14 + 6 = 9.14."
+        },
+        {
+          "lines": "49-53",
+          "text": "Creating a Shape directly throws."
+        },
+        {
+          "lines": "54-58",
+          "text": "Blob inherits the throwing area, so the missing method is reported."
+        }
+      ]
+    },
+    {
+      "id": "js4-t2-e3",
+      "title": "Mixins and composition",
+      "description": "Add an ability with a mixin and combine objects with composition.",
+      "code": "const Flyer = (Base) =>\n  class extends Base {\n    fly() {\n      return `${this.name} flies`;\n    }\n  };\n\nclass Bird {\n  constructor(name) {\n    this.name = name;\n  }\n}\n\nclass Eagle extends Flyer(Bird) {}\n\nclass Engine {\n  start() {\n    return \"vroom\";\n  }\n}\n\nclass Car {\n  constructor() {\n    this.engine = new Engine();\n  }\n\n  start() {\n    return `Car says ${this.engine.start()}`;\n  }\n}\n\nconst ed = new Eagle(\"Ed\");\nconsole.log(ed.fly());\nconsole.log(ed instanceof Bird);\nconsole.log(new Car().start());",
+      "runnable": true,
+      "expectedOutput": "Ed flies\ntrue\nCar says vroom",
+      "lineByLine": [
+        {
+          "lines": "1-6",
+          "text": "Flyer is a function. It takes a class Base and returns a new class that extends it and adds fly."
+        },
+        {
+          "lines": "8-12",
+          "text": "A simple Bird class with a name."
+        },
+        {
+          "lines": "14",
+          "text": "Eagle extends the result of Flyer(Bird). It gets the name and fly."
+        },
+        {
+          "lines": "16-20",
+          "text": "A small Engine class."
+        },
+        {
+          "lines": "22-31",
+          "text": "Car holds an Engine in a field and asks it to start. This is composition."
+        },
+        {
+          "lines": "32-33",
+          "text": "The eagle can fly."
+        },
+        {
+          "lines": "34",
+          "text": "Eagle is still an instance of Bird."
+        },
+        {
+          "lines": "35",
+          "text": "The car works through its engine."
+        }
+      ]
+    },
+    {
+      "id": "js4-t2-e4",
+      "title": "Using this before super",
+      "description": "See the ReferenceError, then the correct order.",
+      "code": "class Account {\n  constructor(owner) {\n    this.owner = owner;\n  }\n}\n\nclass Savings extends Account {\n  constructor(owner, rate) {\n    try {\n      this.rate = rate;\n    } catch (error) {\n      console.log(error.name);\n    }\n    super(owner);\n    this.rate = rate;\n  }\n}\n\nconst s = new Savings(\"Mia\", 0.02);\nconsole.log(s.owner, s.rate);",
+      "runnable": true,
+      "expectedOutput": "ReferenceError\nMia 0.02",
+      "lineByLine": [
+        {
+          "lines": "1-5",
+          "text": "The parent class stores the owner."
+        },
+        {
+          "lines": "9-10",
+          "text": "In the subclass constructor, this.rate is used before super(). This throws a ReferenceError, because this does not exist yet."
+        },
+        {
+          "lines": "11-13",
+          "text": "We catch the error and print its name."
+        },
+        {
+          "lines": "14-15",
+          "text": "Now super(owner) runs, and this is ready. The field can be set safely."
+        },
+        {
+          "lines": "19-20",
+          "text": "The object works: the owner comes from the parent and the rate from the child."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using this before super()",
+      "wrong": "class B extends A {\n  constructor(x) {\n    this.x = x;   // ReferenceError\n    super();\n  }\n}",
+      "fix": "class B extends A {\n  constructor(x) {\n    super();\n    this.x = x;\n  }\n}",
+      "explanation": "In a subclass, the object is created by the parent constructor. Call super() first, and only then use this."
+    },
+    {
+      "title": "Forgetting super in a subclass constructor",
+      "wrong": "class Dog extends Animal {\n  constructor(name) {\n    this.name = name;\n  }\n}",
+      "fix": "class Dog extends Animal {\n  constructor(name) {\n    super(name);\n  }\n}",
+      "explanation": "A subclass constructor that does not call super() throws an error. Always call super(...) with what the parent needs."
+    },
+    {
+      "title": "Overriding without calling the parent",
+      "wrong": "describe() {\n  return `I know ${this.trick}.`;   // lost the name part\n}",
+      "fix": "describe() {\n  return `${super.describe()} I know ${this.trick}.`;\n}",
+      "explanation": "An override replaces the parent method. Use super.describe() when you want to keep and extend the parent behavior."
+    },
+    {
+      "title": "Using inheritance for a has-a relationship",
+      "wrong": "class Car extends Engine {}",
+      "fix": "class Car {\n  constructor() {\n    this.engine = new Engine();\n  }\n}",
+      "explanation": "A Car is not a kind of Engine. Use composition and keep the engine as a field."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js4-t2-x1",
+      "title": "A Car that extends Vehicle",
+      "prompt": "The class `Vehicle` is given. Write `Car extends Vehicle`. Its constructor takes `brand` and `doors`, calls `super(brand)` and stores `doors`. Override `info()` so it returns the parent text followed by ` with 4 doors`, using `super.info()`. Print the info of a Toyota with 4 doors.",
+      "starterCode": "class Vehicle {\n  constructor(brand) {\n    this.brand = brand;\n  }\n\n  info() {\n    return `Vehicle ${this.brand}`;\n  }\n}\n\n// write Car here\n\nconst car = new Car(\"Toyota\", 4);\nconsole.log(car.info());\n",
+      "expectedOutput": "Vehicle Toyota with 4 doors",
+      "hint": "Inside info() return `${super.info()} with ${this.doors} doors`. Do not forget super(brand) in the constructor.",
+      "solution": "class Vehicle {\n  constructor(brand) {\n    this.brand = brand;\n  }\n\n  info() {\n    return `Vehicle ${this.brand}`;\n  }\n}\n\nclass Car extends Vehicle {\n  constructor(brand, doors) {\n    super(brand);\n    this.doors = doors;\n  }\n\n  info() {\n    return `${super.info()} with ${this.doors} doors`;\n  }\n}\n\nconst car = new Car(\"Toyota\", 4);\nconsole.log(car.info());"
+    },
+    {
+      "id": "js4-t2-x2",
+      "title": "Polymorphic employees",
+      "prompt": "The class `Employee` has a `pay()` method that returns 1000. Write `Manager extends Employee` where `pay()` returns the parent pay plus 500, and `Intern extends Employee` where `pay()` returns half of the parent pay. Loop over one of each and print the three pay values on separate lines. Print `Employee`, `Manager`, `Intern` pays in that order.",
+      "starterCode": "class Employee {\n  pay() {\n    return 1000;\n  }\n}\n\n// write Manager and Intern here\n\nconst staff = [new Employee(), new Manager(), new Intern()];\nfor (const person of staff) {\n  console.log(person.pay());\n}\n",
+      "expectedOutput": "1000\n1500\n500",
+      "hint": "Use super.pay() inside the overrides: return super.pay() + 500 and return super.pay() / 2.",
+      "solution": "class Employee {\n  pay() {\n    return 1000;\n  }\n}\n\nclass Manager extends Employee {\n  pay() {\n    return super.pay() + 500;\n  }\n}\n\nclass Intern extends Employee {\n  pay() {\n    return super.pay() / 2;\n  }\n}\n\nconst staff = [new Employee(), new Manager(), new Intern()];\nfor (const person of staff) {\n  console.log(person.pay());\n}"
+    }
+  ],
+  "summaryPoints": [
+    "extends makes a subclass that inherits from a parent. In a subclass constructor, call super(...) before using this.",
+    "A subclass can override a method. super.method() calls the parent version.",
+    "instanceof checks the family. Polymorphism lets code call the same method on different classes and get class-specific results.",
+    "JavaScript has no abstract keyword, but a base method that throws and a new.target check give the same effect.",
+    "Use extends for is-a and composition for has-a. Mixins add abilities, and deep hierarchies should be avoided."
+  ],
+  "nextStep": "Next you will move on to modules, which let you split your classes into separate files and share them between parts of a program.",
+  "quiz": [
+    {
+      "id": "js4-t2-q1",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class A {\n  hi() {\n    return \"A\";\n  }\n}\nclass B extends A {}\nconsole.log(new B().hi());",
+      "options": [
+        "B",
+        "A",
+        "undefined",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "B has no hi method of its own, so it uses the inherited one from A.",
+      "verified": true
+    },
+    {
+      "id": "js4-t2-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class A {\n  hi() {\n    return \"A\";\n  }\n}\nclass B extends A {\n  hi() {\n    return \"B\";\n  }\n}\nconsole.log(new B().hi());",
+      "options": [
+        "B",
+        "A",
+        "AB",
+        "undefined"
+      ],
+      "answer": 0,
+      "explanation": "The override in B runs instead of the method in A.",
+      "verified": true
+    },
+    {
+      "id": "js4-t2-q3",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class A {\n  hi() {\n    return \"hi\";\n  }\n}\nclass B extends A {\n  hi() {\n    return super.hi() + \"!\";\n  }\n}\nconsole.log(new B().hi());",
+      "options": [
+        "hi",
+        "!",
+        "undefined!",
+        "hi!"
+      ],
+      "answer": 3,
+      "explanation": "super.hi() returns hi, and then the override adds an exclamation mark.",
+      "verified": true
+    },
+    {
+      "id": "js4-t2-q4",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class A {}\nclass B extends A {}\nconst b = new B();\nconsole.log(b instanceof A, b instanceof B, new A() instanceof B);",
+      "options": [
+        "true false false",
+        "false true false",
+        "true true false",
+        "true true true"
+      ],
+      "answer": 2,
+      "explanation": "b is a B and also an A. A plain A is not a B.",
+      "verified": true
+    },
+    {
+      "id": "js4-t2-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class A {\n  constructor() {\n    console.log(\"A\");\n  }\n}\nclass B extends A {\n  constructor() {\n    console.log(\"B-start\");\n    super();\n    console.log(\"B-end\");\n  }\n}\nnew B();",
+      "options": [
+        "A\nB-start\nB-end",
+        "B-start\nA\nB-end",
+        "B-start\nB-end\nA",
+        "A\nB-end"
+      ],
+      "answer": 1,
+      "explanation": "B prints first, then super() runs the A constructor, then B continues.",
+      "verified": true
+    },
+    {
+      "id": "js4-t2-q6",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class A {\n  n() {\n    return \"a\";\n  }\n}\nclass B extends A {\n  n() {\n    return \"b\";\n  }\n}\nclass C extends A {}\nconsole.log([new A(), new B(), new C()].map((x) => x.n()).join(\"\"));",
+      "options": [
+        "aba",
+        "abc",
+        "aaa",
+        "abb"
+      ],
+      "answer": 0,
+      "explanation": "A and C use the method of A and B overrides it, so the letters are a, b, a.",
+      "verified": true
+    },
+    {
+      "id": "js4-t2-q7",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class A {\n  constructor(x) {\n    this.x = x;\n  }\n}\nclass B extends A {}\nconsole.log(new B(7).x);",
+      "options": [
+        "undefined",
+        "0",
+        "Error",
+        "7"
+      ],
+      "answer": 3,
+      "explanation": "A subclass without a constructor passes its arguments to the parent constructor, which stores x.",
+      "verified": true
+    },
+    {
+      "id": "js4-t2-q8",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class A {\n  who() {\n    return this.constructor.name;\n  }\n}\nclass B extends A {}\nconsole.log(new B().who());",
+      "options": [
+        "A",
+        "constructor",
+        "B",
+        "undefined"
+      ],
+      "answer": 2,
+      "explanation": "this is the real instance, so this.constructor.name is B, even though who is written in A.",
+      "verified": true
+    },
+    {
+      "id": "js4-t2-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class A {}\nclass B extends A {\n  constructor() {\n    this.x = 1;\n    super();\n  }\n}\ntry {\n  new B();\n} catch (e) {\n  console.log(e.name);\n}",
+      "options": [
+        "TypeError",
+        "ReferenceError",
+        "undefined",
+        "SyntaxError"
+      ],
+      "answer": 1,
+      "explanation": "Using this before super() in a subclass constructor throws a ReferenceError.",
+      "verified": true
+    },
+    {
+      "id": "js4-t2-q10",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does extends do?",
+      "options": [
+        "It makes a class inherit from a parent class",
+        "It creates a static method",
+        "It copies a class into a string",
+        "It stops a class from being used"
+      ],
+      "answer": 0,
+      "explanation": "A subclass gets the fields and methods of its parent and can add more."
+    },
+    {
+      "id": "js4-t2-q11",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is polymorphism?",
+      "options": [
+        "Using many variables with the same name",
+        "Making a class with no methods",
+        "Different classes answer the same method call in their own way",
+        "Copying an object many times"
+      ],
+      "answer": 2,
+      "explanation": "The caller uses one method name, and each class gives its own behavior."
+    },
+    {
+      "id": "js4-t2-q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does composition mean?",
+      "options": [
+        "A class extends two parents",
+        "A class holds other objects in its fields (has-a)",
+        "A class has no constructor",
+        "A method that calls itself"
+      ],
+      "answer": 1,
+      "explanation": "A Car that keeps an Engine in a field is composition."
+    },
+    {
+      "id": "js4-t2-q13",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is a mixin in JavaScript?",
+      "options": [
+        "A built-in keyword for many parents",
+        "A way to merge two files",
+        "A static property",
+        "A function that takes a class and returns a class with added abilities"
+      ],
+      "answer": 3,
+      "explanation": "A mixin such as Flyer(Base) returns a subclass of Base with new methods, so you can add abilities without a long family tree."
+    },
+    {
+      "id": "js4-t2-q14",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "A subclass constructor throws \"Must call super constructor before accessing this\". What is the fix?",
+      "options": [
+        "Add static to the constructor",
+        "Call super(...) before using this",
+        "Rename the parent class",
+        "Use var instead of const"
+      ],
+      "answer": 1,
+      "explanation": "The object is created by the parent constructor, so super() must run first."
+    },
+    {
+      "id": "js4-t2-q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Dog.describe overrides Animal.describe, but the animal name is missing from the text. What is the likely cause?",
+      "options": [
+        "The Dog class needs new",
+        "instanceof was used",
+        "The constructor is static",
+        "The override does not call super.describe()"
+      ],
+      "answer": 3,
+      "explanation": "An override replaces the parent method. Call super.describe() to keep its text."
+    },
+    {
+      "id": "js4-t2-q16",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which pair fits inheritance (extends) best?",
+      "options": [
+        "Dog and Animal",
+        "Car and Engine",
+        "Player and Score list",
+        "House and Door"
+      ],
+      "answer": 0,
+      "explanation": "A Dog is a kind of Animal. The other pairs are has-a relationships, which suit composition."
+    },
+    {
+      "id": "js4-t2-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "How can a base class Shape force subclasses to write area()?",
+      "options": [
+        "Write area as static",
+        "Give area no body and no braces",
+        "Make Shape.area throw an Error that says to implement it",
+        "Use the word abstract before the method"
+      ],
+      "answer": 2,
+      "explanation": "JavaScript has no abstract keyword. A throwing base method gives a clear error when a subclass forgets to override it."
+    },
+    {
+      "id": "js4-t2-q18",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You loop over shapes and call shape.area() with no if statements. Which idea makes this work?",
+      "options": [
+        "Hoisting",
+        "Polymorphism",
+        "Closures",
+        "Destructuring"
+      ],
+      "answer": 1,
+      "explanation": "Each shape class has its own area method, so the same call works for every shape."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "inheritance",
+      "definition": "A way for a class to reuse the fields and methods of another class.",
+      "example": "class Dog extends Animal {}",
+      "category": "OOP"
+    },
+    {
+      "term": "extends",
+      "definition": "The keyword that makes a subclass from a parent class.",
+      "example": "class B extends A {}",
+      "category": "OOP"
+    },
+    {
+      "term": "subclass",
+      "definition": "A class that inherits from a parent class.",
+      "example": "Dog is a subclass of Animal",
+      "category": "OOP"
+    },
+    {
+      "term": "superclass",
+      "definition": "The parent class that a subclass inherits from.",
+      "example": "Animal is the superclass of Dog",
+      "category": "OOP"
+    },
+    {
+      "term": "super",
+      "definition": "A keyword that reaches the parent class: super() for the constructor, super.method() for methods.",
+      "example": "super.describe()",
+      "category": "OOP"
+    },
+    {
+      "term": "override",
+      "definition": "To write a method in a subclass with the same name as one in the parent.",
+      "example": "speak() { return \"Woof\"; }",
+      "category": "OOP"
+    },
+    {
+      "term": "polymorphism",
+      "definition": "Different classes answering the same method call in their own way.",
+      "example": "shape.area()",
+      "category": "OOP"
+    },
+    {
+      "term": "instanceof",
+      "definition": "An operator that is true when an object was made by a class or one of its subclasses.",
+      "example": "dog instanceof Animal",
+      "category": "OOP"
+    },
+    {
+      "term": "composition",
+      "definition": "Building a class by holding other objects in its fields (has-a).",
+      "example": "this.engine = new Engine()",
+      "category": "OOP"
+    },
+    {
+      "term": "mixin",
+      "definition": "A function that adds abilities to a class by returning a new subclass.",
+      "example": "const Flyer = (Base) => class extends Base {}",
+      "category": "OOP"
+    },
+    {
+      "term": "abstract class",
+      "definition": "A base class that is not meant to be used directly, only extended.",
+      "example": "if (new.target === Shape) throw new Error()",
+      "category": "OOP"
+    },
+    {
+      "term": "prototype chain",
+      "definition": "The chain of parents JavaScript searches to find a method.",
+      "example": "dog -> Dog.prototype -> Animal.prototype",
+      "category": "OOP"
+    }
+  ]
+}

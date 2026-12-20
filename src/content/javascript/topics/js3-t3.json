@@ -1,0 +1,824 @@
+{
+  "id": "js3-t3",
+  "language": "javascript",
+  "level": 3,
+  "order": 3,
+  "title": "Modules",
+  "summary": "Split code into pieces with modules: ES module syntax, and the same ideas shown in one file with closures, namespaces and a tiny registry.",
+  "minutes": 45,
+  "objectives": [
+    "Explain why big programs are split into modules.",
+    "Read and write ES module syntax: named and default export and import, import * as, and dynamic import().",
+    "Use the module pattern (an IIFE that returns a public API) to hide private state.",
+    "Group code in an object namespace and avoid global variables.",
+    "Describe how a module registry and a require-like function work.",
+    "Compare CommonJS and ES modules, and explain what npm and package.json do."
+  ],
+  "intro": [
+    "Small programs fit in one file. Real programs do not. When a file grows to thousands of lines, nobody can find anything and every change risks breaking something far away.",
+    "A module is a piece of code in its own file that decides what to share and what to keep private. In this lesson you learn the syntax, then practise the same ideas in a single file, because the editor on this site runs one file at a time."
+  ],
+  "sections": [
+    {
+      "heading": "Why modules?",
+      "body": [
+        {
+          "type": "p",
+          "text": "Imagine one huge file where every variable is visible everywhere. Two parts of the program might use the name `total` for different things and quietly overwrite each other."
+        },
+        {
+          "type": "p",
+          "text": "Modules solve this with a few simple ideas:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Separate files**: each file has one clear job, such as math helpers or the shopping cart.",
+            "**Private by default**: a name inside a module is hidden unless the module exports it.",
+            "**Explicit sharing**: the module lists what it offers, and other files list what they need.",
+            "**Reuse**: the same module can be used by many files, or by many programs."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The result is code that is easier to read, test and change."
+        }
+      ]
+    },
+    {
+      "heading": "ES module syntax",
+      "body": [
+        {
+          "type": "p",
+          "text": "Modern JavaScript has modules built in. They are called **ES modules**. You mark what to share with `export`, and you bring things in with `import`."
+        },
+        {
+          "type": "p",
+          "text": "**Named exports** share several things by name. Put `export` in front of the declaration."
+        },
+        {
+          "type": "code",
+          "code": "// file: math.js\nexport const PI = 3.14159;\n\nexport function add(a, b) {\n  return a + b;\n}\n\nexport function square(n) {\n  return n * n;\n}\n\nconst secret = 42; // not exported, so private",
+          "caption": "Not runnable here. File: math.js"
+        },
+        {
+          "type": "p",
+          "text": "**Import** the names you want with curly braces. The names must match."
+        },
+        {
+          "type": "code",
+          "code": "// file: main.js\nimport { add, square } from \"./math.js\";\n\nconsole.log(add(2, 3));\nconsole.log(square(4));",
+          "caption": "Not runnable here. File: main.js. Prints 5 and 16."
+        },
+        {
+          "type": "p",
+          "text": "You can rename on the way in with `as`: `import { add as plus } from \"./math.js\";`."
+        },
+        {
+          "type": "p",
+          "text": "A **default export** is the one main thing a file offers. A file can have only one. You import it without curly braces, and you choose the name."
+        },
+        {
+          "type": "code",
+          "code": "// file: greet.js\nexport default function greet(name) {\n  return \"Hello, \" + name;\n}\n\n// file: main.js\nimport greet from \"./greet.js\";\nconsole.log(greet(\"Mia\"));",
+          "caption": "Not runnable here. Files: greet.js and main.js. Prints Hello, Mia"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Many teams prefer named exports because the name is the same everywhere, which makes searching and renaming easier. Use a default export when a file really has one main thing."
+        }
+      ]
+    },
+    {
+      "heading": "More ways to import, and how to run modules",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Import everything as one object** with `import * as`. It creates a namespace object that holds all the named exports."
+        },
+        {
+          "type": "code",
+          "code": "// file: main.js\nimport * as math from \"./math.js\";\n\nconsole.log(math.PI);\nconsole.log(math.add(1, 2));",
+          "caption": "Not runnable here. File: main.js"
+        },
+        {
+          "type": "p",
+          "text": "**Dynamic import** loads a module later, when you need it. `import()` is a function-like call that returns a promise. Promises are covered in Level 5, so for now just know that it exists."
+        },
+        {
+          "type": "code",
+          "code": "// file: main.js\nasync function openChart() {\n  const chart = await import(\"./chart.js\");\n  chart.draw();\n}",
+          "caption": "Not runnable here. File: main.js"
+        },
+        {
+          "type": "p",
+          "text": "A small project might look like this:"
+        },
+        {
+          "type": "code",
+          "code": "my-app/\n  index.html\n  main.js\n  math.js\n  greet.js\n  utils/\n    format.js",
+          "caption": "Not runnable here. A file layout"
+        },
+        {
+          "type": "p",
+          "text": "In a web page, tell the browser that a script is a module with `type=\"module\"`. The browser then follows the `import` lines and loads the other files for you."
+        },
+        {
+          "type": "code",
+          "code": "<!-- file: index.html -->\n<script type=\"module\" src=\"./main.js\"></script>",
+          "caption": "Not runnable here. File: index.html"
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "Module code always runs in strict mode, and each module has its own scope. A `const` at the top of a module is not a global. Import paths for your own files start with `./` or `../` and normally include `.js`."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "The code editor on this site runs a single file, so `import` and `export` do not work in it. That is why the examples below teach the same ideas inside one file."
+        }
+      ]
+    },
+    {
+      "heading": "The module pattern: private state with a closure",
+      "body": [
+        {
+          "type": "p",
+          "text": "Before ES modules existed, programmers made their own private scope with a function. A function creates a scope, and its inner variables are hidden from outside."
+        },
+        {
+          "type": "p",
+          "text": "An **IIFE** (immediately invoked function expression) is a function that you write and call in one go. It can return an object that holds the public API: the only parts the outside world may use."
+        },
+        {
+          "type": "p",
+          "text": "This works because of **closures**. The returned functions remember the variables around them, even after the IIFE has finished."
+        },
+        {
+          "type": "code",
+          "code": "const counter = (function () {\n  let count = 0;\n  return { inc: () => ++count };\n})();\n\nconsole.log(counter.inc());",
+          "caption": "Output:\n1"
+        },
+        {
+          "type": "p",
+          "text": "Run the full example below to see it in action. `count` can only be changed through the functions you chose to expose."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Private state is the main gift of modules. When only a few functions can touch a value, bugs are much easier to find."
+        }
+      ]
+    },
+    {
+      "heading": "Namespaces and avoiding globals",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **global variable** can be read and changed by any code. The more globals you have, the more chances for name clashes and surprise changes."
+        },
+        {
+          "type": "p",
+          "text": "A simple way to keep things tidy is an **object namespace**: one object that holds related functions and values. Only the namespace is a top-level name."
+        },
+        {
+          "type": "p",
+          "text": "Combine both ideas for good habits:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Prefer `const` and `let` inside functions or blocks, not at the top level.",
+            "Group related helpers in one object.",
+            "Hide details in a closure and return only what others need.",
+            "Always declare variables. Writing `x = 5` without `let` or `const` can create an accidental global."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Putting many names on the global object is called polluting the global scope. Two libraries that both claim the name `utils` will break each other."
+        }
+      ]
+    },
+    {
+      "heading": "A module registry",
+      "body": [
+        {
+          "type": "p",
+          "text": "How does `import` find a module and make sure it runs only once? A bundler or the runtime keeps a **registry**: a table from module names to their code, plus a cache of modules that are already built."
+        },
+        {
+          "type": "p",
+          "text": "You can build a tiny version yourself. `define` stores a recipe (a factory function). `load` runs the recipe the first time, saves the result, and returns the saved result next time."
+        },
+        {
+          "type": "p",
+          "text": "A module gets an `exports` object to fill in. That is exactly the idea behind `module.exports` in CommonJS, which is described next."
+        },
+        {
+          "type": "p",
+          "text": "Run the registry example below. Notice that the `math` module prints its message only once, even though two other pieces of code use it."
+        }
+      ]
+    },
+    {
+      "heading": "CommonJS and ES modules",
+      "body": [
+        {
+          "type": "p",
+          "text": "There are two module systems you will meet. **CommonJS** came first and is used in older Node.js code. **ES modules** are the standard in JavaScript today, in browsers and in Node.js."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Feature",
+            "CommonJS",
+            "ES modules"
+          ],
+          "rows": [
+            [
+              "Export",
+              "module.exports = { add }",
+              "export function add() {}"
+            ],
+            [
+              "Import",
+              "const { add } = require(\"./math\")",
+              "import { add } from \"./math.js\""
+            ],
+            [
+              "Loading",
+              "Synchronous: runs when require is called",
+              "Static: imports are found before the code runs"
+            ],
+            [
+              "File type",
+              "Default in .js or .cjs files in Node",
+              "Use .mjs, or \"type\": \"module\" in package.json"
+            ],
+            [
+              "In browsers",
+              "Not supported",
+              "Supported with type=\"module\""
+            ],
+            [
+              "Strict mode",
+              "Not by default",
+              "Always on"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Because ES module imports are static, tools can look at them and drop code you never use. This is called tree shaking."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "For new projects, use ES modules. You will still see `require` in older tutorials and packages, so it helps to recognize it."
+        }
+      ]
+    },
+    {
+      "heading": "npm and package.json",
+      "body": [
+        {
+          "type": "p",
+          "text": "**npm** (Node Package Manager) comes with Node.js. It downloads ready-made modules, called **packages**, so you do not write everything yourself. The packages are stored in a public registry."
+        },
+        {
+          "type": "p",
+          "text": "A project describes itself in a file named **package.json**. It lists the project name, its version, scripts you can run, and the packages it depends on."
+        },
+        {
+          "type": "code",
+          "code": "{\n  \"name\": \"my-app\",\n  \"version\": \"1.0.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"start\": \"node main.js\"\n  },\n  \"dependencies\": {\n    \"left-pad\": \"^1.3.0\"\n  }\n}",
+          "caption": "Not runnable here. File: package.json"
+        },
+        {
+          "type": "p",
+          "text": "The common commands are:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`npm init -y` creates a package.json.",
+            "`npm install name` downloads a package into the node_modules folder and records it in package.json.",
+            "`npm install` with no name installs everything package.json lists.",
+            "`npm run start` runs the script called start."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not edit or commit the node_modules folder. It can be rebuilt from package.json at any time. Only install packages from sources you trust."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js3-t3-e1",
+      "title": "The module pattern (IIFE and closure)",
+      "description": "Hide private state and return a small public API.",
+      "code": "const counter = (function () {\n  let count = 0;\n\n  function inc() {\n    count++;\n    return count;\n  }\n\n  function reset() {\n    count = 0;\n  }\n\n  return { inc, reset, value: () => count };\n})();\n\ncounter.inc();\ncounter.inc();\nconsole.log(counter.value());\nconsole.log(counter.count);\ncounter.reset();\nconsole.log(counter.value());",
+      "runnable": true,
+      "expectedOutput": "2\nundefined\n0",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The function is wrapped in parentheses and called right away with () at line 14. This is an IIFE. Its result is stored in counter."
+        },
+        {
+          "lines": "2",
+          "text": "count is private. It lives inside the function and nothing outside can touch it."
+        },
+        {
+          "lines": "4-7",
+          "text": "inc changes the private count and returns it."
+        },
+        {
+          "lines": "9-11",
+          "text": "reset puts the private count back to 0."
+        },
+        {
+          "lines": "13",
+          "text": "Only this returned object is public. Closures let the functions keep using count after the IIFE ends."
+        },
+        {
+          "lines": "14",
+          "text": "The closing () calls the function straight away."
+        },
+        {
+          "lines": "16-18",
+          "text": "Calling the public methods updates the hidden count. value() reads it."
+        },
+        {
+          "lines": "19",
+          "text": "count is not in the returned object, so counter.count is undefined."
+        },
+        {
+          "lines": "20-21",
+          "text": "reset() changes the private value, and value() shows it."
+        }
+      ]
+    },
+    {
+      "id": "js3-t3-e2",
+      "title": "An object as a namespace",
+      "description": "Group related functions under one name and avoid loose globals.",
+      "code": "const App = {};\n\nApp.math = {\n  double: (n) => n * 2,\n  square: (n) => n * n\n};\n\nApp.text = {\n  shout: (s) => s.toUpperCase() + \"!\"\n};\n\nconsole.log(App.math.double(4));\nconsole.log(App.math.square(5));\nconsole.log(App.text.shout(\"hi\"));\nconsole.log(Object.keys(App));",
+      "runnable": true,
+      "expectedOutput": "8\n25\nHI!\n[ 'math', 'text' ]",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "One object is the only name we add to the global space."
+        },
+        {
+          "lines": "3-6",
+          "text": "App.math holds number helpers. Related functions live together."
+        },
+        {
+          "lines": "8-10",
+          "text": "App.text holds text helpers."
+        },
+        {
+          "lines": "12-14",
+          "text": "Call a helper with a dotted path, so you always see where it comes from."
+        },
+        {
+          "lines": "15",
+          "text": "Object.keys lists the groups inside the namespace."
+        }
+      ]
+    },
+    {
+      "id": "js3-t3-e3",
+      "title": "A tiny module registry",
+      "description": "Simulate modules with define and a require-like load function.",
+      "code": "const registry = {};\nconst cache = {};\n\nfunction define(name, factory) {\n  registry[name] = factory;\n}\n\nfunction load(name) {\n  if (name in cache) return cache[name];\n  const module = { exports: {} };\n  registry[name](load, module);\n  cache[name] = module.exports;\n  return cache[name];\n}\n\ndefine(\"math\", (require, module) => {\n  console.log(\"loading math\");\n  module.exports = { add: (a, b) => a + b };\n});\n\ndefine(\"greet\", (require, module) => {\n  const math = require(\"math\");\n  module.exports = { total: (a, b) => \"Total: \" + math.add(a, b) };\n});\n\nconsole.log(load(\"greet\").total(2, 3));\nconsole.log(load(\"math\").add(1, 1));",
+      "runnable": true,
+      "expectedOutput": "loading math\nTotal: 5\n2",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "registry holds the recipes (factories). cache holds modules that were already built."
+        },
+        {
+          "lines": "4-6",
+          "text": "define only stores a factory. Nothing runs yet."
+        },
+        {
+          "lines": "8-14",
+          "text": "load builds a module the first time: it makes an empty exports object, runs the factory, and caches the result. Next time it returns the cached one."
+        },
+        {
+          "lines": "16-19",
+          "text": "The math module sets module.exports to its public API."
+        },
+        {
+          "lines": "21-24",
+          "text": "greet asks for math with require, just like import would. Dependencies load on demand."
+        },
+        {
+          "lines": "26",
+          "text": "This runs greet, which runs math. You see loading math once."
+        },
+        {
+          "lines": "27",
+          "text": "math is already cached, so its factory does not run again."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Leaking variables into the global scope",
+      "wrong": "function add(a, b) {\n  result = a + b;   // no let or const: accidental global\n  return result;\n}",
+      "fix": "function add(a, b) {\n  const result = a + b;\n  return result;\n}",
+      "explanation": "Without let or const, the name may become a global that other code can overwrite. Declare every variable and keep it as local as possible."
+    },
+    {
+      "title": "Forgetting to expose what outsiders need",
+      "wrong": "const cart = (function () {\n  let items = [];\n  function add(x) { items.push(x); }\n})();\ncart.add(\"pen\");   // TypeError: cart is undefined",
+      "fix": "const cart = (function () {\n  let items = [];\n  function add(x) { items.push(x); }\n  return { add };\n})();\ncart.add(\"pen\");",
+      "explanation": "An IIFE with no return gives undefined. Return an object with the functions you want to share."
+    },
+    {
+      "title": "Mixing up default and named imports",
+      "wrong": "// math.js has: export function add() {}\nimport add from \"./math.js\";   // looks for a default export",
+      "fix": "import { add } from \"./math.js\";",
+      "explanation": "Named exports need curly braces and the exact name. Only a default export is imported without braces."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js3-t3-x1",
+      "title": "A private shopping cart",
+      "prompt": "Build the module `cart` with an IIFE. Keep a private array `items` of prices. Return an object with `add(price)` and `total()`. Add 5 and 7, then print the total and the number of keys on the cart (a private array must not leak).",
+      "starterCode": "const cart = (function () {\n  // private items array, return add and total\n})();\n\ncart.add(5);\ncart.add(7);\nconsole.log(cart.total());\nconsole.log(Object.keys(cart).length);\n",
+      "expectedOutput": "12\n2",
+      "hint": "Return { add(price) { items.push(price); }, total() { ... } }. Use items.reduce((sum, p) => sum + p, 0) for the total.",
+      "solution": "const cart = (function () {\n  const items = [];\n  return {\n    add(price) {\n      items.push(price);\n    },\n    total() {\n      return items.reduce((sum, p) => sum + p, 0);\n    }\n  };\n})();\n\ncart.add(5);\ncart.add(7);\nconsole.log(cart.total());\nconsole.log(Object.keys(cart).length);"
+    },
+    {
+      "id": "js3-t3-x2",
+      "title": "Define and load a module",
+      "prompt": "Using the tiny registry, define a module named \"shapes\" whose exports has a function `area(w, h)`. Then load it and print the area of a 4 by 6 rectangle.",
+      "starterCode": "const registry = {};\nconst cache = {};\n\nfunction define(name, factory) {\n  registry[name] = factory;\n}\n\nfunction load(name) {\n  if (name in cache) return cache[name];\n  const module = { exports: {} };\n  registry[name](load, module);\n  cache[name] = module.exports;\n  return cache[name];\n}\n\n// define \"shapes\" here, then load it and print the area\n",
+      "expectedOutput": "24",
+      "hint": "define(\"shapes\", (require, module) => { module.exports = { area: (w, h) => w * h }; }); then console.log(load(\"shapes\").area(4, 6)).",
+      "solution": "const registry = {};\nconst cache = {};\n\nfunction define(name, factory) {\n  registry[name] = factory;\n}\n\nfunction load(name) {\n  if (name in cache) return cache[name];\n  const module = { exports: {} };\n  registry[name](load, module);\n  cache[name] = module.exports;\n  return cache[name];\n}\n\ndefine(\"shapes\", (require, module) => {\n  module.exports = { area: (w, h) => w * h };\n});\n\nconsole.log(load(\"shapes\").area(4, 6));"
+    }
+  ],
+  "summaryPoints": [
+    "A module is a file with its own scope. It shares only what it exports, so code stays organized and private by default.",
+    "ES modules use export and import: named exports need curly braces, a default export does not. import * as gathers everything into one object, and import() loads later.",
+    "The module pattern uses an IIFE and a closure to keep state private and return a public API. An object namespace and local variables avoid globals.",
+    "A module registry maps names to factories and caches built modules, so each module runs once. This is the idea behind require and import.",
+    "CommonJS (require, module.exports) is older. ES modules are the standard. npm installs packages, and package.json describes your project and its dependencies."
+  ],
+  "nextStep": "Next you will learn about errors and exceptions. Programs fail in many ways, and try, catch and throw let you handle problems calmly instead of crashing.",
+  "quiz": [
+    {
+      "id": "js3-t3-q1",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const a = (function () {\n  let n = 0;\n  return () => ++n;\n})();\na();\nconsole.log(a());",
+      "options": [
+        "1",
+        "3",
+        "2",
+        "undefined"
+      ],
+      "answer": 2,
+      "explanation": "Each call to the returned function adds 1 to the same private count. The second call returns 2.",
+      "verified": true
+    },
+    {
+      "id": "js3-t3-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const box = (function () {\n  let secret = 5;\n  return { get: () => secret };\n})();\nconsole.log(box.secret);",
+      "options": [
+        "undefined",
+        "5",
+        "null",
+        "ReferenceError"
+      ],
+      "answer": 0,
+      "explanation": "secret is not in the returned object, so reading it from outside gives undefined.",
+      "verified": true
+    },
+    {
+      "id": "js3-t3-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const App = {};\nApp.util = { double: (n) => n * 2 };\nconsole.log(App.util.double(4));",
+      "options": [
+        "4",
+        "undefined",
+        "[object Object]",
+        "8"
+      ],
+      "answer": 3,
+      "explanation": "App.util.double is the arrow function, called with 4, so it returns 8.",
+      "verified": true
+    },
+    {
+      "id": "js3-t3-q4",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const make = () => {\n  let n = 0;\n  return () => ++n;\n};\nconst a = make();\nconst b = make();\na();\na();\nconsole.log(b());",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "undefined"
+      ],
+      "answer": 1,
+      "explanation": "Each call to make creates its own private n. The second counter b is called for the first time, so it returns 1.",
+      "verified": true
+    },
+    {
+      "id": "js3-t3-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const cart = (function () {\n  const items = [];\n  return {\n    add(x) { items.push(x); },\n    count() { return items.length; }\n  };\n})();\nconsole.log(Object.keys(cart));",
+      "options": [
+        "[ 'add', 'count', 'items' ]",
+        "[ 'add', 'count' ]",
+        "[ 'items' ]",
+        "[]"
+      ],
+      "answer": 1,
+      "explanation": "Object.keys lists only the returned public names. The private items array is not part of the object.",
+      "verified": true
+    },
+    {
+      "id": "js3-t3-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "let x = \"global\";\n(function () {\n  let x = \"local\";\n})();\nconsole.log(x);",
+      "options": [
+        "local",
+        "undefined",
+        "ReferenceError",
+        "global"
+      ],
+      "answer": 3,
+      "explanation": "The inner let x is a different variable that lives only inside the function. The outer x is unchanged.",
+      "verified": true
+    },
+    {
+      "id": "js3-t3-q7",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "let calls = 0;\nconst cache = {};\nfunction get(k) {\n  if (!(k in cache)) {\n    calls++;\n    cache[k] = {};\n  }\n  return cache[k];\n}\nget(\"a\");\nget(\"b\");\nget(\"b\");\nconsole.log(calls);",
+      "options": [
+        "2",
+        "3",
+        "1",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "The factory for b runs once, the first time. The second get(\"b\") uses the cache. Together with a, the factory ran 2 times.",
+      "verified": true
+    },
+    {
+      "id": "js3-t3-q8",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const mod = { exports: {} };\nmod.exports.hi = () => \"hi\";\nconsole.log(mod.exports.hi());",
+      "options": [
+        "undefined",
+        "{ hi: [Function: hi] }",
+        "hi",
+        "exports"
+      ],
+      "answer": 2,
+      "explanation": "The function is stored on mod.exports.hi, and the call returns its text.",
+      "verified": true
+    },
+    {
+      "id": "js3-t3-q9",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the main purpose of a module?",
+      "options": [
+        "To make code run faster",
+        "To turn JavaScript into another language",
+        "To stop the code from using functions",
+        "To split code into separate pieces that keep their own names and share only what they export"
+      ],
+      "answer": 3,
+      "explanation": "Modules organize code and keep names private unless they are exported."
+    },
+    {
+      "id": "js3-t3-q10",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which line imports the named export add from math.js?",
+      "options": [
+        "import { add } from \"./math.js\";",
+        "import add from \"./math.js\";",
+        "export { add } from math;",
+        "require add from \"./math.js\";"
+      ],
+      "answer": 0,
+      "explanation": "Named exports are imported with curly braces and the same name. Without braces you get the default export."
+    },
+    {
+      "id": "js3-t3-q11",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which statement about default exports is true?",
+      "options": [
+        "A file can have many default exports",
+        "They need curly braces when imported",
+        "A file can have only one, and the importer chooses the name",
+        "They cannot be functions"
+      ],
+      "answer": 2,
+      "explanation": "A module has at most one default export. Because it has no fixed name, the importer picks any name."
+    },
+    {
+      "id": "js3-t3-q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does an IIFE do in the module pattern?",
+      "options": [
+        "It makes all variables global",
+        "It creates a private scope that runs once and can return a public API",
+        "It delays code until the page loads",
+        "It imports a file"
+      ],
+      "answer": 1,
+      "explanation": "The function scope hides its variables, and the returned object exposes only chosen parts."
+    },
+    {
+      "id": "js3-t3-q13",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is the main difference between CommonJS and ES modules?",
+      "options": [
+        "CommonJS uses require and module.exports and loads synchronously, while ES modules use import and export and are static",
+        "CommonJS is newer and ES modules are older",
+        "ES modules cannot export functions",
+        "They are the same except for the file name"
+      ],
+      "answer": 0,
+      "explanation": "They are two systems with different syntax and loading rules. ES modules are the modern standard."
+    },
+    {
+      "id": "js3-t3-q14",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code throws TypeError: cart is undefined when you call cart.add. What is the bug?",
+      "code": "const cart = (function () {\n  const items = [];\n  function add(x) { items.push(x); }\n})();\ncart.add(\"pen\");",
+      "options": [
+        "add must be declared with var",
+        "The IIFE needs a default export",
+        "The IIFE has no return statement, so cart is undefined",
+        "items must be global"
+      ],
+      "answer": 2,
+      "explanation": "A function with no return gives undefined. Return { add } to share the function."
+    },
+    {
+      "id": "js3-t3-q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The import below fails because math.js has export function add() {}. What is the fix?",
+      "code": "import add from \"./math.js\";",
+      "options": [
+        "import add from \"./math.js\";",
+        "import { add } from \"./math.js\";",
+        "import add = \"./math.js\";",
+        "require { add } from \"./math.js\";"
+      ],
+      "answer": 1,
+      "explanation": "The export is named, so the import must use curly braces. Plain import without braces looks for a default export."
+    },
+    {
+      "id": "js3-t3-q16",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which command creates a new package.json file with default answers?",
+      "options": [
+        "npm start package",
+        "node package.json",
+        "npm make json",
+        "npm init -y"
+      ],
+      "answer": 3,
+      "explanation": "npm init -y creates package.json using default values."
+    },
+    {
+      "id": "js3-t3-q17",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You want a variable that only a few functions can change. Which approach fits?",
+      "options": [
+        "Declare it as a global at the top",
+        "Put it in the window object",
+        "Keep it inside an IIFE and return only those functions",
+        "Name it with a leading underscore and hope"
+      ],
+      "answer": 2,
+      "explanation": "A closure really hides the variable. Naming tricks do not stop other code from using it."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "module",
+      "definition": "A file of code with its own scope that shares only what it exports.",
+      "example": "export const PI = 3.14;",
+      "category": "Tooling"
+    },
+    {
+      "term": "ES module",
+      "definition": "The standard JavaScript module system that uses import and export.",
+      "example": "import { add } from \"./math.js\";",
+      "category": "Syntax"
+    },
+    {
+      "term": "export",
+      "definition": "A keyword that makes a name available to other modules.",
+      "example": "export function add() { }",
+      "category": "Syntax"
+    },
+    {
+      "term": "import",
+      "definition": "A keyword that brings exported names from another module into this one.",
+      "example": "import { add } from \"./math.js\";",
+      "category": "Syntax"
+    },
+    {
+      "term": "default export",
+      "definition": "The single main export of a module. It is imported without curly braces.",
+      "example": "export default function greet() { }",
+      "category": "Syntax"
+    },
+    {
+      "term": "named export",
+      "definition": "An export that is shared by its name and imported with curly braces.",
+      "example": "export const PI = 3.14;",
+      "category": "Syntax"
+    },
+    {
+      "term": "dynamic import",
+      "definition": "A call to import() that loads a module later and returns a promise.",
+      "example": "await import(\"./chart.js\")",
+      "category": "Language features"
+    },
+    {
+      "term": "CommonJS",
+      "definition": "The older Node.js module system that uses require and module.exports.",
+      "example": "const fs = require(\"fs\");",
+      "category": "Tooling"
+    },
+    {
+      "term": "IIFE",
+      "definition": "A function expression that is called as soon as it is written. It makes a private scope.",
+      "example": "(function () { })();",
+      "category": "Language features"
+    },
+    {
+      "term": "closure",
+      "definition": "A function that remembers the variables around it, even after the outer function has finished.",
+      "example": "() => ++count",
+      "category": "Language features"
+    },
+    {
+      "term": "namespace",
+      "definition": "One object that groups related functions and values under a single name.",
+      "example": "const App = { math: { } };",
+      "category": "Design"
+    },
+    {
+      "term": "npm",
+      "definition": "The Node Package Manager. It downloads packages and runs project scripts.",
+      "example": "npm install name",
+      "category": "Tooling"
+    },
+    {
+      "term": "package.json",
+      "definition": "The file that describes a project: its name, scripts and dependencies.",
+      "example": "{ \"name\": \"my-app\" }",
+      "category": "Tooling"
+    }
+  ]
+}

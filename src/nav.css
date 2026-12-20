@@ -1,0 +1,41 @@
+/* Navigation: grouped drawer (light panel / dark-green panel), panel-style toggle, and a bottom bar with a raised circle button. */
+.menu-btn svg { display: block; }
+.menu-open .menu-btn { background: var(--soft); }
+
+/* Drawer */
+.sidebar { gap: 6px; padding-top: 78px; background: #fff; color: #0b1f4a; border-left: 1px solid var(--line); box-shadow: -18px 0 40px rgba(0, 0, 0, 0.12); }
+:root:not([data-theme='light']) .sidebar { background: #171e19; color: #fff; border-left-color: rgba(255, 225, 124, 0.18); }
+.side-group, .side-foot { display: grid; gap: 2px; }
+.side-title { margin: 14px 12px 4px; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.sidebar .navlink { gap: 12px; padding: 10px 12px; border-radius: 10px; font-weight: 500; font-size: 0.95rem; color: inherit; background: none; border: 0; text-align: left; width: 100%; cursor: pointer; font-family: inherit; opacity: 0.86; }
+.sidebar .navlink svg { stroke-width: 1.7; flex: none; }
+.sidebar .navlink:hover { background: rgba(11, 31, 74, 0.06); opacity: 1; color: inherit; }
+:root:not([data-theme='light']) .sidebar .navlink:hover { background: rgba(255, 255, 255, 0.07); }
+.sidebar .navlink.active { background: #eef3fc; color: #0b1f4a; opacity: 1; font-weight: 600; box-shadow: inset 3px 0 0 #1458d6; }
+:root:not([data-theme='light']) .sidebar .navlink.active { background: rgba(255, 225, 124, 0.12); color: #ffe17c; box-shadow: inset 3px 0 0 #ffe17c; }
+.side-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+.sidebar .side-logout { color: #d33a3a; opacity: 1; }
+:root:not([data-theme='light']) .sidebar .side-logout { color: #ff8d8d; }
+.sidebar .side-signin { margin-top: 8px; }
+
+/* Bottom bar with raised circle button (small screens) */
+@media (max-width: 719px) {
+  .content { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+  .mobile-nav { --nv-bar: #0b1f4a; --nv-on: #fff; --nv-mute: rgba(255, 255, 255, 0.62); --nv-accent: #1458d6; --nv-accent-on: #fff;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: grid; grid-template-columns: 1fr 1fr 1.1fr 1fr 1fr; align-items: end;
+    min-height: 72px; padding: 0 max(6px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(6px, env(safe-area-inset-left, 0px));
+    background: none; border: 0; box-shadow: none; }
+  :root:not([data-theme='light']) .mobile-nav { --nv-bar: #0f1612; --nv-accent: #ffe17c; --nv-accent-on: #171e19; --nv-mute: rgba(255, 255, 255, 0.6); }
+  .mobile-nav-bar { position: absolute; inset: 0; z-index: -1; background: var(--nv-bar); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
+    -webkit-mask: radial-gradient(circle 40px at 50% 0, transparent 0 39px, #000 40px); mask: radial-gradient(circle 40px at 50% 0, transparent 0 39px, #000 40px); }
+  .mobile-nav-link { align-self: stretch; display: grid; place-content: center; justify-items: center; gap: 3px; padding: 8px 2px 6px; color: var(--nv-mute); font-size: 0.72rem; font-weight: 600; text-decoration: none; }
+  .mobile-nav-link .mobile-nav-mark { width: 36px; height: 30px; display: grid; place-items: center; border-radius: 10px; padding: 0; background: none; transition: background-color .2s, color .2s; }
+  .mobile-nav-link.active { color: var(--nv-on); }
+  .mobile-nav-link.active .mobile-nav-mark, :root[data-theme='light'] .mobile-nav-link.active .mobile-nav-mark { background: var(--nv-accent); color: var(--nv-accent-on); border-radius: 10px; padding: 0; }
+  .mobile-nav-cta { position: relative; display: grid; justify-items: center; align-content: end; gap: 3px; padding-bottom: 6px; color: var(--nv-mute); text-decoration: none; font-size: 0.72rem; font-weight: 600; }
+  .mobile-nav-circle { position: absolute; top: -34px; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--nv-accent); color: var(--nv-accent-on); box-shadow: 0 0 0 5px var(--nv-bar), 0 8px 18px rgba(0, 0, 0, 0.3); transition: transform .2s; }
+  .mobile-nav-cta:active .mobile-nav-circle { transform: scale(0.94); }
+  .mobile-nav-ctalabel { padding-top: 32px; }
+  .mobile-nav-cta.active .mobile-nav-ctalabel { color: var(--nv-on); }
+}
+@media (prefers-reduced-motion: reduce) { .mobile-nav-circle, .mobile-nav-link .mobile-nav-mark { transition: none; } }

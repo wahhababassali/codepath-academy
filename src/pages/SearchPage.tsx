@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { GLOSSARY, PROJECTS, TOPICS } from '../content';
+import { ALL_GLOSSARY, ALL_TOPICS, PROJECTS } from '../content';
 import { search } from '../lib/search';
 import { PageHero } from '../components/PageHero';
 
@@ -8,7 +8,7 @@ const LABEL = { lesson: 'Lesson', glossary: 'Glossary', project: 'Project' } as 
 export function SearchPage() {
   const [params] = useSearchParams();
   const q = (params.get('q') ?? '').trim();
-  const hits = q ? search(q, TOPICS, GLOSSARY, PROJECTS) : [];
+  const hits = q ? search(q, ALL_TOPICS, ALL_GLOSSARY, PROJECTS) : [];
   const groups = (['lesson', 'glossary', 'project'] as const).map((k) => ({ k, items: hits.filter((h) => h.kind === k) }));
 
   return (

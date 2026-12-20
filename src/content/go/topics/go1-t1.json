@@ -1,0 +1,126 @@
+{
+  "id": "go1-t1",
+  "language": "go",
+  "level": 1,
+  "order": 1,
+  "title": "Go installation, modules, and the first program",
+  "summary": "Prepare a Go development environment, understand modules, and write a conventional first program.",
+  "minutes": 35,
+  "objectives": [
+    "Explain what the Go toolchain provides.",
+    "Create a module and describe its go.mod file.",
+    "Write and structure a basic Go main package.",
+    "Use fmt for terminal output.",
+    "Run and format a Go program."
+  ],
+  "intro": [
+    "Go is a compiled, statically typed language designed for readable code, reliable tools, and concurrent network services. The toolchain compiles source files, downloads module dependencies, formats code, tests packages, and helps inspect workspaces.",
+    "A module is the unit of dependency and version management in modern Go projects. Learning the module workflow early avoids mixing source code with arbitrary folder assumptions.",
+    "This lesson builds a small project from the terminal. It also establishes conventions that make later lessons easier to follow."
+  ],
+  "sections": [
+    {
+      "heading": "Install and verify Go",
+      "body": [
+        {"type":"p","text":"Install Go from the official Go distribution for your operating system. Open a terminal and run `go version`. A recent supported release should print a version such as `go1.xx`. The command `go env GOROOT` locates the toolchain installation, while `go env GOPATH` identifies the workspace location used for downloaded cache and tools."},
+        {"type":"p","text":"An editor should provide syntax highlighting and, preferably, Go language support. Formatting and diagnostics are most useful when they operate on the current module. Even a simple text editor is sufficient if it saves UTF-8 text."},
+        {"type":"list","items":["`go version` verifies the toolchain.","`go env` displays selected Go environment settings.","`gofmt -w *.go` formats files in a directory.","The Go extension or gopls improves editor navigation."],"ordered":false},
+        {"type":"note","kind":"tip","text":"Prefer an ordinary system shell to an editor terminal that has not loaded your Go installation into PATH."}
+      ]
+    },
+    {
+      "heading": "Create a module",
+      "body": [
+        {"type":"p","text":"A module begins with `go mod init example.com/hello`. The module path identifies your module and is also the prefix for packages that belong to it. For public projects it should normally resemble the repository location; for private learning projects any meaningful name is acceptable."},
+        {"type":"p","text":"This command creates `go.mod`, which begins with a module directive and a Go language version. A later `go get` or `go mod tidy` may add dependency requirements to the file."},
+        {"type":"code","code":"mkdir hello\ngo mod init example.com/hello","caption":"Create a module directory and initialize it"},
+        {"type":"note","kind":"warning","text":"Do not use GOPATH as a working directory for every project. Modules keep dependencies and build boundaries explicit."}
+      ]
+    },
+    {
+      "heading": "Write main",
+      "body": [
+        {"type":"p","text":"Every executable program has a package named `main` and a `main` function. Imports bring in packages from the standard library or dependencies. `fmt.Println` writes a line to standard output."},
+        {"type":"code","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"Hello, Go!\")\n}","caption":"main.go"},
+        {"type":"p","text":"Source files in a package belong in the same directory. `main` is special when its package is built as a command. Library packages expose identifiers beginning with a capital letter."},
+        {"type":"list","items":["The package declaration names the package.","The import block names required packages.","The main function is the executable entry point.","Statements end by syntax and semicolons are inserted automatically."]}
+      ]
+    },
+    {
+      "heading": "Build, run, and format",
+      "body":[
+        {"type":"p","text":"`go run .` compiles and starts the package in the current directory. `go build .` produces an executable for the module package. `go fmt ./...` reformats packages below the current module."},
+        {"type":"p","text":"Formatting is not optional in normal Go work. `gofmt` aligns tabs and layout. It is safe to format often because the tool changes presentation, not package semantics."},
+        {"type":"code","code":"go run .\ngo build .\ngo fmt ./...","caption":"Common first commands"},
+        {"type":"note","kind":"tip","text":"Commit go.mod and go.sum. Do not commit generated binaries or vendor directories unless your project intentionally uses vendoring."}
+      ]
+    },
+    {
+      "heading": "A module is a unit",
+      "body":[
+        {"type":"p","text":"A module can contain several packages arranged in directories. Import paths join the module path with package subdirectories. The package you create does not need a directory named `src`."},
+        {"type":"p","text":"Dependency versions belong in `go.mod`, and checksums belong in `go.sum`. `go mod tidy` adds direct and test dependencies and removes unused module requirements where possible."},
+        {"type":"code","code":"go.mod:\nmodule example.com/hello\n\ngo 1.23","caption":"Illustrative go.mod; use a Go version supported by your toolchain"}
+      ]
+    }
+  ],
+  "examples":[
+    {"id":"go1-t1-e1","title":"Print a greeting","description":"A complete executable with package, import, and main.","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"Welcome to Go\")\n}","runnable":false,"requires":"A Go toolchain and a module containing this file as package main.","lineByLine":[{"lines":"1","text":"Declares that this source belongs to the executable main package."},{"lines":"3","text":"Imports the standard formatting package."},{"lines":"5-7","text":"Defines the entry function and prints one greeting line."}]},
+    {"id":"go1-t1-e2","title":"Print multiple values","description":"fmt.Println separates arguments while fmt.Printf formats text.","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\tname := \"Mina\"\n\tfmt.Println(\"Hello\", name)\n\tfmt.Printf(\"Hello, %s!\\n\", name)\n}","runnable":false,"requires":"A Go 1.x toolchain with this file in a package named main.","lineByLine":[{"lines":"6","text":"Uses short declaration to infer a string variable."},{"lines":"7","text":"Println inserts a space between the two arguments."},{"lines":"8","text":"Printf formats the name with the %s verb."}]},
+    {"id":"go1-t1-e3","title":"A repeatable module command","description":"Run and format a module from its root.","code":"go mod init example.com/learn-go\ngo fmt ./...\ngo run .","runnable":false,"requires":"A terminal, Go installed on PATH, and a directory containing main.go."}
+  ],
+  "mistakes":[
+    {"title":"Running go run on a file with a non-main package","wrong":"go run helper.go","fix":"Include the package main entry file, or run go run . from the module directory.","explanation":"A file that does not declare package main and a main function is not an executable command."},
+    {"title":"Skipping module initialization","wrong":"go run hello.go outside a module","fix":"Run go mod init in the project directory before building as a module.","explanation":"Modern Go still supports module-less behavior in limited cases, but explicit modules make dependencies and package paths predictable."},
+    {"title":"Editing generated executable output","wrong":"Changing the binary produced by go build","fix":"Change .go source and build again.","explanation":"Compiled binaries are generated artifacts, not source files."}
+  ],
+  "exercises":[
+    {"id":"go1-t1-x1","title":"Create a hello command","prompt":"Write a complete package main program that prints exactly: Hello, Go learner!\nUse a standard library import.","starterCode":"// Add package, import, and main\n","expectedOutput":"Hello, Go learner!","hint":"Use fmt.Println with the exact text inside a quoted string.","solution":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"Hello, Go learner!\")\n}"},
+    {"id":"go1-t1-x2","title":"Format a name","prompt":"Write a complete program that prints exactly: Welcome, Sam!\nUse fmt.Printf and a name variable.","starterCode":"// Complete the program with a formatted string\n","expectedOutput":"Welcome, Sam!","hint":"Store Sam in a string, then use fmt.Printf(\"Welcome, %s!\", name).","solution":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\tname := \"Sam\"\n\tfmt.Printf(\"Welcome, %s!\", name)\n}"}
+  ],
+  "summaryPoints":[
+    "The Go toolchain provides compilation, execution, formatting, testing, and module tools.",
+    "A modern project starts with go mod init.",
+    "go.mod declares the module path and language requirements.",
+    "An executable package is named main and has func main.",
+    "gofmt keeps source layout consistent.",
+    "go run compiles and executes source while go build creates an executable."
+  ],
+  "nextStep":"In the next lesson you will model values with Go types and use operators, input, decisions, and loops.",
+  "quiz":[
+    {"id":"go1-t1-q01","kind":"concept","difficulty":1,"question":"Which package declaration identifies an executable entry package?","options":["package library","package main","package go","package cmd"],"answer":1,"explanation":"An executable Go package declares package main."},
+    {"id":"go1-t1-q02","kind":"concept","difficulty":1,"question":"Which function is the entry point for a Go command?","options":["start()","run()","main()","init()"],"answer":2,"explanation":"An executable's entry point is func main in package main."},
+    {"id":"go1-t1-q03","kind":"concept","difficulty":1,"question":"Which command initializes a module?","options":["go start","go mod init","go create","go get module"],"answer":1,"explanation":"go mod init creates a go.mod file."},
+    {"id":"go1-t1-q04","kind":"concept","difficulty":1,"question":"Which package prints formatted terminal text?","options":["fmt","io","os","strings"],"answer":0,"explanation":"The fmt package provides Println and Printf."},
+    {"id":"go1-t1-q05","kind":"output","difficulty":1,"question":"What does this program print?","code":"package main\nimport \"fmt\"\nfunc main(){ fmt.Println(\"Go\") }","options":["go","Golang","Go","No output"],"answer":2,"explanation":"Println writes the string Go and a newline."},
+    {"id":"go1-t1-q06","kind":"concept","difficulty":1,"question":"What does gofmt mainly change?","options":["Dependency versions","Source formatting","CPU architecture","Network settings"],"answer":1,"explanation":"gofmt formats Go source layout."},
+    {"id":"go1-t1-q07","kind":"concept","difficulty":2,"question":"Which file records module dependencies and versions?","options":["main.go","README.md","go.mod","go.sum only"],"answer":2,"explanation":"go.mod is the module manifest."},
+    {"id":"go1-t1-q08","kind":"concept","difficulty":2,"question":"Which command compiles and immediately runs a package?","options":["go format","go run","go install module","go env"],"answer":1,"explanation":"go run builds temporary output and executes it."},
+    {"id":"go1-t1-q09","kind":"debug","difficulty":2,"question":"Why might go run . say that main is undefined?","options":["The directory has no package main entry","fmt is missing","The module path is wrong","A file has no comments"],"answer":0,"explanation":"The executable package needs func main in package main."},
+    {"id":"go1-t1-q10","kind":"concept","difficulty":2,"question":"What belongs in go.sum?","options":["Source comments","Dependency checksums","Compiler flags","Environment variables"],"answer":1,"explanation":"go.sum stores cryptographic checksums for module content."},
+    {"id":"go1-t1-q11","kind":"concept","difficulty":2,"question":"What is go env GOROOT expected to identify?","options":["A source repository","The Go toolchain installation","The current module","The build cache only"],"answer":1,"explanation":"GOROOT points to the installed Go distribution."},
+    {"id":"go1-t1-q12","kind":"concept","difficulty":2,"question":"Which command formats every package below the current module?","options":["gofmt -w .","go fmt ./...","go format all","fmt ./..."],"answer":1,"explanation":"go fmt ./... applies formatting to matching packages."},
+    {"id":"go1-t1-q13","kind":"trace","difficulty":2,"question":"Which two declarations are required in a minimal executable file?","options":["package main and func main","import fmt and var x","module and go directive","func init and func test"],"answer":0,"explanation":"A command needs package main and an entry function."},
+    {"id":"go1-t1-q14","kind":"practical","difficulty":2,"question":"Where should a project-specific module path usually be recorded?","options":["In every source comment","In go.mod","In the binary name","In GOPATH"],"answer":1,"explanation":"go.mod starts with the module path directive."},
+    {"id":"go1-t1-q15","kind":"concept","difficulty":3,"question":"What does go mod tidy commonly do?","options":["Deletes source files","Updates dependency requirements and removes unused module requirements","Formats all code","Changes package names"],"answer":1,"explanation":"Tidy reconciles module requirements with imported packages and tests."},
+    {"id":"go1-t1-q16","kind":"debug","difficulty":3,"question":"An executable builds but prints unexpected spacing. Which tool is best to inspect formatting of multiple values?","options":["fmt.Print and fmt.Sprintln","go env","go clean","git status"],"answer":0,"explanation":"fmt printing functions directly control and inspect output behavior."},
+    {"id":"go1-t1-q17","kind":"practical","difficulty":3,"question":"Which workflow best separates source from generated binaries?","options":["Commit all binaries","Keep binaries out of source and build with go build","Rename source to .exe","Avoid go.mod"],"answer":1,"explanation":"Generated binaries are normally ignored and rebuildable."},
+    {"id":"go1-t1-q18","kind":"concept","difficulty":3,"question":"Why are module package directories not required to be under src/?","options":["Go modules use module and import paths directly","Go cannot read src","gofmt creates src","GOPATH always wins"],"answer":0,"explanation":"Modern module import paths are based on module and package directories."},
+    {"id":"go1-t1-q19","kind":"debug","difficulty":3,"question":"An import fails with no required module. What is the most relevant first check?","options":["Whether go.mod declares or can resolve the dependency","Whether the file ends in uppercase","Whether fmt is imported twice","Whether GOROOT is deleted"],"answer":0,"explanation":"Module resolution starts with the module manifest and imports."},
+    {"id":"go1-t1-q20","kind":"practical","difficulty":3,"question":"What should happen before sharing a newly created Go module?","options":["Run formatting and tests, then include go.mod and go.sum","Share only binaries","Delete go.mod","Rename package main to app"],"answer":0,"explanation":"A shareable module has formatted source and reproducible dependency metadata."}
+  ],
+  "glossary":[
+    {"term":"toolchain","definition":"The collection of Go compiler, linker, formatter, test runner, and module tools.","category":"Tooling"},
+    {"term":"module","definition":"A versioned collection of Go packages declared by go.mod.","category":"Tooling"},
+    {"term":"go.mod","definition":"The module manifest containing module path and dependencies.","category":"Tooling"},
+    {"term":"go.sum","definition":"A file of module content checksums used for verification.","category":"Tooling"},
+    {"term":"package","definition":"A group of related Go source files compiled together.","category":"Language features"},
+    {"term":"main package","definition":"The package that provides an executable entry point.","category":"Language features"},
+    {"term":"main function","definition":"The entry function for an executable Go command.","category":"Methods"},
+    {"term":"fmt","definition":"The standard package for formatted input and output.","category":"I/O"},
+    {"term":"gofmt","definition":"The canonical Go source formatter.","category":"Tooling"},
+    {"term":"GOROOT","definition":"The directory containing the installed Go toolchain.","category":"Tooling"},
+    {"term":"GOPATH","definition":"The default location for downloaded sources and tools in older and module-assisted workflows.","category":"Tooling"},
+    {"term":"go run","definition":"A command that builds and immediately runs a Go package.","category":"Tooling"}
+  ]
+}

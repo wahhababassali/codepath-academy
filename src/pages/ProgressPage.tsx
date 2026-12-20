@@ -1,19 +1,22 @@
 import { Link } from 'react-router-dom';
 import { useApp } from '../lib/auth';
 import { ACHIEVEMENTS } from '../lib/achievements';
-import { LEVELS, OUTLINE } from '../content/curriculum';
-import { TOPICS } from '../content';
-import { averagePercent, bestScore, currentStreak, dayKey, levelProgress, overallProgress, percentOf } from '../lib/progress';
+import { ALL_TOPICS } from '../content';
+import { COURSES, outlineTitle } from '../content/courses';
+import { LANG, LANG_IDS } from '../lib/langs';
+import { averagePercent, bestScore, dayKey, levelProgress, overallProgress, percentOf } from '../lib/progress';
+import { streakForProgress } from '../lib/gamification';
 import { KIND_LABEL } from '../lib/quiz';
 import type { QuestionKind } from '../types';
 import { PageHero } from '../components/PageHero';
 
 export function ProgressPage() {
   const { progress } = useApp();
-  const written = new Set(TOPICS.map((t) => t.id));
-  const overall = overallProgress(progress);
+  const topicIds = ALL_TOPICS.map((topic) => topic.id);
+  const written = new Set(topicIds);
+  const overall = overallProgress(progress, topicIds);
   const avg = averagePercent(progress);
-  const streak = currentStreak(progress.activeDays);
+  const streak = streakForProgress(progress);
   const empty = progress.attempts.length === 0 && overall.done === 0;
 
   // Accuracy by question type across every attempt.
@@ -35,7 +38,7 @@ export function ProgressPage() {
 
   return (
     <>
-      <PageHero art="chart" eyebrow="Your journey" title="My progress" lede="Lessons, quizzes and badges you have earned so far." />
+      <PageHero gif art="chart" eyebrow="Your journey" title="My progress" lede="Your lessons, quizzes and badges so far." />
       {empty && <p className="empty card">No progress yet. Complete a lesson or take a quiz and your scores and statistics will appear on this page.</p>}
       <div className="stats on-light">
         <div><b>{overall.done}<small>/{overall.total}</small></b><span>lessons completed</span></div>
@@ -46,29 +49,32 @@ export function ProgressPage() {
 
       <section className="card" aria-labelledby="lv-h">
         <h2 id="lv-h">Levels</h2>
-        {LEVELS.map((lv) => {
-          const lp = levelProgress(progress, lv.level, written);
-          return (
-            <div key={lv.level} className="lrow">
-              <span>Level {lv.level}: {lv.title}</span>
+        {LANG_IDS.flatMap((courseId) => COURSES[courseId].levels.flatMap((lv) => {
+          const ids = COURSES[courseId].idsForLevel(lv.level).filter((id) => written.has(id));
+          if (ids.length === 0) return [];
+          const lp = levelProgress(progress, lv.level, written, ids);
+          return [(
+            <div key={`${courseId}-${lv.level}`} className="lrow">
+              <span>{LANG[courseId].name} · Level {lv.level}: {lv.title}</span>
               <b>{lp.done}/{lp.total}</b>
               <div className="bar" role="img" aria-label={`${lp.done} of ${lp.total} lessons completed`}><i style={{ width: `${lp.total ? (100 * lp.done) / lp.total : 0}%` }} /></div>
             </div>
-          );
-        })}
+          )];
+        }))}
       </section>
 
       <section className="card" aria-labelledby="sc-h">
         <h2 id="sc-h">Quiz scores by lesson</h2>
         <div className="tablewrap" tabIndex={0} role="region" aria-label="Quiz scores">
           <table>
-            <thead><tr><th>Lesson</th><th>Completed</th><th>Attempts</th><th>Best score</th></tr></thead>
+            <thead><tr><th>Course</th><th>Lesson</th><th>Completed</th><th>Attempts</th><th>Best score</th></tr></thead>
             <tbody>
-              {TOPICS.map((t) => {
+              {ALL_TOPICS.map((t) => {
                 const best = bestScore(progress, t.id);
                 const n = progress.attempts.filter((a) => a.topicId === t.id).length;
                 return (
                   <tr key={t.id}>
+                    <td>{LANG[t.language ?? 'java'].name}</td>
                     <td><Link to={`/lesson/${t.id}`}>{t.title}</Link></td>
                     <td>{progress.completed[t.id] ? 'Yes' : 'No'}</td>
                     <td>{n}</td>
@@ -107,7 +113,7 @@ export function ProgressPage() {
         {progress.attempts.length === 0 ? <p className="empty">No quizzes taken yet.</p> : (
           <ul className="plain">
             {[...progress.attempts].reverse().slice(0, 15).map((a) => (
-              <li key={a.id}><Link to={`/quiz/${a.topicId}`}>{OUTLINE[a.topicId] ?? a.topicId}</Link><span className="muted small">{a.score}/{a.total} ({percentOf(a)}%) · {new Date(a.at).toLocaleString()}</span></li>
+              <li key={a.id}><Link to={`/quiz/${a.topicId}`}>{outlineTitle(a.topicId) ?? a.topicId}</Link><span className="muted small">{a.score}/{a.total} ({percentOf(a)}%) · {new Date(a.at).toLocaleString()}</span></li>
             ))}
           </ul>
         )}

@@ -1,0 +1,863 @@
+{
+  "id": "js2-t1",
+  "language": "javascript",
+  "level": 2,
+  "order": 1,
+  "title": "Arrays in depth",
+  "summary": "Go beyond push and pop: splice, search, sort, copy and nest arrays, and know which methods change the original.",
+  "minutes": 45,
+  "objectives": [
+    "Add, remove and replace items in the middle of an array with splice, and copy parts with slice and concat.",
+    "Search with indexOf, includes, find and findIndex, and read from the end with at().",
+    "Sort numbers correctly with a compare function, and reverse an array.",
+    "Tell methods that change the array from methods that return a new one, including toSorted and toReversed.",
+    "Explain why `const b = a` shares one array, and make a real copy with slice or the spread syntax.",
+    "Build and loop over 2D arrays, and use flat, fill, Array.from, Array.isArray and forEach."
+  ],
+  "intro": [
+    "In Level 1 you learned to create arrays and use push, pop, shift, unshift, slice and join. Arrays can do much more.",
+    "In this lesson you will change the middle of an array, search it, sort it, copy it safely and nest arrays inside arrays. A big theme runs through it all: some methods **change** the array you call them on, and some give you a **new** one. Knowing which is which saves you from many surprises."
+  ],
+  "sections": [
+    {
+      "heading": "Changing the middle: splice, slice and concat",
+      "body": [
+        {
+          "type": "p",
+          "text": "`push` and `pop` work at the ends. To remove, insert or replace items **anywhere**, use `splice(start, deleteCount, ...newItems)`. It changes the original array and returns the items it removed."
+        },
+        {
+          "type": "code",
+          "code": "const letters = [\"a\", \"b\", \"c\", \"d\"];\nconst removed = letters.splice(1, 2);\nconsole.log(removed);\nconsole.log(letters);",
+          "caption": "Output:\n[ 'b', 'c' ]\n[ 'a', 'd' ]"
+        },
+        {
+          "type": "p",
+          "text": "That removed 2 items starting at index 1. The same method can insert, by deleting 0 items, or replace, by giving new items."
+        },
+        {
+          "type": "code",
+          "code": "const letters = [\"a\", \"d\"];\nletters.splice(1, 0, \"b\", \"c\");   // insert\nconsole.log(letters);\nletters.splice(0, 1, \"A\");        // replace\nconsole.log(letters);",
+          "caption": "Output:\n[ 'a', 'b', 'c', 'd' ]\n[ 'A', 'b', 'c', 'd' ]"
+        },
+        {
+          "type": "p",
+          "text": "`slice(start, end)` is the gentle cousin. It never changes the original. It returns a new array with a copy of the part from start up to but not including end. `concat` joins arrays into a new one."
+        },
+        {
+          "type": "code",
+          "code": "const a = [1, 2, 3];\nconst b = [4, 5];\nconsole.log(a.concat(b));\nconsole.log(a.slice(1));\nconsole.log(a);",
+          "caption": "Output:\n[ 1, 2, 3, 4, 5 ]\n[ 2, 3 ]\n[ 1, 2, 3 ]"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "The names are confusing: **splice** with a p changes the array, **slice** does not. Say \"splice is surgery, slice is a photocopy\"."
+        }
+      ]
+    },
+    {
+      "heading": "Finding things",
+      "body": [
+        {
+          "type": "p",
+          "text": "You already know `includes` and `indexOf`. Two more methods search with a **test function** instead of an exact value. You will learn functions that you pass to other functions in detail in the next lesson. For now, read `n => n > 5` as \"n such that n is greater than 5\"."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "Returns"
+          ],
+          "rows": [
+            [
+              "`includes(x)`",
+              "true or false"
+            ],
+            [
+              "`indexOf(x)`",
+              "Index of x, or -1"
+            ],
+            [
+              "`find(fn)`",
+              "The first item where fn gives true, or undefined"
+            ],
+            [
+              "`findIndex(fn)`",
+              "The index of that item, or -1"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "const nums = [3, 8, 12, 5];\nconsole.log(nums.find(n => n > 5));\nconsole.log(nums.findIndex(n => n > 5));\nconsole.log(nums.find(n => n > 100));\nconsole.log(nums.findIndex(n => n > 100));",
+          "caption": "Output:\n8\n1\nundefined\n-1"
+        },
+        {
+          "type": "p",
+          "text": "`find` and `findIndex` stop at the first match. They also work well with arrays of objects."
+        },
+        {
+          "type": "code",
+          "code": "const users = [{ name: \"Mia\", age: 12 }, { name: \"Leo\", age: 15 }];\nconst leo = users.find(u => u.name === \"Leo\");\nconsole.log(leo.age);",
+          "caption": "Output: 15"
+        },
+        {
+          "type": "p",
+          "text": "`at(i)` reads an item like `array[i]`, but it accepts **negative** numbers that count from the end. That makes the last item easy to reach."
+        },
+        {
+          "type": "code",
+          "code": "const items = [\"x\", \"y\", \"z\"];\nconsole.log(items.at(0));\nconsole.log(items.at(-1));\nconsole.log(items.at(-2));",
+          "caption": "Output:\nx\nz\ny"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Always check for `undefined` when `find` might not match. Reading `.age` of undefined crashes the program."
+        }
+      ]
+    },
+    {
+      "heading": "Sorting and reversing",
+      "body": [
+        {
+          "type": "p",
+          "text": "`sort()` puts items in order, and it **changes the array**. With no arguments it sorts as **text**, comparing the characters one by one. That is fine for words but gives a surprise for numbers."
+        },
+        {
+          "type": "code",
+          "code": "const nums = [10, 9, 100, 1];\nnums.sort();\nconsole.log(nums);",
+          "caption": "Output: [ 1, 10, 100, 9 ]"
+        },
+        {
+          "type": "p",
+          "text": "As text, \"10\" comes before \"9\" because the character \"1\" comes before \"9\". To sort numbers properly, give `sort` a **compare function**. It receives two items, a and b. Return a negative number if a goes first, a positive number if b goes first."
+        },
+        {
+          "type": "code",
+          "code": "const nums = [10, 9, 100, 1];\nnums.sort((a, b) => a - b);   // small to large\nconsole.log(nums);\nnums.sort((a, b) => b - a);   // large to small\nconsole.log(nums);",
+          "caption": "Output:\n[ 1, 9, 10, 100 ]\n[ 100, 10, 9, 1 ]"
+        },
+        {
+          "type": "p",
+          "text": "To sort objects, compare one of their properties."
+        },
+        {
+          "type": "code",
+          "code": "const people = [{ n: \"Leo\", age: 15 }, { n: \"Mia\", age: 12 }];\npeople.sort((a, b) => a.age - b.age);\nconsole.log(people.map(x => x.n).join(\", \"));",
+          "caption": "Output: Mia, Leo"
+        },
+        {
+          "type": "p",
+          "text": "`reverse()` flips the order, also **in place**. Newer versions of JavaScript (Node 20 and up) add `toSorted()` and `toReversed()`. They work like sort and reverse but return a **new** array and leave the original alone."
+        },
+        {
+          "type": "code",
+          "code": "const a = [3, 1, 2];\nconst sorted = a.toSorted((x, y) => x - y);\nconsole.log(sorted);\nconsole.log(a);\nconsole.log(a.toReversed());\nconsole.log(a);",
+          "caption": "Output:\n[ 1, 2, 3 ]\n[ 3, 1, 2 ]\n[ 2, 1, 3 ]\n[ 3, 1, 2 ]"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Never use plain `sort()` on numbers. Always pass `(a, b) => a - b`."
+        }
+      ]
+    },
+    {
+      "heading": "Copying versus aliasing",
+      "body": [
+        {
+          "type": "p",
+          "text": "Here is one of the most important ideas about arrays. A variable does not hold the array itself. It holds a **reference**, like an address pointing at the array. Writing `const b = a` copies the address, not the array. Both names now point at the **same** array. This is called an **alias**."
+        },
+        {
+          "type": "code",
+          "code": "const a = [1, 2, 3];\nconst b = a;\nb.push(4);\nconsole.log(a);\nconsole.log(a === b);",
+          "caption": "Output:\n[ 1, 2, 3, 4 ]\ntrue"
+        },
+        {
+          "type": "p",
+          "text": "Changing `b` changed `a`, because they are one array. To make a real, separate copy, use `slice()` with no arguments, or the **spread syntax** `[...a]`, which spreads the items into a new array."
+        },
+        {
+          "type": "code",
+          "code": "const a = [1, 2, 3];\nconst copy1 = a.slice();\nconst copy2 = [...a];\ncopy1.push(4);\nconsole.log(a);\nconsole.log(copy1);\nconsole.log(a === copy2);",
+          "caption": "Output:\n[ 1, 2, 3 ]\n[ 1, 2, 3, 4 ]\nfalse"
+        },
+        {
+          "type": "p",
+          "text": "Spread is also a neat way to build arrays: `[...a, 99]` is a copy with 99 added at the end."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A copy made this way is **shallow**. If the items are themselves arrays or objects, the copy shares them with the original."
+        }
+      ]
+    },
+    {
+      "heading": "Flat, fill, Array.from and 2D arrays",
+      "body": [
+        {
+          "type": "p",
+          "text": "An array can contain other arrays. An array of arrays is a **2D array**, handy for grids, tables and boards. Read an item with two indexes: first the row, then the column."
+        },
+        {
+          "type": "code",
+          "code": "const grid = [\n  [1, 2, 3],\n  [4, 5, 6]\n];\nconsole.log(grid[1][2]);\nconsole.log(grid.length, grid[0].length);",
+          "caption": "Output:\n6\n2 3"
+        },
+        {
+          "type": "p",
+          "text": "`flat()` turns nested arrays into one flat array. `flat(2)` goes two levels deep."
+        },
+        {
+          "type": "code",
+          "code": "console.log([1, [2, 3], [4, [5]]].flat());\nconsole.log([1, [2, 3], [4, [5]]].flat(2));",
+          "caption": "Output:\n[ 1, 2, 3, 4, [ 5 ] ]\n[ 1, 2, 3, 4, 5 ]"
+        },
+        {
+          "type": "p",
+          "text": "`fill(value)` sets every item to a value. `Array.from` builds an array from something else, such as a string, or from a length plus a function that makes each item. `Array.isArray` tests whether something is an array."
+        },
+        {
+          "type": "code",
+          "code": "console.log(new Array(3).fill(0));\nconsole.log(Array.from(\"abc\"));\nconsole.log(Array.from({ length: 4 }, (_, i) => i * 2));\nconsole.log(Array.isArray([]), Array.isArray(\"abc\"));",
+          "caption": "Output:\n[ 0, 0, 0 ]\n[ 'a', 'b', 'c' ]\n[ 0, 2, 4, 6 ]\ntrue false"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not make a grid with `new Array(3).fill([])`. Every row would be the **same** inner array. Use `Array.from({ length: 3 }, () => [])` so each row is new."
+        }
+      ]
+    },
+    {
+      "heading": "forEach and which methods change the array",
+      "body": [
+        {
+          "type": "p",
+          "text": "`forEach(fn)` calls a function once for each item. It is like for...of, but written as a method. It does not return anything useful."
+        },
+        {
+          "type": "code",
+          "code": "const names = [\"Mia\", \"Leo\"];\nnames.forEach((name, i) => {\n  console.log(i + \": \" + name);\n});",
+          "caption": "Output:\n0: Mia\n1: Leo"
+        },
+        {
+          "type": "p",
+          "text": "The function gets the item first and, if you ask for it, the index second. Remember, you cannot use `break` inside forEach. Use a for...of loop when you need to stop early."
+        },
+        {
+          "type": "p",
+          "text": "Finally, here is a quick map of what changes the array and what does not."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Changes the original (mutating)",
+            "Returns a new array (non-mutating)"
+          ],
+          "rows": [
+            [
+              "`push`, `pop`, `shift`, `unshift`",
+              "`slice`, `concat`"
+            ],
+            [
+              "`splice`",
+              "`flat`, `toSorted`, `toReversed`"
+            ],
+            [
+              "`sort`, `reverse`, `fill`",
+              "`[...a]`, `Array.from`"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "When in doubt, check the result. If a method gives back a new array, remember to store it in a variable."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js2-t1-e1",
+      "title": "Splice and slice",
+      "description": "Change an array with splice, and copy a part with slice.",
+      "code": "const days = [\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\"];\nconst part = days.slice(1, 3);\nconsole.log(part);\nconsole.log(days.length);\nconst gone = days.splice(0, 2);\nconsole.log(gone);\nconsole.log(days);",
+      "runnable": true,
+      "expectedOutput": "[ 'Tue', 'Wed' ]\n5\n[ 'Mon', 'Tue' ]\n[ 'Wed', 'Thu', 'Fri' ]",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "An array of five days."
+        },
+        {
+          "lines": "2-4",
+          "text": "slice copies the items at index 1 and 2. The original still has 5 items."
+        },
+        {
+          "lines": "5-6",
+          "text": "splice removes 2 items from index 0 and returns them."
+        },
+        {
+          "lines": "7",
+          "text": "The original array has lost those two items."
+        }
+      ]
+    },
+    {
+      "id": "js2-t1-e2",
+      "title": "Search and sort",
+      "description": "Find an item and sort numbers with a compare function.",
+      "code": "const scores = [40, 100, 9, 25];\nconsole.log(scores.find(s => s > 30));\nconsole.log(scores.findIndex(s => s > 30));\nconst ordered = scores.toSorted((a, b) => a - b);\nconsole.log(ordered);\nconsole.log(scores);\nconsole.log(scores.at(-1));",
+      "runnable": true,
+      "expectedOutput": "40\n0\n[ 9, 25, 40, 100 ]\n[ 40, 100, 9, 25 ]\n25",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "find gives the first score above 30, and findIndex gives its position."
+        },
+        {
+          "lines": "4-5",
+          "text": "toSorted returns a new array, sorted as numbers by a - b."
+        },
+        {
+          "lines": "6",
+          "text": "The original order is unchanged."
+        },
+        {
+          "lines": "7",
+          "text": "at(-1) reads the last item."
+        }
+      ]
+    },
+    {
+      "id": "js2-t1-e3",
+      "title": "Alias or copy",
+      "description": "See the difference between sharing an array and copying it.",
+      "code": "const original = [\"a\", \"b\"];\nconst alias = original;\nconst copy = [...original];\nalias.push(\"c\");\ncopy.push(\"z\");\nconsole.log(original);\nconsole.log(copy);\nconsole.log(original === alias, original === copy);",
+      "runnable": true,
+      "expectedOutput": "[ 'a', 'b', 'c' ]\n[ 'a', 'b', 'z' ]\ntrue false",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "alias points at the same array as original."
+        },
+        {
+          "lines": "3",
+          "text": "copy is a brand new array with the same items."
+        },
+        {
+          "lines": "4-5",
+          "text": "Each push changes only the array its variable points at."
+        },
+        {
+          "lines": "6-7",
+          "text": "original saw \"c\" because of the alias, and never saw \"z\"."
+        },
+        {
+          "lines": "8",
+          "text": "Strict equality is true only for the very same array."
+        }
+      ]
+    },
+    {
+      "id": "js2-t1-e4",
+      "title": "A 2D grid",
+      "description": "Build a grid, read one cell and add up each row.",
+      "code": "const grid = [\n  [1, 2, 3],\n  [4, 5, 6],\n  [7, 8, 9]\n];\nconsole.log(grid[2][0]);\nfor (const row of grid) {\n  let sum = 0;\n  for (const n of row) {\n    sum += n;\n  }\n  console.log(row.join(\" \") + \" = \" + sum);\n}\nconsole.log(grid.flat().length);",
+      "runnable": true,
+      "expectedOutput": "7\n1 2 3 = 6\n4 5 6 = 15\n7 8 9 = 24\n9",
+      "lineByLine": [
+        {
+          "lines": "1-5",
+          "text": "Three rows, each one an array of three numbers."
+        },
+        {
+          "lines": "6",
+          "text": "grid[2] is the third row, and [0] is its first item."
+        },
+        {
+          "lines": "7-13",
+          "text": "The outer loop visits each row. The inner loop adds up the numbers in that row."
+        },
+        {
+          "lines": "14",
+          "text": "flat makes one array of nine items."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Sorting numbers without a compare function",
+      "wrong": "const n = [10, 9, 100];\nn.sort();\nconsole.log(n);   // [ 10, 100, 9 ]",
+      "fix": "const n = [10, 9, 100];\nn.sort((a, b) => a - b);\nconsole.log(n);   // [ 9, 10, 100 ]",
+      "explanation": "The default sort compares items as text. A compare function sorts by number."
+    },
+    {
+      "title": "Thinking const b = a makes a copy",
+      "wrong": "const a = [1, 2];\nconst b = a;\nb.push(3);\nconsole.log(a);   // [ 1, 2, 3 ]",
+      "fix": "const a = [1, 2];\nconst b = [...a];\nb.push(3);\nconsole.log(a);   // [ 1, 2 ]",
+      "explanation": "Assigning an array to another variable shares the same array. Use spread or slice() to copy it."
+    },
+    {
+      "title": "Mixing up splice and slice",
+      "wrong": "const a = [1, 2, 3, 4];\nconst part = a.splice(1, 2);   // wanted a copy\nconsole.log(a);   // [ 1, 4 ]",
+      "fix": "const a = [1, 2, 3, 4];\nconst part = a.slice(1, 3);   // a is unchanged\nconsole.log(a);   // [ 1, 2, 3, 4 ]",
+      "explanation": "splice removes items from the array itself. slice only copies. The second argument of slice is an end index, but of splice a count."
+    },
+    {
+      "title": "Using the result of sort or reverse as if the array were untouched",
+      "wrong": "const a = [3, 1, 2];\nconst b = a.sort((x, y) => x - y);\nconsole.log(a);   // [ 1, 2, 3 ], a changed too",
+      "fix": "const a = [3, 1, 2];\nconst b = a.toSorted((x, y) => x - y);\nconsole.log(a);   // [ 3, 1, 2 ]",
+      "explanation": "sort and reverse change the original array and return that same array. Use toSorted or toReversed, or copy first, to keep the original."
+    },
+    {
+      "title": "Reading a property of a find result that is undefined",
+      "wrong": "const users = [{ name: \"Mia\" }];\nconst u = users.find(x => x.name === \"Zoe\");\nconsole.log(u.name);   // TypeError",
+      "fix": "const users = [{ name: \"Mia\" }];\nconst u = users.find(x => x.name === \"Zoe\");\nif (u !== undefined) {\n  console.log(u.name);\n}",
+      "explanation": "find gives undefined when nothing matches. Check before you read a property."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js2-t1-x1",
+      "title": "Sort the numbers",
+      "prompt": "Sort the array `nums` from smallest to largest as numbers, then print it.",
+      "starterCode": "const nums = [10, 9, 100, 1];\n// sort and print\n",
+      "expectedOutput": "[ 1, 9, 10, 100 ]",
+      "hint": "Pass the compare function (a, b) => a - b to sort, then console.log(nums).",
+      "solution": "const nums = [10, 9, 100, 1];\nnums.sort((a, b) => a - b);\nconsole.log(nums);"
+    },
+    {
+      "id": "js2-t1-x2",
+      "title": "Copy and change",
+      "prompt": "Make a copy of `team` with the spread syntax, add \"Zoe\" to the copy only, and print the original and then the copy.",
+      "starterCode": "const team = [\"Mia\", \"Leo\"];\n// copy, add Zoe to the copy, print both\n",
+      "expectedOutput": "[ 'Mia', 'Leo' ]\n[ 'Mia', 'Leo', 'Zoe' ]",
+      "hint": "Write const copy = [...team]; then copy.push(\"Zoe\");.",
+      "solution": "const team = [\"Mia\", \"Leo\"];\nconst copy = [...team];\ncopy.push(\"Zoe\");\nconsole.log(team);\nconsole.log(copy);"
+    },
+    {
+      "id": "js2-t1-x3",
+      "title": "Row totals",
+      "prompt": "For each row of the grid, print the sum of its numbers on its own line.",
+      "starterCode": "const grid = [\n  [1, 2],\n  [3, 4, 5],\n  [6]\n];\n// print the sum of each row\n",
+      "expectedOutput": "3\n12\n6",
+      "hint": "Use a for...of loop over the rows, and a second for...of loop over the numbers in each row, with let sum = 0 before it.",
+      "solution": "const grid = [\n  [1, 2],\n  [3, 4, 5],\n  [6]\n];\nfor (const row of grid) {\n  let sum = 0;\n  for (const n of row) {\n    sum += n;\n  }\n  console.log(sum);\n}"
+    }
+  ],
+  "summaryPoints": [
+    "splice(start, count, ...items) removes, inserts or replaces items in place. slice and concat make new arrays.",
+    "find and findIndex return the first match (or undefined and -1). at(-1) reads from the end.",
+    "sort changes the array and sorts as text by default. Use (a, b) => a - b for numbers. toSorted and toReversed give a new array.",
+    "const b = a makes an alias, not a copy. Use [...a] or a.slice() for a shallow copy.",
+    "A 2D array is an array of arrays, read as grid[row][column]. flat, fill and Array.from build and reshape arrays.",
+    "push, pop, shift, unshift, splice, sort, reverse and fill change the original. Always know which kind of method you are calling."
+  ],
+  "nextStep": "Next you will meet map, filter and reduce. They use the same idea you saw in find and sort: passing a small function to an array method, to transform and summarise data.",
+  "quiz": [
+    {
+      "id": "js2-t1-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which array method changes the array by removing or inserting items in the middle?",
+      "options": [
+        "splice",
+        "slice",
+        "concat",
+        "includes"
+      ],
+      "answer": 0,
+      "explanation": "splice changes the original array. slice, concat and includes do not change it."
+    },
+    {
+      "id": "js2-t1-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const a = [\"x\", \"y\", \"z\"];\nconsole.log(a.at(-1));",
+      "options": [
+        "x",
+        "z",
+        "undefined",
+        "-1"
+      ],
+      "answer": 1,
+      "explanation": "at(-1) reads the last item.",
+      "verified": true
+    },
+    {
+      "id": "js2-t1-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const a = [1, 2, 3, 4];\nconsole.log(a.slice(1, 3));\nconsole.log(a.length);",
+      "options": [
+        "[ 2, 3 ]\n2",
+        "[ 2, 3, 4 ]\n4",
+        "[ 2, 3 ]\n4",
+        "[ 1, 2, 3 ]\n4"
+      ],
+      "answer": 2,
+      "explanation": "slice copies the items at index 1 and 2, and leaves the array with 4 items.",
+      "verified": true
+    },
+    {
+      "id": "js2-t1-q4",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const a = [\"a\", \"b\", \"c\", \"d\"];\nconst r = a.splice(1, 2);\nconsole.log(r, a);",
+      "options": [
+        "[ 'b', 'c' ] [ 'a', 'b', 'c', 'd' ]",
+        "[ 'a', 'd' ] [ 'b', 'c' ]",
+        "[ 'b' ] [ 'a', 'c', 'd' ]",
+        "[ 'b', 'c' ] [ 'a', 'd' ]"
+      ],
+      "answer": 3,
+      "explanation": "splice removes b and c and returns them. The array keeps a and d.",
+      "verified": true
+    },
+    {
+      "id": "js2-t1-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const n = [10, 9, 100, 1];\nn.sort();\nconsole.log(n);",
+      "options": [
+        "[ 1, 10, 100, 9 ]",
+        "[ 1, 9, 10, 100 ]",
+        "[ 100, 10, 9, 1 ]",
+        "[ 9, 1, 10, 100 ]"
+      ],
+      "answer": 0,
+      "explanation": "The default sort compares text, so \"10\" and \"100\" come before \"9\".",
+      "verified": true
+    },
+    {
+      "id": "js2-t1-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const n = [3, 20, 1];\nn.sort((a, b) => b - a);\nconsole.log(n);",
+      "options": [
+        "[ 1, 3, 20 ]",
+        "[ 20, 3, 1 ]",
+        "[ 3, 20, 1 ]",
+        "[ 1, 20, 3 ]"
+      ],
+      "answer": 1,
+      "explanation": "b - a puts larger numbers first.",
+      "verified": true
+    },
+    {
+      "id": "js2-t1-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const a = [1, 2];\nconst b = a;\nb.push(3);\nconsole.log(a.length);",
+      "options": [
+        "2",
+        "1",
+        "undefined",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "b and a are the same array, so pushing to b changes a too.",
+      "verified": true
+    },
+    {
+      "id": "js2-t1-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const a = [1, 2];\nconst b = [...a];\nb.push(3);\nconsole.log(a.length, b.length);",
+      "options": [
+        "3 3",
+        "2 2",
+        "2 3",
+        "3 2"
+      ],
+      "answer": 2,
+      "explanation": "The spread syntax made a separate copy, so only b grew.",
+      "verified": true
+    },
+    {
+      "id": "js2-t1-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const a = [3, 1, 2];\nconst s = a.toSorted();\nconsole.log(a, s);",
+      "options": [
+        "[ 1, 2, 3 ] [ 1, 2, 3 ]",
+        "[ 3, 1, 2 ] [ 1, 2, 3 ]",
+        "[ 3, 1, 2 ] [ 3, 1, 2 ]",
+        "[ 1, 2, 3 ] [ 3, 1, 2 ]"
+      ],
+      "answer": 1,
+      "explanation": "toSorted returns a new sorted array and leaves a alone.",
+      "verified": true
+    },
+    {
+      "id": "js2-t1-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const n = [5, 12, 8, 130];\nconsole.log(n.find(x => x > 10), n.findIndex(x => x > 10));",
+      "options": [
+        "12 1",
+        "130 3",
+        "12 2",
+        "12 0"
+      ],
+      "answer": 0,
+      "explanation": "find gives the first item above 10, which is 12. findIndex gives its index, 1.",
+      "verified": true
+    },
+    {
+      "id": "js2-t1-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log([1, [2, [3]]].flat());",
+      "options": [
+        "[ 1, 2, 3 ]",
+        "[ 1, [ 2, [ 3 ] ] ]",
+        "[ 1, 2, [ 3 ] ]",
+        "[ [ 1 ], 2, 3 ]"
+      ],
+      "answer": 2,
+      "explanation": "flat() goes one level deep, so 3 stays inside its own array.",
+      "verified": true
+    },
+    {
+      "id": "js2-t1-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const g = Array.from({ length: 3 }, (_, i) => i + 1);\nconsole.log(g.join(\"+\"));",
+      "options": [
+        "0+1+2",
+        "1+2+3",
+        "1,2,3",
+        "6"
+      ],
+      "answer": 1,
+      "explanation": "The function builds the items 1, 2 and 3, and join glues them with a plus sign.",
+      "verified": true
+    },
+    {
+      "id": "js2-t1-q13",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "grid is [[1, 2], [3, 4]]. What is grid[1][0]?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answer": 2,
+      "explanation": "grid[1] is the second row, [3, 4], and [0] is its first item."
+    },
+    {
+      "id": "js2-t1-q14",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "After const a = [1, 2]; const b = a; b[0] = 9; what is a?",
+      "options": [
+        "[ 1, 2 ]",
+        "[ 9 ]",
+        "[ 1, 9 ]",
+        "[ 9, 2 ]"
+      ],
+      "answer": 3,
+      "explanation": "a and b are the same array, so the change shows through both names."
+    },
+    {
+      "id": "js2-t1-q15",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why are the numbers in the wrong order?",
+      "code": "const n = [5, 25, 100];\nn.sort();\nconsole.log(n);   // [ 100, 25, 5 ]",
+      "options": [
+        "The default sort compares items as text",
+        "sort only works on words",
+        "sort needs a second array",
+        "console.log reverses arrays"
+      ],
+      "answer": 0,
+      "explanation": "Give sort a compare function: n.sort((a, b) => a - b)."
+    },
+    {
+      "id": "js2-t1-q16",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This code was meant to leave original alone. What is wrong?",
+      "code": "const original = [3, 1, 2];\nconst sorted = original;\nsorted.sort((a, b) => a - b);",
+      "options": [
+        "sort cannot take a function",
+        "sorted is an alias, so sort changes original too",
+        "original must be declared with let",
+        "sort returns nothing"
+      ],
+      "answer": 1,
+      "explanation": "Copy first: const sorted = [...original]; or use original.toSorted(...)."
+    },
+    {
+      "id": "js2-t1-q17",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which line makes a separate copy of the array list?",
+      "options": [
+        "const copy = list;",
+        "const copy = list.length;",
+        "const copy = [...list];",
+        "const copy = list.at(0);"
+      ],
+      "answer": 2,
+      "explanation": "Spread builds a new array. Plain assignment only creates a second name for the same array."
+    },
+    {
+      "id": "js2-t1-q18",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which expression gives the last item of the array list?",
+      "options": [
+        "list.at(-1)",
+        "list[-1]",
+        "list.last()",
+        "list.at(length)"
+      ],
+      "answer": 0,
+      "explanation": "at(-1) counts from the end. list[-1] is undefined."
+    },
+    {
+      "id": "js2-t1-q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You need the index of the first user older than 18 in an array of user objects. Which method fits best?",
+      "options": [
+        "users.indexOf(u => u.age > 18)",
+        "users.includes(18)",
+        "users.find(u => u.age > 18)",
+        "users.findIndex(u => u.age > 18)"
+      ],
+      "answer": 3,
+      "explanation": "findIndex takes a test function and returns the index. indexOf only compares to an exact value."
+    },
+    {
+      "id": "js2-t1-q20",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which of these methods does NOT change the array it is called on?",
+      "options": [
+        "reverse",
+        "toReversed",
+        "sort",
+        "fill"
+      ],
+      "answer": 1,
+      "explanation": "toReversed returns a new array. reverse, sort and fill change the original."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "splice",
+      "definition": "An array method that removes, inserts or replaces items in place and returns the removed items.",
+      "example": "a.splice(1, 2)",
+      "category": "Methods"
+    },
+    {
+      "term": "concat",
+      "definition": "An array method that joins arrays and returns a new one.",
+      "example": "a.concat(b)",
+      "category": "Methods"
+    },
+    {
+      "term": "find",
+      "definition": "Returns the first item for which a test function gives true, or undefined.",
+      "example": "a.find(n => n > 5)",
+      "category": "Methods"
+    },
+    {
+      "term": "findIndex",
+      "definition": "Returns the index of the first item that passes a test function, or -1.",
+      "example": "a.findIndex(n => n > 5)",
+      "category": "Methods"
+    },
+    {
+      "term": "sort",
+      "definition": "Sorts an array in place. By default it compares items as text.",
+      "example": "a.sort((x, y) => x - y)",
+      "category": "Methods"
+    },
+    {
+      "term": "compare function",
+      "definition": "A function given to sort that returns a negative, zero or positive number to say which of two items comes first.",
+      "example": "(a, b) => a - b",
+      "category": "Language features"
+    },
+    {
+      "term": "toSorted",
+      "definition": "Like sort, but returns a new array and leaves the original unchanged.",
+      "example": "a.toSorted()",
+      "category": "Methods"
+    },
+    {
+      "term": "alias",
+      "definition": "A second variable name that points at the same array or object.",
+      "example": "const b = a;",
+      "category": "Collections"
+    },
+    {
+      "term": "spread syntax",
+      "definition": "Three dots that spread the items of an array into a new array.",
+      "example": "[...a]",
+      "category": "Syntax"
+    },
+    {
+      "term": "shallow copy",
+      "definition": "A copy whose inner arrays and objects are still shared with the original.",
+      "example": "[...grid]",
+      "category": "Collections"
+    },
+    {
+      "term": "2D array",
+      "definition": "An array whose items are arrays, used for grids and tables.",
+      "example": "grid[1][2]",
+      "category": "Collections"
+    },
+    {
+      "term": "flat",
+      "definition": "Turns nested arrays into a flatter array.",
+      "example": "[1, [2]].flat()",
+      "category": "Methods"
+    },
+    {
+      "term": "Array.from",
+      "definition": "Builds an array from a string, a length or another collection.",
+      "example": "Array.from(\"abc\")",
+      "category": "Methods"
+    },
+    {
+      "term": "forEach",
+      "definition": "Calls a function once for each item of an array.",
+      "example": "a.forEach(x => console.log(x))",
+      "category": "Methods"
+    },
+    {
+      "term": "mutating method",
+      "definition": "A method that changes the array it is called on.",
+      "example": "a.push(1)",
+      "category": "Methods"
+    }
+  ]
+}

@@ -44,17 +44,17 @@ export const liveBackend: LiveBackend = {
   async join(room, uid, name) {
     const d = read();
     if (d.rooms[room.id]?.state !== 'lobby') throw new Error('closed');
-    (d.players[room.id] ||= {})[uid] = { uid, name, joinedAt: Date.now(), answered: 0, correct: 0, finished: false, score: 0, total: 0, ms: 0 };
+    (d.players[room.id] ||= {})[uid] = { uid, name, joinedAt: Date.now(), answered: 0, correct: 0, answers: [], finished: false, score: 0, total: 0, ms: 0 };
     (d.mine[uid] ||= []).push({ id: room.id, title: room.title, role: room.hostUid === uid ? 'host' : 'player', startAt: room.startAt, kind: room.spec.kind, at: Date.now() });
     write(d);
   },
   async leave(roomId, uid) { const d = read(); delete d.players[roomId]?.[uid]; write(d); },
-  async progress(roomId, uid, answered, correct) {
-    const d = read(); const p = d.players[roomId]?.[uid]; if (p && !p.finished) { p.answered = answered; p.correct = correct; write(d); }
+  async progress(roomId, uid, answered, correct, answers) {
+    const d = read(); const p = d.players[roomId]?.[uid]; if (p && !p.finished) { p.answered = answered; p.correct = correct; p.answers = answers; write(d); }
   },
   async finish(roomId, uid, r) {
     const d = read(); const p = d.players[roomId]?.[uid];
-    if (p && !p.finished) { Object.assign(p, { answered: r.total, correct: r.correct, finished: true, score: r.correct, total: r.total, ms: Math.round(r.ms) }); write(d); }
+    if (p && !p.finished) { Object.assign(p, { answered: r.total, correct: r.correct, answers: r.answers, finished: true, score: r.correct, total: r.total, ms: Math.round(r.ms) }); write(d); }
   },
   async setStart(roomId, startAt) { const d = read(); if (d.rooms[roomId]) d.rooms[roomId].startAt = startAt; write(d); },
   async endRoom(roomId) { const d = read(); if (d.rooms[roomId]) d.rooms[roomId].state = 'finished'; write(d); },

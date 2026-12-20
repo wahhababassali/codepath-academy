@@ -1,0 +1,745 @@
+{
+  "id": "py4-t1",
+  "language": "python",
+  "level": 4,
+  "order": 1,
+  "title": "Classes and objects",
+  "summary": "Bundle data and actions into your own types: write a class, build objects from it and make them print nicely.",
+  "minutes": 40,
+  "objectives": [
+    "Explain the difference between a class and an object.",
+    "Write a class with __init__ and methods, using self correctly.",
+    "Create several separate objects from one class.",
+    "Tell class attributes from instance attributes.",
+    "Make an object printable with __str__.",
+    "Give each object its own list attribute."
+  ],
+  "intro": [
+    "Until now you used values that Python gave you: numbers, strings, lists. In this lesson you will invent your own kinds of values, such as a Dog, a Player or a Backpack, each with its own data and its own actions.",
+    "This is done with classes. It is the first step into object-oriented programming, a way of organising bigger programs that you will see everywhere in real code."
+  ],
+  "sections": [
+    {
+      "heading": "Why classes?",
+      "body": [
+        {
+          "type": "p",
+          "text": "So far your data has lived in separate variables: a name here, an age there. That works for one thing, but what if you have fifty dogs, or a hundred players in a game? Each one needs a name, a score and some actions. Keeping all of that in loose variables gets messy fast."
+        },
+        {
+          "type": "p",
+          "text": "A **class** lets you bundle data and the actions that belong to it into one package. This style of programming is called **object-oriented programming**, or OOP. You have already used objects without knowing it: a string, a list and a dictionary are all objects, and methods like `.append()` belong to them."
+        },
+        {
+          "type": "p",
+          "text": "Think of a class as a **blueprint** or a cookie cutter. The blueprint describes what every dog has (a name, an age) and what every dog can do (bark). An **object** is one real thing made from the blueprint, like one particular dog called Rex."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Class = the blueprint. Object = one thing built from it. You write the class once and can build as many objects as you like."
+        }
+      ]
+    },
+    {
+      "heading": "Your first class: __init__ and self",
+      "body": [
+        {
+          "type": "p",
+          "text": "You make a class with the `class` keyword. By convention the name starts with a capital letter. Inside, you write functions, and a function inside a class is called a **method**."
+        },
+        {
+          "type": "p",
+          "text": "The most important method is `__init__` (two underscores on each side). Python runs it automatically every time you create a new object. Its job is to set up the object's starting data."
+        },
+        {
+          "type": "code",
+          "code": "class Dog:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\nrex = Dog(\"Rex\", 3)\nprint(rex.name)\nprint(rex.age)",
+          "caption": "Output:\nRex\n3"
+        },
+        {
+          "type": "p",
+          "text": "Look at `self`. It is the first parameter of every method, and it means **the object we are working on right now**. When you write `self.name = name`, you store the value inside that particular object. Values stored on an object are called **attributes**."
+        },
+        {
+          "type": "p",
+          "text": "You never pass `self` yourself. When you write `Dog(\"Rex\", 3)`, Python creates a new empty object, passes it as `self` to `__init__`, and gives you the finished object back."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Every method needs `self` as its first parameter, and you must write `self.` in front of an attribute to reach it. A plain `name` is just a local variable that disappears when the method ends."
+        }
+      ]
+    },
+    {
+      "heading": "Methods: what objects can do",
+      "body": [
+        {
+          "type": "p",
+          "text": "A method is a function that belongs to an object. You call it with a dot: `rex.bark()`. Python automatically hands the object to the method as `self`, so the method can read and change the object's attributes."
+        },
+        {
+          "type": "code",
+          "code": "class Dog:\n    def __init__(self, name):\n        self.name = name\n        self.tricks = 0\n\n    def bark(self):\n        print(self.name + \" says woof!\")\n\n    def learn(self):\n        self.tricks = self.tricks + 1\n\nrex = Dog(\"Rex\")\nrex.bark()\nrex.learn()\nrex.learn()\nprint(rex.tricks)",
+          "caption": "Output:\nRex says woof!\n2"
+        },
+        {
+          "type": "p",
+          "text": "Methods can also take extra parameters and return values, just like normal functions. The only difference is the extra `self` at the front."
+        },
+        {
+          "type": "code",
+          "code": "class Rectangle:\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    def area(self):\n        return self.width * self.height\n\nbox = Rectangle(4, 3)\nprint(box.area())",
+          "caption": "Output:\n12"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Think of `rex.bark()` as meaning: \"Hey rex, do your bark action.\" The object on the left of the dot is the one that becomes `self`."
+        }
+      ]
+    },
+    {
+      "heading": "Many objects from one class",
+      "body": [
+        {
+          "type": "p",
+          "text": "The real power appears when you build several objects. Each one gets its own copy of the attributes, so changing one does not touch the others."
+        },
+        {
+          "type": "code",
+          "code": "class Dog:\n    def __init__(self, name):\n        self.name = name\n        self.tricks = 0\n\n    def learn(self):\n        self.tricks += 1\n\nrex = Dog(\"Rex\")\nfido = Dog(\"Fido\")\nrex.learn()\nrex.learn()\nfido.learn()\nprint(rex.name, rex.tricks)\nprint(fido.name, fido.tricks)",
+          "caption": "Output:\nRex 2\nFido 1"
+        },
+        {
+          "type": "p",
+          "text": "`rex` and `fido` are two separate objects that follow the same blueprint. Rex learned two tricks and Fido learned one, and neither knows about the other."
+        },
+        {
+          "type": "p",
+          "text": "Be careful with plain assignment. Writing `other = rex` does **not** make a second dog. It gives the same dog a second name, so a change through one name shows up through the other."
+        },
+        {
+          "type": "code",
+          "code": "a = [1, 2]\nb = a\nb.append(3)\nprint(a)",
+          "caption": "Output:\n[1, 2, 3]"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "To get a separate object you must call the class again, like `Dog(\"Fido\")`. Assignment only copies the label, never the object."
+        }
+      ]
+    },
+    {
+      "heading": "Class attributes and instance attributes",
+      "body": [
+        {
+          "type": "p",
+          "text": "Attributes you set with `self.something` belong to one object. They are **instance attributes**: every object has its own. But you can also write a variable directly inside the class body. That is a **class attribute**, and it is shared by all objects of the class."
+        },
+        {
+          "type": "code",
+          "code": "class Player:\n    game = \"Quest\"\n    count = 0\n\n    def __init__(self, name):\n        self.name = name\n        self.score = 0\n        Player.count += 1\n\na = Player(\"Mia\")\nb = Player(\"Sam\")\na.score = 10\nprint(a.score, b.score)\nprint(a.game, b.game)\nprint(Player.count)",
+          "caption": "Output:\n10 0\nQuest Quest\n2"
+        },
+        {
+          "type": "p",
+          "text": "`score` is an instance attribute, so Mia's 10 does not change Sam's 0. `game` is a class attribute, so everybody sees the same value. `Player.count` is a handy way to count how many objects exist: each new player adds one to the shared counter."
+        },
+        {
+          "type": "p",
+          "text": "When you read `a.game`, Python first looks inside the object `a`. If it finds nothing there, it looks in the class. If you assign `a.game = \"Other\"`, you only create a new instance attribute on `a` that hides the class one. The class and the other objects stay unchanged."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Use class attributes for values that really are shared, like a constant or a counter. Never use a class-level list for per-object data, because every object would share that one list."
+        }
+      ]
+    },
+    {
+      "heading": "Printing objects with __str__",
+      "body": [
+        {
+          "type": "p",
+          "text": "If you print an object, Python does not know how you want it to look. You get an unhelpful text like `<__main__.Dog object at 0x7f...>`, with a memory address that changes on every run."
+        },
+        {
+          "type": "p",
+          "text": "You fix this by writing a special method called `__str__`. It must **return** a string. Python calls it whenever the object is printed or converted with `str()`."
+        },
+        {
+          "type": "code",
+          "code": "class Dog:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\n    def __str__(self):\n        return self.name + \" (\" + str(self.age) + \" years)\"\n\nrex = Dog(\"Rex\", 3)\nprint(rex)\nprint(\"Meet \" + str(rex))",
+          "caption": "Output:\nRex (3 years)\nMeet Rex (3 years)"
+        },
+        {
+          "type": "p",
+          "text": "Methods with double underscores on both sides are called **special methods** or dunder methods (from \"double underscore\"). You do not call them yourself; Python calls them at the right moment."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "`__str__` should return a string, not print one. If you use `print` inside it, the program prints a stray `None`."
+        }
+      ]
+    },
+    {
+      "heading": "Objects that hold lists",
+      "body": [
+        {
+          "type": "p",
+          "text": "An attribute can hold anything, including a list or even other objects. This is how you build things like a shopping basket, a class register or a playlist."
+        },
+        {
+          "type": "p",
+          "text": "The rule: create the list inside `__init__` with `self.items = []`. Then every object gets **its own** fresh list."
+        },
+        {
+          "type": "code",
+          "code": "class Backpack:\n    def __init__(self, owner):\n        self.owner = owner\n        self.items = []\n\n    def add(self, item):\n        self.items.append(item)\n\n    def __str__(self):\n        return self.owner + \": \" + \", \".join(self.items)\n\nmia = Backpack(\"Mia\")\nsam = Backpack(\"Sam\")\nmia.add(\"book\")\nmia.add(\"apple\")\nsam.add(\"pen\")\nprint(mia)\nprint(sam)\nprint(len(mia.items))",
+          "caption": "Output:\nMia: book, apple\nSam: pen\n2"
+        },
+        {
+          "type": "p",
+          "text": "Each backpack has a separate list, so Mia's items never leak into Sam's. Notice that `add` changes the list that lives inside the object, so it needs no `return`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Whenever you catch yourself keeping several variables that belong together (name, items, score), ask whether they should be one class."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py4-t1-e1",
+      "title": "Your first class",
+      "description": "Define Dog, make an object and call a method.",
+      "code": "class Dog:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\n    def bark(self):\n        print(self.name + \" says woof!\")\n\nrex = Dog(\"Rex\", 3)\nprint(rex.name)\nprint(rex.age)\nrex.bark()",
+      "runnable": true,
+      "expectedOutput": "Rex\n3\nRex says woof!",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The class statement starts the blueprint."
+        },
+        {
+          "lines": "2-4",
+          "text": "__init__ runs on creation and stores name and age on self."
+        },
+        {
+          "lines": "6-7",
+          "text": "A method uses self.name to read the object's own data."
+        },
+        {
+          "lines": "9",
+          "text": "Creates the object. \"Rex\" and 3 go to name and age."
+        },
+        {
+          "lines": "10-11",
+          "text": "Read attributes with a dot."
+        },
+        {
+          "lines": "12",
+          "text": "Calls the method; rex becomes self."
+        }
+      ]
+    },
+    {
+      "id": "py4-t1-e2",
+      "title": "Class and instance attributes",
+      "description": "See which values are shared and which belong to one object.",
+      "code": "class Player:\n    game = \"Quest\"\n    count = 0\n\n    def __init__(self, name):\n        self.name = name\n        self.score = 0\n        Player.count += 1\n\n    def add(self, points):\n        self.score += points\n\na = Player(\"Mia\")\nb = Player(\"Sam\")\na.add(10)\na.add(5)\nb.add(7)\nprint(a.name, a.score)\nprint(b.name, b.score)\nprint(Player.count)\nprint(a.game, b.game)",
+      "runnable": true,
+      "expectedOutput": "Mia 15\nSam 7\n2\nQuest Quest",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "Class attributes: shared by every Player."
+        },
+        {
+          "lines": "6-7",
+          "text": "Instance attributes: each player has its own name and score."
+        },
+        {
+          "lines": "8",
+          "text": "Every new player raises the shared counter."
+        },
+        {
+          "lines": "10-11",
+          "text": "add changes only the score of the object it is called on."
+        },
+        {
+          "lines": "13-14",
+          "text": "Two separate objects."
+        },
+        {
+          "lines": "15-17",
+          "text": "Mia gets 10 + 5 = 15 points, Sam gets 7."
+        },
+        {
+          "lines": "19-20",
+          "text": "Prints the counter and the shared game name."
+        }
+      ]
+    },
+    {
+      "id": "py4-t1-e3",
+      "title": "A backpack that holds a list",
+      "description": "Combine a list attribute, methods and __str__.",
+      "code": "class Backpack:\n    def __init__(self, owner):\n        self.owner = owner\n        self.items = []\n\n    def add(self, item):\n        self.items.append(item)\n\n    def __str__(self):\n        return self.owner + \": \" + \", \".join(self.items)\n\nmia = Backpack(\"Mia\")\nsam = Backpack(\"Sam\")\nmia.add(\"book\")\nmia.add(\"apple\")\nsam.add(\"pen\")\nprint(mia)\nprint(sam)\nprint(len(mia.items))",
+      "runnable": true,
+      "expectedOutput": "Mia: book, apple\nSam: pen\n2",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "Each object builds its own empty list."
+        },
+        {
+          "lines": "6-7",
+          "text": "add appends to that object's list."
+        },
+        {
+          "lines": "9-10",
+          "text": "__str__ returns text; join glues the items together."
+        },
+        {
+          "lines": "12-13",
+          "text": "Two backpacks, two lists."
+        },
+        {
+          "lines": "14-16",
+          "text": "Fill them separately."
+        },
+        {
+          "lines": "17-18",
+          "text": "print calls __str__."
+        },
+        {
+          "lines": "19",
+          "text": "Mia has 2 items."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting self in a method",
+      "wrong": "class Dog:\n    def bark():\n        print(\"Woof\")\n\nrex = Dog()\nrex.bark()   # TypeError: bark() takes 0 positional arguments but 1 was given",
+      "fix": "class Dog:\n    def bark(self):\n        print(\"Woof\")\n\nrex = Dog()\nrex.bark()",
+      "explanation": "Python passes the object as the first argument automatically. Without a self parameter there is nowhere for it to go."
+    },
+    {
+      "title": "Forgetting self. before an attribute",
+      "wrong": "class Dog:\n    def __init__(self, name):\n        name = name   # only a local variable\n\nrex = Dog(\"Rex\")\nprint(rex.name)   # AttributeError",
+      "fix": "class Dog:\n    def __init__(self, name):\n        self.name = name\n\nrex = Dog(\"Rex\")\nprint(rex.name)",
+      "explanation": "Without self. the value is stored in a local variable that vanishes when __init__ ends. Attach it to the object with self.name."
+    },
+    {
+      "title": "A shared list in the class body",
+      "wrong": "class Backpack:\n    items = []   # shared by ALL backpacks\n\n    def add(self, item):\n        self.items.append(item)\n\na = Backpack()\nb = Backpack()\na.add(\"book\")\nprint(b.items)   # ['book'] - surprise!",
+      "fix": "class Backpack:\n    def __init__(self):\n        self.items = []\n\n    def add(self, item):\n        self.items.append(item)",
+      "explanation": "A list written in the class body is one single list that every object shares. Create it in __init__ with self.items = [] so each object gets its own."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py4-t1-x1",
+      "title": "A Rectangle class",
+      "prompt": "Write a class `Rectangle` whose `__init__` takes `width` and `height`. Add a method `area()` that returns width times height and a method `perimeter()` that returns twice the sum of width and height. Make `Rectangle(5, 2)` and print its area and then its perimeter, each on its own line.",
+      "starterCode": "# write the Rectangle class, then create Rectangle(5, 2) and print the two results\n",
+      "expectedOutput": "10\n14",
+      "hint": "Store both numbers with self in __init__, and use self.width and self.height inside the methods.",
+      "solution": "class Rectangle:\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    def area(self):\n        return self.width * self.height\n\n    def perimeter(self):\n        return 2 * (self.width + self.height)\n\nr = Rectangle(5, 2)\nprint(r.area())\nprint(r.perimeter())"
+    },
+    {
+      "id": "py4-t1-x2",
+      "title": "A shopping list object",
+      "prompt": "Write a class `ShoppingList` with an `items` list created in `__init__`. Give it a method `add(item)` and a `__str__` that returns the items joined by \", \". Create a list, add \"milk\", \"eggs\" and \"jam\", then print the object and then print how many items it holds.",
+      "starterCode": "# write the ShoppingList class, then use it\n",
+      "expectedOutput": "milk, eggs, jam\n3",
+      "hint": "Start with self.items = [] in __init__. In __str__, return \", \".join(self.items).",
+      "solution": "class ShoppingList:\n    def __init__(self):\n        self.items = []\n\n    def add(self, item):\n        self.items.append(item)\n\n    def __str__(self):\n        return \", \".join(self.items)\n\nshop = ShoppingList()\nshop.add(\"milk\")\nshop.add(\"eggs\")\nshop.add(\"jam\")\nprint(shop)\nprint(len(shop.items))"
+    }
+  ],
+  "summaryPoints": [
+    "A class is a blueprint; an object is one thing built from it, like Dog(\"Rex\").",
+    "__init__ runs automatically when an object is created and sets up its attributes.",
+    "self is the object the method is working on. Write self. to reach its attributes.",
+    "A method is a function inside a class. rex.bark() passes rex in as self.",
+    "Instance attributes belong to one object; class attributes are shared by all objects.",
+    "Each object made by calling the class is separate, but b = a only gives one object two names.",
+    "__str__ returns the text shown by print. Without it you see a memory address.",
+    "Create list attributes inside __init__ so every object gets its own list."
+  ],
+  "nextStep": "You can now build your own classes and objects. In the next lesson you will learn how to protect an object's data with encapsulation and properties.",
+  "quiz": [
+    {
+      "id": "py4-t1-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a class in Python?",
+      "options": [
+        "A blueprint for making objects",
+        "A single object with data",
+        "A kind of loop",
+        "A built-in number type"
+      ],
+      "answer": 0,
+      "explanation": "A class describes what its objects have and can do. Objects are built from it."
+    },
+    {
+      "id": "py4-t1-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "When does Python run the __init__ method?",
+      "options": [
+        "Only when you call it by name",
+        "Automatically when a new object is created",
+        "When the program ends",
+        "Each time you print the object"
+      ],
+      "answer": 1,
+      "explanation": "__init__ runs by itself right after a new object is made, to set up its starting data."
+    },
+    {
+      "id": "py4-t1-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does self mean inside a method?",
+      "options": [
+        "The name of the class",
+        "The first argument you must type in every call",
+        "The object the method is working on",
+        "A reserved word that makes a method private"
+      ],
+      "answer": 2,
+      "explanation": "self is the object itself. Python passes it in automatically when you call rex.bark()."
+    },
+    {
+      "id": "py4-t1-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class Dog:\n    def __init__(self, name):\n        self.name = name\n\n    def bark(self):\n        print(self.name + \" says woof!\")\n\nrex = Dog(\"Rex\")\nrex.bark()",
+      "options": [
+        "Dog says woof!",
+        "self.name says woof!",
+        "Woof!",
+        "Rex says woof!"
+      ],
+      "verified": true,
+      "answer": 3,
+      "explanation": "The method reads the object's own name attribute, which is \"Rex\"."
+    },
+    {
+      "id": "py4-t1-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class Player:\n    def __init__(self):\n        self.score = 0\n\na = Player()\nb = Player()\na.score = 5\nprint(a.score, b.score)",
+      "options": [
+        "5 0",
+        "5 5",
+        "0 5",
+        "5 10"
+      ],
+      "verified": true,
+      "answer": 0,
+      "explanation": "Each object has its own score. Only a was changed."
+    },
+    {
+      "id": "py4-t1-q6",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which line creates an object from the class Dog?",
+      "options": [
+        "rex = class Dog",
+        "rex = Dog(\"Rex\")",
+        "rex = new Dog(\"Rex\")",
+        "Dog = rex(\"Rex\")"
+      ],
+      "answer": 1,
+      "explanation": "You call the class like a function. Python has no new keyword."
+    },
+    {
+      "id": "py4-t1-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class Counter:\n    total = 0\n\n    def __init__(self):\n        Counter.total += 1\n\nx = Counter()\ny = Counter()\nprint(Counter.total)",
+      "options": [
+        "1",
+        "0",
+        "2",
+        "3"
+      ],
+      "verified": true,
+      "answer": 2,
+      "explanation": "total is a class attribute and the counter is shared, so Counter.total is 2."
+    },
+    {
+      "id": "py4-t1-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class Car:\n    color = \"blue\"\n\na = Car()\nb = Car()\na.color = \"red\"\nprint(b.color, a.color)",
+      "options": [
+        "blue blue",
+        "red red",
+        "red blue",
+        "blue red"
+      ],
+      "verified": true,
+      "answer": 3,
+      "explanation": "Assigning car.color creates an instance attribute that hides the class one only for that object."
+    },
+    {
+      "id": "py4-t1-q9",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "After this code runs, what is the value of c.n?",
+      "code": "class Counter:\n    def __init__(self):\n        self.n = 0\n\n    def up(self):\n        self.n += 1\n\nc = Counter()\nc.up()\nc.up()",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "0"
+      ],
+      "answer": 1,
+      "explanation": "The object starts at 0 and up() adds one each time. It is called twice, so n is 2."
+    },
+    {
+      "id": "py4-t1-q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Calling rex.bark() gives \"TypeError: bark() takes 0 positional arguments but 1 was given\". What is the fix?",
+      "code": "class Dog:\n    def bark():\n        print(\"Woof\")\n\nrex = Dog()\nrex.bark()",
+      "options": [
+        "Add self as the first parameter of bark",
+        "Call rex.bark(rex)",
+        "Rename bark to __bark__",
+        "Move bark outside the class"
+      ],
+      "answer": 0,
+      "explanation": "Python passes the object automatically, so the method must have a self parameter to receive it."
+    },
+    {
+      "id": "py4-t1-q11",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "print(rex.name) raises AttributeError. Why?",
+      "code": "class Dog:\n    def __init__(self, name):\n        name = name\n\nrex = Dog(\"Rex\")\nprint(rex.name)",
+      "options": [
+        "name is a reserved word",
+        "__init__ needs to return the name",
+        "The value was stored in a local variable, not on self",
+        "rex was never created"
+      ],
+      "answer": 2,
+      "explanation": "name = name only makes a local variable. You need self.name = name to store it on the object."
+    },
+    {
+      "id": "py4-t1-q12",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class Dog:\n    def __init__(self, name):\n        self.name = name\n\n    def __str__(self):\n        return self.name\n\nprint(Dog(\"Rex\"))",
+      "options": [
+        "Dog: Rex",
+        "Rex",
+        "<Dog object>",
+        "name"
+      ],
+      "verified": true,
+      "answer": 1,
+      "explanation": "print calls __str__, which returns the name only."
+    },
+    {
+      "id": "py4-t1-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class Bag:\n    items = []\n\n    def add(self, x):\n        self.items.append(x)\n\na = Bag()\nb = Bag()\na.add(\"book\")\nprint(b.items)",
+      "options": [
+        "['book']",
+        "[]",
+        "['book', 'book']",
+        "None"
+      ],
+      "verified": true,
+      "answer": 0,
+      "explanation": "The list is created in the class body, so both objects share it. The book added through a shows up in b."
+    },
+    {
+      "id": "py4-t1-q14",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What do you see if you print an object whose class has no __str__ method?",
+      "options": [
+        "An error",
+        "Its attributes in a list",
+        "Nothing at all",
+        "Text like <__main__.Dog object at 0x...>"
+      ],
+      "answer": 3,
+      "explanation": "Without __str__, Python shows the class name and a memory address, which is rarely useful."
+    },
+    {
+      "id": "py4-t1-q15",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You want every Backpack to have its own separate list of items. Where should you create the list?",
+      "options": [
+        "In the class body, above __init__",
+        "In a global variable",
+        "In __init__ with self.items = []",
+        "Inside the add method each time"
+      ],
+      "answer": 2,
+      "explanation": "Creating it in __init__ runs once per object, so each object gets a new list. Creating it in add would erase old items."
+    },
+    {
+      "id": "py4-t1-q16",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "How can a class count how many objects have been created?",
+      "options": [
+        "Add 1 to a class attribute inside __init__",
+        "Add 1 to a local variable inside __init__",
+        "Use a method that returns len(self)",
+        "Python counts automatically; read Class.count"
+      ],
+      "answer": 0,
+      "explanation": "A class attribute is shared, so Player.count += 1 in __init__ keeps one running total for all objects."
+    },
+    {
+      "id": "py4-t1-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "The call rex.bark() does the same as which call?",
+      "options": [
+        "bark(rex.name)",
+        "Dog.bark(rex)",
+        "Dog(rex).bark",
+        "rex.Dog.bark()"
+      ],
+      "answer": 1,
+      "explanation": "A method call passes the object on the left of the dot as self, so Dog.bark(rex) means the same."
+    },
+    {
+      "id": "py4-t1-q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class Dog:\n    def __init__(self, name):\n        self.name = name\n\na = Dog(\"Rex\")\nb = a\nb.name = \"Fido\"\nprint(a.name)",
+      "options": [
+        "Rex",
+        "None",
+        "Dog",
+        "Fido"
+      ],
+      "verified": true,
+      "answer": 3,
+      "explanation": "b = a gives the same object a second name. Changing b.name changes the one object, so a.name is also \"Fido\"."
+    },
+    {
+      "id": "py4-t1-q19",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which statement is correct?",
+      "options": [
+        "rex is a class and Dog is an object",
+        "Dog and rex are both classes",
+        "Dog and rex are both objects",
+        "Dog is a class and rex is an object"
+      ],
+      "answer": 3,
+      "explanation": "Dog is the blueprint (class). rex is one thing built from it (object)."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "class",
+      "definition": "A blueprint that describes the data and actions that its objects have.",
+      "example": "class Dog:",
+      "category": "OOP"
+    },
+    {
+      "term": "object",
+      "definition": "One real thing built from a class. Also called an instance.",
+      "example": "rex = Dog(\"Rex\")",
+      "category": "OOP"
+    },
+    {
+      "term": "instance",
+      "definition": "Another word for an object that was made from a certain class.",
+      "example": "rex is an instance of Dog",
+      "category": "OOP"
+    },
+    {
+      "term": "attribute",
+      "definition": "A variable that belongs to an object or a class.",
+      "example": "rex.name",
+      "category": "OOP"
+    },
+    {
+      "term": "method",
+      "definition": "A function defined inside a class that works on its objects.",
+      "example": "rex.bark()",
+      "category": "OOP"
+    },
+    {
+      "term": "__init__",
+      "definition": "The special method that runs automatically when a new object is created.",
+      "example": "def __init__(self, name):",
+      "category": "OOP"
+    },
+    {
+      "term": "self",
+      "definition": "The first parameter of a method; it stands for the object being worked on.",
+      "example": "self.name = name",
+      "category": "OOP"
+    },
+    {
+      "term": "constructor",
+      "definition": "The call that makes a new object, like Dog(\"Rex\"). In Python the setup happens in __init__.",
+      "example": "Dog(\"Rex\")",
+      "category": "OOP"
+    },
+    {
+      "term": "instance attribute",
+      "definition": "An attribute stored on one object with self. Every object has its own copy.",
+      "example": "self.score = 0",
+      "category": "OOP"
+    },
+    {
+      "term": "class attribute",
+      "definition": "A variable written in the class body and shared by all objects of the class.",
+      "example": "game = \"Quest\"",
+      "category": "OOP"
+    },
+    {
+      "term": "__str__",
+      "definition": "The special method that returns the text shown when an object is printed.",
+      "example": "def __str__(self):",
+      "category": "OOP"
+    },
+    {
+      "term": "dunder method",
+      "definition": "A special method with double underscores on both sides that Python calls for you.",
+      "example": "__init__, __str__",
+      "category": "OOP"
+    },
+    {
+      "term": "object-oriented programming",
+      "definition": "A style of programming that organises code into objects holding data and actions.",
+      "example": "OOP",
+      "category": "OOP"
+    }
+  ]
+}

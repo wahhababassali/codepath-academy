@@ -1,0 +1,700 @@
+{
+  "id": "py6-t3",
+  "language": "python",
+  "level": 6,
+  "order": 3,
+  "title": "Concurrency and async",
+  "summary": "Learn the difference between threads, processes and asyncio, and write safe, predictable concurrent code.",
+  "minutes": 50,
+  "objectives": [
+    "Explain the difference between concurrent and parallel, and between threads and processes.",
+    "Describe the GIL in plain words and what it means for threads.",
+    "Start and join threads and protect shared data with a Lock.",
+    "Run work on a ThreadPoolExecutor and get results in order.",
+    "Write simple asyncio code with async def, await, asyncio.run and gather.",
+    "Choose between threads, processes and asyncio for I/O-bound and CPU-bound work."
+  ],
+  "intro": [
+    "Programs often wait: for a file, a database or a web page. While one task waits, the computer could be working on another. Doing that is called concurrency, and Python gives you threads, processes and asyncio to do it.",
+    "Concurrency is powerful but easy to get wrong, so this lesson builds on safe, predictable examples. Every program here prints the same output on every run, because you will collect results and print them in order instead of trusting thread timing."
+  ],
+  "sections": [
+    {
+      "heading": "Concurrent, parallel, threads and processes",
+      "body": [
+        {
+          "type": "p",
+          "text": "So far your programs did one thing at a time. Often a program has to **wait**: for a file, a database or a web page. While it waits, the computer could be doing other work. Running several tasks in overlapping time is called **concurrency**."
+        },
+        {
+          "type": "p",
+          "text": "**Concurrent** means several tasks are in progress at the same time, even if only one is running at any instant, like a cook who chops while the soup simmers. **Parallel** means tasks truly run at the very same moment on different CPU cores, like two cooks each making their own dish."
+        },
+        {
+          "type": "p",
+          "text": "Python gives you three main tools. A **thread** is a separate line of work inside your program that shares the same memory. A **process** is a whole separate copy of Python with its own memory. **asyncio** runs many tasks on one thread that politely take turns."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Tool",
+            "Shares memory?",
+            "Best for"
+          ],
+          "rows": [
+            [
+              "threading",
+              "Yes",
+              "Waiting on files or the network (I/O)"
+            ],
+            [
+              "multiprocessing",
+              "No, separate memory",
+              "Heavy calculation (CPU)"
+            ],
+            [
+              "asyncio",
+              "Yes, one thread",
+              "Thousands of waiting tasks"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "The examples in this lesson are built so their output is always the same. In real programs the order in which threads finish can change from run to run, so never rely on it."
+        }
+      ]
+    },
+    {
+      "heading": "The GIL in plain words",
+      "body": [
+        {
+          "type": "p",
+          "text": "The standard Python has a rule called the **GIL**, the Global Interpreter Lock. Think of it as one microphone: only one thread can hold it and run Python code at any moment. Threads must pass the microphone around."
+        },
+        {
+          "type": "p",
+          "text": "This has a big consequence. When a thread is **waiting** (for the network or the disk), it hands over the microphone, so other threads can work. That is why threads speed up waiting jobs. But for pure calculation every thread wants the microphone all the time, so threads do not make it faster."
+        },
+        {
+          "type": "p",
+          "text": "To use several CPU cores for calculation, use **processes**. Each process is a separate Python with its own microphone. The `multiprocessing` module and `ProcessPoolExecutor` do this. Processes cost more to start and cannot share variables easily, and many online sandboxes do not allow them, so we only describe them here."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "Recent Python versions have an optional free-threaded build without the GIL. Normal Python 3.12 still has the GIL, and the advice in this lesson is the safe default."
+        }
+      ]
+    },
+    {
+      "heading": "Threads, join and Lock",
+      "body": [
+        {
+          "type": "p",
+          "text": "Create a thread with `threading.Thread(target=function, args=(...))`, call **`start()`** to begin it and **`join()`** to wait for it to finish. Without `join`, your main program might print results before the threads are done."
+        },
+        {
+          "type": "p",
+          "text": "Threads share variables, and that is dangerous. `counter += 1` is really three steps: read, add, write. If two threads read the same old value, one update is lost. This is a **race condition**: the result depends on who wins a race. The next example replays that bug in slow motion."
+        },
+        {
+          "type": "code",
+          "code": "balance = 100\n\n# Two workers each want to add 10 to the shared balance.\na_saw = balance          # worker A reads 100\nb_saw = balance          # worker B reads 100 before A has written\nbalance = a_saw + 10     # A writes 110\nbalance = b_saw + 10     # B writes 110 and A's update is lost\n\nprint(\"Expected 120, got\", balance)",
+          "caption": "Output:\nExpected 120, got 110"
+        },
+        {
+          "type": "p",
+          "text": "The cure is a **Lock**. Only one thread can hold the lock at a time, so the code inside `with lock:` runs for one thread at a time. Always use `with lock:` so the lock is released even if an error happens."
+        },
+        {
+          "type": "code",
+          "code": "import threading\n\ncounter = 0\nlock = threading.Lock()\n\ndef add_many(times):\n    global counter\n    for _ in range(times):\n        with lock:\n            counter += 1\n\nthreads = [threading.Thread(target=add_many, args=(1000,)) for _ in range(4)]\nfor t in threads:\n    t.start()\nfor t in threads:\n    t.join()\n\nprint(\"Total:\", counter)",
+          "caption": "Output:\nTotal: 4000"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not print from many threads and expect a tidy order. Let each thread return or store its result, `join` them, and print from the main thread."
+        }
+      ]
+    },
+    {
+      "heading": "Thread pools with concurrent.futures",
+      "body": [
+        {
+          "type": "p",
+          "text": "Managing threads by hand is fiddly. The **`concurrent.futures`** module offers a **`ThreadPoolExecutor`**: a pool of worker threads that you hand work to. The pool reuses threads and cleans up for you when the `with` block ends."
+        },
+        {
+          "type": "p",
+          "text": "`pool.map(function, items)` works like the built-in `map`: it calls the function for every item, and the results come back **in the same order as the items**, even if the work finished in a different order. That makes your output deterministic and easy to test."
+        },
+        {
+          "type": "code",
+          "code": "from concurrent.futures import ThreadPoolExecutor\n\ndef fake_download(name):\n    return f\"{name.upper()} done\"\n\nnames = [\"alpha\", \"beta\", \"gamma\", \"delta\"]\n\nwith ThreadPoolExecutor(max_workers=3) as pool:\n    results = list(pool.map(fake_download, names))\n\nfor line in results:\n    print(line)",
+          "caption": "Output:\nALPHA done\nBETA done\nGAMMA done\nDELTA done"
+        },
+        {
+          "type": "p",
+          "text": "`pool.submit(function, arg)` gives you a **future**, a promise of a result. Calling `future.result()` waits for it. Use `map` when you have one list of inputs, and `submit` when tasks differ. If a task raises an error, the error is raised again when you read its result."
+        }
+      ]
+    },
+    {
+      "heading": "asyncio: async and await",
+      "body": [
+        {
+          "type": "p",
+          "text": "**asyncio** handles many waiting tasks on a single thread. You write functions with **`async def`**; calling one gives back a **coroutine**, which does nothing until it is run. Inside it, **`await`** means \"wait here for this to finish, and let other tasks run meanwhile\"."
+        },
+        {
+          "type": "p",
+          "text": "`asyncio.run(main())` starts the **event loop**, the manager that decides which task runs next. `asyncio.gather(a, b)` runs several coroutines together and returns their results as a list in the order you passed them. `await asyncio.sleep(0)` just means \"let someone else go now\", which is perfect for predictable demos."
+        },
+        {
+          "type": "code",
+          "code": "import asyncio\n\nlog = []\n\nasync def worker(name, steps):\n    for step in range(steps):\n        log.append(f\"{name}{step}\")\n        await asyncio.sleep(0)   # hand control back to the event loop\n    return f\"{name} finished\"\n\nasync def main():\n    results = await asyncio.gather(worker(\"A\", 2), worker(\"B\", 3))\n    print(log)\n    print(results)\n\nasyncio.run(main())",
+          "caption": "Output:\n['A0', 'B0', 'A1', 'B1', 'B2']\n['A finished', 'B finished']"
+        },
+        {
+          "type": "p",
+          "text": "Because tasks only switch at an `await`, there are no surprise interruptions in the middle of `counter += 1`, so many race conditions disappear. The price is that every library you use must be async-aware, and one slow non-async call blocks everybody."
+        }
+      ]
+    },
+    {
+      "heading": "Which one should I use?",
+      "body": [
+        {
+          "type": "p",
+          "text": "First ask what your program is waiting for. If it waits for outside things (network, disk, a database), it is **I/O-bound**. If it is busy calculating the whole time, it is **CPU-bound**."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Situation",
+            "Choice",
+            "Why"
+          ],
+          "rows": [
+            [
+              "Download 50 pages, async library available",
+              "asyncio",
+              "Cheapest way to wait on many things"
+            ],
+            [
+              "Call a blocking library on many items",
+              "ThreadPoolExecutor",
+              "Threads release the GIL while waiting"
+            ],
+            [
+              "Resize 1000 big images",
+              "ProcessPoolExecutor",
+              "Needs several CPU cores"
+            ],
+            [
+              "Small script, no waiting",
+              "None of them",
+              "Plain code is simpler and safer"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Concurrency adds bugs that are hard to reproduce, so start with plain code. Measure first, and add threads or asyncio only when waiting really is the problem. Keep shared data small, use a Lock, and prefer passing results back (as `pool.map` does) over changing shared variables."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py6-t3-e1",
+      "title": "A lost update, step by step",
+      "description": "Simulate two workers that read the same old value, so one update disappears. No threads needed to see the idea.",
+      "code": "balance = 100\n\n# Two workers each want to add 10 to the shared balance.\na_saw = balance          # worker A reads 100\nb_saw = balance          # worker B reads 100 before A has written\nbalance = a_saw + 10     # A writes 110\nbalance = b_saw + 10     # B writes 110 and A's update is lost\n\nprint(\"Expected 120, got\", balance)",
+      "runnable": true,
+      "expectedOutput": "Expected 120, got 110",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "A shared value that both workers use."
+        },
+        {
+          "lines": "4-5",
+          "text": "Both workers read the balance before either has written it back."
+        },
+        {
+          "lines": "6-7",
+          "text": "Each writes its own answer, so the second write throws away the first."
+        },
+        {
+          "lines": "9",
+          "text": "We expected 120 but we get 110."
+        }
+      ]
+    },
+    {
+      "id": "py6-t3-e2",
+      "title": "Threads, a Lock and join",
+      "description": "Four threads add to one counter. The Lock keeps each update safe and join makes the main program wait.",
+      "code": "import threading\n\ncounter = 0\nlock = threading.Lock()\n\ndef add_many(times):\n    global counter\n    for _ in range(times):\n        with lock:\n            counter += 1\n\nthreads = [threading.Thread(target=add_many, args=(1000,)) for _ in range(4)]\nfor t in threads:\n    t.start()\nfor t in threads:\n    t.join()\n\nprint(\"Total:\", counter)",
+      "runnable": true,
+      "expectedOutput": "Total: 4000",
+      "lineByLine": [
+        {
+          "lines": "3-4",
+          "text": "A shared counter and a Lock that guards it."
+        },
+        {
+          "lines": "6-10",
+          "text": "`with lock:` lets only one thread at a time run `counter += 1`."
+        },
+        {
+          "lines": "12",
+          "text": "Create four threads, each running `add_many(1000)`."
+        },
+        {
+          "lines": "13-16",
+          "text": "Start them all, then `join` each one so we wait until they finish."
+        },
+        {
+          "lines": "18",
+          "text": "Always 4000, because no update is lost."
+        }
+      ]
+    },
+    {
+      "id": "py6-t3-e3",
+      "title": "ThreadPoolExecutor.map keeps order",
+      "description": "A pool of worker threads runs a function on every name. The results come back in the same order as the input.",
+      "code": "from concurrent.futures import ThreadPoolExecutor\n\ndef fake_download(name):\n    return f\"{name.upper()} done\"\n\nnames = [\"alpha\", \"beta\", \"gamma\", \"delta\"]\n\nwith ThreadPoolExecutor(max_workers=3) as pool:\n    results = list(pool.map(fake_download, names))\n\nfor line in results:\n    print(line)",
+      "runnable": true,
+      "expectedOutput": "ALPHA done\nBETA done\nGAMMA done\nDELTA done",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The `concurrent.futures` module has a ready-made thread pool."
+        },
+        {
+          "lines": "3-4",
+          "text": "A pretend download that just builds a string."
+        },
+        {
+          "lines": "8-9",
+          "text": "`pool.map` runs the calls on up to three threads; `list(...)` collects results in input order."
+        },
+        {
+          "lines": "11-12",
+          "text": "Print the ordered results."
+        }
+      ]
+    },
+    {
+      "id": "py6-t3-e4",
+      "title": "asyncio with gather",
+      "description": "Two coroutines take turns using one thread. Each await of sleep(0) lets the other one run.",
+      "code": "import asyncio\n\nlog = []\n\nasync def worker(name, steps):\n    for step in range(steps):\n        log.append(f\"{name}{step}\")\n        await asyncio.sleep(0)   # hand control back to the event loop\n    return f\"{name} finished\"\n\nasync def main():\n    results = await asyncio.gather(worker(\"A\", 2), worker(\"B\", 3))\n    print(log)\n    print(results)\n\nasyncio.run(main())",
+      "runnable": true,
+      "expectedOutput": "['A0', 'B0', 'A1', 'B1', 'B2']\n['A finished', 'B finished']",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "A list to record the order in which steps happen."
+        },
+        {
+          "lines": "5-9",
+          "text": "An `async def` function: each loop step records itself, then awaits `asyncio.sleep(0)` to give others a turn."
+        },
+        {
+          "lines": "11-14",
+          "text": "`gather` runs both coroutines together and returns their results in the order given."
+        },
+        {
+          "lines": "16",
+          "text": "`asyncio.run` starts the event loop and runs `main`."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Changing a shared variable without a Lock",
+      "wrong": "import threading\ncounter = 0\n\ndef add():\n    global counter\n    for _ in range(100000):\n        counter += 1   # read, add, write: not safe\n",
+      "fix": "import threading\ncounter = 0\nlock = threading.Lock()\n\ndef add():\n    global counter\n    for _ in range(100000):\n        with lock:\n            counter += 1\n",
+      "explanation": "`counter += 1` can be interrupted between reading and writing, so updates get lost. Protect shared changes with `with lock:`."
+    },
+    {
+      "title": "Forgetting join",
+      "wrong": "import threading\nresults = []\nt = threading.Thread(target=lambda: results.append(1))\nt.start()\nprint(results)   # the thread may not be done yet\n",
+      "fix": "import threading\nresults = []\nt = threading.Thread(target=lambda: results.append(1))\nt.start()\nt.join()\nprint(results)\n",
+      "explanation": "`start()` returns at once. Call `join()` to wait until the thread has finished before you use its results."
+    },
+    {
+      "title": "Calling an async function without await",
+      "wrong": "import asyncio\n\nasync def get_number():\n    return 42\n\nasync def main():\n    value = get_number()\n    print(value)   # prints a coroutine object\n\nasyncio.run(main())\n",
+      "fix": "import asyncio\n\nasync def get_number():\n    return 42\n\nasync def main():\n    value = await get_number()\n    print(value)\n\nasyncio.run(main())\n",
+      "explanation": "Calling an `async def` function only creates a coroutine. You must `await` it (or pass it to `gather`) to run it and get the result."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py6-t3-x1",
+      "title": "Safe counter with threads",
+      "prompt": "The function `add` already uses a Lock. Create 3 threads that each call `add(100)`, start them, join them all, then print `counter`.",
+      "starterCode": "import threading\n\ncounter = 0\nlock = threading.Lock()\n\ndef add(times):\n    global counter\n    for _ in range(times):\n        with lock:\n            counter += 1\n\n# create 3 threads that each call add(100)\n# start them, join them, then print counter\n",
+      "expectedOutput": "300",
+      "hint": "Build a list of threading.Thread(target=add, args=(100,)), start each, then join each, then print(counter).",
+      "solution": "import threading\n\ncounter = 0\nlock = threading.Lock()\n\ndef add(times):\n    global counter\n    for _ in range(times):\n        with lock:\n            counter += 1\n\nthreads = [threading.Thread(target=add, args=(100,)) for _ in range(3)]\nfor t in threads:\n    t.start()\nfor t in threads:\n    t.join()\nprint(counter)\n"
+    },
+    {
+      "id": "py6-t3-x2",
+      "title": "Square numbers with a pool",
+      "prompt": "Use a `ThreadPoolExecutor` and `pool.map` to apply `square` to the numbers 1 to 5. Print the results as a list.",
+      "starterCode": "from concurrent.futures import ThreadPoolExecutor\n\ndef square(n):\n    return n * n\n\n# use a ThreadPoolExecutor and map to square 1 to 5\n# then print the results as a list\n",
+      "expectedOutput": "[1, 4, 9, 16, 25]",
+      "hint": "with ThreadPoolExecutor(max_workers=2) as pool: results = list(pool.map(square, [1, 2, 3, 4, 5]))",
+      "solution": "from concurrent.futures import ThreadPoolExecutor\n\ndef square(n):\n    return n * n\n\nwith ThreadPoolExecutor(max_workers=2) as pool:\n    results = list(pool.map(square, [1, 2, 3, 4, 5]))\nprint(results)\n"
+    },
+    {
+      "id": "py6-t3-x3",
+      "title": "Gather two greetings",
+      "prompt": "Inside `main`, use `await asyncio.gather(...)` to run `greet(\"Ann\")` and `greet(\"Ben\")` together and print the list of results.",
+      "starterCode": "import asyncio\n\nasync def greet(name):\n    await asyncio.sleep(0)\n    return f\"hello {name}\"\n\nasync def main():\n    # use gather to run greet(\"Ann\") and greet(\"Ben\") together\n    # print the list of results\n    pass\n\nasyncio.run(main())\n",
+      "expectedOutput": "['hello Ann', 'hello Ben']",
+      "hint": "results = await asyncio.gather(greet(\"Ann\"), greet(\"Ben\")) then print(results).",
+      "solution": "import asyncio\n\nasync def greet(name):\n    await asyncio.sleep(0)\n    return f\"hello {name}\"\n\nasync def main():\n    results = await asyncio.gather(greet(\"Ann\"), greet(\"Ben\"))\n    print(results)\n\nasyncio.run(main())\n"
+    }
+  ],
+  "summaryPoints": [
+    "Concurrent means tasks overlap in time; parallel means they really run at the same moment on different cores.",
+    "The GIL lets only one thread run Python code at a time, so threads help with waiting (I/O) but not with heavy calculation.",
+    "Use `Thread`, `start()` and `join()`, and protect shared changes with `with lock:` to avoid race conditions.",
+    "`ThreadPoolExecutor.map` runs work on a pool of threads and returns results in input order.",
+    "`async def`, `await`, `asyncio.run` and `asyncio.gather` run many waiting tasks on one thread.",
+    "Choose asyncio or threads for I/O-bound work, processes for CPU-bound work, and plain code when nothing is waiting."
+  ],
+  "nextStep": "You now know how Python can juggle many tasks and when each tool fits. In the last lesson you will put everything together in three capstone projects, and plan, build and test programs of your own.",
+  "quiz": [
+    {
+      "id": "py6-t3-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the difference between concurrent and parallel?",
+      "options": [
+        "They mean exactly the same thing",
+        "Concurrent tasks overlap in time; parallel tasks run at the very same moment on different cores",
+        "Concurrent is for numbers, parallel is for text",
+        "Parallel code never uses more than one thread"
+      ],
+      "answer": 1,
+      "explanation": "Concurrency is about managing several tasks in progress. Parallelism needs real simultaneous execution on several cores."
+    },
+    {
+      "id": "py6-t3-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which job is I/O-bound?",
+      "options": [
+        "Adding up a billion numbers",
+        "Computing digits of pi",
+        "Compressing a huge video with maths",
+        "Downloading many web pages and waiting for replies"
+      ],
+      "answer": 3,
+      "explanation": "I/O-bound jobs spend most time waiting for outside things like the network. The others keep the CPU busy the whole time."
+    },
+    {
+      "id": "py6-t3-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "import threading\nout = []\nt = threading.Thread(target=lambda: out.append(\"worker\"))\nt.start()\nt.join()\nprint(out)",
+      "options": [
+        "['worker']",
+        "[]",
+        "['worker', 'worker']",
+        "None"
+      ],
+      "answer": 0,
+      "explanation": "join() waits for the thread, so the list already holds one item when we print it.",
+      "verified": true
+    },
+    {
+      "id": "py6-t3-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does thread.join() do?",
+      "options": [
+        "Starts the thread",
+        "Stops the thread immediately",
+        "Makes the calling code wait until that thread has finished",
+        "Merges two threads into one"
+      ],
+      "answer": 2,
+      "explanation": "join() blocks until the thread is done, so you can safely use its results afterwards."
+    },
+    {
+      "id": "py6-t3-q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does the GIL do in standard Python?",
+      "options": [
+        "Makes every thread run on its own core",
+        "Locks files so nobody can read them",
+        "Lets only one thread run Python code at a time",
+        "Stops processes from starting"
+      ],
+      "answer": 2,
+      "explanation": "The Global Interpreter Lock is like one microphone passed between threads, which is why threads do not speed up pure calculation."
+    },
+    {
+      "id": "py6-t3-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from concurrent.futures import ThreadPoolExecutor\nwith ThreadPoolExecutor(max_workers=2) as pool:\n    print(list(pool.map(len, [\"a\", \"bb\", \"ccc\"])))",
+      "options": [
+        "[1, 2, 3]",
+        "[3, 2, 1]",
+        "[1, 2, 3, 4]",
+        "[2, 3, 4]"
+      ],
+      "answer": 0,
+      "explanation": "map returns results in the order of the inputs, so the lengths 1, 2, 3 appear in that order.",
+      "verified": true
+    },
+    {
+      "id": "py6-t3-q7",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This async code prints a strange coroutine object instead of 42. What is the fix?",
+      "code": "import asyncio\n\nasync def get_number():\n    return 42\n\nasync def main():\n    value = get_number()\n    print(value)\n\nasyncio.run(main())",
+      "options": [
+        "Write value = get_number()()",
+        "Remove async from the main function",
+        "Call asyncio.sleep(42) first",
+        "Write value = await get_number()"
+      ],
+      "answer": 3,
+      "explanation": "An async function must be awaited to run. Without await you only get the coroutine object."
+    },
+    {
+      "id": "py6-t3-q8",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "Two workers both read balance = 100, then each writes back what they read plus 10. What is the final balance?",
+      "options": [
+        "100",
+        "110",
+        "120",
+        "130"
+      ],
+      "answer": 1,
+      "explanation": "Both started from 100, so both write 110. The second write erases the first, and one update is lost."
+    },
+    {
+      "id": "py6-t3-q9",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You must resize 1000 large photos using heavy calculation. What is the best fit?",
+      "options": [
+        "A thread pool, because of the GIL",
+        "Several processes, for example ProcessPoolExecutor",
+        "asyncio with sleep(0)",
+        "A single Lock"
+      ],
+      "answer": 1,
+      "explanation": "Calculation is CPU-bound. Processes each have their own GIL, so they can use several cores."
+    },
+    {
+      "id": "py6-t3-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import asyncio\n\nasync def double(n):\n    await asyncio.sleep(0)\n    return n * 2\n\nasync def main():\n    print(await asyncio.gather(double(1), double(2)))\n\nasyncio.run(main())",
+      "options": [
+        "[1, 2]",
+        "[2, 1]",
+        "[2, 4]",
+        "[<coroutine>, <coroutine>]"
+      ],
+      "answer": 2,
+      "explanation": "gather returns results in the order the coroutines were given, here 1*2 and 2*2.",
+      "verified": true
+    },
+    {
+      "id": "py6-t3-q11",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why do we wrap counter += 1 in a Lock when several threads share counter?",
+      "options": [
+        "The update is read, add, write, and another thread can slip in between and cause a lost update",
+        "Because += is very slow",
+        "Because Python forbids shared variables",
+        "Because a Lock makes the threads run in parallel"
+      ],
+      "answer": 0,
+      "explanation": "A Lock makes the three steps happen as one unit for one thread at a time, which prevents lost updates."
+    },
+    {
+      "id": "py6-t3-q12",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You must fetch 50 web pages and a good async library is available. Which choice is usually best?",
+      "options": [
+        "multiprocessing, since the work is mostly waiting",
+        "Plain loops, since waiting cannot be improved",
+        "A Lock around every request",
+        "asyncio, since the work is mostly waiting"
+      ],
+      "answer": 3,
+      "explanation": "Waiting on the network is I/O-bound, and asyncio handles many waiting tasks cheaply on one thread."
+    },
+    {
+      "id": "py6-t3-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import asyncio\nlog = []\n\nasync def worker(name):\n    for step in range(2):\n        log.append(f\"{name}{step}\")\n        await asyncio.sleep(0)\n\nasync def main():\n    await asyncio.gather(worker(\"A\"), worker(\"B\"))\n    print(log)\n\nasyncio.run(main())",
+      "options": [
+        "['A0', 'A1', 'B0', 'B1']",
+        "['B0', 'A0', 'B1', 'A1']",
+        "['A0', 'B0']",
+        "['A0', 'B0', 'A1', 'B1']"
+      ],
+      "answer": 3,
+      "explanation": "Each coroutine logs, then awaits sleep(0) so the other one runs. They alternate: A0, B0, A1, B1.",
+      "verified": true
+    },
+    {
+      "id": "py6-t3-q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A program hangs forever. One thread calls lock.acquire() and never calls lock.release(), so others wait. What is the safest fix?",
+      "options": [
+        "Use with lock: so the lock is always released",
+        "Create a second lock for every thread",
+        "Call join() twice",
+        "Use sleep(0) inside the thread"
+      ],
+      "answer": 0,
+      "explanation": "The with statement releases the lock even when an error happens, which prevents this kind of deadlock."
+    },
+    {
+      "id": "py6-t3-q15",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why should you not rely on the print order of several threads?",
+      "options": [
+        "Threads always print in alphabetical order",
+        "The operating system decides when each thread runs, so the order can change every run",
+        "print only works in the main thread",
+        "Threads print in the order they were created, but only with a Lock"
+      ],
+      "answer": 1,
+      "explanation": "Thread scheduling is not under your control. Collect results and print them in order from the main thread instead."
+    },
+    {
+      "id": "py6-t3-q16",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which tool gives you a pool of worker threads in the standard library?",
+      "options": [
+        "threading.Pool3",
+        "asyncio.ThreadBox",
+        "concurrent.futures.ThreadPoolExecutor",
+        "os.threads"
+      ],
+      "answer": 2,
+      "explanation": "ThreadPoolExecutor from concurrent.futures manages a pool of threads and gives ordered results with map."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "concurrency",
+      "definition": "Making progress on several tasks during overlapping time, even if only one runs at an instant.",
+      "example": "Downloading while the screen updates",
+      "category": "Concurrency"
+    },
+    {
+      "term": "parallelism",
+      "definition": "Several tasks truly running at the same moment on different CPU cores.",
+      "example": "Two processes on two cores",
+      "category": "Concurrency"
+    },
+    {
+      "term": "thread",
+      "definition": "A separate line of work inside a program that shares memory with other threads.",
+      "example": "threading.Thread(target=work)",
+      "category": "Concurrency"
+    },
+    {
+      "term": "process",
+      "definition": "A separate running copy of a program with its own memory.",
+      "example": "multiprocessing.Process",
+      "category": "Concurrency"
+    },
+    {
+      "term": "GIL",
+      "definition": "The Global Interpreter Lock: only one thread runs Python code at a time in standard Python.",
+      "example": "Why threads do not speed up calculation",
+      "category": "Concurrency"
+    },
+    {
+      "term": "race condition",
+      "definition": "A bug where the result depends on which thread happens to run first.",
+      "example": "Two threads doing counter += 1",
+      "category": "Concurrency"
+    },
+    {
+      "term": "lock",
+      "definition": "A tool that lets only one thread at a time run a protected piece of code.",
+      "example": "with lock: counter += 1",
+      "category": "Concurrency"
+    },
+    {
+      "term": "join",
+      "definition": "Waits until a thread has finished.",
+      "example": "t.join()",
+      "category": "Concurrency"
+    },
+    {
+      "term": "thread pool",
+      "definition": "A group of reusable worker threads that run tasks you hand them.",
+      "example": "ThreadPoolExecutor(max_workers=3)",
+      "category": "Concurrency"
+    },
+    {
+      "term": "coroutine",
+      "definition": "The object you get by calling an async def function; it runs when awaited.",
+      "example": "async def main(): ...",
+      "category": "Concurrency"
+    },
+    {
+      "term": "event loop",
+      "definition": "The manager in asyncio that decides which task runs next.",
+      "example": "asyncio.run(main())",
+      "category": "Concurrency"
+    },
+    {
+      "term": "await",
+      "definition": "Pauses a coroutine until something finishes, letting other tasks run meanwhile.",
+      "example": "result = await fetch()",
+      "category": "Concurrency"
+    },
+    {
+      "term": "I/O-bound",
+      "definition": "A job that spends most of its time waiting for files, networks or databases.",
+      "example": "Downloading pages",
+      "category": "Concurrency"
+    },
+    {
+      "term": "CPU-bound",
+      "definition": "A job that spends most of its time calculating.",
+      "example": "Resizing thousands of images",
+      "category": "Concurrency"
+    }
+  ]
+}

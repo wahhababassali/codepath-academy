@@ -59,7 +59,7 @@ export function ProjectDetail() {
       </section>
       <section aria-labelledby="proj-code">
         <h2 id="proj-code">Your code</h2>
-        <RunnableEditor initialCode={project.starterCode} initialStdin={project.stdin} expectedOutput={project.expectedOutput} label={`Code for ${project.title}`} onPass={() => completeProject(project.id)} rows={16} />
+        <RunnableEditor initialCode={project.starterCode} initialStdin={project.stdin} expectedOutput={project.expectedOutput} label={`Code for ${project.title}`} onPass={() => completeProject(project.id, project.topics[0])} rows={16} />
       </section>
       <div className="btns">
         <button type="button" className="mini dark" onClick={() => setShowHints((v) => !v)} aria-expanded={showHints}>{showHints ? 'Hide hints' : 'Show hints'}</button>

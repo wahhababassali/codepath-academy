@@ -1,0 +1,825 @@
+{
+  "id": "py3-t1",
+  "language": "python",
+  "level": 3,
+  "order": 1,
+  "title": "Functions in depth: arguments, scope and recursion",
+  "summary": "Pass data into functions in different ways, understand where variables live, and meet recursion, a function that calls itself.",
+  "minutes": 40,
+  "objectives": [
+    "Use positional, keyword and default arguments.",
+    "Read *args and **kwargs when you see them.",
+    "Avoid the mutable default argument trap.",
+    "Return several values at once.",
+    "Explain local and global scope and the LEGB order.",
+    "Write a simple recursive function with a base case.",
+    "Use a lambda for a tiny one-line function."
+  ],
+  "intro": [
+    "You already know how to write a function with def. Now it is time to look closer: how can data go in, how can results come out, and where do the variables inside a function live?",
+    "At the end you will meet recursion, a clever idea where a function solves a problem by calling itself on a smaller version of the same problem."
+  ],
+  "sections": [
+    {
+      "heading": "Positional and keyword arguments",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **parameter** is the name in the function's definition. An **argument** is the real value you pass when you call it. Normally Python matches arguments to parameters by **position**: the first argument goes to the first parameter, and so on."
+        },
+        {
+          "type": "code",
+          "code": "def describe(name, age):\n    print(name, \"is\", age)\n\ndescribe(\"Mia\", 12)\ndescribe(12, \"Mia\")",
+          "caption": "Output:\nMia is 12\n12 is Mia"
+        },
+        {
+          "type": "p",
+          "text": "The second call mixes the order up, and Python does not complain. It just does what you said. To avoid such mix-ups you can use **keyword arguments**: write the parameter name in the call. Then the order does not matter."
+        },
+        {
+          "type": "code",
+          "code": "def describe(name, age):\n    print(name, \"is\", age)\n\ndescribe(age=12, name=\"Mia\")",
+          "caption": "Output:\nMia is 12"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You can mix both styles, but positional arguments must come first: describe(\"Mia\", age=12) is fine, describe(name=\"Mia\", 12) is an error."
+        }
+      ]
+    },
+    {
+      "heading": "Default values",
+      "body": [
+        {
+          "type": "p",
+          "text": "A parameter can have a **default value**. If the caller leaves that argument out, the default is used. Write it with `=` in the definition."
+        },
+        {
+          "type": "code",
+          "code": "def greet(name, greeting=\"Hello\"):\n    print(greeting + \", \" + name + \"!\")\n\ngreet(\"Mia\")\ngreet(\"Sam\", \"Hi\")\ngreet(\"Zoe\", greeting=\"Welcome\")",
+          "caption": "Output:\nHello, Mia!\nHi, Sam!\nWelcome, Zoe!"
+        },
+        {
+          "type": "p",
+          "text": "Parameters with defaults must come after the ones without. That is why `greeting=\"Hello\"` is written last."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Defaults make functions friendly: the common case needs no extra typing, but the caller can still change things."
+        }
+      ]
+    },
+    {
+      "heading": "The mutable default trap",
+      "body": [
+        {
+          "type": "p",
+          "text": "There is one famous surprise. A default value is created **once**, when the function is defined, not every time it is called. For numbers and strings that does not matter. But a list can be changed, so the same list is shared by every call."
+        },
+        {
+          "type": "code",
+          "code": "def add_item(item, basket=[]):\n    basket.append(item)\n    return basket\n\nprint(add_item(\"apple\"))\nprint(add_item(\"pear\"))",
+          "caption": "Output:\n['apple']\n['apple', 'pear']"
+        },
+        {
+          "type": "p",
+          "text": "The second call did not start with an empty basket! The fix is to use `None` as the default and make a fresh list inside the function."
+        },
+        {
+          "type": "code",
+          "code": "def add_item(item, basket=None):\n    if basket is None:\n        basket = []\n    basket.append(item)\n    return basket\n\nprint(add_item(\"apple\"))\nprint(add_item(\"pear\"))",
+          "caption": "Output:\n['apple']\n['pear']"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Never use a list, dictionary or set as a default value. Use None and create the new one inside the function."
+        }
+      ]
+    },
+    {
+      "heading": "*args and **kwargs, gently",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sometimes you do not know how many arguments a function will get. Put a star before a parameter name and Python gathers all the extra positional arguments into a **tuple**. By habit the name is `args`."
+        },
+        {
+          "type": "code",
+          "code": "def total(*args):\n    print(args)\n    return sum(args)\n\nprint(total(1, 2, 3))\nprint(total(10, 20))",
+          "caption": "Output:\n(1, 2, 3)\n6\n(10, 20)\n30"
+        },
+        {
+          "type": "p",
+          "text": "Two stars gather extra **keyword** arguments into a **dictionary**. By habit the name is `kwargs`."
+        },
+        {
+          "type": "code",
+          "code": "def show(**kwargs):\n    for key, value in kwargs.items():\n        print(key, \"=\", value)\n\nshow(name=\"Mia\", age=12)",
+          "caption": "Output:\nname = Mia\nage = 12"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You do not need to use these often as a beginner, but you will see them in other people's code, so it helps to recognise them. The names args and kwargs are only a habit. The stars are what matter."
+        }
+      ]
+    },
+    {
+      "heading": "Returning several values",
+      "body": [
+        {
+          "type": "p",
+          "text": "A function can only return one thing, but that thing can be a tuple holding several values. Write the values after `return` separated by commas. The caller can **unpack** them into separate variables."
+        },
+        {
+          "type": "code",
+          "code": "def min_max(numbers):\n    return min(numbers), max(numbers)\n\nlowest, highest = min_max([4, 9, 2, 7])\nprint(lowest)\nprint(highest)\nprint(min_max([1, 5]))",
+          "caption": "Output:\n2\n9\n(1, 5)"
+        },
+        {
+          "type": "p",
+          "text": "If a function has no return statement it returns `None`, which means \"nothing\". Printing inside a function is not the same as returning a value."
+        }
+      ]
+    },
+    {
+      "heading": "Scope: where variables live",
+      "body": [
+        {
+          "type": "p",
+          "text": "A variable made inside a function is **local**. It exists only while the function runs and cannot be seen outside. A variable made outside every function is **global** and can be read from anywhere."
+        },
+        {
+          "type": "code",
+          "code": "x = 10\n\ndef show():\n    y = 5\n    print(x, y)\n\nshow()\nprint(x)\nprint(y)",
+          "caption": "Output:\n10 5\n10\nNameError: name 'y' is not defined"
+        },
+        {
+          "type": "p",
+          "text": "If you assign to a name inside a function, Python makes a **new local variable**, even if a global one has the same name. The global stays untouched."
+        },
+        {
+          "type": "code",
+          "code": "count = 0\n\ndef add_one():\n    count = 1\n    print(\"inside:\", count)\n\nadd_one()\nprint(\"outside:\", count)",
+          "caption": "Output:\ninside: 1\noutside: 0"
+        },
+        {
+          "type": "p",
+          "text": "The `global` keyword tells Python you really mean the global one. It works, but it makes programs hard to follow, because any function can change the value from anywhere. Prefer passing values in and returning results out."
+        },
+        {
+          "type": "code",
+          "code": "count = 0\n\ndef add_one():\n    global count\n    count = count + 1\n\nadd_one()\nadd_one()\nprint(count)",
+          "caption": "Output:\n2"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Avoid global when you can. A function that takes inputs and returns an output is easier to test and understand."
+        }
+      ]
+    },
+    {
+      "heading": "LEGB: how Python finds a name",
+      "body": [
+        {
+          "type": "p",
+          "text": "When you use a name, Python searches in a fixed order, and stops at the first match. The order is remembered as **LEGB**."
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "**L**ocal: inside the current function.",
+            "**E**nclosing: inside any function that contains this one.",
+            "**G**lobal: at the top of your file.",
+            "**B**uilt-in: names Python already has, like print and len."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "name = \"global\"\n\ndef outer():\n    name = \"enclosing\"\n    def inner():\n        print(name)\n    inner()\n\nouter()\nprint(name)",
+          "caption": "Output:\nenclosing\nglobal"
+        },
+        {
+          "type": "p",
+          "text": "Here inner has no local name, so Python looks outward and finds the enclosing one first. You do not need to memorise this today. Just remember: Python looks inside first and moves outward."
+        }
+      ]
+    },
+    {
+      "heading": "Recursion: a function that calls itself",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **recursive** function calls itself to solve a smaller piece of the problem. Every recursive function needs two things: a **base case**, which is a simple situation where it stops and gives an answer, and a **recursive case**, where it calls itself with a smaller problem."
+        },
+        {
+          "type": "code",
+          "code": "def countdown(n):\n    if n == 0:\n        print(\"Go!\")\n    else:\n        print(n)\n        countdown(n - 1)\n\ncountdown(3)",
+          "caption": "Output:\n3\n2\n1\nGo!"
+        },
+        {
+          "type": "p",
+          "text": "A classic example is the factorial. 4! means 4 x 3 x 2 x 1 = 24. Notice that 4! is just 4 times 3!, and 3! is 3 times 2!, and so on, down to 1! which is 1."
+        },
+        {
+          "type": "code",
+          "code": "def factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n\nprint(factorial(4))\nprint(factorial(5))",
+          "caption": "Output:\n24\n120"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Without a base case the function calls itself forever, and Python stops it with a RecursionError. Each call must move closer to the base case."
+        },
+        {
+          "type": "p",
+          "text": "Many problems can also be solved with a loop, and a loop is often simpler. Recursion shines when the problem is naturally made of smaller copies of itself."
+        }
+      ]
+    },
+    {
+      "heading": "Lambda recap",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **lambda** is a tiny unnamed function written on one line: `lambda parameters: expression`. It returns the value of the expression automatically."
+        },
+        {
+          "type": "code",
+          "code": "square = lambda n: n * n\nprint(square(5))\n\nwords = [\"pear\", \"fig\", \"banana\"]\nprint(sorted(words, key=lambda w: len(w)))",
+          "caption": "Output:\n25\n['fig', 'pear', 'banana']"
+        },
+        {
+          "type": "p",
+          "text": "Lambdas are handy for short throwaway jobs like the sort key above. If the function needs more than one line, use a normal def."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py3-t1-e1",
+      "title": "Defaults and keywords",
+      "description": "Call one function in three different ways.",
+      "code": "def price(item, qty=1, unit=2):\n    return item + \": \" + str(qty * unit)\n\nprint(price(\"tea\"))\nprint(price(\"cake\", 3))\nprint(price(\"pie\", unit=5, qty=2))",
+      "runnable": true,
+      "expectedOutput": "tea: 2\ncake: 6\npie: 10",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "Two parameters have default values, so they are optional."
+        },
+        {
+          "lines": "4",
+          "text": "Only item is given, so qty is 1 and unit is 2."
+        },
+        {
+          "lines": "5",
+          "text": "The 3 goes to qty by position, unit stays 2."
+        },
+        {
+          "lines": "6",
+          "text": "Keyword arguments set unit and qty in any order: 2 x 5 = 10."
+        }
+      ]
+    },
+    {
+      "id": "py3-t1-e2",
+      "title": "Fixing the mutable default",
+      "description": "Each call gets its own fresh list.",
+      "code": "def add_item(item, basket=None):\n    if basket is None:\n        basket = []\n    basket.append(item)\n    return basket\n\nprint(add_item(\"apple\"))\nprint(add_item(\"pear\"))\nprint(add_item(\"fig\", [\"kiwi\"]))",
+      "runnable": true,
+      "expectedOutput": "['apple']\n['pear']\n['kiwi', 'fig']",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "None is a safe default because it cannot be changed."
+        },
+        {
+          "lines": "2-3",
+          "text": "If no basket was given, create a new empty list."
+        },
+        {
+          "lines": "7-8",
+          "text": "Each call starts with its own empty list."
+        },
+        {
+          "lines": "9",
+          "text": "A basket we pass in is used as it is."
+        }
+      ]
+    },
+    {
+      "id": "py3-t1-e3",
+      "title": "Several values and scope",
+      "description": "Return a tuple, unpack it, and see that a local variable stays local.",
+      "code": "def stats(numbers):\n    total = sum(numbers)\n    return total, total / len(numbers)\n\ntotal = 100\nsum_of, average = stats([2, 4, 6])\nprint(sum_of, average)\nprint(total)",
+      "runnable": true,
+      "expectedOutput": "12 4.0\n100",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "This total is local to the function."
+        },
+        {
+          "lines": "3",
+          "text": "Return the sum and the average together."
+        },
+        {
+          "lines": "5",
+          "text": "A different, global variable also called total."
+        },
+        {
+          "lines": "6",
+          "text": "Unpack the two returned values."
+        },
+        {
+          "lines": "8",
+          "text": "The global total is unchanged: 100."
+        }
+      ]
+    },
+    {
+      "id": "py3-t1-e4",
+      "title": "Recursion: sum a list",
+      "description": "A recursive function with a clear base case.",
+      "code": "def add_all(numbers):\n    if len(numbers) == 0:\n        return 0\n    return numbers[0] + add_all(numbers[1:])\n\nprint(add_all([]))\nprint(add_all([5]))\nprint(add_all([1, 2, 3, 4]))",
+      "runnable": true,
+      "expectedOutput": "0\n5\n10",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "Base case: an empty list adds up to 0."
+        },
+        {
+          "lines": "4",
+          "text": "The first number plus the sum of all the rest. numbers[1:] is a shorter list."
+        },
+        {
+          "lines": "6-8",
+          "text": "Each call works on a shorter list until it is empty."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using a list as a default value",
+      "wrong": "def add(x, items=[]):\n    items.append(x)\n    return items\n\nprint(add(1))\nprint(add(2))   # [1, 2] - surprise!",
+      "fix": "def add(x, items=None):\n    if items is None:\n        items = []\n    items.append(x)\n    return items",
+      "explanation": "The default list is created once and shared by all calls. Use None and build a new list inside."
+    },
+    {
+      "title": "Printing instead of returning",
+      "wrong": "def double(n):\n    print(n * 2)\n\nresult = double(4)\nprint(result + 1)   # TypeError: None + 1",
+      "fix": "def double(n):\n    return n * 2\n\nresult = double(4)\nprint(result + 1)   # 9",
+      "explanation": "print only shows a value. return hands it back so you can use it. A function without return gives None."
+    },
+    {
+      "title": "Changing a global without the global keyword",
+      "wrong": "total = 0\n\ndef add(n):\n    total = total + n   # UnboundLocalError\n\nadd(5)",
+      "fix": "total = 0\n\ndef add(total, n):\n    return total + n\n\ntotal = add(total, 5)",
+      "explanation": "Assigning inside a function makes the name local, so reading it first fails. Better than using global: pass the value in and return the new one."
+    },
+    {
+      "title": "Recursion without a base case",
+      "wrong": "def countdown(n):\n    print(n)\n    countdown(n - 1)   # RecursionError",
+      "fix": "def countdown(n):\n    if n < 0:\n        return\n    print(n)\n    countdown(n - 1)",
+      "explanation": "Without a base case the function never stops. Always check for the simplest case first and return."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py3-t1-x1",
+      "title": "Greeting with a default",
+      "prompt": "Write a function `greet(name, greeting=\"Hello\")` that returns the greeting, a comma, a space and the name. Print greet(\"Mia\") and greet(\"Sam\", \"Hi\"), each on its own line.",
+      "starterCode": "# write greet, then print the two calls\n",
+      "expectedOutput": "Hello, Mia\nHi, Sam",
+      "hint": "Return greeting + \", \" + name, and give greeting a default in the def line.",
+      "solution": "def greet(name, greeting=\"Hello\"):\n    return greeting + \", \" + name\n\nprint(greet(\"Mia\"))\nprint(greet(\"Sam\", \"Hi\"))"
+    },
+    {
+      "id": "py3-t1-x2",
+      "title": "Smallest and largest",
+      "prompt": "Write a function `low_high(numbers)` that returns the smallest and largest number. Read a line of numbers separated by spaces, then print them as `low 1 high 9` for the input `4 9 1 7`.",
+      "starterCode": "numbers = [int(x) for x in input().split()]\n# write low_high and print the result\n",
+      "stdin": "4 9 1 7\n",
+      "expectedOutput": "low 1 high 9",
+      "hint": "Return min(numbers), max(numbers) and unpack into two variables.",
+      "solution": "def low_high(numbers):\n    return min(numbers), max(numbers)\n\nnumbers = [int(x) for x in input().split()]\nlow, high = low_high(numbers)\nprint(\"low\", low, \"high\", high)"
+    },
+    {
+      "id": "py3-t1-x3",
+      "title": "Recursive power",
+      "prompt": "Write a recursive function `power(base, exp)` that returns base raised to exp, without using ** or a loop. Print power(2, 5).",
+      "starterCode": "# write power, then print power(2, 5)\n",
+      "expectedOutput": "32",
+      "hint": "Base case: exp == 0 gives 1. Otherwise return base * power(base, exp - 1).",
+      "solution": "def power(base, exp):\n    if exp == 0:\n        return 1\n    return base * power(base, exp - 1)\n\nprint(power(2, 5))"
+    },
+    {
+      "id": "py3-t1-x4",
+      "title": "Sum with *args",
+      "prompt": "Write a function `add_all(*args)` that returns the sum of all its arguments. Print add_all(1, 2, 3) and add_all().",
+      "starterCode": "# write add_all, then print the two calls\n",
+      "expectedOutput": "6\n0",
+      "hint": "args is a tuple, so sum(args) works, even when it is empty.",
+      "solution": "def add_all(*args):\n    return sum(args)\n\nprint(add_all(1, 2, 3))\nprint(add_all())"
+    }
+  ],
+  "summaryPoints": [
+    "Arguments can be positional or keyword, and keyword ones can come in any order.",
+    "A default value makes an argument optional; defaults come after the other parameters.",
+    "Never use a list or dictionary as a default. Use None and create it inside.",
+    "*args gathers extra positional arguments into a tuple and **kwargs gathers keywords into a dictionary.",
+    "A function returns several values as a tuple that you can unpack.",
+    "Variables made in a function are local. Avoid global and pass values in and out instead.",
+    "Python looks names up in the order Local, Enclosing, Global, Built-in (LEGB).",
+    "A recursive function needs a base case that stops and a call on a smaller problem."
+  ],
+  "nextStep": "You now know how functions take and give data, and where variables live. In the next lesson you will learn about modules and packages, so you can reuse code that other people wrote.",
+  "quiz": [
+    {
+      "id": "py3-t1-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the value you pass to a function when you call it called?",
+      "options": [
+        "An argument",
+        "A parameter",
+        "A return value",
+        "A default"
+      ],
+      "answer": 0,
+      "explanation": "The name in the def line is a parameter. The value in the call is an argument."
+    },
+    {
+      "id": "py3-t1-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What happens if you leave out an argument that has a default value?",
+      "options": [
+        "A TypeError is raised",
+        "The default is used",
+        "The value becomes None",
+        "The function does not run"
+      ],
+      "answer": 1,
+      "explanation": "The default fills in for the missing argument."
+    },
+    {
+      "id": "py3-t1-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "def greet(greeting, name):\n    print(greeting + \", \" + name)\n\ngreet(\"Hi\", \"Mia\")",
+      "options": [
+        "Mia, Hi",
+        "Hello, Mia",
+        "Hi, Mia",
+        "Hello"
+      ],
+      "answer": 2,
+      "explanation": "Positional arguments go in order: greeting is \"Hi\".",
+      "verified": true
+    },
+    {
+      "id": "py3-t1-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "def add(a, b):\n    return a + b\n\nprint(add(b=4, a=3))",
+      "options": [
+        "3",
+        "4",
+        "12",
+        "7"
+      ],
+      "answer": 3,
+      "explanation": "Keyword arguments match by name, so a is 3 and b is 4.",
+      "verified": true
+    },
+    {
+      "id": "py3-t1-q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does a function without a return statement give back?",
+      "options": [
+        "None",
+        "0",
+        "An empty string",
+        "An error"
+      ],
+      "answer": 0,
+      "explanation": "Every function returns something. Without return it is None."
+    },
+    {
+      "id": "py3-t1-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def pair():\n    return 1, 2\n\nprint(pair())",
+      "options": [
+        "1 2",
+        "(1, 2)",
+        "[1, 2]",
+        "1"
+      ],
+      "answer": 1,
+      "explanation": "Returning two values makes a tuple.",
+      "verified": true
+    },
+    {
+      "id": "py3-t1-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "x = 0\n\ndef change():\n    x = 5\n    print(x, end=\" \")\n\nchange()\nprint(x)",
+      "options": [
+        "5 5",
+        "0 0",
+        "5 0",
+        "0 5"
+      ],
+      "answer": 2,
+      "explanation": "The x inside the function is local, so the global x stays 0.",
+      "verified": true
+    },
+    {
+      "id": "py3-t1-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What is printed by this program?",
+      "code": "count = 0\n\ndef up():\n    global count\n    count += 1\n\nup()\nup()\nup()\nprint(count)",
+      "options": [
+        "1",
+        "2",
+        "4",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "count is global and global lets the function change it three times.",
+      "verified": true
+    },
+    {
+      "id": "py3-t1-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "def f(*args):\n    print(args)\n\nf(1, 2, 3)",
+      "options": [
+        "(1, 2, 3)",
+        "[1, 2, 3]",
+        "3",
+        "1 2 3"
+      ],
+      "answer": 0,
+      "explanation": "*args collects the arguments into a tuple.",
+      "verified": true
+    },
+    {
+      "id": "py3-t1-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "def add(x, items=[]):\n    items.append(x)\n    return items\n\nprint(add(\"a\"))\nprint(add(\"b\"))",
+      "options": [
+        "['a']\n['b']",
+        "['a']\n['a', 'b']",
+        "['a', 'b']\n['a', 'b']",
+        "['a']\n['a']"
+      ],
+      "answer": 1,
+      "explanation": "The default list is shared, so the second call sees the first item.",
+      "verified": true
+    },
+    {
+      "id": "py3-t1-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "def f(n):\n    if n <= 1:\n        return 1\n    return n * f(n - 1)\n\nprint(f(4))",
+      "options": [
+        "10",
+        "12",
+        "24",
+        "6"
+      ],
+      "answer": 2,
+      "explanation": "4 x 3 x 2 x 1 = 24.",
+      "verified": true
+    },
+    {
+      "id": "py3-t1-q12",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "How many times is the word hi printed?",
+      "code": "def say(n):\n    if n == 0:\n        return\n    print(\"hi\")\n    say(n - 1)\n\nsay(3)",
+      "options": [
+        "3",
+        "2",
+        "4",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "n goes 3, 2, 1 and stops at 0, so hi prints three times."
+    },
+    {
+      "id": "py3-t1-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code raise an error?",
+      "code": "def add(a, b):\n    return a + b\n\nprint(add(1))",
+      "options": [
+        "Defaults are not allowed",
+        "add must be called with two arguments",
+        "The function has no name",
+        "print cannot show numbers"
+      ],
+      "answer": 1,
+      "explanation": "b has no default, so leaving it out is a TypeError."
+    },
+    {
+      "id": "py3-t1-q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "What is wrong with this recursive function?",
+      "code": "def f(n):\n    return n * f(n - 1)",
+      "options": [
+        "It has no base case so it never stops",
+        "It uses return",
+        "It is called f",
+        "It uses a number"
+      ],
+      "answer": 0,
+      "explanation": "Without a base case it ends in a RecursionError."
+    },
+    {
+      "id": "py3-t1-q15",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does the base case of a recursive function do?",
+      "options": [
+        "Starts the recursion",
+        "Counts the calls",
+        "Stops the recursion with a direct answer",
+        "Imports a module"
+      ],
+      "answer": 2,
+      "explanation": "The base case is the simple situation that needs no further call."
+    },
+    {
+      "id": "py3-t1-q16",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which def line is valid Python?",
+      "options": [
+        "def f(a=1, b):",
+        "def f(a b):",
+        "def f(=1, b):",
+        "def f(a, b=2):"
+      ],
+      "answer": 3,
+      "explanation": "Parameters with defaults must come after those without."
+    },
+    {
+      "id": "py3-t1-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which is the safest default for a parameter that should hold a list?",
+      "options": [
+        "None",
+        "[]",
+        "list",
+        "\"\""
+      ],
+      "answer": 0,
+      "explanation": "Use None and make a new list inside the function."
+    },
+    {
+      "id": "py3-t1-q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "In LEGB, what does the G stand for?",
+      "options": [
+        "Generic",
+        "Global",
+        "Group",
+        "Guard"
+      ],
+      "answer": 1,
+      "explanation": "Local, Enclosing, Global, Built-in."
+    },
+    {
+      "id": "py3-t1-q19",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What do the two stars in **kwargs collect?",
+      "options": [
+        "Extra keyword arguments in a dictionary",
+        "Extra positional arguments in a tuple",
+        "All the local variables",
+        "Squared numbers"
+      ],
+      "answer": 0,
+      "explanation": "**kwargs gives a dictionary of the name=value arguments."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "parameter",
+      "definition": "A name in a function definition that receives a value.",
+      "example": "def f(x):",
+      "category": "Methods"
+    },
+    {
+      "term": "argument",
+      "definition": "The actual value passed to a function in a call.",
+      "example": "f(5)",
+      "category": "Methods"
+    },
+    {
+      "term": "keyword argument",
+      "definition": "An argument passed with its parameter name.",
+      "example": "f(x=5)",
+      "category": "Methods"
+    },
+    {
+      "term": "default value",
+      "definition": "A value a parameter uses when no argument is given.",
+      "example": "def f(x=1):",
+      "category": "Methods"
+    },
+    {
+      "term": "*args",
+      "definition": "Gathers extra positional arguments into a tuple.",
+      "example": "def f(*args):",
+      "category": "Methods"
+    },
+    {
+      "term": "**kwargs",
+      "definition": "Gathers extra keyword arguments into a dictionary.",
+      "example": "def f(**kwargs):",
+      "category": "Methods"
+    },
+    {
+      "term": "return value",
+      "definition": "The result a function hands back with return.",
+      "example": "return a + b",
+      "category": "Methods"
+    },
+    {
+      "term": "unpacking",
+      "definition": "Splitting a tuple into separate variables.",
+      "example": "low, high = f()",
+      "category": "Methods"
+    },
+    {
+      "term": "local variable",
+      "definition": "A variable that exists only inside one function.",
+      "example": "y = 5",
+      "category": "Methods"
+    },
+    {
+      "term": "global variable",
+      "definition": "A variable defined outside every function.",
+      "example": "x = 10",
+      "category": "Methods"
+    },
+    {
+      "term": "scope",
+      "definition": "The part of a program where a name can be used.",
+      "example": "def f():\n    y = 1",
+      "category": "Methods"
+    },
+    {
+      "term": "LEGB",
+      "definition": "The search order for names: Local, Enclosing, Global, Built-in.",
+      "example": "print(len)",
+      "category": "Methods"
+    },
+    {
+      "term": "recursion",
+      "definition": "When a function calls itself on a smaller problem.",
+      "example": "return n * f(n - 1)",
+      "category": "Algorithms"
+    },
+    {
+      "term": "base case",
+      "definition": "The simple case where a recursive function stops.",
+      "example": "if n <= 1: return 1",
+      "category": "Algorithms"
+    },
+    {
+      "term": "lambda",
+      "definition": "A tiny unnamed function written in one line.",
+      "example": "lambda n: n * n",
+      "category": "Methods"
+    }
+  ]
+}

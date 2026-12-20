@@ -1,0 +1,883 @@
+{
+  "id": "js1-t7",
+  "language": "javascript",
+  "level": 1,
+  "order": 7,
+  "title": "Arrays and objects: a first look",
+  "summary": "Store lists of values in arrays and named values in objects, and combine them to model things like a shopping cart.",
+  "minutes": 40,
+  "objectives": [
+    "Create an array, read items by index and use length.",
+    "Add and remove items with push, pop, shift and unshift.",
+    "Search and copy with includes, indexOf, join and slice, and loop with for...of.",
+    "Create an object and read, add, change and delete properties with dot and bracket notation.",
+    "List an object's keys, values and entries, and work with nested objects and arrays of objects.",
+    "Explain that const does not freeze an array or object, and build a small shopping cart."
+  ],
+  "intro": [
+    "Until now each variable held one value. Real programs deal with many: a list of scores, the items in a cart, the details of a user. JavaScript gives you two main tools for this, **arrays** and **objects**.",
+    "An array is an ordered list. An object is a set of labelled values. In this lesson you get a first look at both, and finish by putting them together in a shopping cart."
+  ],
+  "sections": [
+    {
+      "heading": "Arrays: ordered lists",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **array** holds several values in order. You write it with square brackets, with the items separated by commas. Each item has a position called an **index**, and indexes start at **0**."
+        },
+        {
+          "type": "code",
+          "code": "const fruits = [\"apple\", \"banana\", \"cherry\"];\n\nconsole.log(fruits[0]);\nconsole.log(fruits[2]);\nconsole.log(fruits.length);\nconsole.log(fruits);",
+          "caption": "Output:\napple\ncherry\n3\n[ 'apple', 'banana', 'cherry' ]"
+        },
+        {
+          "type": "p",
+          "text": "`array.length` tells you how many items there are. The last index is always `length - 1`. Asking for an index that does not exist gives `undefined`, not an error."
+        },
+        {
+          "type": "code",
+          "code": "const fruits = [\"apple\", \"banana\", \"cherry\"];\nconsole.log(fruits[fruits.length - 1]);\nconsole.log(fruits[10]);",
+          "caption": "Output:\ncherry\nundefined"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "An array can hold any kind of value, even a mix of numbers and text. In practice it is best to keep the items in one array the same kind of thing."
+        }
+      ]
+    },
+    {
+      "heading": "Adding and removing items",
+      "body": [
+        {
+          "type": "p",
+          "text": "Arrays are not fixed in size. Four methods change them at either end."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "What it does",
+            "Returns"
+          ],
+          "rows": [
+            [
+              "`push(x)`",
+              "Adds x to the end",
+              "The new length"
+            ],
+            [
+              "`pop()`",
+              "Removes the last item",
+              "The removed item"
+            ],
+            [
+              "`unshift(x)`",
+              "Adds x to the start",
+              "The new length"
+            ],
+            [
+              "`shift()`",
+              "Removes the first item",
+              "The removed item"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "const stack = [1, 2];\nstack.push(3);\nstack.unshift(0);\nconsole.log(stack);\nconst last = stack.pop();\nconst first = stack.shift();\nconsole.log(last, first);\nconsole.log(stack);",
+          "caption": "Output:\n[ 0, 1, 2, 3 ]\n3 0\n[ 1, 2 ]"
+        },
+        {
+          "type": "p",
+          "text": "These methods change the original array. You can also change one item by assigning to its index, like `stack[0] = 99`."
+        }
+      ]
+    },
+    {
+      "heading": "Searching, joining and slicing",
+      "body": [
+        {
+          "type": "p",
+          "text": "A few more methods you will use all the time:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`includes(x)` gives true or false, depending on whether x is in the array.",
+            "`indexOf(x)` gives the index of x, or -1 if it is not there.",
+            "`join(separator)` glues the items into one string.",
+            "`slice(start, end)` returns a copy of a part, from start up to but not including end."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "const colors = [\"red\", \"green\", \"blue\", \"pink\"];\nconsole.log(colors.includes(\"blue\"));\nconsole.log(colors.indexOf(\"green\"));\nconsole.log(colors.indexOf(\"gold\"));\nconsole.log(colors.join(\" / \"));\nconsole.log(colors.slice(1, 3));\nconsole.log(colors);",
+          "caption": "Output:\ntrue\n1\n-1\nred / green / blue / pink\n[ 'green', 'blue' ]\n[ 'red', 'green', 'blue', 'pink' ]"
+        },
+        {
+          "type": "p",
+          "text": "Notice that `slice` leaves the original array untouched. It makes a new one."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Methods like map, filter and reduce are very powerful ways to transform arrays. They come in Level 2, so you do not need them yet."
+        }
+      ]
+    },
+    {
+      "heading": "Looping over an array",
+      "body": [
+        {
+          "type": "p",
+          "text": "You already met for...of. It is the easiest way to visit every item of an array. Use it with an accumulator to add things up."
+        },
+        {
+          "type": "code",
+          "code": "const prices = [4, 7, 2];\nlet total = 0;\nfor (const price of prices) {\n  total += price;\n}\nconsole.log(total);",
+          "caption": "Output: 13"
+        },
+        {
+          "type": "p",
+          "text": "If you also need the position of each item, use a classic for loop with `i < array.length`."
+        },
+        {
+          "type": "code",
+          "code": "const names = [\"Mia\", \"Leo\"];\nfor (let i = 0; i < names.length; i++) {\n  console.log(i, names[i]);\n}",
+          "caption": "Output:\n0 Mia\n1 Leo"
+        }
+      ]
+    },
+    {
+      "heading": "Objects: named values",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **object** groups related values under names. Each name is a **key** and each pair of key and value is a **property**. Objects use curly braces."
+        },
+        {
+          "type": "code",
+          "code": "const user = {\n  name: \"Mia\",\n  age: 12,\n  isMember: true\n};\n\nconsole.log(user.name);\nconsole.log(user[\"age\"]);\nconsole.log(user);",
+          "caption": "Output:\nMia\n12\n{ name: 'Mia', age: 12, isMember: true }"
+        },
+        {
+          "type": "p",
+          "text": "There are two ways to read a property. **Dot notation** (`user.name`) is shorter and the usual choice. **Bracket notation** (`user[\"age\"]`) takes any expression, so it works with a key stored in a variable or with odd names."
+        },
+        {
+          "type": "code",
+          "code": "const user = { name: \"Mia\", age: 12 };\nconst key = \"age\";\nconsole.log(user[key]);\nconsole.log(user.key);",
+          "caption": "Output:\n12\nundefined"
+        },
+        {
+          "type": "p",
+          "text": "`user.key` looks for a property literally named `key`, which does not exist. Reading a missing property gives `undefined`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use arrays when order matters and the items are alike (a list of scores). Use objects when each value has a different meaning (name, age, email)."
+        }
+      ]
+    },
+    {
+      "heading": "Adding, changing and deleting properties",
+      "body": [
+        {
+          "type": "p",
+          "text": "Objects can be changed after they are created. Assigning to a property changes it, or creates it if it is not there. The `delete` keyword removes one."
+        },
+        {
+          "type": "code",
+          "code": "const car = { brand: \"Fiat\", year: 2010 };\ncar.year = 2020;        // change\ncar.color = \"red\";       // add\ndelete car.brand;        // remove\nconsole.log(car);",
+          "caption": "Output:\n{ year: 2020, color: 'red' }"
+        },
+        {
+          "type": "p",
+          "text": "To look at an object's contents there are three helpers:"
+        },
+        {
+          "type": "code",
+          "code": "const pet = { name: \"Tom\", type: \"cat\" };\nconsole.log(Object.keys(pet));\nconsole.log(Object.values(pet));\nconsole.log(Object.entries(pet));",
+          "caption": "Output:\n[ 'name', 'type' ]\n[ 'Tom', 'cat' ]\n[ [ 'name', 'Tom' ], [ 'type', 'cat' ] ]"
+        },
+        {
+          "type": "p",
+          "text": "`Object.keys` gives the keys, `Object.values` the values and `Object.entries` a list of [key, value] pairs. All three give arrays, so for...of works on them."
+        }
+      ]
+    },
+    {
+      "heading": "const does not freeze, and what typeof says",
+      "body": [
+        {
+          "type": "p",
+          "text": "`const` stops you from pointing the variable at something else. It does **not** stop you from changing what is inside an array or object."
+        },
+        {
+          "type": "code",
+          "code": "const list = [1, 2];\nlist.push(3);          // fine\nconsole.log(list);\n// list = [9];        // would crash: assignment to constant variable",
+          "caption": "Output:\n[ 1, 2, 3 ]"
+        },
+        {
+          "type": "p",
+          "text": "The same is true for objects: `const user = {}; user.name = \"Mia\";` works. That is why most programmers use `const` for arrays and objects by default."
+        },
+        {
+          "type": "p",
+          "text": "Arrays are a special kind of object, so `typeof` reports `\"object\"` for both. To check for an array, use `Array.isArray`."
+        },
+        {
+          "type": "code",
+          "code": "console.log(typeof [1, 2]);\nconsole.log(typeof { a: 1 });\nconsole.log(Array.isArray([1, 2]));\nconsole.log(Array.isArray({ a: 1 }));",
+          "caption": "Output:\nobject\nobject\ntrue\nfalse"
+        }
+      ]
+    },
+    {
+      "heading": "Nested data and a shopping cart",
+      "body": [
+        {
+          "type": "p",
+          "text": "Objects and arrays can be put inside each other. You reach deeper values by chaining dots and brackets."
+        },
+        {
+          "type": "code",
+          "code": "const student = {\n  name: \"Mia\",\n  pet: { type: \"cat\", name: \"Tom\" },\n  scores: [8, 9, 10]\n};\nconsole.log(student.pet.name);\nconsole.log(student.scores[1]);",
+          "caption": "Output:\nTom\n9"
+        },
+        {
+          "type": "p",
+          "text": "The most common shape in real programs is an **array of objects**: a list where each item has several named details. A shopping cart is a perfect example."
+        },
+        {
+          "type": "code",
+          "code": "const cart = [\n  { name: \"Apple\", price: 2, qty: 6 },\n  { name: \"Bread\", price: 3, qty: 1 }\n];\n\ncart.push({ name: \"Milk\", price: 4, qty: 2 });\n\nlet total = 0;\nfor (const item of cart) {\n  total += item.price * item.qty;\n}\nconsole.log(\"Items:\", cart.length);\nconsole.log(\"Total:\", total);",
+          "caption": "Output:\nItems: 3\nTotal: 23"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Later, in Level 2 ('Working with Data'), you will learn map, filter, reduce and destructuring to do this kind of work in fewer lines. The loops you know now already solve it."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js1-t7-e1",
+      "title": "Array basics",
+      "description": "Create an array, read items and change it with push and pop.",
+      "code": "const fruits = [\"apple\", \"banana\"];\nfruits.push(\"cherry\");\nconsole.log(fruits[0]);\nconsole.log(fruits.length);\nconst removed = fruits.pop();\nconsole.log(removed);\nconsole.log(fruits);",
+      "runnable": true,
+      "expectedOutput": "apple\n3\ncherry\n[ 'apple', 'banana' ]",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "An array of two items. The first has index 0."
+        },
+        {
+          "lines": "2",
+          "text": "push adds \"cherry\" at the end, so the length becomes 3."
+        },
+        {
+          "lines": "3-4",
+          "text": "Print the first item and the length."
+        },
+        {
+          "lines": "5-6",
+          "text": "pop removes the last item and gives it back."
+        },
+        {
+          "lines": "7",
+          "text": "The array is back to two items."
+        }
+      ]
+    },
+    {
+      "id": "js1-t7-e2",
+      "title": "Search, join and slice",
+      "description": "Find items, build a string and copy a part of an array.",
+      "code": "const letters = [\"a\", \"b\", \"c\", \"d\"];\nconsole.log(letters.includes(\"c\"));\nconsole.log(letters.indexOf(\"d\"));\nconsole.log(letters.join(\"-\"));\nconsole.log(letters.slice(0, 2));",
+      "runnable": true,
+      "expectedOutput": "true\n3\na-b-c-d\n[ 'a', 'b' ]",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "includes answers with true or false."
+        },
+        {
+          "lines": "3",
+          "text": "indexOf gives the position of \"d\", which is 3."
+        },
+        {
+          "lines": "4",
+          "text": "join glues the items together with the given text between them."
+        },
+        {
+          "lines": "5",
+          "text": "slice(0, 2) copies the items at index 0 and 1."
+        }
+      ]
+    },
+    {
+      "id": "js1-t7-e3",
+      "title": "Changing an object",
+      "description": "Read, change, add and delete properties.",
+      "code": "const book = { title: \"Dune\", pages: 412, read: false };\nconsole.log(book.title);\nbook.read = true;\nbook[\"year\"] = 1965;\ndelete book.pages;\nconsole.log(book);",
+      "runnable": true,
+      "expectedOutput": "Dune\n{ title: 'Dune', read: true, year: 1965 }",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "An object with three properties."
+        },
+        {
+          "lines": "2",
+          "text": "Dot notation reads a property."
+        },
+        {
+          "lines": "3-4",
+          "text": "Change an existing property, then add a new one with bracket notation."
+        },
+        {
+          "lines": "5",
+          "text": "delete removes the pages property."
+        },
+        {
+          "lines": "6",
+          "text": "Printing an object shows its keys and values inside curly braces."
+        }
+      ]
+    },
+    {
+      "id": "js1-t7-e4",
+      "title": "Keys, values and entries",
+      "description": "Loop over an object's data using Object.keys and Object.entries.",
+      "code": "const stock = { apples: 5, pears: 0, plums: 12 };\n\nfor (const key of Object.keys(stock)) {\n  console.log(key);\n}\n\nfor (const pair of Object.entries(stock)) {\n  console.log(pair[0] + \" = \" + pair[1]);\n}\nconsole.log(Object.values(stock));",
+      "runnable": true,
+      "expectedOutput": "apples\npears\nplums\napples = 5\npears = 0\nplums = 12\n[ 5, 0, 12 ]",
+      "lineByLine": [
+        {
+          "lines": "3-5",
+          "text": "Object.keys gives an array of the names, so for...of can visit each one."
+        },
+        {
+          "lines": "7-9",
+          "text": "Each entry is a small array [key, value]. pair[0] is the key and pair[1] the value."
+        },
+        {
+          "lines": "10",
+          "text": "Object.values gives just the values."
+        }
+      ]
+    },
+    {
+      "id": "js1-t7-e5",
+      "title": "A shopping cart",
+      "description": "An array of objects, with a loop that adds up the total.",
+      "code": "const cart = [\n  { name: \"Apple\", price: 2, qty: 6 },\n  { name: \"Bread\", price: 3, qty: 1 },\n  { name: \"Milk\", price: 4, qty: 2 }\n];\n\nlet total = 0;\nfor (const item of cart) {\n  const cost = item.price * item.qty;\n  console.log(item.name + \": \" + cost);\n  total += cost;\n}\nconsole.log(\"Total:\", total);",
+      "runnable": true,
+      "expectedOutput": "Apple: 12\nBread: 3\nMilk: 8\nTotal: 23",
+      "lineByLine": [
+        {
+          "lines": "1-5",
+          "text": "Each item in the array is an object with a name, price and quantity."
+        },
+        {
+          "lines": "7",
+          "text": "The accumulator starts at 0, before the loop."
+        },
+        {
+          "lines": "8-12",
+          "text": "For every item, work out its cost, print it and add it to the total."
+        },
+        {
+          "lines": "13",
+          "text": "The final total is printed once."
+        }
+      ]
+    },
+    {
+      "id": "js1-t7-e6",
+      "title": "Add an item from input",
+      "description": "Read an item name, push it onto a list and print the list.",
+      "code": "const todo = [\"wash up\", \"read\"];\nconst task = prompt(\"New task: \");\ntodo.push(task);\nconsole.log(todo.length + \" tasks\");\nconsole.log(todo.join(\", \"));",
+      "runnable": true,
+      "expectedOutput": "New task: 3 tasks\nwash up, read, sleep",
+      "stdin": "sleep\n",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "prompt returns the typed line as text."
+        },
+        {
+          "lines": "3",
+          "text": "push adds it to the end of the array."
+        },
+        {
+          "lines": "4-5",
+          "text": "Print how many tasks there are, then the list joined into one string."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Counting from 1",
+      "wrong": "const items = [\"a\", \"b\", \"c\"];\nconsole.log(items[3]);   // undefined",
+      "fix": "const items = [\"a\", \"b\", \"c\"];\nconsole.log(items[2]);   // \"c\", the last one\nconsole.log(items[items.length - 1]);",
+      "explanation": "Indexes start at 0, so the last valid index is length - 1."
+    },
+    {
+      "title": "Reassigning a const array",
+      "wrong": "const list = [1, 2];\nlist = [1, 2, 3];   // TypeError",
+      "fix": "const list = [1, 2];\nlist.push(3);",
+      "explanation": "const forbids pointing the name at a new value. Changing the array's contents with push is allowed."
+    },
+    {
+      "title": "Dot notation with a variable key",
+      "wrong": "const user = { age: 12 };\nconst field = \"age\";\nconsole.log(user.field);   // undefined",
+      "fix": "const user = { age: 12 };\nconst field = \"age\";\nconsole.log(user[field]);   // 12",
+      "explanation": "Dot notation uses the name exactly as written. To use a key stored in a variable, use brackets."
+    },
+    {
+      "title": "Using the array methods on an object",
+      "wrong": "const user = { name: \"Mia\" };\nuser.push(\"age\");   // TypeError",
+      "fix": "const user = { name: \"Mia\" };\nuser.age = 12;",
+      "explanation": "Objects are not lists. push, pop and the other array methods only exist on arrays. Add a property by assigning to it."
+    },
+    {
+      "title": "Expecting slice to change the array",
+      "wrong": "const nums = [1, 2, 3, 4];\nnums.slice(0, 2);\nconsole.log(nums);   // still all four",
+      "fix": "const nums = [1, 2, 3, 4];\nconst firstTwo = nums.slice(0, 2);\nconsole.log(firstTwo);   // [ 1, 2 ]",
+      "explanation": "slice returns a new array and leaves the original alone. Store the result in a variable."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js1-t7-x1",
+      "title": "Grow a list",
+      "prompt": "The array `letters` holds \"a\" and \"b\". Add \"c\" to the end, then print the array and then its length.",
+      "starterCode": "const letters = [\"a\", \"b\"];\n// add \"c\" and print\n",
+      "expectedOutput": "[ 'a', 'b', 'c' ]\n3",
+      "hint": "Use letters.push(\"c\"), then console.log(letters) and console.log(letters.length).",
+      "solution": "const letters = [\"a\", \"b\"];\nletters.push(\"c\");\nconsole.log(letters);\nconsole.log(letters.length);"
+    },
+    {
+      "id": "js1-t7-x2",
+      "title": "Edit a book",
+      "prompt": "Change `pages` of the book to 500, add the property `author` with the value \"Herbert\", and print the object.",
+      "starterCode": "const book = { title: \"Dune\", pages: 412 };\n// change and add, then print\n",
+      "expectedOutput": "{ title: 'Dune', pages: 500, author: 'Herbert' }",
+      "hint": "Assign with book.pages = 500; and book.author = \"Herbert\";",
+      "solution": "const book = { title: \"Dune\", pages: 412 };\nbook.pages = 500;\nbook.author = \"Herbert\";\nconsole.log(book);"
+    },
+    {
+      "id": "js1-t7-x3",
+      "title": "Cart total",
+      "prompt": "Loop through the cart and print the total price in the form `Total: 17`. Each item costs price times qty.",
+      "starterCode": "const cart = [\n  { name: \"Pen\", price: 2, qty: 3 },\n  { name: \"Book\", price: 5, qty: 2 },\n  { name: \"Gum\", price: 1, qty: 1 }\n];\n// add a loop and print the total\n",
+      "expectedOutput": "Total: 17",
+      "hint": "Start with let total = 0, then add item.price * item.qty for each item in a for...of loop.",
+      "solution": "const cart = [\n  { name: \"Pen\", price: 2, qty: 3 },\n  { name: \"Book\", price: 5, qty: 2 },\n  { name: \"Gum\", price: 1, qty: 1 }\n];\nlet total = 0;\nfor (const item of cart) {\n  total += item.price * item.qty;\n}\nconsole.log(\"Total:\", total);"
+    }
+  ],
+  "summaryPoints": [
+    "An array is an ordered list in square brackets. Indexes start at 0, and the last index is length - 1.",
+    "push and pop work at the end, unshift and shift at the start. includes, indexOf, join and slice help you search and copy.",
+    "An object stores named values. Read them with dot notation or with brackets, which also accept a variable key.",
+    "Add or change a property by assigning to it, and remove one with delete. Object.keys, values and entries give arrays.",
+    "const does not freeze the contents of an array or object. typeof gives \"object\" for both, so use Array.isArray to test for an array.",
+    "An array of objects, such as a shopping cart, is the most common way to hold a list of records. Loop over it with for...of."
+  ],
+  "nextStep": "You now know the building blocks of JavaScript: values, decisions, loops, functions and collections. In Level 2, 'Working with Data', you will use them to process data in a smarter way with methods like map, filter and reduce, and with destructuring.",
+  "quiz": [
+    {
+      "id": "js1-t7-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the index of the first item in an array?",
+      "options": [
+        "0",
+        "1",
+        "-1",
+        "It depends on the array"
+      ],
+      "answer": 0,
+      "explanation": "Array indexes start at 0, so the first item is array[0]."
+    },
+    {
+      "id": "js1-t7-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const a = [10, 20, 30];\nconsole.log(a[1]);",
+      "options": [
+        "10",
+        "20",
+        "30",
+        "undefined"
+      ],
+      "answer": 1,
+      "explanation": "Index 1 is the second item, which is 20.",
+      "verified": true
+    },
+    {
+      "id": "js1-t7-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const w = [\"x\", \"y\", \"z\", \"w\"];\nconsole.log(w.length);",
+      "options": [
+        "3",
+        "5",
+        "4",
+        "w"
+      ],
+      "answer": 2,
+      "explanation": "length counts the items. There are four.",
+      "verified": true
+    },
+    {
+      "id": "js1-t7-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const n = [1, 2];\nn.push(3);\nn.push(4);\nn.pop();\nconsole.log(n);",
+      "options": [
+        "[ 1, 2, 3, 4 ]",
+        "[ 1, 2 ]",
+        "[ 3, 4 ]",
+        "[ 1, 2, 3 ]"
+      ],
+      "answer": 3,
+      "explanation": "push adds 3 and 4, then pop removes the last item, 4.",
+      "verified": true
+    },
+    {
+      "id": "js1-t7-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const q = [\"b\", \"c\"];\nq.unshift(\"a\");\nq.shift();\nq.shift();\nconsole.log(q);",
+      "options": [
+        "[ 'a' ]",
+        "[ 'c' ]",
+        "[ 'b', 'c' ]",
+        "[]"
+      ],
+      "answer": 1,
+      "explanation": "The array goes [a, b, c], then [b, c], then [c], as unshift adds at the start and shift removes from the start.",
+      "verified": true
+    },
+    {
+      "id": "js1-t7-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const t = [\"a\", \"b\"];\nconsole.log(t.includes(\"b\"), t.indexOf(\"z\"));",
+      "options": [
+        "true 1",
+        "false -1",
+        "true -1",
+        "true undefined"
+      ],
+      "answer": 2,
+      "explanation": "includes gives true. indexOf gives -1 when the item is not found.",
+      "verified": true
+    },
+    {
+      "id": "js1-t7-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const n = [1, 2, 3, 4, 5];\nconsole.log(n.slice(1, 3));",
+      "options": [
+        "[ 2, 3 ]",
+        "[ 1, 2, 3 ]",
+        "[ 2, 3, 4 ]",
+        "[ 1, 2 ]"
+      ],
+      "answer": 0,
+      "explanation": "slice starts at index 1 and stops before index 3, so it copies the items at index 1 and 2.",
+      "verified": true
+    },
+    {
+      "id": "js1-t7-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log([\"a\", \"b\", \"c\"].join(\"-\"));",
+      "options": [
+        "[ 'a', 'b', 'c' ]",
+        "a b c",
+        "abc-",
+        "a-b-c"
+      ],
+      "answer": 3,
+      "explanation": "join builds one string with the separator between items.",
+      "verified": true
+    },
+    {
+      "id": "js1-t7-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const p = { name: \"Mia\" };\np.age = 12;\ndelete p.name;\nconsole.log(p);",
+      "options": [
+        "{ name: 'Mia', age: 12 }",
+        "{ age: 12 }",
+        "{ name: 'Mia' }",
+        "{}"
+      ],
+      "answer": 1,
+      "explanation": "age is added and name is removed, leaving only age.",
+      "verified": true
+    },
+    {
+      "id": "js1-t7-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const o = { color: \"red\" };\nconst key = \"color\";\nconsole.log(o[key], o.key);",
+      "options": [
+        "red red",
+        "undefined undefined",
+        "red undefined",
+        "color red"
+      ],
+      "answer": 2,
+      "explanation": "o[key] uses the value of key, which is \"color\". o.key looks for a property literally named key, which does not exist.",
+      "verified": true
+    },
+    {
+      "id": "js1-t7-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const l = [1];\nl.push(2);\nconsole.log(l.length);",
+      "options": [
+        "1",
+        "It crashes because l is const",
+        "undefined",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "const only stops reassignment. The contents of the array can still change.",
+      "verified": true
+    },
+    {
+      "id": "js1-t7-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(typeof [], Array.isArray([]));",
+      "options": [
+        "object true",
+        "array true",
+        "object false",
+        "array array"
+      ],
+      "answer": 0,
+      "explanation": "An array is a kind of object, so typeof says \"object\". Array.isArray tells arrays apart.",
+      "verified": true
+    },
+    {
+      "id": "js1-t7-q13",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "An array has 5 items. What is the index of its last item?",
+      "options": [
+        "5",
+        "6",
+        "4",
+        "0"
+      ],
+      "answer": 2,
+      "explanation": "Indexes run from 0 to length - 1, which is 4."
+    },
+    {
+      "id": "js1-t7-q14",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code crashes. Why?",
+      "code": "const nums = [1, 2];\nnums = [1, 2, 3];",
+      "options": [
+        "Arrays cannot have three items",
+        "A const variable cannot be reassigned",
+        "nums must be declared with var",
+        "Square brackets are not allowed here"
+      ],
+      "answer": 1,
+      "explanation": "To add an item, use nums.push(3), or declare the variable with let if you really need to replace the whole array."
+    },
+    {
+      "id": "js1-t7-q15",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why is the output undefined?",
+      "code": "const user = { name: \"Leo\" };\nconsole.log(user.Name);",
+      "options": [
+        "Objects cannot be printed",
+        "user needs to be declared with let",
+        "You must use brackets for strings",
+        "Property names are case sensitive"
+      ],
+      "answer": 3,
+      "explanation": "name and Name are different keys. Only name exists on this object."
+    },
+    {
+      "id": "js1-t7-q16",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which line adds \"kiwi\" to the end of the array fruits?",
+      "options": [
+        "fruits.push(\"kiwi\");",
+        "fruits.add(\"kiwi\");",
+        "fruits.pop(\"kiwi\");",
+        "fruits.append(\"kiwi\");"
+      ],
+      "answer": 0,
+      "explanation": "push is the method that adds to the end of an array."
+    },
+    {
+      "id": "js1-t7-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "cart is an array of objects like { name: \"Pen\", price: 2 }. How do you read the price of the first item?",
+      "options": [
+        "cart.price[0]",
+        "cart.0.price",
+        "cart[0].price",
+        "cart[price][0]"
+      ],
+      "answer": 2,
+      "explanation": "First pick the item with cart[0], then read its property with .price."
+    },
+    {
+      "id": "js1-t7-q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does Object.keys(obj) return?",
+      "options": [
+        "An array of the property values",
+        "An array of the property names",
+        "A string with all the keys",
+        "The number of properties"
+      ],
+      "answer": 1,
+      "explanation": "Object.keys gives the names, Object.values gives the values and Object.entries gives pairs."
+    },
+    {
+      "id": "js1-t7-q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const s = { name: \"Mia\", pet: { type: \"cat\", name: \"Tom\" } };\nconsole.log(s.pet.name, s[\"pet\"][\"type\"]);",
+      "options": [
+        "Mia cat",
+        "Tom Tom",
+        "cat Tom",
+        "Tom cat"
+      ],
+      "answer": 3,
+      "explanation": "s.pet is the inner object. Its name is \"Tom\" and its type is \"cat\".",
+      "verified": true
+    }
+  ],
+  "glossary": [
+    {
+      "term": "array",
+      "definition": "An ordered list of values written in square brackets.",
+      "example": "const a = [1, 2, 3];",
+      "category": "Collections"
+    },
+    {
+      "term": "index",
+      "definition": "The position of an item in an array. The first index is 0.",
+      "example": "a[0]",
+      "category": "Collections"
+    },
+    {
+      "term": "length",
+      "definition": "The number of items in an array (or characters in a string).",
+      "example": "a.length",
+      "category": "Collections"
+    },
+    {
+      "term": "push",
+      "definition": "An array method that adds an item to the end.",
+      "example": "a.push(4);",
+      "category": "Methods"
+    },
+    {
+      "term": "pop",
+      "definition": "An array method that removes and returns the last item.",
+      "example": "a.pop();",
+      "category": "Methods"
+    },
+    {
+      "term": "shift",
+      "definition": "An array method that removes and returns the first item.",
+      "example": "a.shift();",
+      "category": "Methods"
+    },
+    {
+      "term": "unshift",
+      "definition": "An array method that adds an item to the start.",
+      "example": "a.unshift(0);",
+      "category": "Methods"
+    },
+    {
+      "term": "slice",
+      "definition": "An array method that returns a copy of part of the array.",
+      "example": "a.slice(1, 3)",
+      "category": "Methods"
+    },
+    {
+      "term": "object",
+      "definition": "A collection of named values, called properties, written in curly braces.",
+      "example": "const u = { name: \"Mia\" };",
+      "category": "Collections"
+    },
+    {
+      "term": "property",
+      "definition": "One key and value pair inside an object.",
+      "example": "name: \"Mia\"",
+      "category": "Collections"
+    },
+    {
+      "term": "key",
+      "definition": "The name of a property in an object.",
+      "example": "Object.keys(u)",
+      "category": "Collections"
+    },
+    {
+      "term": "dot notation",
+      "definition": "Reading a property with a dot and its name.",
+      "example": "user.name",
+      "category": "Syntax"
+    },
+    {
+      "term": "bracket notation",
+      "definition": "Reading a property with square brackets and a string or variable.",
+      "example": "user[\"name\"]",
+      "category": "Syntax"
+    },
+    {
+      "term": "array of objects",
+      "definition": "A list where every item is an object, used for records such as a cart.",
+      "example": "[{ name: \"Pen\" }, { name: \"Ink\" }]",
+      "category": "Collections"
+    },
+    {
+      "term": "Object.entries",
+      "definition": "Gives an array of [key, value] pairs for an object.",
+      "example": "Object.entries(u)",
+      "category": "Methods"
+    }
+  ]
+}

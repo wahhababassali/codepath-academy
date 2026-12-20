@@ -1,0 +1,771 @@
+{
+  "id": "js4-t4",
+  "language": "javascript",
+  "level": 4,
+  "order": 4,
+  "title": "Prototypes under the hood",
+  "summary": "See how JavaScript objects share behavior through the prototype chain, and how classes, new and instanceof are built on it.",
+  "minutes": 50,
+  "objectives": [
+    "Explain the prototype chain and how property lookup works.",
+    "Tell apart __proto__, prototype and Object.getPrototypeOf.",
+    "Build objects with constructor functions, new and Object.create.",
+    "Add shared methods to a prototype and explain shadowing.",
+    "Use hasOwnProperty and instanceof, and explain how classes relate to prototypes.",
+    "Explain why you should not change built-in prototypes."
+  ],
+  "intro": [
+    "You have used classes to share methods between objects. But JavaScript had objects long before it had the class keyword. Underneath, classes still run on a simple idea: an object can point to another object and borrow its properties.",
+    "This is called the prototype chain. When you understand it, many strange things about JavaScript suddenly make sense: where array methods come from, why instanceof works, and what a class really is."
+  ],
+  "sections": [
+    {
+      "heading": "Objects that point to objects",
+      "body": [
+        {
+          "type": "p",
+          "text": "Every object has a hidden link to another object, called its **prototype**. When you ask for a property, JavaScript first looks at the object itself. If it does not find it, it follows the link and looks at the prototype."
+        },
+        {
+          "type": "p",
+          "text": "That prototype has its own prototype, and so on. This is the **prototype chain**. It ends at `null`, where the search stops and the answer is `undefined`."
+        },
+        {
+          "type": "code",
+          "code": "const parent = { greet: true };\nconst child = Object.create(parent);\nconsole.log(child.greet); // found on parent",
+          "caption": "Not complete. child has no own greet, so lookup moves up"
+        },
+        {
+          "type": "p",
+          "text": "This is called **property lookup**. It happens every time you read a property, and it is how objects share behavior without copying it."
+        }
+      ]
+    },
+    {
+      "heading": "__proto__, prototype and getPrototypeOf",
+      "body": [
+        {
+          "type": "p",
+          "text": "Three names cause most of the confusion. They are different things."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Name",
+            "What it is"
+          ],
+          "rows": [
+            [
+              "`Object.getPrototypeOf(obj)`",
+              "The proper way to read the prototype of any object"
+            ],
+            [
+              "`obj.__proto__`",
+              "An old way to read or set the same link. Avoid it in new code"
+            ],
+            [
+              "`Func.prototype`",
+              "A property of constructor functions and classes: the object that new instances will link to"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "So `prototype` is not the prototype of the function itself. It is the object that **instances created with new** will get as their prototype."
+        },
+        {
+          "type": "code",
+          "code": "function Dog() {}\nconst rex = new Dog();\nconsole.log(Object.getPrototypeOf(rex) === Dog.prototype); // true",
+          "caption": "Not complete. The link set by new"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Say it like this: an object's prototype is found with getPrototypeOf. A function's `.prototype` is the prototype it hands to its instances."
+        }
+      ]
+    },
+    {
+      "heading": "Constructor functions and new",
+      "body": [
+        {
+          "type": "p",
+          "text": "Before classes, you made objects with a **constructor function**. By habit its name starts with a capital letter. Inside it, `this` is the new object."
+        },
+        {
+          "type": "p",
+          "text": "Calling it with `new` does four things:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Creates a new empty object.",
+            "Links that object to `Func.prototype`.",
+            "Runs the function with `this` set to the new object.",
+            "Returns the new object."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "function Dog(name) {\n  this.name = name;\n}\nDog.prototype.speak = function () {\n  return this.name + \" says woof\";\n};",
+          "caption": "Not complete. Methods go on the prototype, so all dogs share one copy"
+        },
+        {
+          "type": "p",
+          "text": "Putting methods on the prototype saves memory. A thousand dogs share a single `speak` function instead of having a thousand copies."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "If you call a constructor function without `new`, `this` is not a new object, and you get bugs. Classes protect you here, because they throw an error without `new`."
+        },
+        {
+          "type": "p",
+          "text": "The first example builds a Dog this way."
+        }
+      ]
+    },
+    {
+      "heading": "Object.create and the chain",
+      "body": [
+        {
+          "type": "p",
+          "text": "`Object.create(proto)` makes a new object whose prototype is `proto`. It is the most direct way to build a chain, with no functions or classes needed."
+        },
+        {
+          "type": "p",
+          "text": "**Shadowing** happens when an object has its own property with the same name as one higher up the chain. The own property is found first and hides the inherited one. Deleting the own property makes the inherited one visible again."
+        },
+        {
+          "type": "p",
+          "text": "Reading goes up the chain, but writing does not. Assigning `child.x = 1` always creates or changes the property on `child` itself."
+        },
+        {
+          "type": "p",
+          "text": "The second example shows lookup and shadowing."
+        }
+      ]
+    },
+    {
+      "heading": "Own or inherited?",
+      "body": [
+        {
+          "type": "p",
+          "text": "Some properties belong to the object itself. Others are inherited. You can ask:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`obj.hasOwnProperty(\"x\")` and `Object.hasOwn(obj, \"x\")` are true only for own properties.",
+            "`\"x\" in obj` is true for own and inherited properties.",
+            "`Object.keys(obj)` lists only own enumerable keys.",
+            "`for...in` also visits inherited enumerable keys."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Prefer `Object.hasOwn(obj, key)` in modern code. It also works on objects with no prototype."
+        },
+        {
+          "type": "p",
+          "text": "`proto.isPrototypeOf(obj)` asks if `proto` is anywhere on the chain of `obj`."
+        },
+        {
+          "type": "p",
+          "text": "The fourth example shows the difference between keys."
+        }
+      ]
+    },
+    {
+      "heading": "How classes relate",
+      "body": [
+        {
+          "type": "p",
+          "text": "A class is mostly **syntax on top of prototypes**. `typeof` a class is `\"function\"`. The methods you write go onto `ClassName.prototype`, and `extends` links one prototype to another."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Methods in a class body live on `Class.prototype`.",
+            "`class B extends A` links `B.prototype` to `A.prototype`.",
+            "It also links `B` itself to `A`, so static members are inherited.",
+            "`super.method()` looks up the method on the parent prototype."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Even a plain array follows the pattern: `[]` links to `Array.prototype`, which links to `Object.prototype`, which links to `null`. That is where `push` and `map` come from."
+        },
+        {
+          "type": "p",
+          "text": "The third example walks up a chain of classes."
+        }
+      ]
+    },
+    {
+      "heading": "instanceof and the chain",
+      "body": [
+        {
+          "type": "p",
+          "text": "`a instanceof B` asks: is `B.prototype` anywhere on the prototype chain of `a`? That is all it does. It does not look at how the object was made."
+        },
+        {
+          "type": "p",
+          "text": "So an instance of a child class is also an instance of every parent class."
+        }
+      ]
+    },
+    {
+      "heading": "Do not change built-in prototypes",
+      "body": [
+        {
+          "type": "p",
+          "text": "You can add a method to `Array.prototype` or `String.prototype`, and every array or string would get it. This is called **monkey patching**. Avoid it."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Your name may clash with a method added to JavaScript later.",
+            "Other libraries may also change it, and the changes fight.",
+            "It can show up in `for...in` loops and surprise other code.",
+            "Readers cannot tell where the method comes from."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "If you need a helper, write a normal function such as `last(array)`, or make your own class that extends `Array`."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js4-t4-e1",
+      "title": "Constructor function and prototype",
+      "description": "Build objects with new and share a method through the prototype.",
+      "code": "function Dog(name) {\n  this.name = name;\n}\n\nDog.prototype.speak = function () {\n  return this.name + \" says woof\";\n};\n\nconst rex = new Dog(\"Rex\");\nconst fido = new Dog(\"Fido\");\nconsole.log(rex.speak());\nconsole.log(rex.speak === fido.speak);\nconsole.log(Object.getPrototypeOf(rex) === Dog.prototype);\nconsole.log(rex.hasOwnProperty(\"name\"), rex.hasOwnProperty(\"speak\"));\nconsole.log(\"speak\" in rex);\nconsole.log(rex instanceof Dog);",
+      "expectedOutput": "Rex says woof\ntrue\ntrue\ntrue false\ntrue\ntrue",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "The constructor function sets up the own data of each new object."
+        },
+        {
+          "lines": "5-7",
+          "text": "speak is stored once, on Dog.prototype."
+        },
+        {
+          "lines": "9-10",
+          "text": "new creates two dogs linked to Dog.prototype."
+        },
+        {
+          "lines": "11",
+          "text": "rex has no own speak, so lookup finds it on the prototype."
+        },
+        {
+          "lines": "12",
+          "text": "Both dogs share the very same function."
+        },
+        {
+          "lines": "13",
+          "text": "The prototype of rex is Dog.prototype."
+        },
+        {
+          "lines": "14",
+          "text": "name is an own property. speak is not."
+        },
+        {
+          "lines": "15-16",
+          "text": "in sees inherited properties, and instanceof follows the chain."
+        }
+      ],
+      "runnable": true
+    },
+    {
+      "id": "js4-t4-e2",
+      "title": "Object.create, lookup and shadowing",
+      "description": "Build a chain by hand and watch an own property hide an inherited one.",
+      "code": "const animal = {\n  eats: true,\n  describe() {\n    return this.name + \" eats: \" + this.eats;\n  }\n};\n\nconst cat = Object.create(animal);\ncat.name = \"Tom\";\nconsole.log(cat.describe());\nconsole.log(Object.getPrototypeOf(cat) === animal);\nconsole.log(animal.isPrototypeOf(cat));\n\ncat.eats = false;\nconsole.log(cat.describe(), animal.eats);\ndelete cat.eats;\nconsole.log(cat.eats);",
+      "expectedOutput": "Tom eats: true\ntrue\ntrue\nTom eats: false true\ntrue",
+      "lineByLine": [
+        {
+          "lines": "8-9",
+          "text": "cat is a new object whose prototype is animal. name is its own property."
+        },
+        {
+          "lines": "10",
+          "text": "describe is found on animal, but this is cat. So this.eats is also found by walking up."
+        },
+        {
+          "lines": "11-12",
+          "text": "Two ways to confirm the link."
+        },
+        {
+          "lines": "14-15",
+          "text": "Writing cat.eats creates an own property. It shadows animal.eats, which is unchanged."
+        },
+        {
+          "lines": "16-17",
+          "text": "After delete, the inherited value shows again."
+        }
+      ],
+      "runnable": true
+    },
+    {
+      "id": "js4-t4-e3",
+      "title": "Classes are prototypes",
+      "description": "Walk the chain of a class instance and check how extends links things.",
+      "code": "class Shape {\n  area() {\n    return 0;\n  }\n}\n\nclass Square extends Shape {\n  constructor(side) {\n    super();\n    this.side = side;\n  }\n  area() {\n    return this.side * this.side;\n  }\n}\n\nconst sq = new Square(3);\nconsole.log(typeof Square);\nconsole.log(Object.getPrototypeOf(Square.prototype) === Shape.prototype);\nconsole.log(Object.getPrototypeOf(Square) === Shape);\nconsole.log(sq.area(), sq instanceof Shape);\nconsole.log(Object.hasOwn(sq, \"area\"), Object.hasOwn(Square.prototype, \"area\"));\n\nconst names = [];\nlet link = Object.getPrototypeOf(sq);\nwhile (link) {\n  names.push(link.constructor.name);\n  link = Object.getPrototypeOf(link);\n}\nconsole.log(names.join(\" -> \"));\nconsole.log(Object.getPrototypeOf([]) === Array.prototype);",
+      "expectedOutput": "function\ntrue\ntrue\n9 true\nfalse true\nSquare -> Shape -> Object\ntrue",
+      "lineByLine": [
+        {
+          "lines": "18",
+          "text": "A class is a function underneath."
+        },
+        {
+          "lines": "19",
+          "text": "extends links Square.prototype to Shape.prototype."
+        },
+        {
+          "lines": "20",
+          "text": "It also links Square itself to Shape, which is how static members are inherited."
+        },
+        {
+          "lines": "21",
+          "text": "Square.area runs, 3 times 3. sq is an instance of Shape as well."
+        },
+        {
+          "lines": "22",
+          "text": "area is not on the object. It lives on Square.prototype."
+        },
+        {
+          "lines": "24-30",
+          "text": "A loop climbs the chain and collects the constructor names. It stops at null."
+        },
+        {
+          "lines": "31",
+          "text": "Arrays follow the same pattern with Array.prototype."
+        }
+      ],
+      "runnable": true
+    },
+    {
+      "id": "js4-t4-e4",
+      "title": "Own keys and inherited keys",
+      "description": "Keys and for...in treat inherited properties differently.",
+      "code": "function Box() {\n  this.a = 1;\n}\nBox.prototype.size = 10;\n\nconst b = new Box();\nfor (const key in b) {\n  console.log(key);\n}\nconsole.log(Object.keys(b));\nconsole.log(b.size, Object.hasOwn(b, \"size\"));\nconsole.log(Object.getPrototypeOf(Object.prototype));",
+      "expectedOutput": "a\nsize\n[ 'a' ]\n10 false\nnull",
+      "lineByLine": [
+        {
+          "lines": "1-4",
+          "text": "a is set on each object. size is placed on the shared prototype."
+        },
+        {
+          "lines": "7-9",
+          "text": "for...in visits own keys and inherited enumerable keys, so size appears too."
+        },
+        {
+          "lines": "10",
+          "text": "Object.keys lists only own keys."
+        },
+        {
+          "lines": "11",
+          "text": "size is readable but not owned."
+        },
+        {
+          "lines": "12",
+          "text": "The chain ends: Object.prototype has no prototype."
+        }
+      ],
+      "runnable": true
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Confusing prototype with __proto__",
+      "wrong": "const rex = new Dog(\"Rex\");\nconsole.log(rex.prototype); // undefined",
+      "fix": "console.log(Object.getPrototypeOf(rex) === Dog.prototype); // true",
+      "explanation": "Only functions and classes have a `prototype` property. Instances have a hidden link, which you read with Object.getPrototypeOf."
+    },
+    {
+      "title": "Forgetting new",
+      "wrong": "function Dog(name) {\n  this.name = name;\n}\nconst rex = Dog(\"Rex\"); // no new",
+      "fix": "const rex = new Dog(\"Rex\");",
+      "explanation": "Without new, no object is created and this is not what you expect. Classes throw an error here, which is safer."
+    },
+    {
+      "title": "Putting a method in the constructor",
+      "wrong": "function Dog(name) {\n  this.name = name;\n  this.speak = function () { return \"woof\"; };\n}",
+      "fix": "function Dog(name) {\n  this.name = name;\n}\nDog.prototype.speak = function () { return \"woof\"; };",
+      "explanation": "The first version creates a new function for every dog. On the prototype, all dogs share one."
+    },
+    {
+      "title": "Changing a built-in prototype",
+      "wrong": "Array.prototype.last = function () {\n  return this[this.length - 1];\n};",
+      "fix": "function last(array) {\n  return array[array.length - 1];\n}",
+      "explanation": "Changing built-ins can clash with future JavaScript and with other code. Use a plain function."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js4-t4-x1",
+      "title": "A chain with Object.create",
+      "prompt": "Create an object `base` with a method `hello()` that returns `\"Hello from \" + this.name`. Create `child` with `Object.create(base)` and give it `name = \"Child\"`. Print `child.hello()`, then print whether `child` has its own `hello` using `Object.hasOwn`.",
+      "starterCode": "// create base and child here\n",
+      "expectedOutput": "Hello from Child\nfalse",
+      "hint": "Use const child = Object.create(base); child.name = \"Child\"; then Object.hasOwn(child, \"hello\").",
+      "solution": "const base = {\n  hello() {\n    return \"Hello from \" + this.name;\n  }\n};\n\nconst child = Object.create(base);\nchild.name = \"Child\";\nconsole.log(child.hello());\nconsole.log(Object.hasOwn(child, \"hello\"));"
+    },
+    {
+      "id": "js4-t4-x2",
+      "title": "Constructor with a shared method",
+      "prompt": "Write a constructor function `Person(name)` that stores the name. Add `Person.prototype.hi` that returns `\"Hi, \" + this.name`. Create `new Person(\"Ana\")`, print `hi()` and then print `ana instanceof Person`.",
+      "starterCode": "// write Person and its prototype method\n",
+      "expectedOutput": "Hi, Ana\ntrue",
+      "hint": "Set this.name inside Person. Then assign Person.prototype.hi = function () { ... }.",
+      "solution": "function Person(name) {\n  this.name = name;\n}\n\nPerson.prototype.hi = function () {\n  return \"Hi, \" + this.name;\n};\n\nconst ana = new Person(\"Ana\");\nconsole.log(ana.hi());\nconsole.log(ana instanceof Person);"
+    }
+  ],
+  "summaryPoints": [
+    "Every object links to a prototype. Property lookup follows the chain until it finds the property or reaches null.",
+    "Object.getPrototypeOf(obj) reads the link. Func.prototype is the object that instances made with new will link to. Avoid __proto__ in new code.",
+    "new creates an object, links it to Func.prototype and runs the constructor. Put shared methods on the prototype.",
+    "Own properties shadow inherited ones. Use Object.hasOwn to tell own from inherited, and know that in and for...in include inherited keys.",
+    "Classes are syntax on top of prototypes, and instanceof checks the chain. Do not change built-in prototypes."
+  ],
+  "nextStep": "Next you will use these ideas in practice with inheritance patterns, where objects build on each other in clean and safe ways.",
+  "quiz": [
+    {
+      "id": "js4-t4-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the prototype chain?",
+      "options": [
+        "A list of all functions in a program",
+        "A series of objects linked together that JavaScript searches for a property",
+        "A way to copy objects",
+        "An array of class names"
+      ],
+      "answer": 1,
+      "explanation": "If the object lacks a property, lookup continues to its prototype, and so on."
+    },
+    {
+      "id": "js4-t4-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the prototype chain end with?",
+      "options": [
+        "undefined",
+        "Object.create",
+        "window",
+        "null"
+      ],
+      "answer": 3,
+      "explanation": "Object.prototype has no prototype, so the chain ends at null."
+    },
+    {
+      "id": "js4-t4-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const a = { x: 1 };\nconst b = Object.create(a);\nconsole.log(b.x);",
+      "options": [
+        "1",
+        "undefined",
+        "null",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "b has no x of its own, so lookup finds it on a.",
+      "verified": true
+    },
+    {
+      "id": "js4-t4-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "function F() {}\nconst f = new F();\nconsole.log(f instanceof F);",
+      "options": [
+        "false",
+        "F",
+        "true",
+        "undefined"
+      ],
+      "answer": 2,
+      "explanation": "F.prototype is on the chain of f.",
+      "verified": true
+    },
+    {
+      "id": "js4-t4-q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which is the recommended way to read an object's prototype?",
+      "options": [
+        "obj.prototype",
+        "Object.getPrototypeOf(obj)",
+        "obj.proto",
+        "Object.prototype(obj)"
+      ],
+      "answer": 1,
+      "explanation": "getPrototypeOf is the standard way. Avoid __proto__."
+    },
+    {
+      "id": "js4-t4-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "function P() {}\nP.prototype.hi = function () {\n  return \"hi\";\n};\nconst p = new P();\nconsole.log(p.hi(), p.hasOwnProperty(\"hi\"));",
+      "options": [
+        "hi true",
+        "undefined false",
+        "hi undefined",
+        "hi false"
+      ],
+      "answer": 3,
+      "explanation": "hi is inherited from P.prototype, not an own property.",
+      "verified": true
+    },
+    {
+      "id": "js4-t4-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const base = { n: 1 };\nconst o = Object.create(base);\no.n = 2;\nconsole.log(o.n, base.n);",
+      "options": [
+        "2 1",
+        "2 2",
+        "1 1",
+        "1 2"
+      ],
+      "answer": 0,
+      "explanation": "Writing creates an own property on o and shadows base.n.",
+      "verified": true
+    },
+    {
+      "id": "js4-t4-q8",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const base = { n: 1 };\nconst o = Object.create(base);\no.n = 2;\ndelete o.n;\nconsole.log(o.n);",
+      "options": [
+        "2",
+        "undefined",
+        "1",
+        "null"
+      ],
+      "answer": 2,
+      "explanation": "Deleting the own property uncovers the inherited n."
+    },
+    {
+      "id": "js4-t4-q9",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does the new keyword do?",
+      "options": [
+        "Copies a class into a variable",
+        "Creates an object, links it to the prototype and runs the constructor",
+        "Freezes the object",
+        "Runs the function twice"
+      ],
+      "answer": 1,
+      "explanation": "The four steps are create, link, run and return."
+    },
+    {
+      "id": "js4-t4-q10",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Where do the methods written in a class body live?",
+      "options": [
+        "On each instance",
+        "On Object itself",
+        "In a hidden array",
+        "On ClassName.prototype"
+      ],
+      "answer": 3,
+      "explanation": "Instances share one copy through the prototype."
+    },
+    {
+      "id": "js4-t4-q11",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code prints undefined. Why?\n\nfunction Dog() {}\nconst d = new Dog();\nconsole.log(d.prototype);",
+      "options": [
+        "Instances have no prototype property; it belongs to the function",
+        "Dog needs a return value",
+        "new cannot be used with functions",
+        "prototype must be a string"
+      ],
+      "answer": 0,
+      "explanation": "Use Object.getPrototypeOf(d) or Dog.prototype instead."
+    },
+    {
+      "id": "js4-t4-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class A {}\nclass B extends A {}\nconst b = new B();\nconsole.log(b instanceof A, Object.getPrototypeOf(B) === A);",
+      "options": [
+        "true false",
+        "false true",
+        "true true",
+        "false false"
+      ],
+      "answer": 2,
+      "explanation": "extends links B.prototype to A.prototype and B to A.",
+      "verified": true
+    },
+    {
+      "id": "js4-t4-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "function F() {\n  this.a = 1;\n}\nF.prototype.b = 2;\nconst f = new F();\nconsole.log(Object.keys(f).length, \"b\" in f);",
+      "options": [
+        "2 true",
+        "1 true",
+        "1 false",
+        "2 false"
+      ],
+      "answer": 1,
+      "explanation": "keys counts only own properties. in also sees inherited ones.",
+      "verified": true
+    },
+    {
+      "id": "js4-t4-q14",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const a = { v: \"a\" };\nconst b = Object.create(a);\nconst c = Object.create(b);\nb.v = \"b\";\nconsole.log(c.v);\nconsole.log(Object.getPrototypeOf(c) === b);",
+      "options": [
+        "a\ntrue",
+        "b\nfalse",
+        "a\nfalse",
+        "b\ntrue"
+      ],
+      "answer": 3,
+      "explanation": "Lookup from c goes to b first, and b has its own v."
+    },
+    {
+      "id": "js4-t4-q15",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You want to add a helper to all arrays. What is the best choice?",
+      "options": [
+        "Write a normal function that takes the array",
+        "Add it to Array.prototype",
+        "Add it to Object.prototype",
+        "Edit the JavaScript engine"
+      ],
+      "answer": 0,
+      "explanation": "Changing built-in prototypes can clash with other code and future JavaScript."
+    },
+    {
+      "id": "js4-t4-q16",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which tells you that a key is an own property, not inherited?",
+      "options": [
+        "key in obj",
+        "obj instanceof key",
+        "Object.hasOwn(obj, key)",
+        "typeof obj[key]"
+      ],
+      "answer": 2,
+      "explanation": "in also returns true for inherited keys."
+    },
+    {
+      "id": "js4-t4-q17",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A programmer calls Dog(\"Rex\") without new, and this.name = name misbehaves. What is the fix?",
+      "options": [
+        "Rename the function in lowercase",
+        "Call it with new, or use a class which throws without new",
+        "Add return this",
+        "Use __proto__"
+      ],
+      "answer": 1,
+      "explanation": "Without new, no object is created and this is not the new object."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "prototype",
+      "definition": "The object another object links to and borrows properties from.",
+      "example": "Object.getPrototypeOf(obj)",
+      "category": "OOP"
+    },
+    {
+      "term": "prototype chain",
+      "definition": "The series of links that lookup follows until it finds a property or reaches null.",
+      "example": "obj -> proto -> Object.prototype -> null",
+      "category": "OOP"
+    },
+    {
+      "term": "property lookup",
+      "definition": "The search along the chain when you read a property.",
+      "example": "child.greet",
+      "category": "OOP"
+    },
+    {
+      "term": "__proto__",
+      "definition": "An old accessor for the prototype link. Prefer Object.getPrototypeOf.",
+      "example": "obj.__proto__",
+      "category": "Language features"
+    },
+    {
+      "term": "Object.getPrototypeOf",
+      "definition": "Returns the prototype of an object.",
+      "example": "Object.getPrototypeOf(rex)",
+      "category": "Language features"
+    },
+    {
+      "term": "Object.create",
+      "definition": "Creates a new object with the given prototype.",
+      "example": "Object.create(animal)",
+      "category": "Language features"
+    },
+    {
+      "term": "constructor function",
+      "definition": "A function, usually capitalized, used with new to build objects.",
+      "example": "function Dog(name) { }",
+      "category": "OOP"
+    },
+    {
+      "term": "new",
+      "definition": "Creates an object, links its prototype and runs the constructor.",
+      "example": "new Dog(\"Rex\")",
+      "category": "Language features"
+    },
+    {
+      "term": "shadowing",
+      "definition": "An own property hiding an inherited property of the same name.",
+      "example": "cat.eats = false",
+      "category": "Language features"
+    },
+    {
+      "term": "own property",
+      "definition": "A property stored on the object itself, not inherited.",
+      "example": "Object.hasOwn(obj, \"a\")",
+      "category": "OOP"
+    },
+    {
+      "term": "inherited property",
+      "definition": "A property found on a prototype, not on the object itself.",
+      "example": "\"speak\" in rex",
+      "category": "OOP"
+    },
+    {
+      "term": "instanceof",
+      "definition": "Checks if a constructor's prototype is on the chain of an object.",
+      "example": "rex instanceof Dog",
+      "category": "Language features"
+    },
+    {
+      "term": "monkey patching",
+      "definition": "Changing built-in prototypes, which is risky and should be avoided.",
+      "example": "Array.prototype.last = ...",
+      "category": "Language features"
+    }
+  ]
+}

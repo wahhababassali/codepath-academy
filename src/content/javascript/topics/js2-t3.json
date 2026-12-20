@@ -1,0 +1,874 @@
+{
+  "id": "js2-t3",
+  "language": "javascript",
+  "level": 2,
+  "order": 3,
+  "title": "Objects",
+  "summary": "Go deeper with objects: methods and this, handy shortcuts, Object helpers, copies versus references, and counting with dictionaries.",
+  "minutes": 45,
+  "objectives": [
+    "Write objects with shorthand properties, computed keys and shorthand methods.",
+    "Explain what this means inside a method.",
+    "Use Object.keys, values, entries, fromEntries and assign, and check keys with in and Object.hasOwn.",
+    "Explain that objects are shared by reference, and make shallow copies and deep copies.",
+    "Protect an object with Object.freeze and read nested data safely with optional chaining.",
+    "Use an object as a dictionary to count things."
+  ],
+  "intro": [
+    "In Level 1 you met objects as bags of named values. Objects are the most used structure in JavaScript, so it pays to know them well.",
+    "In this lesson you add behaviour with methods, learn the shortcuts that make objects short to write, and meet the biggest surprise for beginners: objects are shared, not copied."
+  ],
+  "sections": [
+    {
+      "heading": "Shortcuts for writing objects",
+      "body": [
+        {
+          "type": "p",
+          "text": "You already know the plain object literal. Modern JavaScript adds two shortcuts that you will see everywhere."
+        },
+        {
+          "type": "p",
+          "text": "**Shorthand properties**: when a variable has the same name as the key you want, write it once. `{ name }` means `{ name: name }`."
+        },
+        {
+          "type": "p",
+          "text": "**Computed keys**: put an expression in square brackets to build the key from a value."
+        },
+        {
+          "type": "code",
+          "code": "const name = \"Mia\";\nconst age = 12;\nconst field = \"score\";\n\nconst user = { name, age, [field]: 90 };\nconsole.log(user);\nconsole.log(user[field]);",
+          "caption": "Output:\n{ name: 'Mia', age: 12, score: 90 }\n90"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Computed keys are handy when the key name is only known while the program runs, for example a key taken from user input."
+        }
+      ]
+    },
+    {
+      "heading": "Methods and this",
+      "body": [
+        {
+          "type": "p",
+          "text": "A function stored in an object is called a **method**. The short way to write one leaves out the colon and the word function."
+        },
+        {
+          "type": "p",
+          "text": "Inside a method, `this` means the object the method was called on. It lets a method read and change the object it belongs to."
+        },
+        {
+          "type": "code",
+          "code": "const counter = {\n  count: 0,\n  inc() {\n    this.count++;\n    return this;\n  },\n  show() {\n    console.log(\"Count:\", this.count);\n  }\n};\n\ncounter.inc();\ncounter.inc().inc();\ncounter.show();",
+          "caption": "Output:\nCount: 3"
+        },
+        {
+          "type": "p",
+          "text": "`inc` returns `this`, which is the object itself, so calls can be chained: `counter.inc().inc()`."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not use an arrow function as a method. Arrow functions do not have their own `this`, so `this.count` would not point at the object. Use the shorthand method form."
+        },
+        {
+          "type": "p",
+          "text": "The value of `this` is decided by **how** a function is called. `counter.show()` has `counter` before the dot, so `this` is `counter`. If you copy the method into a plain variable and call it with no object, `this` is lost."
+        }
+      ]
+    },
+    {
+      "heading": "Looking inside an object",
+      "body": [
+        {
+          "type": "p",
+          "text": "These helpers turn an object into arrays so you can loop over it, and back again."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`Object.keys(obj)` gives an array of the keys.",
+            "`Object.values(obj)` gives an array of the values.",
+            "`Object.entries(obj)` gives an array of [key, value] pairs.",
+            "`Object.fromEntries(pairs)` builds an object from an array of pairs. It is the reverse of entries.",
+            "`Object.assign(target, ...sources)` copies the properties of the sources into the target."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "const prices = { tea: 2, cake: 5, milk: 3 };\nconsole.log(Object.keys(prices));\nconsole.log(Object.values(prices));\nconst doubled = Object.fromEntries(\n  Object.entries(prices).map(pair => [pair[0], pair[1] * 2])\n);\nconsole.log(doubled);\nconsole.log(\"toString\" in prices, Object.hasOwn(prices, \"toString\"));",
+          "caption": "Output:\n[ 'tea', 'cake', 'milk' ]\n[ 2, 5, 3 ]\n{ tea: 4, cake: 10, milk: 6 }\ntrue false"
+        },
+        {
+          "type": "p",
+          "text": "To test whether a key exists, you have two choices. The `in` operator also finds inherited properties such as `toString`. `Object.hasOwn(obj, key)` checks only the object itself, so it is usually the one you want."
+        },
+        {
+          "type": "p",
+          "text": "`delete obj.key` removes a property. Reading a missing key gives `undefined`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "There is also a `for...in` loop that visits the keys: `for (const key in obj)`. It works, but it can also visit inherited keys. Looping over `Object.entries(obj)` with `for...of` is clearer and safer, and it gives you the value too."
+        }
+      ]
+    },
+    {
+      "heading": "References and copies",
+      "body": [
+        {
+          "type": "p",
+          "text": "Numbers, strings and booleans are copied when you assign them. Objects are not. A variable holding an object holds a **reference**, like an address. Assigning it to another variable copies the address, not the object."
+        },
+        {
+          "type": "p",
+          "text": "To make a real copy you have two tools. A **shallow copy** (`Object.assign({}, obj)`) copies the top level only, so nested objects are still shared. `structuredClone(obj)` makes a **deep copy**, including everything nested."
+        },
+        {
+          "type": "code",
+          "code": "const a = { name: \"Mia\", tags: [\"x\"] };\nconst alias = a;\nconst shallow = Object.assign({}, a);\nconst deep = structuredClone(a);\n\na.name = \"Leo\";\na.tags.push(\"y\");\n\nconsole.log(alias.name);\nconsole.log(shallow.name, shallow.tags);\nconsole.log(deep.name, deep.tags);",
+          "caption": "Output:\nLeo\nMia [ 'x', 'y' ]\nMia [ 'x' ]"
+        },
+        {
+          "type": "p",
+          "text": "Read the output carefully. `alias` is the same object, so it sees both changes. `shallow` kept its own name but shares the tags array. `deep` is fully separate."
+        },
+        {
+          "type": "p",
+          "text": "Two objects are only equal with `===` when they are the very same object. Two separate objects with the same contents are not equal."
+        }
+      ]
+    },
+    {
+      "heading": "Freezing an object",
+      "body": [
+        {
+          "type": "p",
+          "text": "`const` does not stop an object from changing. `Object.freeze` does: a frozen object cannot get new properties, lose properties or have values changed at its top level."
+        },
+        {
+          "type": "code",
+          "code": "const config = Object.freeze({ mode: \"dark\", size: 3 });\nconsole.log(Object.isFrozen(config));\nconst changed = Object.assign({}, config, { size: 4 });\nconsole.log(changed);\nconsole.log(config);",
+          "caption": "Output:\ntrue\n{ mode: 'dark', size: 4 }\n{ mode: 'dark', size: 3 }"
+        },
+        {
+          "type": "p",
+          "text": "Freezing is **shallow**. An array or object nested inside a frozen object can still change. To change a frozen object, make a new object from it, as shown above."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "In strict mode, assigning to a frozen object throws an error. Otherwise the change is silently ignored. Either way the value does not change."
+        }
+      ]
+    },
+    {
+      "heading": "Optional chaining on nested data",
+      "body": [
+        {
+          "type": "p",
+          "text": "Real data is often nested, and some parts may be missing. Reading a property of `undefined` crashes the program. The **optional chaining** operator `?.` stops and gives `undefined` when the part before it is `null` or `undefined`."
+        },
+        {
+          "type": "code",
+          "code": "const user = { name: \"Mia\", address: { city: \"Oslo\" } };\nconsole.log(user.address.city);\nconsole.log(user.profile?.email);\nconsole.log(user.address?.zip ?? \"no zip\");\nconsole.log(user.getName?.());",
+          "caption": "Output:\nOslo\nundefined\nno zip\nundefined"
+        },
+        {
+          "type": "p",
+          "text": "`user.profile.email` would crash, because `profile` is missing. With `?.` you get `undefined`. Combine it with `??` to give a default. You can also use `?.()` to call a method only if it exists."
+        }
+      ]
+    },
+    {
+      "heading": "Objects as dictionaries",
+      "body": [
+        {
+          "type": "p",
+          "text": "An object that maps keys to values, such as word to count, is often called a **dictionary**. Counting is the classic job for it: use each item as a key and keep a number as the value."
+        },
+        {
+          "type": "code",
+          "code": "const text = \"red blue red green red blue\";\nconst counts = {};\nfor (const word of text.split(\" \")) {\n  counts[word] = (counts[word] ?? 0) + 1;\n}\nconsole.log(counts);",
+          "caption": "Output:\n{ red: 3, blue: 2, green: 1 }"
+        },
+        {
+          "type": "p",
+          "text": "The first time a word is seen, `counts[word]` is `undefined`, so `?? 0` supplies a starting value of 0. Then we add 1. Brackets are needed because the key is stored in a variable."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use `Object.entries(counts)` to loop over the result, for example to find the word with the highest count."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js2-t3-e1",
+      "title": "Shortcuts and computed keys",
+      "description": "Build an object from variables and a computed key.",
+      "code": "const name = \"Mia\";\nconst age = 12;\nconst field = \"score\";\nconst user = { name, age, [field]: 90 };\nconsole.log(user);\nconsole.log(user[field]);",
+      "runnable": true,
+      "expectedOutput": "{ name: 'Mia', age: 12, score: 90 }\n90",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Three variables. field holds the text \"score\"."
+        },
+        {
+          "lines": "4",
+          "text": "name and age use the shorthand. [field] uses the value of field as the key."
+        },
+        {
+          "lines": "5",
+          "text": "Printing the object shows all three properties."
+        },
+        {
+          "lines": "6",
+          "text": "Bracket notation reads the key stored in field."
+        }
+      ]
+    },
+    {
+      "id": "js2-t3-e2",
+      "title": "A method that uses this",
+      "description": "A counter object whose methods change and read its own data.",
+      "code": "const counter = {\n  count: 0,\n  inc() {\n    this.count++;\n    return this;\n  },\n  show() {\n    console.log(\"Count:\", this.count);\n  }\n};\ncounter.inc();\ncounter.inc().inc();\ncounter.show();",
+      "runnable": true,
+      "expectedOutput": "Count: 3",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "The object starts with count set to 0."
+        },
+        {
+          "lines": "3-6",
+          "text": "inc adds one to this.count and returns the object so calls can be chained."
+        },
+        {
+          "lines": "7-9",
+          "text": "show prints the current count."
+        },
+        {
+          "lines": "11",
+          "text": "The first call adds 1."
+        },
+        {
+          "lines": "12",
+          "text": "Chained calls add 2 more."
+        },
+        {
+          "lines": "13",
+          "text": "show prints Count: 3."
+        }
+      ]
+    },
+    {
+      "id": "js2-t3-e3",
+      "title": "Keys, values, entries and fromEntries",
+      "description": "Inspect an object, build a new one and test for keys.",
+      "code": "const prices = { tea: 2, cake: 5, milk: 3 };\nconsole.log(Object.keys(prices));\nconsole.log(Object.values(prices));\nconst doubled = Object.fromEntries(\n  Object.entries(prices).map(pair => [pair[0], pair[1] * 2])\n);\nconsole.log(doubled);\nconsole.log(\"toString\" in prices, Object.hasOwn(prices, \"toString\"));",
+      "runnable": true,
+      "expectedOutput": "[ 'tea', 'cake', 'milk' ]\n[ 2, 5, 3 ]\n{ tea: 4, cake: 10, milk: 6 }\ntrue false",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "The keys and the values as arrays."
+        },
+        {
+          "lines": "4-6",
+          "text": "entries gives pairs, map doubles each price and fromEntries turns the pairs back into an object."
+        },
+        {
+          "lines": "7",
+          "text": "The new object has doubled prices. The old one is unchanged."
+        },
+        {
+          "lines": "8",
+          "text": "in finds the inherited toString. hasOwn does not."
+        }
+      ]
+    },
+    {
+      "id": "js2-t3-e4",
+      "title": "Reference, shallow copy, deep copy",
+      "description": "See which variables share data with the original.",
+      "code": "const a = { name: \"Mia\", tags: [\"x\"] };\nconst alias = a;\nconst shallow = Object.assign({}, a);\nconst deep = structuredClone(a);\na.name = \"Leo\";\na.tags.push(\"y\");\nconsole.log(alias.name);\nconsole.log(shallow.name, shallow.tags);\nconsole.log(deep.name, deep.tags);",
+      "runnable": true,
+      "expectedOutput": "Leo\nMia [ 'x', 'y' ]\nMia [ 'x' ]",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "alias points at the same object as a."
+        },
+        {
+          "lines": "3-4",
+          "text": "shallow copies the top level. deep copies everything."
+        },
+        {
+          "lines": "5-6",
+          "text": "Change the name, and add a tag to the nested array."
+        },
+        {
+          "lines": "7",
+          "text": "alias sees the new name, because it is the same object."
+        },
+        {
+          "lines": "8",
+          "text": "shallow keeps the old name, but its tags array is shared with a."
+        },
+        {
+          "lines": "9",
+          "text": "deep is completely independent."
+        }
+      ]
+    },
+    {
+      "id": "js2-t3-e5",
+      "title": "Safe reading with ?.",
+      "description": "Read nested data that might be missing.",
+      "code": "const user = { name: \"Mia\", address: { city: \"Oslo\" } };\nconsole.log(user.address.city);\nconsole.log(user.profile?.email);\nconsole.log(user.address?.zip ?? \"no zip\");\nconsole.log(user.getName?.());",
+      "runnable": true,
+      "expectedOutput": "Oslo\nundefined\nno zip\nundefined",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "A normal read of data that exists."
+        },
+        {
+          "lines": "3",
+          "text": "profile is missing, so ?. stops and the result is undefined instead of a crash."
+        },
+        {
+          "lines": "4",
+          "text": "zip is missing, so ?? gives the default text."
+        },
+        {
+          "lines": "5",
+          "text": "?.() only calls the method if it exists."
+        }
+      ]
+    },
+    {
+      "id": "js2-t3-e6",
+      "title": "Count words from input",
+      "description": "Use an object as a dictionary of word counts.",
+      "code": "const text = prompt(\"Words: \");\nconst counts = {};\nfor (const word of text.split(\" \")) {\n  counts[word] = (counts[word] ?? 0) + 1;\n}\nconsole.log(counts);",
+      "runnable": true,
+      "expectedOutput": "Words: { red: 3, blue: 2, green: 1 }",
+      "stdin": "red blue red green red blue\n",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Read one line of words."
+        },
+        {
+          "lines": "2",
+          "text": "An empty object is the dictionary."
+        },
+        {
+          "lines": "3-5",
+          "text": "For each word, start at 0 if it is new, then add 1."
+        },
+        {
+          "lines": "6",
+          "text": "Print the finished counts."
+        }
+      ]
+    },
+    {
+      "id": "js2-t3-e7",
+      "title": "Freeze and update",
+      "description": "A frozen settings object and a changed copy.",
+      "code": "const config = Object.freeze({ mode: \"dark\", size: 3 });\nconsole.log(Object.isFrozen(config));\nconst changed = Object.assign({}, config, { size: 4 });\nconsole.log(changed);\nconsole.log(config);",
+      "runnable": true,
+      "expectedOutput": "true\n{ mode: 'dark', size: 4 }\n{ mode: 'dark', size: 3 }",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "freeze locks the top level of the object."
+        },
+        {
+          "lines": "2",
+          "text": "isFrozen confirms it."
+        },
+        {
+          "lines": "3",
+          "text": "Instead of changing config, build a new object with a different size."
+        },
+        {
+          "lines": "4-5",
+          "text": "The copy has the new size. The original is untouched."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using an arrow function as a method",
+      "wrong": "const user = {\n  name: \"Mia\",\n  hi: () => console.log(this.name)   // this is not user\n};",
+      "fix": "const user = {\n  name: \"Mia\",\n  hi() {\n    console.log(this.name);\n  }\n};",
+      "explanation": "Arrow functions do not have their own this. Use the shorthand method form when a method needs this."
+    },
+    {
+      "title": "Thinking assignment copies an object",
+      "wrong": "const a = { n: 1 };\nconst b = a;\nb.n = 2;\nconsole.log(a.n);   // 2, surprise",
+      "fix": "const a = { n: 1 };\nconst b = Object.assign({}, a);\nb.n = 2;\nconsole.log(a.n);   // 1",
+      "explanation": "b = a copies the reference, so both names point at one object. Make a copy when you need a separate object."
+    },
+    {
+      "title": "Trusting a shallow copy with nested data",
+      "wrong": "const a = { list: [1] };\nconst b = Object.assign({}, a);\nb.list.push(2);\nconsole.log(a.list);   // [ 1, 2 ]",
+      "fix": "const a = { list: [1] };\nconst b = structuredClone(a);\nb.list.push(2);\nconsole.log(a.list);   // [ 1 ]",
+      "explanation": "A shallow copy shares nested arrays and objects. structuredClone copies them as well."
+    },
+    {
+      "title": "Reading deeper into a missing property",
+      "wrong": "const user = { name: \"Mia\" };\nconsole.log(user.address.city);   // TypeError",
+      "fix": "const user = { name: \"Mia\" };\nconsole.log(user.address?.city);   // undefined",
+      "explanation": "user.address is undefined, and reading a property of undefined crashes. Optional chaining stops safely."
+    },
+    {
+      "title": "Looping over an object with for...of",
+      "wrong": "const stock = { apples: 5 };\nfor (const x of stock) {   // TypeError\n  console.log(x);\n}",
+      "fix": "const stock = { apples: 5 };\nfor (const [key, value] of Object.entries(stock)) {\n  console.log(key, value);\n}",
+      "explanation": "A plain object is not iterable. Turn it into an array with Object.keys, values or entries first."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js2-t3-x1",
+      "title": "Build with shortcuts",
+      "prompt": "Using shorthand properties, create `book` from the variables `title` and `pages`, add a computed key from `field` (value `\"year\"`) set to 1965, and print the object.",
+      "starterCode": "const title = \"Dune\";\nconst pages = 412;\nconst field = \"year\";\n// build book and print it\n",
+      "expectedOutput": "{ title: 'Dune', pages: 412, year: 1965 }",
+      "hint": "Write { title, pages, [field]: 1965 } and pass the result to console.log.",
+      "solution": "const title = \"Dune\";\nconst pages = 412;\nconst field = \"year\";\nconst book = { title, pages, [field]: 1965 };\nconsole.log(book);"
+    },
+    {
+      "id": "js2-t3-x2",
+      "title": "Count the letters",
+      "prompt": "Count how many times each letter appears in the word and print the counts object.",
+      "starterCode": "const word = \"banana\";\nconst counts = {};\n// count the letters, then print counts\n",
+      "expectedOutput": "{ b: 1, a: 3, n: 2 }",
+      "hint": "Loop with for...of over the word and use counts[ch] = (counts[ch] ?? 0) + 1.",
+      "solution": "const word = \"banana\";\nconst counts = {};\nfor (const ch of word) {\n  counts[ch] = (counts[ch] ?? 0) + 1;\n}\nconsole.log(counts);"
+    },
+    {
+      "id": "js2-t3-x3",
+      "title": "Cheap items only",
+      "prompt": "Build a new object that keeps only the items from `prices` that cost 3 or less, and print it with JSON.stringify.",
+      "starterCode": "const prices = { tea: 2, cake: 5, milk: 3, steak: 20 };\n// filter with entries and fromEntries, then print\n",
+      "expectedOutput": "{\"tea\":2,\"milk\":3}",
+      "hint": "Use Object.entries(prices).filter(pair => pair[1] <= 3) and wrap it in Object.fromEntries.",
+      "solution": "const prices = { tea: 2, cake: 5, milk: 3, steak: 20 };\nconst cheap = Object.fromEntries(\n  Object.entries(prices).filter(pair => pair[1] <= 3)\n);\nconsole.log(JSON.stringify(cheap));"
+    },
+    {
+      "id": "js2-t3-x4",
+      "title": "Safe city",
+      "prompt": "The `users` array may contain users without an address. Print the city of the second user, or \"unknown\" if there is none.",
+      "starterCode": "const users = [\n  { name: \"Mia\", address: { city: \"Oslo\" } },\n  { name: \"Leo\" }\n];\n// print the second user's city, or \"unknown\"\n",
+      "expectedOutput": "unknown",
+      "hint": "Use ?. after address, then ?? \"unknown\" for the default.",
+      "solution": "const users = [\n  { name: \"Mia\", address: { city: \"Oslo\" } },\n  { name: \"Leo\" }\n];\nconsole.log(users[1].address?.city ?? \"unknown\");"
+    }
+  ],
+  "summaryPoints": [
+    "Shorthand properties ({ name }), computed keys ({ [key]: value }) and shorthand methods (hi() { }) make objects short to write.",
+    "Inside a method, this is the object the method was called on. Do not use arrow functions as methods.",
+    "Object.keys, values and entries turn an object into arrays, Object.fromEntries goes back, and Object.hasOwn checks for a key.",
+    "Objects are shared by reference. Object.assign({}, obj) makes a shallow copy and structuredClone(obj) a deep copy.",
+    "Object.freeze locks the top level of an object, but not nested objects.",
+    "Use ?. to read nested data safely, and an object with counts[key] = (counts[key] ?? 0) + 1 to count things."
+  ],
+  "nextStep": "Next you will learn destructuring, spread and rest. They give you short and clear ways to pull values out of objects and arrays, and to copy or combine them without changing the originals.",
+  "quiz": [
+    {
+      "id": "js2-t3-q1",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const p = { name: \"Mia\", age: 12 };\nconsole.log(p.age);",
+      "options": [
+        "name",
+        "Mia",
+        "12",
+        "undefined"
+      ],
+      "answer": 2,
+      "explanation": "p.age reads the value stored under the key age, which is 12.",
+      "verified": true
+    },
+    {
+      "id": "js2-t3-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const k = \"x\";\nconst o = { [k]: 1, y: 2 };\nconsole.log(o);",
+      "options": [
+        "{ x: 1, y: 2 }",
+        "{ k: 1, y: 2 }",
+        "{ x: 1 }",
+        "{ [k]: 1, y: 2 }"
+      ],
+      "answer": 0,
+      "explanation": "Square brackets in an object literal use the value of k, which is \"x\", as the key.",
+      "verified": true
+    },
+    {
+      "id": "js2-t3-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(Object.keys({ a: 1, b: 2 }));",
+      "options": [
+        "[ 1, 2 ]",
+        "[ 'a', 'b' ]",
+        "[ 'a', 1, 'b', 2 ]",
+        "2"
+      ],
+      "answer": 1,
+      "explanation": "Object.keys gives an array of the property names.",
+      "verified": true
+    },
+    {
+      "id": "js2-t3-q4",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(Object.entries({ a: 1 }));",
+      "options": [
+        "[ 'a', 1 ]",
+        "{ a: 1 }",
+        "[ 'a' ]",
+        "[ [ 'a', 1 ] ]"
+      ],
+      "answer": 3,
+      "explanation": "entries gives an array of [key, value] pairs, so one pair inside an outer array.",
+      "verified": true
+    },
+    {
+      "id": "js2-t3-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const c = {\n  n: 2,\n  double() {\n    return this.n * 2;\n  }\n};\nconsole.log(c.double());",
+      "options": [
+        "2",
+        "4",
+        "undefined",
+        "NaN"
+      ],
+      "answer": 1,
+      "explanation": "Called as c.double(), this is c, so this.n is 2 and the result is 4.",
+      "verified": true
+    },
+    {
+      "id": "js2-t3-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const a = { n: 1 };\nconst b = a;\nb.n = 2;\nconsole.log(a.n);",
+      "options": [
+        "1",
+        "undefined",
+        "3",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "a and b point to the same object, so a change through b shows up through a.",
+      "verified": true
+    },
+    {
+      "id": "js2-t3-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const a = { x: 1 };\nconst b = Object.assign({}, a, { y: 2 });\nconsole.log(a, b);",
+      "options": [
+        "{ x: 1, y: 2 } { x: 1, y: 2 }",
+        "{ x: 1 } { y: 2 }",
+        "{ x: 1 } { x: 1, y: 2 }",
+        "{ x: 1 } { x: 1 }"
+      ],
+      "answer": 2,
+      "explanation": "Object.assign copies into the empty object, so a is untouched and b gets x and y.",
+      "verified": true
+    },
+    {
+      "id": "js2-t3-q8",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const a = { t: [1] };\nconst b = Object.assign({}, a);\nb.t.push(2);\nconsole.log(a.t);",
+      "options": [
+        "[ 1, 2 ]",
+        "[ 1 ]",
+        "[ 2 ]",
+        "[]"
+      ],
+      "answer": 0,
+      "explanation": "The copy is shallow. a.t and b.t are the same array, so the push is visible in both.",
+      "verified": true
+    },
+    {
+      "id": "js2-t3-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const a = { t: [1] };\nconst b = structuredClone(a);\nb.t.push(2);\nconsole.log(a.t);",
+      "options": [
+        "[ 1, 2 ]",
+        "[ 1 ]",
+        "[ 2 ]",
+        "[]"
+      ],
+      "answer": 1,
+      "explanation": "structuredClone copies nested data too, so the array in a is not changed.",
+      "verified": true
+    },
+    {
+      "id": "js2-t3-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(\"toString\" in {}, Object.hasOwn({}, \"toString\"));",
+      "options": [
+        "false false",
+        "true true",
+        "true false",
+        "false true"
+      ],
+      "answer": 2,
+      "explanation": "The in operator also finds inherited properties like toString. Object.hasOwn only checks the object itself.",
+      "verified": true
+    },
+    {
+      "id": "js2-t3-q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const c = {};\nfor (const ch of \"aab\") {\n  c[ch] = (c[ch] ?? 0) + 1;\n}\nconsole.log(c);",
+      "options": [
+        "{ a: 1, b: 1 }",
+        "{ aab: 3 }",
+        "{ a: 2 }",
+        "{ a: 2, b: 1 }"
+      ],
+      "answer": 3,
+      "explanation": "Each letter is a key. A missing key counts as 0 and then goes up by one.",
+      "verified": true
+    },
+    {
+      "id": "js2-t3-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const u = { a: null };\nconsole.log(u?.a?.b, u.a?.b);",
+      "options": [
+        "undefined undefined",
+        "null undefined",
+        "undefined null",
+        "It crashes"
+      ],
+      "answer": 0,
+      "explanation": "Optional chaining stops at null or undefined and gives undefined instead of an error.",
+      "verified": true
+    },
+    {
+      "id": "js2-t3-q13",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What do we call a function stored as a property of an object?",
+      "options": [
+        "A key",
+        "A method",
+        "A literal",
+        "A getter only"
+      ],
+      "answer": 1,
+      "explanation": "A function that lives on an object is called a method, and it is called like obj.method()."
+    },
+    {
+      "id": "js2-t3-q14",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does Object.freeze(obj) do?",
+      "options": [
+        "It deep-freezes every nested object too",
+        "It copies the object",
+        "It deletes all properties",
+        "It stops changes to the top level properties, but not to nested objects"
+      ],
+      "answer": 3,
+      "explanation": "freeze is shallow. Nested objects and arrays inside can still be changed."
+    },
+    {
+      "id": "js2-t3-q15",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does c.get() print undefined?",
+      "code": "const c = {\n  n: 1,\n  get: () => this.n\n};\nconsole.log(c.get());",
+      "options": [
+        "The key n is private",
+        "Arrow functions need return",
+        "An arrow function does not get its own this, so this is not c",
+        "Methods cannot read properties"
+      ],
+      "answer": 2,
+      "explanation": "Write get() { return this.n; } as a shorthand method so that this is the object."
+    },
+    {
+      "id": "js2-t3-q16",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code crashes. Why?",
+      "code": "const stock = { apples: 5 };\nfor (const item of stock) {\n  console.log(item);\n}",
+      "options": [
+        "A plain object is not iterable, so for...of cannot loop over it",
+        "apples must be a string",
+        "const cannot be used in for loops",
+        "stock needs to be an array of length 1"
+      ],
+      "answer": 0,
+      "explanation": "Loop over Object.keys(stock), Object.values(stock) or Object.entries(stock) instead, or use for...in."
+    },
+    {
+      "id": "js2-t3-q17",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which line removes the property age from the object user?",
+      "options": [
+        "user.age = delete;",
+        "delete user.age;",
+        "user.remove(\"age\");",
+        "user.age.delete();"
+      ],
+      "answer": 1,
+      "explanation": "The delete keyword removes a property from an object."
+    },
+    {
+      "id": "js2-t3-q18",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which line makes a fully independent copy of data, including nested objects?",
+      "options": [
+        "const copy = data;",
+        "const copy = Object.assign({}, data);",
+        "const copy = structuredClone(data);",
+        "const copy = Object.keys(data);"
+      ],
+      "answer": 2,
+      "explanation": "structuredClone copies nested values. A plain assignment shares the object, and Object.assign is only shallow."
+    },
+    {
+      "id": "js2-t3-q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "words is an array of strings and counts is {}. Which line safely adds one to the count of a word?",
+      "options": [
+        "counts[word] = (counts[word] ?? 0) + 1;",
+        "counts.word++;",
+        "counts[word]++;",
+        "counts.push(word);"
+      ],
+      "answer": 0,
+      "explanation": "A missing key is undefined, so give it a start value of 0 with ?? before adding 1."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "method",
+      "definition": "A function stored as a property of an object.",
+      "example": "const o = { hi() { } };",
+      "category": "Syntax"
+    },
+    {
+      "term": "this",
+      "definition": "Inside a method, the object the method was called on.",
+      "example": "this.count++",
+      "category": "Syntax"
+    },
+    {
+      "term": "shorthand property",
+      "definition": "Writing a variable name once to create a key of the same name.",
+      "example": "{ name, age }",
+      "category": "Syntax"
+    },
+    {
+      "term": "computed key",
+      "definition": "A key built from an expression in square brackets.",
+      "example": "{ [field]: 1 }",
+      "category": "Syntax"
+    },
+    {
+      "term": "Object.keys",
+      "definition": "Gives an array of an object's keys.",
+      "example": "Object.keys(o)",
+      "category": "Collections"
+    },
+    {
+      "term": "Object.values",
+      "definition": "Gives an array of an object's values.",
+      "example": "Object.values(o)",
+      "category": "Collections"
+    },
+    {
+      "term": "Object.fromEntries",
+      "definition": "Builds an object from an array of [key, value] pairs.",
+      "example": "Object.fromEntries(pairs)",
+      "category": "Collections"
+    },
+    {
+      "term": "Object.assign",
+      "definition": "Copies properties from source objects into a target object.",
+      "example": "Object.assign({}, a, b)",
+      "category": "Collections"
+    },
+    {
+      "term": "Object.hasOwn",
+      "definition": "Tells whether an object has its own property with the given key.",
+      "example": "Object.hasOwn(o, \"id\")",
+      "category": "Collections"
+    },
+    {
+      "term": "reference",
+      "definition": "The address of an object. Assigning an object copies the reference, not the object.",
+      "example": "const b = a;",
+      "category": "Collections"
+    },
+    {
+      "term": "shallow copy",
+      "definition": "A copy of the top level only. Nested objects are still shared.",
+      "example": "Object.assign({}, o)",
+      "category": "Collections"
+    },
+    {
+      "term": "deep copy",
+      "definition": "A copy that also copies everything nested inside.",
+      "example": "structuredClone(o)",
+      "category": "Collections"
+    },
+    {
+      "term": "Object.freeze",
+      "definition": "Locks the top level of an object so it cannot change.",
+      "example": "Object.freeze(o)",
+      "category": "Collections"
+    },
+    {
+      "term": "optional chaining",
+      "definition": "The ?. operator, which gives undefined instead of an error when a part is missing.",
+      "example": "user.address?.city",
+      "category": "Syntax"
+    },
+    {
+      "term": "dictionary",
+      "definition": "An object used to map keys to values, such as word to count.",
+      "example": "counts[word] = 1",
+      "category": "Collections"
+    }
+  ]
+}

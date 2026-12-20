@@ -51,10 +51,17 @@ export function search(query: string, topics: Topic[], glossary: GlossaryItem[],
   }
   for (const g of glossary) {
     const inTerm = weight(g.term, ws);
-    const inDef = inTerm ? 0 : weight(`${g.definition} ${g.example ?? ''}`, ws);
+    const inDef = inTerm ? 0 : weight(`${g.definition} ${g.explanation ?? ''} ${g.example ?? ''}`, ws);
     if (inTerm || inDef) {
       const exact = g.term.toLowerCase() === query.trim().toLowerCase();
-      hits.push({ kind: 'glossary', id: `${g.topicId}:${g.term}`, title: g.term, detail: g.definition, to: `/glossary?q=${encodeURIComponent(g.term)}`, score: exact ? 150 : inTerm ? 80 + inTerm : 10 + inDef });
+      hits.push({
+        kind: 'glossary',
+        id: `${g.courseId}:${g.topicId ?? 'general'}:${g.term}`,
+        title: g.term,
+        detail: g.definition,
+        to: `/glossary?course=${g.courseId}&q=${encodeURIComponent(g.term)}`,
+        score: exact ? 150 : inTerm ? 80 + inTerm : 10 + inDef,
+      });
     }
   }
   for (const p of projects) {

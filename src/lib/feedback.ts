@@ -1,7 +1,7 @@
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { firebase, modeInfo } from './firebase';
 
-export const FEEDBACK_CATEGORIES = ['General', 'Lessons', 'Quizzes', 'Java editor', 'Design and look', 'Class resources', 'Bug report', 'New idea'] as const;
+export const FEEDBACK_CATEGORIES = ['General', 'Lessons', 'Quizzes', 'Code Editor', 'Design and look', 'Resources', 'Bug report', 'Support request', 'Feature suggestion'] as const;
 export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number];
 export const MAX_MESSAGE = 1000;
 
@@ -31,6 +31,17 @@ export async function submitFeedback(f: FeedbackInput, user: { uid: string; name
   const clean = { rating: f.rating, category: f.category, message: f.message.trim() };
   if (feedbackGoesToCloud) {
     await addDoc(collection(firebase().db, 'feedback'), { ...clean, uid: user.uid, name: user.name.slice(0, 40), createdAt: serverTimestamp() });
+    if (clean.category === 'Bug report' || clean.category === 'Support request' || clean.category === 'Feature suggestion') {
+      await addDoc(collection(firebase().db, 'supportRequests'), {
+        uid: user.uid,
+        name: user.name.slice(0, 40),
+        category: clean.category,
+        message: clean.message,
+        rating: clean.rating,
+        status: 'Pending',
+        createdAt: serverTimestamp(),
+      });
+    }
   }
   rememberMine(clean);
 }

@@ -4,14 +4,14 @@ import { interpretResult, normalizeOutput, pickCompiler, prepareForWandbox } fro
 import { currentStreak, dayKey, withActiveDay, emptyProgress, averagePercent } from './progress';
 import { search } from './search';
 import { newlyEarned } from './achievements';
-import { GLOSSARY, PROJECTS, TOPICS } from '../content';
+import { ALL_GLOSSARY, ALL_TOPICS, GLOSSARY, PROJECTS, TOPICS } from '../content';
 import { OUTLINE } from '../content/curriculum';
 import { validateSignUp } from './auth';
 
 describe('quiz scoring and shuffling', () => {
   it('keeps the correct answer after shuffling, for every question in the curriculum', () => {
     const rng = mulberry32(42);
-    for (const t of TOPICS) {
+    for (const t of ALL_TOPICS) {
       for (const q of t.quiz) {
         const shown = present(q, rng);
         expect(shown.options[shown.correct]).toBe(q.options[q.answer]);
@@ -92,7 +92,7 @@ describe('Java runner result handling', () => {
 });
 
 describe('progress, streaks and achievements', () => {
-  const noon = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12).getTime();
+  const noon = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d, 12);
   it('counts consecutive active days ending today or yesterday', () => {
     const days = ['2026-03-01', '2026-03-02', '2026-03-03'];
     expect(currentStreak(days, noon(2026, 3, 3))).toBe(3);
@@ -126,6 +126,11 @@ describe('search', () => {
   it('ranks an exact lesson title match first', () => {
     const t = TOPICS.find((x) => x.id === 'l1-t6');
     if (t) expect(search('Arrays and Strings', TOPICS, GLOSSARY, PROJECTS)[0].to).toBe('/lesson/l1-t6');
+  });
+  it('searches lessons and glossary terms in the added course collections', () => {
+    const hits = search('goroutine', ALL_TOPICS, ALL_GLOSSARY, PROJECTS);
+    expect(hits.some((hit) => hit.to === '/lesson/go3-t1')).toBe(true);
+    expect(hits.some((hit) => hit.to.startsWith('/glossary?course=go&'))).toBe(true);
   });
 });
 

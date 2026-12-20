@@ -47,6 +47,8 @@ export interface Exercise {
   title: string;
   prompt: string;
   starterCode: string;
+  /** false for courses without an in-browser executor; learners self-assess the practical task. */
+  interactive?: boolean;
   stdin?: string;
   /** Output the learner's program must print. The validator runs `solution` to confirm it. */
   expectedOutput: string;
@@ -72,18 +74,25 @@ export interface Question {
    * the correct option must equal the real output (lines joined with "\n").
    */
   verified?: boolean;
+  /** Input fed to the program when the answer was verified (Python lessons). */
+  stdin?: string;
 }
 
 export interface GlossaryEntry {
   term: string;
   definition: string;
+  explanation?: string;
   example?: string;
   related?: string[];
   category: 'Syntax' | 'Types' | 'Control flow' | 'Methods' | 'OOP' | 'Collections' | 'Exceptions' | 'I/O' | 'Concurrency' | 'JVM' | 'Tooling' | 'Data access' | 'Web' | 'Design' | 'Algorithms' | 'Language features';
 }
 
+export type Lang = 'java' | 'python' | 'javascript' | 'cpp' | 'mysql' | 'csharp' | 'kotlin' | 'go';
+
 export interface Topic {
-  id: string; // "l1-t1"
+  id: string; // Course prefix, level and topic, e.g. "l1-t1" or "py1-t1"
+  /** Left out for Java lessons. */
+  language?: Lang;
   level: 1 | 2 | 3 | 4 | 5 | 6;
   order: number; // 1-based within the level
   title: string;

@@ -1,0 +1,750 @@
+{
+  "id": "py6-t2",
+  "language": "python",
+  "level": 6,
+  "order": 2,
+  "title": "Algorithms and complexity in Python",
+  "summary": "Understand Big-O by counting steps, then compare searches, sorts, recursion and sets in real Python programs.",
+  "minutes": 50,
+  "objectives": [
+    "Explain Big-O notation and tell O(1), O(log n), O(n) and O(n^2) apart by counting steps.",
+    "Compare linear search and binary search by counting comparisons.",
+    "Write bubble sort and explain why sorted() is the better choice.",
+    "Compare recursive, memoized and iterative Fibonacci using functools.cache.",
+    "Use sets and dictionaries to make membership checks fast.",
+    "Describe the space vs time trade-off."
+  ],
+  "intro": [
+    "Writing a program that works is the first goal. Writing one that still works quickly when the data grows from 10 items to a million is the next. That is what algorithms and complexity are about.",
+    "In this lesson you will not measure time, because that changes from one computer to another. You will **count operations** instead and watch how the counts grow. With that, you will compare searching and sorting methods, see why plain recursion can be slow, and learn how sets, dictionaries and caches trade memory for speed."
+  ],
+  "sections": [
+    {
+      "heading": "Big-O: how work grows",
+      "body": [
+        {
+          "type": "p",
+          "text": "Two programs can both give the right answer, but one can be thousands of times faster. **Big-O notation** is a way to describe how the amount of work grows when the input gets bigger. We write it as `O(...)` and say it like \"order of\"."
+        },
+        {
+          "type": "p",
+          "text": "Measuring seconds is unreliable, because every computer is different. So in this lesson we **count operations** instead: how many loop steps, comparisons or calls a program makes. Counts are the same on every computer, every time."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Big-O",
+            "Name",
+            "Plain meaning",
+            "Example"
+          ],
+          "rows": [
+            [
+              "O(1)",
+              "constant",
+              "Same work for any size",
+              "Reading `items[0]`, a dict lookup"
+            ],
+            [
+              "O(log n)",
+              "logarithmic",
+              "Work grows very slowly: doubling the input adds one step",
+              "Binary search"
+            ],
+            [
+              "O(n)",
+              "linear",
+              "Work grows in step with the size",
+              "A loop over a list, `sum(items)`"
+            ],
+            [
+              "O(n^2)",
+              "quadratic",
+              "Double the size and the work becomes four times as much",
+              "A loop inside a loop, bubble sort"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Big-O ignores small details. A loop that does 3 things per item and a loop that does 1 thing per item are both O(n). What matters is the **shape** of the growth. Look at the counts when `n` grows from 10 to 1000:"
+        },
+        {
+          "type": "code",
+          "code": "def constant(items):\n    steps = 1\n    first = items[0]\n    return steps\n\ndef linear(items):\n    steps = 0\n    for x in items:\n        steps += 1\n    return steps\n\ndef quadratic(items):\n    steps = 0\n    for a in items:\n        for b in items:\n            steps += 1\n    return steps\n\ndef logarithmic(n):\n    steps = 0\n    while n > 1:\n        n = n // 2\n        steps += 1\n    return steps\n\nfor n in [10, 100, 1000]:\n    items = list(range(n))\n    print(n, constant(items), linear(items), quadratic(items), logarithmic(n))",
+          "caption": "Output:\n10 1 10 100 3\n100 1 100 10000 6\n1000 1 1000 1000000 9"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Read the output columns as n, O(1), O(n), O(n^2), O(log n). When n grew 100 times, the O(n) count grew 100 times, the O(n^2) count grew 10000 times and the O(log n) count only went from 3 to 9."
+        }
+      ]
+    },
+    {
+      "heading": "Searching: linear vs binary",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Linear search** checks items one at a time until it finds the target. It works on any list but may need to look at all n items, so it is O(n)."
+        },
+        {
+          "type": "p",
+          "text": "**Binary search** works only on a **sorted** list. It looks at the middle item. If the target is smaller it keeps the left half, otherwise the right half, and repeats. Each step throws away half the list, so it is O(log n). A sorted list of one million items needs only about 20 comparisons."
+        },
+        {
+          "type": "code",
+          "code": "def linear_search(items, target):\n    comparisons = 0\n    for i, x in enumerate(items):\n        comparisons += 1\n        if x == target:\n            return i, comparisons\n    return -1, comparisons\n\ndef binary_search(items, target):\n    low, high = 0, len(items) - 1\n    comparisons = 0\n    while low <= high:\n        mid = (low + high) // 2\n        comparisons += 1\n        if items[mid] == target:\n            return mid, comparisons\n        if items[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1, comparisons\n\nnumbers = list(range(1, 1001))\nprint(\"linear:\", linear_search(numbers, 1000))\nprint(\"binary:\", binary_search(numbers, 1000))\nprint(\"missing:\", linear_search(numbers, 5000)[1], binary_search(numbers, 5000)[1])",
+          "caption": "Output:\nlinear: (999, 1000)\nbinary: (999, 10)\nmissing: 1000 10"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Binary search on an unsorted list gives wrong answers, because throwing away half the list is only safe when you know the order. Sorting first costs time too, so binary search pays off when you search many times."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Python already has `bisect` for binary search and the `in` operator for linear search on lists. Writing them yourself is how you learn what they cost."
+        }
+      ]
+    },
+    {
+      "heading": "Sorting: bubble sort vs sorted()",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Bubble sort** walks through the list comparing neighbours and swapping any pair that is in the wrong order. It repeats until nothing is out of place. It is easy to understand, but its two loops make it **O(n^2)**."
+        },
+        {
+          "type": "code",
+          "code": "def bubble_sort(items):\n    data = list(items)\n    comparisons = 0\n    for end in range(len(data) - 1, 0, -1):\n        for i in range(end):\n            comparisons += 1\n            if data[i] > data[i + 1]:\n                data[i], data[i + 1] = data[i + 1], data[i]\n    return data, comparisons\n\nnumbers = [9, 4, 7, 1, 8, 2, 6, 3, 5, 0]\nresult, comparisons = bubble_sort(numbers)\nprint(result)\nprint(\"comparisons:\", comparisons)\nprint(result == sorted(numbers))\nprint(\"same for 20 items:\", bubble_sort(list(range(20, 0, -1)))[1])",
+          "caption": "Output:\n[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\ncomparisons: 45\nTrue\nsame for 20 items: 190"
+        },
+        {
+          "type": "p",
+          "text": "Python's built-in `sorted()` and `list.sort()` use an algorithm called **Timsort**, which takes about **O(n log n)** steps. That is far less than n squared for big lists, and it is written in fast C code. So in real programs you almost never write your own sort. Use `sorted(items)` or `sorted(items, key=...)`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Bubble sort checks 45 pairs for 10 items and 190 for 20 items. Double the size, about four times the work: the O(n^2) signature."
+        }
+      ]
+    },
+    {
+      "heading": "Recursion vs iteration, and memoization",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Recursion** means a function calls itself. **Iteration** means a loop. The Fibonacci numbers (0, 1, 1, 2, 3, 5, 8 ...) are a classic example, where each number is the sum of the two before it."
+        },
+        {
+          "type": "p",
+          "text": "The plain recursive version is simple to write but wasteful. `fib(20)` calls `fib(19)` and `fib(18)`, and `fib(19)` calls `fib(18)` again, so the same work is repeated many times. The number of calls roughly doubles with each step, which is **exponential** growth."
+        },
+        {
+          "type": "p",
+          "text": "**Memoization** fixes this by remembering answers already calculated. Python gives it to you with the decorator `@functools.cache`. A **decorator** is a line starting with `@` placed above a function to add a feature to it."
+        },
+        {
+          "type": "code",
+          "code": "from functools import cache\n\ncalls = 0\n\ndef slow_fib(n):\n    global calls\n    calls += 1\n    if n < 2:\n        return n\n    return slow_fib(n - 1) + slow_fib(n - 2)\n\n@cache\ndef fast_fib(n):\n    global calls\n    calls += 1\n    if n < 2:\n        return n\n    return fast_fib(n - 1) + fast_fib(n - 2)\n\ndef loop_fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n\nprint(slow_fib(20), \"calls:\", calls)\ncalls = 0\nprint(fast_fib(20), \"calls:\", calls)\nprint(loop_fib(20))",
+          "caption": "Output:\n6765 calls: 21891\n6765 calls: 21\n6765"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Recursion needs a **base case** that stops it, here `n < 2`. Without one, Python raises `RecursionError` after about 1000 nested calls. Very deep recursion can also fail on big inputs, where a loop is safer."
+        }
+      ]
+    },
+    {
+      "heading": "Sets, dictionaries and space vs time",
+      "body": [
+        {
+          "type": "p",
+          "text": "A list answers \"is this item in here?\" by looking through it, which is O(n). **Sets** and **dictionaries** use a **hash table**, which jumps almost straight to the place where an item would be. Checking `x in my_set` or reading `my_dict[key]` is about **O(1)** on average, even with millions of items."
+        },
+        {
+          "type": "code",
+          "code": "words = [\"a\", \"b\", \"c\", \"d\", \"a\", \"e\", \"b\", \"f\"]\n\ndef duplicates_list(items):\n    seen = []\n    found = []\n    comparisons = 0\n    for x in items:\n        for s in seen:\n            comparisons += 1\n            if s == x:\n                found.append(x)\n                break\n        else:\n            seen.append(x)\n    return found, comparisons\n\ndef duplicates_set(items):\n    seen = set()\n    found = []\n    lookups = 0\n    for x in items:\n        lookups += 1\n        if x in seen:\n            found.append(x)\n        else:\n            seen.add(x)\n    return found, lookups, len(seen)\n\nprint(duplicates_list(words))\nprint(duplicates_set(words))\n\nbig = list(range(1000)) * 2\nprint(duplicates_list(big)[1], duplicates_set(big)[1])",
+          "caption": "Output:\n(['a', 'b'], 18)\n(['a', 'b'], 8, 6)\n1000000 2000"
+        },
+        {
+          "type": "p",
+          "text": "This shows the **space vs time trade-off**. The set version is much faster, but it keeps an extra collection in memory (**space**). The cached Fibonacci also stores every answer. Very often you can make a program faster by spending more memory, or save memory by doing more work. Good programmers choose on purpose, depending on which one is scarce."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Before you worry about speed, make the program correct and readable. Only optimise when it is actually too slow, and use the right data structure first: it is usually the biggest win for the least effort."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py6-t2-e1",
+      "title": "Counting steps: O(1), O(n), O(n^2), O(log n)",
+      "description": "Count operations instead of time, so the result is the same on every computer.",
+      "code": "def constant(items):\n    steps = 1\n    first = items[0]\n    return steps\n\ndef linear(items):\n    steps = 0\n    for x in items:\n        steps += 1\n    return steps\n\ndef quadratic(items):\n    steps = 0\n    for a in items:\n        for b in items:\n            steps += 1\n    return steps\n\ndef logarithmic(n):\n    steps = 0\n    while n > 1:\n        n = n // 2\n        steps += 1\n    return steps\n\nfor n in [10, 100, 1000]:\n    items = list(range(n))\n    print(n, constant(items), linear(items), quadratic(items), logarithmic(n))",
+      "runnable": true,
+      "expectedOutput": "10 1 10 100 3\n100 1 100 10000 6\n1000 1 1000 1000000 9",
+      "lineByLine": [
+        {
+          "lines": "1-4",
+          "text": "Constant: one step however long the list is. Reading `items[0]` does not depend on the size."
+        },
+        {
+          "lines": "6-10",
+          "text": "Linear: one step for every item, so n items cost n steps."
+        },
+        {
+          "lines": "12-17",
+          "text": "Quadratic: a loop inside a loop. Every item is paired with every item, so n items cost n times n steps."
+        },
+        {
+          "lines": "19-24",
+          "text": "Logarithmic: halve `n` until it reaches 1. Doubling `n` adds only one extra step."
+        },
+        {
+          "lines": "26-28",
+          "text": "Run all four for three sizes and print the step counts side by side."
+        }
+      ]
+    },
+    {
+      "id": "py6-t2-e2",
+      "title": "Linear search vs binary search",
+      "description": "Both find the same number. Count the comparisons to see the difference.",
+      "code": "def linear_search(items, target):\n    comparisons = 0\n    for i, x in enumerate(items):\n        comparisons += 1\n        if x == target:\n            return i, comparisons\n    return -1, comparisons\n\ndef binary_search(items, target):\n    low, high = 0, len(items) - 1\n    comparisons = 0\n    while low <= high:\n        mid = (low + high) // 2\n        comparisons += 1\n        if items[mid] == target:\n            return mid, comparisons\n        if items[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1, comparisons\n\nnumbers = list(range(1, 1001))\nprint(\"linear:\", linear_search(numbers, 1000))\nprint(\"binary:\", binary_search(numbers, 1000))\nprint(\"missing:\", linear_search(numbers, 5000)[1], binary_search(numbers, 5000)[1])",
+      "runnable": true,
+      "expectedOutput": "linear: (999, 1000)\nbinary: (999, 10)\nmissing: 1000 10",
+      "lineByLine": [
+        {
+          "lines": "1-7",
+          "text": "Linear search looks at items one by one from the start and counts each comparison."
+        },
+        {
+          "lines": "9-21",
+          "text": "Binary search checks the middle, then throws away the half that cannot hold the target. It needs a **sorted** list."
+        },
+        {
+          "lines": "23",
+          "text": "The numbers 1 to 1000, already sorted."
+        },
+        {
+          "lines": "24-25",
+          "text": "Finding 1000 (the last item): 1000 comparisons against only 10."
+        },
+        {
+          "lines": "26",
+          "text": "A missing number is the worst case: linear checks everything, binary still needs only about 10."
+        }
+      ]
+    },
+    {
+      "id": "py6-t2-e3",
+      "title": "Bubble sort vs sorted()",
+      "description": "Write a simple sort, count its comparisons and check it against the built-in.",
+      "code": "def bubble_sort(items):\n    data = list(items)\n    comparisons = 0\n    for end in range(len(data) - 1, 0, -1):\n        for i in range(end):\n            comparisons += 1\n            if data[i] > data[i + 1]:\n                data[i], data[i + 1] = data[i + 1], data[i]\n    return data, comparisons\n\nnumbers = [9, 4, 7, 1, 8, 2, 6, 3, 5, 0]\nresult, comparisons = bubble_sort(numbers)\nprint(result)\nprint(\"comparisons:\", comparisons)\nprint(result == sorted(numbers))\nprint(\"same for 20 items:\", bubble_sort(list(range(20, 0, -1)))[1])",
+      "runnable": true,
+      "expectedOutput": "[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\ncomparisons: 45\nTrue\nsame for 20 items: 190",
+      "lineByLine": [
+        {
+          "lines": "1-9",
+          "text": "Bubble sort compares neighbours and swaps them if they are in the wrong order. Each pass pushes the biggest remaining value to the end."
+        },
+        {
+          "lines": "4-5",
+          "text": "Two loops, one inside the other: about n times n / 2 comparisons."
+        },
+        {
+          "lines": "11-12",
+          "text": "Sort ten numbers."
+        },
+        {
+          "lines": "13-15",
+          "text": "The result matches what the built-in `sorted` gives."
+        },
+        {
+          "lines": "16",
+          "text": "Doubling the list from 10 to 20 items takes 190 comparisons instead of 45: more than four times as many."
+        }
+      ]
+    },
+    {
+      "id": "py6-t2-e4",
+      "title": "Fibonacci: recursion, memoization and a loop",
+      "description": "Count function calls to see why caching matters.",
+      "code": "from functools import cache\n\ncalls = 0\n\ndef slow_fib(n):\n    global calls\n    calls += 1\n    if n < 2:\n        return n\n    return slow_fib(n - 1) + slow_fib(n - 2)\n\n@cache\ndef fast_fib(n):\n    global calls\n    calls += 1\n    if n < 2:\n        return n\n    return fast_fib(n - 1) + fast_fib(n - 2)\n\ndef loop_fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n\nprint(slow_fib(20), \"calls:\", calls)\ncalls = 0\nprint(fast_fib(20), \"calls:\", calls)\nprint(loop_fib(20))",
+      "runnable": true,
+      "expectedOutput": "6765 calls: 21891\n6765 calls: 21\n6765",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "`functools.cache` remembers the result for each input."
+        },
+        {
+          "lines": "5-10",
+          "text": "Plain recursion. Each call makes two more calls, so the same values are computed again and again."
+        },
+        {
+          "lines": "12-18",
+          "text": "The same function with `@cache`. Each value of `n` is calculated only once."
+        },
+        {
+          "lines": "20-24",
+          "text": "A loop version: no recursion, no extra calls, no extra memory."
+        },
+        {
+          "lines": "26-29",
+          "text": "`fib(20)` takes 21891 calls plain, but only 21 calls with the cache."
+        }
+      ]
+    },
+    {
+      "id": "py6-t2-e5",
+      "title": "Sets and dictionaries for speed",
+      "description": "Find duplicates with a list and with a set, counting the work each one does.",
+      "code": "words = [\"a\", \"b\", \"c\", \"d\", \"a\", \"e\", \"b\", \"f\"]\n\ndef duplicates_list(items):\n    seen = []\n    found = []\n    comparisons = 0\n    for x in items:\n        for s in seen:\n            comparisons += 1\n            if s == x:\n                found.append(x)\n                break\n        else:\n            seen.append(x)\n    return found, comparisons\n\ndef duplicates_set(items):\n    seen = set()\n    found = []\n    lookups = 0\n    for x in items:\n        lookups += 1\n        if x in seen:\n            found.append(x)\n        else:\n            seen.add(x)\n    return found, lookups, len(seen)\n\nprint(duplicates_list(words))\nprint(duplicates_set(words))\n\nbig = list(range(1000)) * 2\nprint(duplicates_list(big)[1], duplicates_set(big)[1])",
+      "runnable": true,
+      "expectedOutput": "(['a', 'b'], 18)\n(['a', 'b'], 8, 6)\n1000000 2000",
+      "lineByLine": [
+        {
+          "lines": "3-15",
+          "text": "With a list, every new item is compared with everything seen so far. This is about n times n comparisons."
+        },
+        {
+          "lines": "17-27",
+          "text": "With a set, `x in seen` is one lookup however big the set is. The cost is the extra memory for the set."
+        },
+        {
+          "lines": "29-30",
+          "text": "Same answer, but 18 comparisons against 8 lookups. The set also holds 6 values in memory."
+        },
+        {
+          "lines": "32-33",
+          "text": "With 2000 items the list needs a million comparisons and the set needs 2000."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using binary search on an unsorted list",
+      "wrong": "numbers = [5, 1, 9, 3, 7]\n# binary search assumes sorted order\nlow, high = 0, len(numbers) - 1\nmid = (low + high) // 2   # numbers[2] is 9\n# searching for 7: 7 < 9 would wrongly discard the right half",
+      "fix": "numbers = sorted([5, 1, 9, 3, 7])   # [1, 3, 5, 7, 9]\n# now binary search is safe",
+      "explanation": "Binary search keeps one half because the list is in order. On an unsorted list that decision is wrong, and the target can be thrown away by mistake. Sort first, or use a plain linear search."
+    },
+    {
+      "title": "Recursion with no base case",
+      "wrong": "def countdown(n):\n    print(n)\n    countdown(n - 1)   # never stops\n\ncountdown(3)",
+      "fix": "def countdown(n):\n    if n < 0:\n        return\n    print(n)\n    countdown(n - 1)\n\ncountdown(3)",
+      "explanation": "Every recursive function needs a condition that stops the calls. Without it Python keeps calling until it raises `RecursionError: maximum recursion depth exceeded`."
+    },
+    {
+      "title": "Searching a list again and again",
+      "wrong": "allowed = list(range(100000))\nfor n in [5, 99999, 42]:\n    print(n in allowed)   # scans the list each time",
+      "fix": "allowed = set(range(100000))\nfor n in [5, 99999, 42]:\n    print(n in allowed)   # one hash lookup each time",
+      "explanation": "`in` on a list is O(n). If you check membership many times, build a set once and each check becomes about O(1)."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py6-t2-x1",
+      "title": "Count the comparisons",
+      "prompt": "Write `count_until(items, target)` that loops through `items` from the start and returns how many comparisons it made until it found `target` (the position of the match plus one). Print the result for finding 8 in `[4, 6, 8, 10]`.",
+      "starterCode": "def count_until(items, target):\n    # count comparisons until target is found\n    pass\n\nprint(count_until([4, 6, 8, 10], 8))\n",
+      "expectedOutput": "3",
+      "hint": "Start comparisons at 0. In the loop add 1, and return the count as soon as the item equals the target.",
+      "solution": "def count_until(items, target):\n    comparisons = 0\n    for x in items:\n        comparisons += 1\n        if x == target:\n            return comparisons\n    return comparisons\n\nprint(count_until([4, 6, 8, 10], 8))"
+    },
+    {
+      "id": "py6-t2-x2",
+      "title": "Fibonacci with a cache",
+      "prompt": "Complete `fib(n)` so it returns the nth Fibonacci number recursively, with `@cache` from functools so it is fast. `fib(0)` is 0 and `fib(1)` is 1. Print `fib(30)`.",
+      "starterCode": "from functools import cache\n\ndef fib(n):\n    # add the decorator, a base case and the recursive step\n    pass\n\nprint(fib(30))\n",
+      "expectedOutput": "832040",
+      "hint": "Put @cache above def fib. If n < 2 return n, otherwise return fib(n - 1) + fib(n - 2).",
+      "solution": "from functools import cache\n\n@cache\ndef fib(n):\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n\nprint(fib(30))"
+    },
+    {
+      "id": "py6-t2-x3",
+      "title": "Has duplicates?",
+      "prompt": "Write `has_duplicates(items)` that returns True if any value appears twice. Use a set so each check is one lookup. Print the result for `[3, 1, 4, 1, 5]` and for `[2, 7, 1]`.",
+      "starterCode": "def has_duplicates(items):\n    # use a set called seen\n    pass\n\nprint(has_duplicates([3, 1, 4, 1, 5]))\nprint(has_duplicates([2, 7, 1]))\n",
+      "expectedOutput": "True\nFalse",
+      "hint": "Loop over items. If x is already in seen return True, otherwise add it. Return False after the loop.",
+      "solution": "def has_duplicates(items):\n    seen = set()\n    for x in items:\n        if x in seen:\n            return True\n        seen.add(x)\n    return False\n\nprint(has_duplicates([3, 1, 4, 1, 5]))\nprint(has_duplicates([2, 7, 1]))"
+    }
+  ],
+  "summaryPoints": [
+    "Big-O describes how work grows with input size: O(1) constant, O(log n) very slow growth, O(n) linear, O(n^2) fast growth.",
+    "Count operations, not seconds, to compare algorithms fairly.",
+    "Linear search is O(n) and works on any list. Binary search is O(log n) but needs a sorted list.",
+    "Bubble sort is O(n^2). In real code use `sorted()`, which is about O(n log n).",
+    "Recursion needs a base case. Memoization with `functools.cache` avoids repeating work, and a loop avoids deep recursion.",
+    "Sets and dicts check membership in about O(1). The price is extra memory: the space vs time trade-off."
+  ],
+  "nextStep": "You can now reason about how fast a program grows and pick the right tool: a sorted list with binary search, a set for lookups, or a cache for repeated work. These habits will help in every project you build from here.",
+  "quiz": [
+    {
+      "id": "py6-t2-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does Big-O notation describe?",
+      "options": [
+        "How many lines a program has",
+        "How many seconds a program takes on your computer",
+        "How the amount of work grows as the input gets bigger",
+        "How much a program costs to write"
+      ],
+      "answer": 2,
+      "explanation": "Big-O is about growth: what happens to the number of steps when the input size increases."
+    },
+    {
+      "id": "py6-t2-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does O(1) mean?",
+      "options": [
+        "The work stays the same however big the input is",
+        "The program runs exactly once a day",
+        "The work doubles every time",
+        "The program has one loop"
+      ],
+      "answer": 0,
+      "explanation": "O(1) is constant time. Reading one item by its index is an example."
+    },
+    {
+      "id": "py6-t2-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which code is O(n)?",
+      "options": [
+        "Reading the first item of a list",
+        "Two loops, one inside the other",
+        "Halving a number until it reaches 1",
+        "A single loop over a list of n items"
+      ],
+      "answer": 3,
+      "explanation": "One pass over n items is about n steps, which is linear."
+    },
+    {
+      "id": "py6-t2-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What must be true about a list before you use binary search?",
+      "options": [
+        "It must hold only text",
+        "It must be sorted",
+        "It must contain no duplicates",
+        "It must have an even length"
+      ],
+      "answer": 1,
+      "explanation": "Binary search discards half of the list on each step, which only works when the items are in order."
+    },
+    {
+      "id": "py6-t2-q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What is the Big-O of bubble sort?",
+      "options": [
+        "O(n^2)",
+        "O(1)",
+        "O(log n)",
+        "O(n)"
+      ],
+      "answer": 0,
+      "explanation": "Bubble sort has a loop inside a loop, so the work grows with n times n."
+    },
+    {
+      "id": "py6-t2-q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why does @cache make recursive Fibonacci much faster?",
+      "options": [
+        "It turns recursion into a loop",
+        "It sorts the numbers first",
+        "It remembers results, so each value is calculated only once",
+        "It uses less memory"
+      ],
+      "answer": 2,
+      "explanation": "The cache stores each answer. Repeated calls with the same n return the stored result instead of recomputing it."
+    },
+    {
+      "id": "py6-t2-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "steps = 0\nfor a in range(4):\n    for b in range(4):\n        steps += 1\nprint(steps)",
+      "options": [
+        "8",
+        "4",
+        "12",
+        "16"
+      ],
+      "answer": 3,
+      "explanation": "The inner loop runs 4 times for each of the 4 outer steps: 4 times 4 is 16.",
+      "verified": true
+    },
+    {
+      "id": "py6-t2-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "n = 64\nsteps = 0\nwhile n > 1:\n    n = n // 2\n    steps += 1\nprint(steps)",
+      "options": [
+        "5",
+        "6",
+        "32",
+        "7"
+      ],
+      "answer": 1,
+      "explanation": "64 halves to 32, 16, 8, 4, 2, 1. That is 6 halvings, the O(log n) pattern.",
+      "verified": true
+    },
+    {
+      "id": "py6-t2-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "items = [1, 3, 5, 7, 9, 11, 13]\ntarget = 13\nlow, high = 0, len(items) - 1\ncount = 0\nwhile low <= high:\n    mid = (low + high) // 2\n    count += 1\n    if items[mid] == target:\n        break\n    if items[mid] < target:\n        low = mid + 1\n    else:\n        high = mid - 1\nprint(count)",
+      "options": [
+        "3",
+        "1",
+        "7",
+        "4"
+      ],
+      "answer": 0,
+      "explanation": "The middle is 7, then 11, then 13. That is 3 comparisons, where a linear search would need 7.",
+      "verified": true
+    },
+    {
+      "id": "py6-t2-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "from functools import cache\n\ncalls = 0\n\n@cache\ndef fib(n):\n    global calls\n    calls += 1\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n\nprint(fib(10), calls)",
+      "options": [
+        "55 177",
+        "55 10",
+        "55 11",
+        "89 11"
+      ],
+      "answer": 2,
+      "explanation": "The cache means the function body runs once for each n from 0 to 10, which is 11 times. fib(10) is 55.",
+      "verified": true
+    },
+    {
+      "id": "py6-t2-q11",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "How many comparisons does this function make for linear_search([3, 7, 9], 7)?",
+      "code": "def linear_search(items, target):\n    comparisons = 0\n    for x in items:\n        comparisons += 1\n        if x == target:\n            return comparisons\n    return comparisons",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "7"
+      ],
+      "answer": 1,
+      "explanation": "It compares 3 (no match), then 7 (match) and returns. That is two comparisons."
+    },
+    {
+      "id": "py6-t2-q12",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What is steps when this code finishes?",
+      "code": "steps = 0\nfor i in range(5):\n    for j in range(i):\n        steps += 1",
+      "options": [
+        "5",
+        "15",
+        "25",
+        "10"
+      ],
+      "answer": 3,
+      "explanation": "The inner loop runs 0, 1, 2, 3 and 4 times: 0 + 1 + 2 + 3 + 4 = 10. Loops that depend on i like this are still O(n^2) in shape."
+    },
+    {
+      "id": "py6-t2-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This binary search returns -1 even though 7 is in the list. What is the bug?",
+      "code": "items = [5, 1, 9, 3, 7]\ntarget = 7\nlow, high = 0, len(items) - 1\nfound = -1\nwhile low <= high:\n    mid = (low + high) // 2\n    if items[mid] == target:\n        found = mid\n        break\n    if items[mid] < target:\n        low = mid + 1\n    else:\n        high = mid - 1\nprint(found)",
+      "options": [
+        "The list is not sorted, so binary search discards the wrong half",
+        "The target must be a string",
+        "mid should always be 0",
+        "The while loop should be an if"
+      ],
+      "answer": 0,
+      "explanation": "Binary search relies on sorted order. At the first step the middle item is 9, which is larger than 7, so the right half is kept wrongly. Sort the list first."
+    },
+    {
+      "id": "py6-t2-q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Calling total(3) raises RecursionError. What is missing?",
+      "code": "def total(n):\n    return n + total(n - 1)\n\nprint(total(3))",
+      "options": [
+        "An import statement",
+        "A global variable",
+        "A base case that stops the recursion",
+        "A return value of type str"
+      ],
+      "answer": 2,
+      "explanation": "Without a base case, such as \"if n == 0: return 0\", the function keeps calling itself until Python stops it."
+    },
+    {
+      "id": "py6-t2-q15",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You must check a million times whether a word is in a list of 100000 allowed words. What is the best approach?",
+      "options": [
+        "Sort the list before every check",
+        "Convert the list to a set once and use in on the set",
+        "Use a nested loop",
+        "Convert the set back to a list each time"
+      ],
+      "answer": 1,
+      "explanation": "Set membership is about O(1), while a list scan is O(n) for every one of the million checks."
+    },
+    {
+      "id": "py6-t2-q16",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "In a real program, how should you sort a list of numbers?",
+      "options": [
+        "Write your own bubble sort",
+        "Use binary search",
+        "Use a recursive loop",
+        "Call sorted(numbers)"
+      ],
+      "answer": 3,
+      "explanation": "The built-in sort is fast, well tested and about O(n log n). Writing your own bubble sort is for learning only."
+    },
+    {
+      "id": "py6-t2-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is the space vs time trade-off in memoization?",
+      "options": [
+        "It uses extra memory to store answers so the program runs faster",
+        "It uses less memory and less time",
+        "It makes the program slower but simpler",
+        "It saves time by deleting variables"
+      ],
+      "answer": 0,
+      "explanation": "The cache keeps every result in memory (space) so repeated work is skipped (time)."
+    },
+    {
+      "id": "py6-t2-q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "An O(n^2) algorithm takes 100 steps for 10 items. About how many steps for 20 items?",
+      "options": [
+        "200",
+        "1000",
+        "400",
+        "110"
+      ],
+      "answer": 2,
+      "explanation": "Doubling n multiplies the work by 2 times 2 = 4, so about 400 steps."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Big-O notation",
+      "definition": "A way to describe how the amount of work in a program grows as its input gets bigger.",
+      "example": "O(n)",
+      "category": "Algorithms"
+    },
+    {
+      "term": "constant time",
+      "definition": "O(1): the work does not depend on the size of the input.",
+      "example": "items[0]",
+      "category": "Algorithms"
+    },
+    {
+      "term": "linear time",
+      "definition": "O(n): the work grows in step with the size of the input.",
+      "example": "for x in items:",
+      "category": "Algorithms"
+    },
+    {
+      "term": "quadratic time",
+      "definition": "O(n^2): the work grows with the square of the input size, typical for a loop inside a loop.",
+      "example": "bubble sort",
+      "category": "Algorithms"
+    },
+    {
+      "term": "logarithmic time",
+      "definition": "O(log n): the work grows very slowly because each step halves the problem.",
+      "example": "binary search",
+      "category": "Algorithms"
+    },
+    {
+      "term": "algorithm",
+      "definition": "A step-by-step method for solving a problem.",
+      "example": "binary search",
+      "category": "Algorithms"
+    },
+    {
+      "term": "linear search",
+      "definition": "Looking at items one by one until the target is found. Works on any list.",
+      "example": "x in items",
+      "category": "Algorithms"
+    },
+    {
+      "term": "binary search",
+      "definition": "Repeatedly checking the middle of a sorted list and discarding half of it.",
+      "example": "bisect.bisect_left(items, 7)",
+      "category": "Algorithms"
+    },
+    {
+      "term": "bubble sort",
+      "definition": "A simple sort that swaps neighbours that are out of order. O(n^2).",
+      "example": "data[i], data[i+1] = data[i+1], data[i]",
+      "category": "Algorithms"
+    },
+    {
+      "term": "recursion",
+      "definition": "When a function calls itself to solve a smaller version of the same problem.",
+      "example": "def fib(n): return fib(n-1) + fib(n-2)",
+      "category": "Algorithms"
+    },
+    {
+      "term": "base case",
+      "definition": "The condition in a recursive function that stops the calls.",
+      "example": "if n < 2: return n",
+      "category": "Algorithms"
+    },
+    {
+      "term": "memoization",
+      "definition": "Remembering the result of a function call so it is not calculated again.",
+      "example": "@functools.cache",
+      "category": "Algorithms"
+    },
+    {
+      "term": "hash table",
+      "definition": "The structure behind sets and dicts that finds items in about O(1) time.",
+      "example": "{\"a\": 1}[\"a\"]",
+      "category": "Collections"
+    },
+    {
+      "term": "space vs time trade-off",
+      "definition": "Using more memory to make a program faster, or less memory at the cost of speed.",
+      "example": "a cache or a set",
+      "category": "Algorithms"
+    },
+    {
+      "term": "decorator",
+      "definition": "A line starting with @ above a function that adds a feature to it.",
+      "example": "@cache",
+      "category": "Language features"
+    }
+  ]
+}

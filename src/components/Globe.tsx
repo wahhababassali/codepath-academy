@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo';
+import { geoDistance, geoGraticule, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo';
 import { feature, mesh } from 'topojson-client';
 import type { Topology } from 'topojson-specification';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
@@ -22,7 +22,22 @@ interface Props {
 const topo = countriesTopo as unknown as Topology;
 const countries = feature(topo, topo.objects.countries) as unknown as FeatureCollection<Geometry>;
 const borders = mesh(topo, topo.objects.countries as never, (a, b) => a !== b);
-const graticule = geoGraticule10();
+
+const band = (south: number, north: number) => geoGraticule().extent([[-180, south], [180, north]]).outline();
+// latitude bands tint the land so the planet reads as a real Earth: rainforest, desert, temperate, ice
+const BANDS = {
+  tropics: band(-12, 12),
+  dry: [band(14, 34), band(-34, -14)],
+  temperate: [band(36, 62), band(-56, -38)],
+  northIce: band(66, 90),
+  southIce: band(-90, -62),
+};
+// a fixed field of soft clouds (longitude, latitude, size, strength), drifting a little faster than the surface
+const CLOUDS = (() => {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  return Array.from({ length: 90 }, () => ({ lon: rnd() * 360 - 180, lat: (rnd() - 0.5) * 130, size: 0.05 + rnd() * 0.11, a: 0.25 + rnd() * 0.4 }));
+})();
 
 const reduce = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -120,67 +135,115 @@ export function Globe({ pins, focusId, onPick }: Props) {
       ctx.clearRect(0, 0, size, size);
       projection.translate([r, r]).scale(R).rotate([s.lambda, s.phi]);
 
-      // atmosphere glow
-      const glow = ctx.createRadialGradient(r, r, R * 0.92, r, r, R * 1.32);
-      glow.addColorStop(0, 'rgba(111, 211, 192, 0.55)');
-      glow.addColorStop(0.35, 'rgba(111, 211, 192, 0.16)');
-      glow.addColorStop(1, 'rgba(111, 211, 192, 0)');
+      const t0 = now / 1000;
+      const sphere = { type: 'Sphere' } as const;
+
+      // outer atmosphere
+      const glow = ctx.createRadialGradient(r, r, R * 0.96, r, r, R * 1.28);
+      glow.addColorStop(0, 'rgba(110, 185, 255, 0.55)');
+      glow.addColorStop(0.3, 'rgba(70, 140, 255, 0.18)');
+      glow.addColorStop(1, 'rgba(70, 140, 255, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(r, r, R * 1.32, 0, Math.PI * 2);
+      ctx.arc(r, r, R * 1.28, 0, Math.PI * 2);
       ctx.fill();
 
-      // ocean
-      const ocean = ctx.createRadialGradient(r - R * 0.35, r - R * 0.4, R * 0.1, r, r, R);
-      ocean.addColorStop(0, '#12808a');
-      ocean.addColorStop(0.55, '#095c68');
-      ocean.addColorStop(1, '#032a35');
+      // ocean: deep blue, lit from the upper left
+      const ocean = ctx.createRadialGradient(r - R * 0.4, r - R * 0.45, R * 0.05, r, r, R);
+      ocean.addColorStop(0, '#2f7fc4');
+      ocean.addColorStop(0.45, '#0f4c8f');
+      ocean.addColorStop(1, '#041d45');
       ctx.fillStyle = ocean;
       ctx.beginPath();
-      path({ type: 'Sphere' });
+      path(sphere);
       ctx.fill();
 
-      // graticule
-      ctx.lineWidth = 0.6;
-      ctx.strokeStyle = 'rgba(190, 240, 230, 0.13)';
+      // polar sea ice
+      ctx.fillStyle = 'rgba(235, 245, 255, 0.6)';
       ctx.beginPath();
-      path(graticule);
-      ctx.stroke();
+      path(BANDS.northIce);
+      ctx.fill();
 
-      // countries: three batched fills instead of one fill per country (much cheaper per frame)
-      const focusId = focusRef.current;
+      // land: base green, then climate bands clipped to the land shapes
+      const highlightedId = focusRef.current;
+      ctx.save();
       ctx.beginPath();
-      for (const f of countries.features) if (!highlighted.has(String(f.id))) path(f as Feature<Geometry>);
-      ctx.fillStyle = '#2f9c86';
+      for (const f of countries.features) path(f as Feature<Geometry>);
+      ctx.fillStyle = '#2f7a46';
       ctx.fill();
+      ctx.clip();
+      ctx.fillStyle = '#17653a';
       ctx.beginPath();
-      for (const f of countries.features) if (highlighted.has(String(f.id)) && String(f.id) !== focusId) path(f as Feature<Geometry>);
-      ctx.fillStyle = 'rgba(249, 196, 89, 0.9)';
+      path(BANDS.tropics);
       ctx.fill();
-      if (focusId) {
+      ctx.fillStyle = 'rgba(205, 170, 96, 0.78)';
+      ctx.beginPath();
+      for (const d of BANDS.dry) path(d);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(96, 140, 72, 0.7)';
+      ctx.beginPath();
+      for (const d of BANDS.temperate) path(d);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(246, 250, 255, 0.92)';
+      ctx.beginPath();
+      path(BANDS.northIce);
+      path(BANDS.southIce);
+      ctx.fill();
+      // countries that have pins glow softly; the picked one glows brighter
+      ctx.fillStyle = 'rgba(255, 225, 124, 0.42)';
+      ctx.beginPath();
+      for (const f of countries.features) if (highlighted.has(String(f.id)) && String(f.id) !== highlightedId) path(f as Feature<Geometry>);
+      ctx.fill();
+      if (highlightedId) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
         ctx.beginPath();
-        for (const f of countries.features) if (String(f.id) === focusId) path(f as Feature<Geometry>);
-        ctx.fillStyle = '#ffd877';
+        for (const f of countries.features) if (String(f.id) === highlightedId) path(f as Feature<Geometry>);
         ctx.fill();
       }
-      ctx.lineWidth = 0.7;
-      ctx.strokeStyle = 'rgba(4, 50, 55, 0.65)';
+      ctx.restore();
+      ctx.lineWidth = 0.5;
+      ctx.strokeStyle = 'rgba(10, 30, 20, 0.35)';
       ctx.beginPath();
       path(borders);
       ctx.stroke();
 
-      // night-side shading and a soft highlight
-      const shade = ctx.createRadialGradient(r - R * 0.45, r - R * 0.5, R * 0.2, r, r, R * 1.05);
-      shade.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
-      shade.addColorStop(0.5, 'rgba(0, 0, 0, 0)');
-      shade.addColorStop(1, 'rgba(0, 12, 20, 0.62)');
+      // drifting clouds
+      const drift = t0 * 1.6;
+      for (const c of CLOUDS) {
+        const lon = c.lon + drift;
+        if (!frontOf(lon, c.lat)) continue;
+        const xy = projection([lon, c.lat]);
+        if (!xy) continue;
+        const facing = Math.cos(geoDistance([lon, c.lat], [-s.lambda, -s.phi]));
+        const rad = R * c.size * (0.55 + facing * 0.45);
+        const cg = ctx.createRadialGradient(xy[0], xy[1], 0, xy[0], xy[1], rad);
+        cg.addColorStop(0, `rgba(255, 255, 255, ${c.a * facing})`);
+        cg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(xy[0], xy[1], rad * 1.6, rad, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // day and night: dark limb on the far side, a soft sun highlight
+      const shade = ctx.createRadialGradient(r - R * 0.5, r - R * 0.55, R * 0.15, r, r, R * 1.04);
+      shade.addColorStop(0, 'rgba(255, 255, 255, 0.2)');
+      shade.addColorStop(0.45, 'rgba(0, 0, 0, 0)');
+      shade.addColorStop(0.8, 'rgba(0, 8, 24, 0.45)');
+      shade.addColorStop(1, 'rgba(0, 4, 16, 0.85)');
       ctx.fillStyle = shade;
       ctx.beginPath();
-      path({ type: 'Sphere' });
+      path(sphere);
       ctx.fill();
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = 'rgba(160, 235, 220, 0.55)';
-      ctx.stroke();
+
+      // blue atmosphere hugging the limb
+      const rim = ctx.createRadialGradient(r, r, R * 0.86, r, r, R * 1.02);
+      rim.addColorStop(0, 'rgba(120, 190, 255, 0)');
+      rim.addColorStop(1, 'rgba(120, 190, 255, 0.55)');
+      ctx.fillStyle = rim;
+      ctx.beginPath();
+      ctx.arc(r, r, R * 1.02, 0, Math.PI * 2);
+      ctx.fill();
 
       // animated great-circle links from the home pin to the others
       const list = pinsRef.current;
@@ -230,7 +293,7 @@ export function Globe({ pins, focusId, onPick }: Props) {
         ctx.beginPath();
         ctx.arc(xy[0], xy[1], active || p.home ? 5.5 : 4, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#04524a';
+        ctx.strokeStyle = '#171e19';
         ctx.lineWidth = 1.5;
         ctx.stroke();
         labels.push({ x: xy[0], y: xy[1], text: p.name, home: !!p.home, active });
@@ -249,7 +312,7 @@ export function Globe({ pins, focusId, onPick }: Props) {
         const ly = l.y - 22;
         if (placed.some((o) => lx < o.x + o.w + 3 && lx + w + 3 > o.x && ly < o.y + o.h + 3 && ly + h + 3 > o.y)) continue;
         placed.push({ x: lx, y: ly, w, h });
-        ctx.fillStyle = l.home ? 'rgba(255, 122, 89, 0.96)' : l.active ? 'rgba(249, 196, 89, 0.97)' : 'rgba(4, 38, 44, 0.82)';
+        ctx.fillStyle = l.home ? 'rgba(255, 122, 89, 0.96)' : l.active ? 'rgba(255, 225, 124, 0.98)' : 'rgba(23, 30, 25, 0.88)';
         ctx.beginPath();
         ctx.roundRect(lx, ly, w, h, 11);
         ctx.fill();

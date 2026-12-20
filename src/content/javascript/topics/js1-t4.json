@@ -1,0 +1,1034 @@
+{
+  "id": "js1-t4",
+  "language": "javascript",
+  "level": 1,
+  "order": 4,
+  "title": "Making decisions",
+  "summary": "Teach your program to choose with comparisons, logical operators, if, else, ternary and switch.",
+  "minutes": 40,
+  "objectives": [
+    "Compare values with ===, !==, <, >, <= and >=.",
+    "Combine conditions with &&, || and !, and explain short-circuiting.",
+    "Write if, else if and else chains in the right order.",
+    "List the falsy values and predict what is truthy.",
+    "Choose between if, the ternary operator and switch.",
+    "Use ?? and ?. to handle missing values safely."
+  ],
+  "intro": [
+    "A program that always does the same thing is not very useful. Real programs look at the situation and choose what to do next.",
+    "In this lesson you will learn to ask yes-or-no questions with comparison operators, to combine them, and to act on the answer with if, else, the ternary operator and switch. At the end you will build a grade calculator and a ticket-price program."
+  ],
+  "sections": [
+    {
+      "heading": "Programs that choose",
+      "body": [
+        {
+          "type": "p",
+          "text": "So far your programs ran every line, top to bottom, every time. Real programs need to choose: show a different message to a child and an adult, refuse a wrong password, give a discount only above a certain total."
+        },
+        {
+          "type": "p",
+          "text": "To choose, a program asks a yes-or-no question. In code, that question is called a **condition**, and its answer is a boolean: `true` or `false`. Then an `if` statement runs some code only when the answer is `true`."
+        },
+        {
+          "type": "p",
+          "text": "In this lesson you will learn how to ask questions, combine them, and act on the answers."
+        }
+      ]
+    },
+    {
+      "heading": "Comparison operators",
+      "body": [
+        {
+          "type": "p",
+          "text": "Comparison operators compare two values and give back `true` or `false`."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Operator",
+            "Meaning",
+            "Example",
+            "Result"
+          ],
+          "rows": [
+            [
+              "`===`",
+              "Equal (same value and type)",
+              "`3 === 3`",
+              "`true`"
+            ],
+            [
+              "`!==`",
+              "Not equal",
+              "`3 !== 4`",
+              "`true`"
+            ],
+            [
+              "`>`",
+              "Greater than",
+              "`5 > 9`",
+              "`false`"
+            ],
+            [
+              "`<`",
+              "Less than",
+              "`5 < 9`",
+              "`true`"
+            ],
+            [
+              "`>=`",
+              "Greater than or equal",
+              "`5 >= 5`",
+              "`true`"
+            ],
+            [
+              "`<=`",
+              "Less than or equal",
+              "`6 <= 5`",
+              "`false`"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "const age = 15;\nconsole.log(age >= 13);    // true\nconsole.log(age === 18);   // false\nconsole.log(age !== 18);   // true"
+        },
+        {
+          "type": "p",
+          "text": "Use the strict forms `===` and `!==`. The loose `==` converts types behind your back, so `5 == \"5\"` is `true` and surprises people. With `===`, a number and a string are never equal."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "One `=` stores a value, three `===` compare. Writing `if (age = 18)` does not ask a question: it overwrites `age`."
+        },
+        {
+          "type": "p",
+          "text": "You can also compare text. `===` is exact, so capitals and spaces matter. For input from a user, tidy it first with `trim()` and `toLowerCase()`."
+        }
+      ]
+    },
+    {
+      "heading": "The if statement",
+      "body": [
+        {
+          "type": "p",
+          "text": "An `if` statement has a condition in round brackets and a block of code in curly braces. The block runs only when the condition is `true`."
+        },
+        {
+          "type": "code",
+          "code": "const temperature = 31;\n\nif (temperature > 30) {\n  console.log(\"It is hot!\");\n}\nconsole.log(\"Done.\");",
+          "caption": "Output:\nIt is hot!\nDone."
+        },
+        {
+          "type": "p",
+          "text": "The last line is outside the braces, so it always runs. Add `else` to say what to do otherwise."
+        },
+        {
+          "type": "code",
+          "code": "const age = 12;\n\nif (age >= 18) {\n  console.log(\"Adult\");\n} else {\n  console.log(\"Minor\");\n}"
+        },
+        {
+          "type": "p",
+          "text": "When there are more than two outcomes, chain them with `else if`. JavaScript checks the conditions from top to bottom and runs the **first** one that is true. The rest are skipped."
+        },
+        {
+          "type": "code",
+          "code": "const score = 72;\n\nif (score >= 90) {\n  console.log(\"A\");\n} else if (score >= 70) {\n  console.log(\"B\");\n} else if (score >= 50) {\n  console.log(\"C\");\n} else {\n  console.log(\"Try again\");\n}",
+          "caption": "Output:\nB"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Because the first true condition wins, order matters. Put the strictest test (score >= 90) first. If you put score >= 50 first, a score of 95 would get a C."
+        },
+        {
+          "type": "p",
+          "text": "Always write the curly braces, even when the block is one line. It prevents bugs when you add a second line later, and it is easier to read."
+        }
+      ]
+    },
+    {
+      "heading": "Combining conditions: && || !",
+      "body": [
+        {
+          "type": "p",
+          "text": "Often one question is not enough. **Logical operators** combine booleans."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Operator",
+            "Name",
+            "True when..."
+          ],
+          "rows": [
+            [
+              "`&&`",
+              "and",
+              "both sides are true"
+            ],
+            [
+              "`||`",
+              "or",
+              "at least one side is true"
+            ],
+            [
+              "`!`",
+              "not",
+              "flips true to false and false to true"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "const age = 20;\nconst hasTicket = true;\n\nconsole.log(age >= 18 && hasTicket);   // true\nconsole.log(age < 5 || age > 65);      // false\nconsole.log(!hasTicket);               // false"
+        },
+        {
+          "type": "p",
+          "text": "To check that a number is in a range, you need `&&`. You cannot chain comparisons the way you do in maths."
+        },
+        {
+          "type": "code",
+          "code": "const n = 15;\nconsole.log(n >= 10 && n <= 20);   // true: n is between 10 and 20\nconsole.log(10 <= n <= 5);         // true (!) a classic trap"
+        },
+        {
+          "type": "p",
+          "text": "The trap works like this: `10 <= n` becomes `true`, and then `true <= 5` is checked. `true` turns into `1`, and `1 <= 5` is `true`. Always write two separate comparisons joined by `&&`."
+        },
+        {
+          "type": "p",
+          "text": "When you mix `&&` and `||`, the `&&` runs first, just as `*` runs before `+`. Add brackets to show what you mean."
+        },
+        {
+          "type": "code",
+          "code": "const isMember = false;\nconst isStudent = true;\nconst age = 30;\nconsole.log((isMember || isStudent) && age >= 18);   // true"
+        }
+      ]
+    },
+    {
+      "heading": "Short-circuiting",
+      "body": [
+        {
+          "type": "p",
+          "text": "`&&` and `||` are lazy, in a good way. They read from left to right and stop as soon as the answer is known. This is called **short-circuiting**."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`a && b`: if `a` is false, the answer is false already, so `b` is never looked at.",
+            "`a || b`: if `a` is true, the answer is true already, so `b` is never looked at."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "There is a twist that surprises beginners. These operators do not always return `true` or `false`. They return one of the two values they looked at."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"\" || \"guest\");     // guest   (first value is falsy, so take the second)\nconsole.log(\"Mia\" || \"guest\");  // Mia     (first value is truthy, so stop)\nconsole.log(0 && \"hello\");      // 0       (first is falsy, so stop)\nconsole.log(1 && \"hello\");      // hello"
+        },
+        {
+          "type": "p",
+          "text": "The `||` form is a handy way to give a default value. The `&&` form is a handy guard: only continue if the first part is safe."
+        },
+        {
+          "type": "code",
+          "code": "const name = \"\";\nconsole.log(\"Hello, \" + (name || \"stranger\"));   // Hello, stranger"
+        }
+      ]
+    },
+    {
+      "heading": "Truthy and falsy",
+      "body": [
+        {
+          "type": "p",
+          "text": "An `if` does not need a real boolean. JavaScript turns any value into `true` or `false` when it is used as a condition. Values that become `false` are called **falsy**. Everything else is **truthy**."
+        },
+        {
+          "type": "p",
+          "text": "There are only a few falsy values. Learn this short list by heart."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`false`",
+            "`0` (and `-0`)",
+            "`\"\"` (the empty string)",
+            "`null`",
+            "`undefined`",
+            "`NaN`"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Everything else is truthy. That includes some values that look empty or false: the string `\"0\"`, the string `\"false\"`, an empty array `[]` and an empty object `{}`."
+        },
+        {
+          "type": "code",
+          "code": "console.log(Boolean(0));        // false\nconsole.log(Boolean(\"\"));       // false\nconsole.log(Boolean(\"0\"));      // true\nconsole.log(Boolean([]));       // true\nconsole.log(Boolean(\"hello\"));  // true"
+        },
+        {
+          "type": "p",
+          "text": "This lets you write short checks, such as testing whether the user typed anything at all."
+        },
+        {
+          "type": "code",
+          "code": "const name = \"Mia\";\nif (name) {\n  console.log(\"We have a name\");\n}"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Zero is falsy. If 0 is a valid value, such as a score or a quantity, then `if (score)` treats it as missing. Compare explicitly instead, for example `score !== undefined`."
+        }
+      ]
+    },
+    {
+      "heading": "The ternary operator",
+      "body": [
+        {
+          "type": "p",
+          "text": "When a choice is small, the **ternary operator** `? :` fits it on one line. It has three parts: `condition ? valueIfTrue : valueIfFalse`. It is the only JavaScript operator with three parts."
+        },
+        {
+          "type": "code",
+          "code": "const age = 20;\nconst label = age >= 18 ? \"adult\" : \"minor\";\nconsole.log(label);   // adult\n\nconsole.log(`You have ${3} item${3 === 1 ? \"\" : \"s\"}`);   // You have 3 items"
+        },
+        {
+          "type": "p",
+          "text": "It gives back a value, so you can store it in a variable or place it inside a template literal. Use it for simple choices. If it needs a long explanation, write a normal `if` instead."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not nest ternaries inside ternaries. They become very hard to read."
+        }
+      ]
+    },
+    {
+      "heading": "switch: many exact matches",
+      "body": [
+        {
+          "type": "p",
+          "text": "When you compare one value against many exact options, `switch` can be tidier than a long chain of `else if`."
+        },
+        {
+          "type": "code",
+          "code": "const day = \"tue\";\n\nswitch (day) {\n  case \"sat\":\n  case \"sun\":\n    console.log(\"Weekend\");\n    break;\n  case \"mon\":\n    console.log(\"Back to work\");\n    break;\n  default:\n    console.log(\"Weekday\");\n}",
+          "caption": "Output:\nWeekday"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`switch` compares the value with each `case` using strict equality.",
+            "`break` jumps out of the switch. Without it, the code keeps running into the next case. This is called **fall through**.",
+            "`default` runs when nothing matched, like the final `else`.",
+            "Two cases stacked with no code between them, like `sat` and `sun` above, share one block. That is the one time fall through is useful."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Forgetting `break` is the most common switch bug. The program then runs the next case as well, even though it does not match."
+        },
+        {
+          "type": "p",
+          "text": "`switch` only tests for equality. For ranges such as score >= 90, use `if` and `else if`."
+        }
+      ]
+    },
+    {
+      "heading": "Nested conditions",
+      "body": [
+        {
+          "type": "p",
+          "text": "You can put an `if` inside another `if`. This is a **nested** condition, and it means \"only ask this second question if the first answer was yes\"."
+        },
+        {
+          "type": "code",
+          "code": "const age = 16;\nconst hasPermission = true;\n\nif (age >= 18) {\n  console.log(\"Entry allowed\");\n} else {\n  if (hasPermission) {\n    console.log(\"Entry allowed with permission\");\n  } else {\n    console.log(\"Entry refused\");\n  }\n}"
+        },
+        {
+          "type": "p",
+          "text": "Nesting works but gets harder to read with every level. Often `&&` or `else if` says the same thing flatter."
+        },
+        {
+          "type": "code",
+          "code": "if (age >= 18) {\n  console.log(\"Entry allowed\");\n} else if (hasPermission) {\n  console.log(\"Entry allowed with permission\");\n} else {\n  console.log(\"Entry refused\");\n}"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "If you are nesting more than two levels deep, stop and look for a flatter way."
+        }
+      ]
+    },
+    {
+      "heading": "Safer defaults: ?? and ?.",
+      "body": [
+        {
+          "type": "p",
+          "text": "Two small operators handle missing values. You will use them more and more later, so a light first look is enough."
+        },
+        {
+          "type": "p",
+          "text": "The **nullish coalescing** operator `??` gives the right side only when the left side is `null` or `undefined`. Compare it with `||`, which reacts to every falsy value."
+        },
+        {
+          "type": "code",
+          "code": "const volume = 0;\nconsole.log(volume || 50);   // 50  (0 is falsy, so || replaced it)\nconsole.log(volume ?? 50);   // 0   (0 is a real value, so ?? keeps it)\nconsole.log(null ?? 50);     // 50"
+        },
+        {
+          "type": "p",
+          "text": "The **optional chaining** operator `?.` stops safely if something is missing, instead of crashing. Reading a property of `undefined` normally throws an error. With `?.` you get `undefined`."
+        },
+        {
+          "type": "code",
+          "code": "const user = { name: \"Mia\" };\nconsole.log(user.name);            // Mia\nconsole.log(user.address?.city);   // undefined, no crash\n// user.address.city would crash: Cannot read properties of undefined"
+        },
+        {
+          "type": "p",
+          "text": "Objects, the curly-brace thing above, get their own lesson later. For now, remember that `?.` means \"only continue if this exists\"."
+        }
+      ]
+    },
+    {
+      "heading": "Putting it together: a ticket price",
+      "body": [
+        {
+          "type": "p",
+          "text": "Here is a typical decision problem. A cinema charges by age and offers a student discount. Children under 5 are free, children under 13 and seniors from 65 pay 6, students pay 8, and everyone else pays 12."
+        },
+        {
+          "type": "code",
+          "code": "const age = Number(prompt(\"Age: \"));\nconst isStudent = prompt(\"Student (yes/no): \").trim().toLowerCase() === \"yes\";\n\nlet price;\nif (age < 5) {\n  price = 0;\n} else if (age < 13 || age >= 65) {\n  price = 6;\n} else if (isStudent) {\n  price = 8;\n} else {\n  price = 12;\n}\nconsole.log(`Ticket: $${price}`);"
+        },
+        {
+          "type": "p",
+          "text": "Notice the order. Free tickets are checked first, then the age groups, then the student discount, and the final `else` catches everyone left. Each condition is only reached if the ones above it were false, so you can rely on that when you write it."
+        },
+        {
+          "type": "p",
+          "text": "When a program makes a mistake in a decision, trace it by hand: write down the values of the variables and follow the conditions from the top, one at a time."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js1-t4-e1",
+      "title": "Grade calculator",
+      "description": "Read a score and turn it into a grade with an else if chain.",
+      "code": "const score = Number(prompt(\"Score: \"));\nlet grade;\nif (score >= 90) {\n  grade = \"A\";\n} else if (score >= 80) {\n  grade = \"B\";\n} else if (score >= 70) {\n  grade = \"C\";\n} else {\n  grade = \"F\";\n}\nconsole.log(`Grade: ${grade}`);",
+      "runnable": true,
+      "expectedOutput": "Score: Grade: B",
+      "stdin": "85\n",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The typed text becomes a number."
+        },
+        {
+          "lines": "3-11",
+          "text": "Conditions are checked from the top. The first true one wins, so 85 stops at the B branch."
+        },
+        {
+          "lines": "12",
+          "text": "`grade` was declared with `let` before the if, so it is still available here."
+        }
+      ]
+    },
+    {
+      "id": "js1-t4-e2",
+      "title": "Ticket price",
+      "description": "Combine age, a student answer and logical operators.",
+      "code": "const age = Number(prompt(\"Age: \"));\nconst isStudent = prompt(\"Student (yes/no): \").trim().toLowerCase() === \"yes\";\nlet price;\nif (age < 5) {\n  price = 0;\n} else if (age < 13 || age >= 65) {\n  price = 6;\n} else if (isStudent) {\n  price = 8;\n} else {\n  price = 12;\n}\nconsole.log(`Ticket: $${price}`);",
+      "runnable": true,
+      "expectedOutput": "Age: Student (yes/no): Ticket: $8",
+      "stdin": "30\nYes\n",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "`trim()` and `toLowerCase()` tidy the answer, then `===` gives a boolean."
+        },
+        {
+          "lines": "6",
+          "text": "`||` joins two age groups into one price."
+        },
+        {
+          "lines": "10-12",
+          "text": "Only reached when the earlier conditions were false: a student pays 8."
+        }
+      ]
+    },
+    {
+      "id": "js1-t4-e3",
+      "title": "Logic, truthy and falsy",
+      "description": "Logical operators, default values and the truthy/falsy rules.",
+      "code": "console.log(true && false, true || false, !true);\nconsole.log(\"\" || \"default\");\nconsole.log(0 ?? 5, null ?? 5);\nconsole.log(Boolean(\"\"), Boolean(\"0\"), Boolean([]), Boolean(0));\nconst user = { name: \"Mia\" };\nconsole.log(user.address?.city);",
+      "runnable": true,
+      "expectedOutput": "false true false\ndefault\n0 5\nfalse true true false\nundefined",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The three logical operators on plain booleans."
+        },
+        {
+          "lines": "2",
+          "text": "An empty string is falsy, so `||` hands over the default."
+        },
+        {
+          "lines": "3",
+          "text": "`??` keeps 0 because it is not null or undefined."
+        },
+        {
+          "lines": "4",
+          "text": "Only the empty string and 0 are falsy here. \"0\" and `[]` are truthy."
+        },
+        {
+          "lines": "6",
+          "text": "`?.` returns undefined instead of crashing."
+        }
+      ]
+    },
+    {
+      "id": "js1-t4-e4",
+      "title": "Ternary and switch",
+      "description": "One-line choices and exact matches.",
+      "code": "const day = \"sat\";\nconst isWeekend = day === \"sat\" || day === \"sun\";\nconsole.log(isWeekend ? \"Rest\" : \"Work\");\n\nswitch (day) {\n  case \"sat\":\n  case \"sun\":\n    console.log(\"Weekend\");\n    break;\n  case \"mon\":\n    console.log(\"Back to work\");\n    break;\n  default:\n    console.log(\"Weekday\");\n}\nconst items = 1;\nconsole.log(`${items} item${items === 1 ? \"\" : \"s\"}`);",
+      "runnable": true,
+      "expectedOutput": "Rest\nWeekend\n1 item",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "A boolean and a ternary make a one-line decision."
+        },
+        {
+          "lines": "6-8",
+          "text": "Two stacked cases share one block, and `break` ends it."
+        },
+        {
+          "lines": "16",
+          "text": "The ternary picks the ending inside a template literal."
+        }
+      ]
+    },
+    {
+      "id": "js1-t4-e5",
+      "title": "Short-circuiting and ranges",
+      "description": "See which side gets evaluated, and write a proper range check.",
+      "code": "const age = 20;\nconsole.log(age >= 18 && age < 65);\nlet count = 0;\nfalse && count++;\ntrue || count++;\nconsole.log(count);\ntrue && count++;\nconsole.log(count);\nconsole.log(10 <= 15 && 15 <= 20);",
+      "runnable": true,
+      "expectedOutput": "true\n0\n1\ntrue",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "`&&` joins two comparisons into a range check."
+        },
+        {
+          "lines": "4-6",
+          "text": "Both lines stop early, so `count++` never runs and count stays 0."
+        },
+        {
+          "lines": "7-8",
+          "text": "Here the left side is true, so the right side runs once."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using = instead of ===",
+      "wrong": "const answer = 5;\nif (answer = 7) {   // stores 7, which is truthy\n  console.log(\"Seven!\");\n}",
+      "fix": "const answer = 5;\nif (answer === 7) {\n  console.log(\"Seven!\");\n}",
+      "explanation": "A single = stores a value. Inside an if, it replaces the variable and the result is the stored value. Use === to compare."
+    },
+    {
+      "title": "Chaining comparisons like in maths",
+      "wrong": "const age = 30;\nif (13 <= age <= 19) {   // always true\n  console.log(\"Teenager\");\n}",
+      "fix": "const age = 30;\nif (age >= 13 && age <= 19) {\n  console.log(\"Teenager\");\n}",
+      "explanation": "JavaScript checks 13 <= age first and then compares the true/false result to 19. Write two comparisons and join them with &&."
+    },
+    {
+      "title": "Forgetting break in a switch",
+      "wrong": "const n = 1;\nswitch (n) {\n  case 1:\n    console.log(\"one\");\n  case 2:\n    console.log(\"two\");   // also runs!\n}",
+      "fix": "const n = 1;\nswitch (n) {\n  case 1:\n    console.log(\"one\");\n    break;\n  case 2:\n    console.log(\"two\");\n    break;\n}",
+      "explanation": "Without break, execution falls through into the next case. End every block with break."
+    },
+    {
+      "title": "Putting the broadest condition first",
+      "wrong": "const score = 95;\nif (score >= 50) {\n  console.log(\"C\");\n} else if (score >= 90) {\n  console.log(\"A\");   // never reached\n}",
+      "fix": "const score = 95;\nif (score >= 90) {\n  console.log(\"A\");\n} else if (score >= 50) {\n  console.log(\"C\");\n}",
+      "explanation": "The first true condition wins and the rest are skipped. Check the strictest case first."
+    },
+    {
+      "title": "Using || when 0 or empty text is valid",
+      "wrong": "const volume = 0;\nconsole.log(volume || 50);   // 50, the zero was lost",
+      "fix": "const volume = 0;\nconsole.log(volume ?? 50);   // 0",
+      "explanation": "|| replaces every falsy value, including 0 and the empty string. ?? replaces only null and undefined."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js1-t4-x1",
+      "title": "Even or odd",
+      "prompt": "Read a whole number and print `7 is odd` or `8 is even`, using the number that was typed.",
+      "starterCode": "const n = Number(prompt(\"Number: \"));\n// print whether n is even or odd\n",
+      "expectedOutput": "Number: 7 is odd",
+      "hint": "A number is even when n % 2 === 0. Use if and else, or a ternary.",
+      "solution": "const n = Number(prompt(\"Number: \"));\nif (n % 2 === 0) {\n  console.log(`${n} is even`);\n} else {\n  console.log(`${n} is odd`);\n}",
+      "stdin": "7\n"
+    },
+    {
+      "id": "js1-t4-x2",
+      "title": "Positive, negative or zero",
+      "prompt": "The variable is -3. Print `negative`, `positive` or `zero` depending on its value.",
+      "starterCode": "const n = -3;\nconsole.log(n);\n",
+      "expectedOutput": "negative",
+      "hint": "Use if, else if and else. Check n > 0 and n < 0, and let else catch zero.",
+      "solution": "const n = -3;\nif (n > 0) {\n  console.log(\"positive\");\n} else if (n < 0) {\n  console.log(\"negative\");\n} else {\n  console.log(\"zero\");\n}"
+    },
+    {
+      "id": "js1-t4-x3",
+      "title": "Free shipping",
+      "prompt": "An order costs 120. Orders of 100 or more ship free, others pay 5. Print `Shipping: free` or `Shipping: 5` with a ternary.",
+      "starterCode": "const total = 120;\nconsole.log(total);\n",
+      "expectedOutput": "Shipping: free",
+      "hint": "Build the shipping text with total >= 100 ? \"free\" : 5 and put it in a template literal.",
+      "solution": "const total = 120;\nconst shipping = total >= 100 ? \"free\" : 5;\nconsole.log(`Shipping: ${shipping}`);"
+    },
+    {
+      "id": "js1-t4-x4",
+      "title": "Teen check",
+      "prompt": "Read an age. Print `true` if it is from 13 to 19 inclusive, otherwise `false`.",
+      "starterCode": "const age = Number(prompt(\"Age: \"));\n// print true or false\n",
+      "expectedOutput": "Age: true",
+      "hint": "Join two comparisons with &&. The result is already a boolean, so you can print it directly.",
+      "solution": "const age = Number(prompt(\"Age: \"));\nconsole.log(age >= 13 && age <= 19);",
+      "stdin": "16\n"
+    },
+    {
+      "id": "js1-t4-x5",
+      "title": "Day type",
+      "prompt": "The variable day is \"sun\". Use a switch to print `Weekend` for sat or sun, `Weekday` for mon to fri, and `Unknown` for anything else.",
+      "starterCode": "const day = \"sun\";\nconsole.log(day);\n",
+      "expectedOutput": "Weekend",
+      "hint": "Stack the cases with no code between them so they share a block, and end each block with break.",
+      "solution": "const day = \"sun\";\nswitch (day) {\n  case \"sat\":\n  case \"sun\":\n    console.log(\"Weekend\");\n    break;\n  case \"mon\":\n  case \"tue\":\n  case \"wed\":\n  case \"thu\":\n  case \"fri\":\n    console.log(\"Weekday\");\n    break;\n  default:\n    console.log(\"Unknown\");\n}"
+    }
+  ],
+  "summaryPoints": [
+    "A condition is a question whose answer is true or false. Use ===, !==, <, >, <= and >= to build one.",
+    "&& means and, || means or, ! means not. They stop as soon as the answer is known (short-circuiting).",
+    "if / else if / else runs the first branch whose condition is true. Put the strictest test first.",
+    "Falsy values: false, 0, \"\", null, undefined and NaN. Everything else is truthy.",
+    "The ternary condition ? a : b picks one of two values in a single line.",
+    "switch matches exact values. End each case with break, and use default for the rest.",
+    "?? gives a default only for null or undefined. ?. reads a property without crashing when something is missing.",
+    "Check ranges with two comparisons joined by &&, never like 10 <= n <= 20."
+  ],
+  "nextStep": "Your programs can now decide. In the next lesson you will learn to repeat things with loops, so a program can do the same job many times.",
+  "quiz": [
+    {
+      "id": "js1-t4-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which operator checks that two values are equal in both value and type?",
+      "options": [
+        "===",
+        "=",
+        "==",
+        "!="
+      ],
+      "answer": 0,
+      "explanation": "=== is strict equality. A single = stores a value, and == converts types before comparing."
+    },
+    {
+      "id": "js1-t4-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(5 > 3);",
+      "options": [
+        "false",
+        "true",
+        "5",
+        "3"
+      ],
+      "answer": 1,
+      "explanation": "5 is greater than 3, so the comparison gives true.",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(3 === \"3\");",
+      "options": [
+        "true",
+        "3",
+        "false",
+        "NaN"
+      ],
+      "answer": 2,
+      "explanation": "A number and a string are different types, so strict equality is false.",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const age = 12;\nif (age >= 18) {\n  console.log(\"Adult\");\n} else {\n  console.log(\"Minor\");\n}",
+      "options": [
+        "Adult",
+        "12",
+        "Adult Minor",
+        "Minor"
+      ],
+      "answer": 3,
+      "explanation": "12 is not at least 18, so the else block runs.",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(true && false);",
+      "options": [
+        "false",
+        "true",
+        "undefined",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "&& is true only when both sides are true.",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(!true || true);",
+      "options": [
+        "false",
+        "true",
+        "undefined",
+        "1"
+      ],
+      "answer": 1,
+      "explanation": "!true is false. false || true is true.",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"\" || \"guest\");",
+      "options": [
+        "(nothing)",
+        "true",
+        "guest",
+        "false"
+      ],
+      "answer": 2,
+      "explanation": "The empty string is falsy, so || returns the second value.",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const x = 7;\nconsole.log(x % 2 === 0 ? \"even\" : \"odd\");",
+      "options": [
+        "even",
+        "1",
+        "true",
+        "odd"
+      ],
+      "answer": 3,
+      "explanation": "7 % 2 is 1, so the condition is false and the ternary picks \"odd\".",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(Boolean([]), Boolean(\"\"));",
+      "options": [
+        "true false",
+        "false false",
+        "true true",
+        "false true"
+      ],
+      "answer": 0,
+      "explanation": "An empty array is truthy, but an empty string is falsy.",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const user = null;\nconsole.log(user?.name);",
+      "options": [
+        "null",
+        "undefined",
+        "Error",
+        "name"
+      ],
+      "answer": 1,
+      "explanation": "Optional chaining stops safely and gives undefined instead of crashing.",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const n = 1;\nlet r = \"\";\nswitch (n) {\n  case 1:\n    r += \"a\";\n  case 2:\n    r += \"b\";\n    break;\n  case 3:\n    r += \"c\";\n}\nconsole.log(r);",
+      "options": [
+        "a",
+        "b",
+        "ab",
+        "abc"
+      ],
+      "answer": 2,
+      "explanation": "Case 1 has no break, so execution falls through into case 2 and stops at its break.",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const score = 95;\nif (score >= 50) {\n  console.log(\"C\");\n} else if (score >= 90) {\n  console.log(\"A\");\n}",
+      "options": [
+        "A",
+        "C A",
+        "(nothing)",
+        "C"
+      ],
+      "answer": 3,
+      "explanation": "The first true condition wins. 95 is at least 50, so the A branch is never reached.",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(0 ?? 10, 0 || 10);",
+      "options": [
+        "0 10",
+        "10 10",
+        "0 0",
+        "10 0"
+      ],
+      "answer": 0,
+      "explanation": "?? only replaces null and undefined, so it keeps 0. || replaces every falsy value.",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q14",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(1 < 2 < 3, 3 > 2 > 1);",
+      "options": [
+        "true true",
+        "true false",
+        "false false",
+        "false true"
+      ],
+      "answer": 1,
+      "explanation": "3 > 2 is true, which becomes 1, and 1 > 1 is false. Chained comparisons do not work like in maths.",
+      "verified": true
+    },
+    {
+      "id": "js1-t4-q15",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This program should print Yes only when answer is 7, but it always prints Yes. Why?",
+      "code": "let answer = 5;\nif (answer = 7) {\n  console.log(\"Yes\");\n}",
+      "options": [
+        "if cannot be used with numbers",
+        "answer should be a const",
+        "The single = stores 7, and 7 is truthy",
+        "The block needs a semicolon"
+      ],
+      "answer": 2,
+      "explanation": "A single = assigns. The condition then has the value 7, which is truthy. Use === to compare."
+    },
+    {
+      "id": "js1-t4-q16",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "Which message does this program print?",
+      "code": "const n = 15;\nif (n % 15 === 0) {\n  console.log(\"FizzBuzz\");\n} else if (n % 3 === 0) {\n  console.log(\"Fizz\");\n} else {\n  console.log(\"Other\");\n}",
+      "options": [
+        "Fizz",
+        "Other",
+        "Fizz FizzBuzz",
+        "FizzBuzz"
+      ],
+      "answer": 3,
+      "explanation": "15 % 15 is 0, so the first condition is true and the rest are skipped, even though 15 % 3 is also 0."
+    },
+    {
+      "id": "js1-t4-q17",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which condition is true when age is from 13 to 19, including both ends?",
+      "options": [
+        "age >= 13 && age <= 19",
+        "13 <= age <= 19",
+        "age >= 13 || age <= 19",
+        "age > 13 && age < 19"
+      ],
+      "answer": 0,
+      "explanation": "Use two comparisons joined by &&. The || version is always true, and the last one leaves out 13 and 19."
+    },
+    {
+      "id": "js1-t4-q18",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which of these values is truthy?",
+      "options": [
+        "0",
+        "\"0\"",
+        "\"\"",
+        "NaN"
+      ],
+      "answer": 1,
+      "explanation": "Any non-empty string is truthy, even \"0\". The others are all on the falsy list."
+    },
+    {
+      "id": "js1-t4-q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You want to print user.name only if user exists. Which is the safest way?",
+      "options": [
+        "console.log(user.name || user);",
+        "console.log(user.name && user);",
+        "console.log(user && user.name);",
+        "console.log(!user.name);"
+      ],
+      "answer": 2,
+      "explanation": "&& stops when user is falsy, so user.name is never read. The other lines read user.name first and could crash."
+    },
+    {
+      "id": "js1-t4-q20",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why do most switch cases end with break?",
+      "options": [
+        "break makes the switch faster",
+        "break checks the condition again",
+        "JavaScript refuses to run a switch without it",
+        "Without it, execution continues into the next case"
+      ],
+      "answer": 3,
+      "explanation": "This behaviour is called fall through. break leaves the switch once a case is finished."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "condition",
+      "definition": "An expression whose answer is true or false, used to make a decision.",
+      "example": "age >= 18",
+      "category": "Control flow"
+    },
+    {
+      "term": "comparison operator",
+      "definition": "An operator that compares two values and gives a boolean.",
+      "example": "5 < 9",
+      "category": "Syntax"
+    },
+    {
+      "term": "logical operator",
+      "definition": "An operator that combines booleans: && (and), || (or), ! (not).",
+      "example": "a && b",
+      "category": "Syntax"
+    },
+    {
+      "term": "short-circuiting",
+      "definition": "Stopping as soon as the answer is known, without checking the rest.",
+      "example": "false && count++",
+      "category": "Control flow"
+    },
+    {
+      "term": "if statement",
+      "definition": "Runs a block of code only when its condition is true.",
+      "example": "if (x > 0) { }",
+      "category": "Control flow"
+    },
+    {
+      "term": "else if",
+      "definition": "An extra condition checked only when the earlier ones were false.",
+      "example": "else if (score >= 70)",
+      "category": "Control flow"
+    },
+    {
+      "term": "truthy",
+      "definition": "A value that counts as true when used as a condition.",
+      "example": "\"hello\"",
+      "category": "Types"
+    },
+    {
+      "term": "falsy",
+      "definition": "One of the few values that count as false: false, 0, \"\", null, undefined and NaN.",
+      "example": "0",
+      "category": "Types"
+    },
+    {
+      "term": "ternary operator",
+      "definition": "A one-line choice written as condition ? valueIfTrue : valueIfFalse.",
+      "example": "age >= 18 ? \"adult\" : \"minor\"",
+      "category": "Syntax"
+    },
+    {
+      "term": "switch",
+      "definition": "A statement that compares one value against many exact cases.",
+      "example": "switch (day) { }",
+      "category": "Control flow"
+    },
+    {
+      "term": "break",
+      "definition": "Leaves a switch (or a loop) immediately.",
+      "example": "break;",
+      "category": "Control flow"
+    },
+    {
+      "term": "fall through",
+      "definition": "When a switch case has no break, so the next case runs as well.",
+      "example": "case 1: case 2:",
+      "category": "Control flow"
+    },
+    {
+      "term": "nullish coalescing",
+      "definition": "The ?? operator, which uses its right side only when the left is null or undefined.",
+      "example": "value ?? 50",
+      "category": "Syntax"
+    },
+    {
+      "term": "optional chaining",
+      "definition": "The ?. operator, which gives undefined instead of crashing when something is missing.",
+      "example": "user.address?.city",
+      "category": "Syntax"
+    },
+    {
+      "term": "nested condition",
+      "definition": "An if placed inside another if, asked only after the first answer.",
+      "example": "if (a) { if (b) { } }",
+      "category": "Control flow"
+    }
+  ]
+}

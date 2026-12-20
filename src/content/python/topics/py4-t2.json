@@ -1,0 +1,726 @@
+{
+  "id": "py4-t2",
+  "language": "python",
+  "level": 4,
+  "order": 2,
+  "title": "Encapsulation and properties",
+  "summary": "Learn how Python protects an object's data with naming conventions and properties, and why it trusts you instead of locking things down.",
+  "minutes": 40,
+  "objectives": [
+    "Explain what encapsulation means and why it helps.",
+    "Use a single underscore as a convention for internal attributes.",
+    "Explain honestly what name mangling with __name does and does not do.",
+    "Write a property with a getter and a setter that validates.",
+    "Make read-only and computed properties.",
+    "Describe why Python trusts programmers."
+  ],
+  "intro": [
+    "Your objects can hold data, but so far anyone can change that data to anything. What if a balance becomes negative, or an age becomes minus five? In this lesson you will learn how to keep an object's data safe and sensible.",
+    "Python does it in its own friendly way: with naming conventions and a clever tool called a property. You will also learn why Python does not lock things down like some other languages."
+  ],
+  "sections": [
+    {
+      "heading": "Why protect an object's data?",
+      "body": [
+        {
+          "type": "p",
+          "text": "In the last lesson, objects stored data in attributes and anyone could change them. That is convenient, but it can cause trouble. Imagine a bank account object where someone writes `acc.balance = -500`. Nothing stops it, and the object is now in a state that makes no sense."
+        },
+        {
+          "type": "code",
+          "code": "class Account:\n    def __init__(self, balance):\n        self.balance = balance\n\nacc = Account(100)\nacc.balance = -500\nprint(acc.balance)",
+          "caption": "Output:\n-500"
+        },
+        {
+          "type": "p",
+          "text": "**Encapsulation** means keeping an object's data together with the code that looks after it, so that the object can protect itself and stay valid. Other programming languages enforce this with strict keywords. Python takes a more relaxed approach, and this lesson shows you how it works."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Encapsulation has two goals: keep data valid (no negative balances) and hide details, so you can change the inside of a class later without breaking code that uses it."
+        }
+      ]
+    },
+    {
+      "heading": "A leading underscore: the convention",
+      "body": [
+        {
+          "type": "p",
+          "text": "In Python, a name that starts with **one underscore** is a signal: \"this is internal, please do not touch it from outside the class.\" It is only a **convention**, a polite agreement between programmers. Python does not block you."
+        },
+        {
+          "type": "code",
+          "code": "class Account:\n    def __init__(self, owner, balance):\n        self.owner = owner\n        self._balance = balance\n\n    def deposit(self, amount):\n        if amount <= 0:\n            print(\"Deposit must be positive\")\n        else:\n            self._balance += amount\n\n    def show(self):\n        print(self.owner, self._balance)\n\nacc = Account(\"Mia\", 100)\nacc.deposit(50)\nacc.deposit(-5)\nacc.show()\nprint(acc._balance)",
+          "caption": "Output:\nDeposit must be positive\nMia 150\n150"
+        },
+        {
+          "type": "p",
+          "text": "The class offers `deposit` as the proper way to change the balance, and it checks the amount first. The outside code can still read `acc._balance`, but a good programmer sees the underscore and uses the methods instead."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Tools and other programmers treat `_name` as \"private by agreement\". Even Python itself does this: `from module import *` skips names starting with an underscore."
+        }
+      ]
+    },
+    {
+      "heading": "Double underscore and name mangling",
+      "body": [
+        {
+          "type": "p",
+          "text": "A name starting with **two underscores**, like `__code`, gets special treatment called **name mangling**. Inside the class `Safe`, Python quietly renames `__code` to `_Safe__code`. From outside, the original name no longer exists."
+        },
+        {
+          "type": "code",
+          "code": "class Safe:\n    def __init__(self):\n        self.__code = 1234\n\n    def check(self, guess):\n        return guess == self.__code\n\ns = Safe()\nprint(s.check(1234))\ntry:\n    print(s.__code)\nexcept AttributeError:\n    print(\"no such attribute\")\nprint(s._Safe__code)\nprint(list(vars(s)))",
+          "caption": "Output:\nTrue\nno such attribute\n1234\n['_Safe__code']"
+        },
+        {
+          "type": "p",
+          "text": "Here is the honest truth: this is **not real security**. The data is still there under its new name, and anyone can reach it with `s._Safe__code`. Name mangling was invented to stop accidental name clashes between a class and its subclasses (classes that build on it), not to hide secrets."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not use `__name` to \"make things private\" like in Java or C++. Python has no truly private attributes. A single underscore is almost always the right choice, and the double underscore is rarely needed."
+        }
+      ]
+    },
+    {
+      "heading": "Getters and setters, the Python way",
+      "body": [
+        {
+          "type": "p",
+          "text": "In some languages you hide every attribute and write `get_balance()` and `set_balance()` methods for each one. In Python this is considered clumsy. You start with a **plain public attribute**, which is simple and short. If you later need a check or a calculation, you turn it into a **property** without changing the code that uses it."
+        },
+        {
+          "type": "p",
+          "text": "A **property** looks like an attribute from outside (`acc.balance`, no parentheses) but runs a method behind the scenes. You make one with the `@property` decorator, a line placed above a method."
+        },
+        {
+          "type": "code",
+          "code": "class Circle:\n    def __init__(self, radius):\n        self._radius = radius\n\n    @property\n    def radius(self):\n        return self._radius\n\nc = Circle(5)\nprint(c.radius)",
+          "caption": "Output:\n5"
+        },
+        {
+          "type": "p",
+          "text": "The method `radius` is the **getter**. The value really lives in `_radius`, and `radius` is the public door to it. Outside code writes `c.radius`, never `c.radius()`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "The big advantage: if today `radius` is a plain attribute and tomorrow you add checks, you swap it for a property and nobody has to change their code."
+        }
+      ]
+    },
+    {
+      "heading": "Setters and validation",
+      "body": [
+        {
+          "type": "p",
+          "text": "To allow changing a property, add a **setter**: a second method with the decorator `@name.setter`. Now you can check every new value before storing it."
+        },
+        {
+          "type": "code",
+          "code": "class Person:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\n    @property\n    def age(self):\n        return self._age\n\n    @age.setter\n    def age(self, value):\n        if value < 0:\n            raise ValueError(\"age cannot be negative\")\n        self._age = value\n\np = Person(\"Mia\", 12)\np.age = 13\nprint(p.age)\ntry:\n    p.age = -1\nexcept ValueError as error:\n    print(\"Error:\", error)\nprint(p.age)",
+          "caption": "Output:\n13\nError: age cannot be negative\n13"
+        },
+        {
+          "type": "p",
+          "text": "Notice two details. First, `__init__` writes `self.age = age`, which also goes through the setter, so even the starting value is checked. Second, the setter stores the value in `self._age`, with an underscore. That keeps the property name and the stored name different."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Never write `self.age = value` inside the `age` setter. That calls the setter again, and again, until Python stops with a RecursionError. Always store into the underscore name."
+        }
+      ]
+    },
+    {
+      "heading": "Read-only and computed properties",
+      "body": [
+        {
+          "type": "p",
+          "text": "If you write a getter with `@property` and **no setter**, the property is **read-only**. Trying to assign to it raises an AttributeError. That is handy for values that must never be changed from outside."
+        },
+        {
+          "type": "p",
+          "text": "A property can also be **computed**: instead of reading a stored value, it works something out each time. Because it is calculated on demand, it never goes out of date."
+        },
+        {
+          "type": "code",
+          "code": "class Rectangle:\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    @property\n    def area(self):\n        return self.width * self.height\n\nr = Rectangle(4, 3)\nprint(r.area)\nr.width = 10\nprint(r.area)\ntry:\n    r.area = 99\nexcept AttributeError:\n    print(\"area is read-only\")",
+          "caption": "Output:\n12\n30\narea is read-only"
+        },
+        {
+          "type": "p",
+          "text": "If `area` were stored in an attribute, you would have to remember to update it whenever the width or height changed. As a computed property it is always right."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use a computed property for values that are derived from other attributes, like a full name from first and last name, or a total from a list of prices."
+        }
+      ]
+    },
+    {
+      "heading": "Why Python trusts programmers",
+      "body": [
+        {
+          "type": "p",
+          "text": "Python's design follows the idea that we are all **consenting adults**: the language gives you clear signals (underscores, properties) but does not lock you out. If you really need to reach inside an object, for debugging or testing, you can."
+        },
+        {
+          "type": "p",
+          "text": "This works well because of the conventions. When you see `_balance`, you know you are stepping on someone's private business and you do so at your own risk. When you see a property, you know the class guards that value."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Use plain public attributes when no rules are needed.",
+            "Use `_name` for internal details that outside code should leave alone.",
+            "Use `@property` (with a setter if needed) when you must validate a value or compute it.",
+            "Avoid `__name` unless you truly need to dodge a name clash in subclasses."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You are the author of your class, so you decide the rules. The goal is not secrecy but clear, safe code that is easy to change later."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py4-t2-e1",
+      "title": "A convention-private balance",
+      "description": "Use an underscore name and a method that checks its input.",
+      "code": "class Account:\n    def __init__(self, owner, balance):\n        self.owner = owner\n        self._balance = balance\n\n    def deposit(self, amount):\n        if amount <= 0:\n            print(\"Deposit must be positive\")\n        else:\n            self._balance += amount\n\n    def show(self):\n        print(self.owner, self._balance)\n\nacc = Account(\"Mia\", 100)\nacc.deposit(50)\nacc.deposit(-5)\nacc.show()",
+      "runnable": true,
+      "expectedOutput": "Deposit must be positive\nMia 150",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "The underscore marks _balance as internal."
+        },
+        {
+          "lines": "6-10",
+          "text": "deposit is the proper way to change it and refuses bad amounts."
+        },
+        {
+          "lines": "12-13",
+          "text": "show prints the owner and the balance."
+        },
+        {
+          "lines": "15",
+          "text": "Starts with 100."
+        },
+        {
+          "lines": "16",
+          "text": "50 is accepted: 150."
+        },
+        {
+          "lines": "17",
+          "text": "-5 is refused and a message is printed."
+        },
+        {
+          "lines": "18",
+          "text": "Prints Mia 150."
+        }
+      ]
+    },
+    {
+      "id": "py4-t2-e2",
+      "title": "Name mangling shown honestly",
+      "description": "See what Python really does with a double underscore.",
+      "code": "class Safe:\n    def __init__(self):\n        self.__code = 1234\n\n    def check(self, guess):\n        return guess == self.__code\n\ns = Safe()\nprint(s.check(1234))\ntry:\n    print(s.__code)\nexcept AttributeError:\n    print(\"no such attribute\")\nprint(s._Safe__code)\nprint(list(vars(s)))",
+      "runnable": true,
+      "expectedOutput": "True\nno such attribute\n1234\n['_Safe__code']",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "Inside the class this name is silently changed to _Safe__code."
+        },
+        {
+          "lines": "5-6",
+          "text": "Methods of the class can still use self.__code."
+        },
+        {
+          "lines": "9",
+          "text": "The correct code gives True."
+        },
+        {
+          "lines": "10-13",
+          "text": "From outside, __code is not found, so an AttributeError is caught."
+        },
+        {
+          "lines": "14",
+          "text": "The mangled name still works. It is not a lock."
+        },
+        {
+          "lines": "15",
+          "text": "vars shows the real stored name."
+        }
+      ]
+    },
+    {
+      "id": "py4-t2-e3",
+      "title": "A property with validation",
+      "description": "Combine a getter, a setter, a computed property and a read-only property.",
+      "code": "class Temperature:\n    def __init__(self, celsius):\n        self.celsius = celsius\n\n    @property\n    def celsius(self):\n        return self._celsius\n\n    @celsius.setter\n    def celsius(self, value):\n        if value < -273.15:\n            raise ValueError(\"below absolute zero\")\n        self._celsius = value\n\n    @property\n    def fahrenheit(self):\n        return self._celsius * 9 / 5 + 32\n\nt = Temperature(100)\nprint(t.celsius)\nprint(t.fahrenheit)\nt.celsius = 0\nprint(t.fahrenheit)\ntry:\n    t.celsius = -300\nexcept ValueError as error:\n    print(\"Error:\", error)\ntry:\n    t.fahrenheit = 50\nexcept AttributeError:\n    print(\"fahrenheit is read-only\")",
+      "runnable": true,
+      "expectedOutput": "100\n212.0\n32.0\nError: below absolute zero\nfahrenheit is read-only",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "Goes through the setter, so even the first value is checked."
+        },
+        {
+          "lines": "5-7",
+          "text": "The getter reads the hidden _celsius."
+        },
+        {
+          "lines": "9-13",
+          "text": "The setter rejects impossible values and otherwise stores the number."
+        },
+        {
+          "lines": "15-17",
+          "text": "fahrenheit has no setter: it is read-only and computed on demand."
+        },
+        {
+          "lines": "19-21",
+          "text": "100 C is 212.0 F."
+        },
+        {
+          "lines": "22-23",
+          "text": "After changing to 0, fahrenheit follows automatically."
+        },
+        {
+          "lines": "24-27",
+          "text": "The bad value is refused with a ValueError."
+        },
+        {
+          "lines": "28-31",
+          "text": "Assigning to a read-only property fails."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Calling a property like a method",
+      "wrong": "class Circle:\n    def __init__(self, r):\n        self._r = r\n\n    @property\n    def radius(self):\n        return self._r\n\nc = Circle(5)\nprint(c.radius())   # TypeError: 'int' object is not callable",
+      "fix": "c = Circle(5)\nprint(c.radius)",
+      "explanation": "A property is read like an attribute, without parentheses. c.radius already gives the number, and calling a number as a function fails."
+    },
+    {
+      "title": "Using the property name inside its own setter",
+      "wrong": "class Person:\n    @property\n    def age(self):\n        return self._age\n\n    @age.setter\n    def age(self, value):\n        self.age = value   # calls the setter again and again\n\np = Person()\np.age = 5   # RecursionError",
+      "fix": "    @age.setter\n    def age(self, value):\n        self._age = value",
+      "explanation": "self.age = value runs the setter, which runs self.age = value again, forever. Store the value under a different name such as _age."
+    },
+    {
+      "title": "Believing __name is truly private",
+      "wrong": "class Safe:\n    def __init__(self):\n        self.__code = 1234\n\ns = Safe()\nprint(s._Safe__code)   # works, nothing is protected",
+      "fix": "class Safe:\n    def __init__(self):\n        self._code = 1234   # internal by agreement",
+      "explanation": "Name mangling only renames the attribute. Anyone who knows the pattern can still read it. Use a single underscore and a clear convention instead of hoping for secrecy."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py4-t2-x1",
+      "title": "A health that stays in range",
+      "prompt": "Write a class `Player` with a property `health`. The starting value is 100. The setter must keep the value between 0 and 100: anything above 100 becomes 100 and anything below 0 becomes 0. Create a player, set health to 150 and print it, set it to -20 and print it, then set it to 60 and print it.",
+      "starterCode": "# write the Player class with a health property, then run the three tests\n",
+      "expectedOutput": "100\n0\n60",
+      "hint": "Store the value in self._health. In the setter, fix value first (if it is above 100 or below 0) and then save it.",
+      "solution": "class Player:\n    def __init__(self):\n        self.health = 100\n\n    @property\n    def health(self):\n        return self._health\n\n    @health.setter\n    def health(self, value):\n        if value > 100:\n            value = 100\n        if value < 0:\n            value = 0\n        self._health = value\n\np = Player()\np.health = 150\nprint(p.health)\np.health = -20\nprint(p.health)\np.health = 60\nprint(p.health)"
+    },
+    {
+      "id": "py4-t2-x2",
+      "title": "A computed full name",
+      "prompt": "Write a class `Person` with attributes `first` and `last` (set in `__init__`) and a read-only property `full_name` that returns the first and last name separated by a space. Create Person(\"Mia\", \"Lee\"), print the full name, change `first` to \"Zoe\", and print the full name again.",
+      "starterCode": "# write the Person class with a full_name property, then test it\n",
+      "expectedOutput": "Mia Lee\nZoe Lee",
+      "hint": "Put @property above a method called full_name that returns self.first + \" \" + self.last. Do not store the full name anywhere.",
+      "solution": "class Person:\n    def __init__(self, first, last):\n        self.first = first\n        self.last = last\n\n    @property\n    def full_name(self):\n        return self.first + \" \" + self.last\n\np = Person(\"Mia\", \"Lee\")\nprint(p.full_name)\np.first = \"Zoe\"\nprint(p.full_name)"
+    }
+  ],
+  "summaryPoints": [
+    "Encapsulation keeps data together with the code that protects it, so objects stay valid.",
+    "A single underscore (_name) is a convention that means internal, please do not touch. Python does not enforce it.",
+    "Double underscore (__name) triggers name mangling to _Class__name. It avoids clashes and is not real security.",
+    "In Python you start with plain attributes and add a property later when you need checks.",
+    "@property makes a getter that is read without parentheses; @name.setter adds validation on assignment.",
+    "A property with no setter is read-only, and assigning to it raises AttributeError.",
+    "A computed property works out its value on demand, so it never goes out of date.",
+    "Store the real value under an underscore name so a setter does not call itself."
+  ],
+  "nextStep": "You now know how to guard an object's data in a Pythonic way. In the next lesson you will learn about inheritance, where one class builds on another.",
+  "quiz": [
+    {
+      "id": "py4-t2-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does a single leading underscore, as in _balance, tell other programmers?",
+      "options": [
+        "It is internal, please do not touch it from outside",
+        "It is locked and cannot be read",
+        "It is a constant that cannot change",
+        "It is deleted when the object ends"
+      ],
+      "answer": 0,
+      "explanation": "A single underscore is a convention only. It asks others to leave the attribute alone."
+    },
+    {
+      "id": "py4-t2-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Does Python stop you from reading obj._balance from outside the class?",
+      "options": [
+        "Yes, it raises an error",
+        "Yes, but only in functions",
+        "No, it is only a convention",
+        "No, but it prints a warning"
+      ],
+      "answer": 2,
+      "explanation": "The underscore is a polite signal. Python does not enforce it."
+    },
+    {
+      "id": "py4-t2-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the @property decorator let you do?",
+      "options": [
+        "Make an attribute truly private",
+        "Call a method like an attribute, without parentheses",
+        "Run a method automatically at startup",
+        "Delete an attribute safely"
+      ],
+      "answer": 1,
+      "explanation": "A property runs a method behind the scenes but is read like an ordinary attribute."
+    },
+    {
+      "id": "py4-t2-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class Account:\n    def __init__(self):\n        self._balance = 100\n\nacc = Account()\nprint(acc._balance)",
+      "options": [
+        "_balance",
+        "0",
+        "None",
+        "100"
+      ],
+      "verified": true,
+      "answer": 3,
+      "explanation": "Python lets you read an underscore attribute from outside. The value is 100."
+    },
+    {
+      "id": "py4-t2-q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In Python, what is the usual way to start with an attribute that may need checks later?",
+      "options": [
+        "Write get_ and set_ methods for it right away",
+        "Make it a global variable",
+        "Use a plain public attribute and add a property later if needed",
+        "Always use a double underscore name"
+      ],
+      "answer": 2,
+      "explanation": "Start simple. A property can replace a plain attribute later without changing the code that uses it."
+    },
+    {
+      "id": "py4-t2-q6",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "class Rectangle:\n    def __init__(self, w, h):\n        self.width = w\n        self.height = h\n\n    @property\n    def area(self):\n        return self.width * self.height\n\nr = Rectangle(4, 3)\nprint(r.area)\nr.width = 10\nprint(r.area)",
+      "options": [
+        "12\n12",
+        "30\n30",
+        "12\n30",
+        "12\n7"
+      ],
+      "verified": true,
+      "answer": 2,
+      "explanation": "area is computed from the current width and height each time it is read."
+    },
+    {
+      "id": "py4-t2-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class Player:\n    def __init__(self):\n        self._hp = 100\n\n    @property\n    def hp(self):\n        return self._hp\n\n    @hp.setter\n    def hp(self, value):\n        self._hp = max(0, min(100, value))\n\np = Player()\np.hp = 150\nprint(p.hp)\np.hp = -5\nprint(p.hp)",
+      "options": [
+        "100\n0",
+        "150\n-5",
+        "100\n-5",
+        "150\n0"
+      ],
+      "verified": true,
+      "answer": 0,
+      "explanation": "The setter clamps the value into the range 0 to 100 before storing it."
+    },
+    {
+      "id": "py4-t2-q8",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does name mangling do to self.__code inside a class called Safe?",
+      "options": [
+        "It encrypts the value",
+        "It makes the attribute impossible to read",
+        "It deletes it after __init__ ends",
+        "It renames it to _Safe__code"
+      ],
+      "answer": 3,
+      "explanation": "Python prefixes the name with an underscore and the class name. The data is still reachable under the new name."
+    },
+    {
+      "id": "py4-t2-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "class Safe:\n    def __init__(self):\n        self.__code = 1234\n\ns = Safe()\nprint(s._Safe__code)",
+      "options": [
+        "None",
+        "1234",
+        "code",
+        "0"
+      ],
+      "verified": true,
+      "answer": 1,
+      "explanation": "The mangled name _Safe__code still works from outside, so the stored number is printed."
+    },
+    {
+      "id": "py4-t2-q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Setting p.age = 5 crashes with a RecursionError. What is the bug?",
+      "code": "class Person:\n    @property\n    def age(self):\n        return self._age\n\n    @age.setter\n    def age(self, value):\n        self.age = value\n\np = Person()\np.age = 5",
+      "options": [
+        "The property needs a second getter",
+        "The setter must return a value",
+        "age cannot be an integer",
+        "The setter writes self.age = value, which calls itself again"
+      ],
+      "answer": 3,
+      "explanation": "Inside the setter, store the value in self._age. Writing self.age calls the setter over and over."
+    },
+    {
+      "id": "py4-t2-q11",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code raises AttributeError on the last line. What is the best fix?",
+      "code": "class Rectangle:\n    def __init__(self, w, h):\n        self.w = w\n        self.h = h\n\n    @property\n    def area(self):\n        return self.w * self.h\n\nr = Rectangle(2, 3)\nr.area = 10",
+      "options": [
+        "Add an @area.setter, or stop assigning to area",
+        "Rename area to _area",
+        "Call r.area() instead",
+        "Remove the @property line"
+      ],
+      "answer": 0,
+      "explanation": "A property without a setter is read-only. Either add a setter or change the width and height instead."
+    },
+    {
+      "id": "py4-t2-q12",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "After this code runs, what is the value of t.celsius?",
+      "code": "class Temp:\n    def __init__(self, c):\n        self.celsius = c\n\n    @property\n    def celsius(self):\n        return self._c\n\n    @celsius.setter\n    def celsius(self, value):\n        if value < -273:\n            return\n        self._c = value\n\nt = Temp(20)\nt.celsius = 30\nt.celsius = -300",
+      "options": [
+        "20",
+        "30",
+        "-300",
+        "-273"
+      ],
+      "answer": 1,
+      "explanation": "The first assignment is accepted (20, then 30). The value -300 is rejected by the setter, so the old value 30 is kept."
+    },
+    {
+      "id": "py4-t2-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class Age:\n    def __init__(self, v):\n        self.value = v\n\n    @property\n    def value(self):\n        return self._v\n\n    @value.setter\n    def value(self, x):\n        if x < 0:\n            raise ValueError(\"negative\")\n        self._v = x\n\na = Age(5)\ntry:\n    a.value = -1\nexcept ValueError as e:\n    print(\"bad:\", e)\nprint(a.value)",
+      "options": [
+        "5",
+        "bad: negative\n-1",
+        "bad: negative\n5",
+        "bad: negative\nNone"
+      ],
+      "verified": true,
+      "answer": 2,
+      "explanation": "The setter raises ValueError before storing -1, so the old value 5 stays."
+    },
+    {
+      "id": "py4-t2-q14",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why is name mangling with __name not real security?",
+      "options": [
+        "The mangled name can still be read, for example as _Class__name",
+        "Python ignores double underscores",
+        "It only works on numbers",
+        "It slows the program down"
+      ],
+      "answer": 0,
+      "explanation": "The attribute is only renamed. Anyone who knows the pattern can reach it. Mangling exists to avoid name clashes in subclasses."
+    },
+    {
+      "id": "py4-t2-q15",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which value is best written as a computed read-only property of a Rectangle?",
+      "options": [
+        "The width given by the user",
+        "The color of the rectangle",
+        "The name of the owner",
+        "The area, worked out from width and height"
+      ],
+      "answer": 3,
+      "explanation": "The area can always be calculated from width and height, so computing it on demand keeps it correct."
+    },
+    {
+      "id": "py4-t2-q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What idea explains why Python does not enforce private attributes?",
+      "options": [
+        "Python is too old to support it",
+        "Programmers are trusted as consenting adults and guided by conventions",
+        "Private attributes are slower",
+        "Python objects have no attributes"
+      ],
+      "answer": 1,
+      "explanation": "Python gives clear signals like underscores and properties, but it trusts you to respect them."
+    },
+    {
+      "id": "py4-t2-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A class stores age in self._age. You want to reject negative ages whenever age is assigned, including in __init__. What do you do?",
+      "options": [
+        "Add an if check after every assignment in all outside code",
+        "Rename _age to __age",
+        "Use a global variable",
+        "Make age a property with a setter that validates, and assign self.age in __init__"
+      ],
+      "answer": 3,
+      "explanation": "The setter checks every assignment. Using self.age = age in __init__ sends the first value through the same check."
+    },
+    {
+      "id": "py4-t2-q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "class Safe:\n    def __init__(self):\n        self.__code = 1\n\ns = Safe()\nprint(hasattr(s, \"__code\"), hasattr(s, \"_Safe__code\"))",
+      "options": [
+        "True True",
+        "False True",
+        "True False",
+        "False False"
+      ],
+      "verified": true,
+      "answer": 1,
+      "explanation": "The original name __code no longer exists after mangling, but _Safe__code does."
+    },
+    {
+      "id": "py4-t2-q19",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Outside code writes c.radius() and gets \"TypeError: int object is not callable\". radius is a property. What is the fix?",
+      "options": [
+        "Add parentheses twice",
+        "Write c.radius without parentheses",
+        "Rename the property to radius_",
+        "Change @property to @staticmethod"
+      ],
+      "answer": 1,
+      "explanation": "A property is read like an attribute. The value is already returned, so you do not call it."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "encapsulation",
+      "definition": "Keeping data and the code that works on it together, so the object can protect its own data.",
+      "example": "self._balance",
+      "category": "OOP"
+    },
+    {
+      "term": "private by convention",
+      "definition": "An attribute marked with a leading underscore that others should not use, although Python does not block it.",
+      "example": "_balance",
+      "category": "OOP"
+    },
+    {
+      "term": "name mangling",
+      "definition": "Python renames a __name attribute to _ClassName__name inside a class.",
+      "example": "__code becomes _Safe__code",
+      "category": "OOP"
+    },
+    {
+      "term": "property",
+      "definition": "A method that is read like an attribute, without parentheses.",
+      "example": "@property",
+      "category": "OOP"
+    },
+    {
+      "term": "decorator",
+      "definition": "A line starting with @ placed above a function that changes how it behaves.",
+      "example": "@property",
+      "category": "OOP"
+    },
+    {
+      "term": "getter",
+      "definition": "A method or property that reads a value from an object.",
+      "example": "def radius(self):",
+      "category": "OOP"
+    },
+    {
+      "term": "setter",
+      "definition": "A method that runs when a value is assigned and can check it first.",
+      "example": "@radius.setter",
+      "category": "OOP"
+    },
+    {
+      "term": "validation",
+      "definition": "Checking that a value is acceptable before storing or using it.",
+      "example": "if value < 0: raise ValueError",
+      "category": "OOP"
+    },
+    {
+      "term": "read-only property",
+      "definition": "A property with a getter but no setter; assigning to it raises AttributeError.",
+      "example": "@property def area(self)",
+      "category": "OOP"
+    },
+    {
+      "term": "computed property",
+      "definition": "A property that calculates its value from other attributes each time it is read.",
+      "example": "width * height",
+      "category": "OOP"
+    },
+    {
+      "term": "ValueError",
+      "definition": "The exception raised when a value has the right type but is not acceptable.",
+      "example": "raise ValueError(\"negative\")",
+      "category": "OOP"
+    },
+    {
+      "term": "subclass",
+      "definition": "A class that builds on another class. Name mangling helps avoid clashes with it.",
+      "example": "class Dog(Animal):",
+      "category": "OOP"
+    },
+    {
+      "term": "RecursionError",
+      "definition": "The error raised when a function keeps calling itself until Python stops it.",
+      "example": "self.age = value inside the age setter",
+      "category": "OOP"
+    }
+  ]
+}

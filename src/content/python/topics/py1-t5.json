@@ -1,0 +1,673 @@
+{
+  "id": "py1-t5",
+  "level": 1,
+  "order": 5,
+  "title": "Loops: for, while, break and continue",
+  "summary": "Repeat code with for and while loops, count with range, and control loops with break and continue.",
+  "minutes": 30,
+  "objectives": [
+    "Use for with range(start, stop, step) to repeat code.",
+    "Write while loops with a counter and avoid infinite loops.",
+    "Build totals and counts with accumulators.",
+    "Control loops with break, continue and else.",
+    "Print patterns using nested loops."
+  ],
+  "intro": [
+    "Computers are great at doing the same thing again and again without getting bored. Loops are how you tell Python to do that.",
+    "In this lesson you will meet the two kinds of loop, learn to count with range, and use break and continue to steer them. By the end you will draw simple patterns with just a few lines of code."
+  ],
+  "sections": [
+    {
+      "heading": "Why we need loops",
+      "body": [
+        {
+          "type": "p",
+          "text": "Imagine printing the numbers 1 to 100. You could write 100 `print` lines, but that would be silly. A **loop** repeats a block of code for you, so you write it once and Python runs it as many times as you need."
+        },
+        {
+          "type": "p",
+          "text": "Python has two kinds of loop. A `for` loop is used when you know how many times (or over what) to repeat. A `while` loop is used when you want to keep going **as long as a condition is true**."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Each time a loop runs its body once, we call that one **iteration**. A loop with 5 iterations runs its body 5 times."
+        }
+      ]
+    },
+    {
+      "heading": "The for loop and range()",
+      "body": [
+        {
+          "type": "p",
+          "text": "The most common loop counts through numbers using `range()`. The loop variable (here `i`) takes each value in turn."
+        },
+        {
+          "type": "code",
+          "code": "for i in range(5):\n    print(i)",
+          "caption": "Prints 0, 1, 2, 3, 4"
+        },
+        {
+          "type": "p",
+          "text": "Notice two things. The body is **indented** (4 spaces) and the line before it ends with a colon. Also, `range(5)` starts at 0 and stops *before* 5, so you get five numbers: 0 to 4."
+        },
+        {
+          "type": "p",
+          "text": "`range()` can take one, two or three numbers:"
+        },
+        {
+          "type": "table",
+          "head": [
+            "Call",
+            "Numbers produced",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "`range(5)`",
+              "0, 1, 2, 3, 4",
+              "stop only (start is 0)"
+            ],
+            [
+              "`range(2, 6)`",
+              "2, 3, 4, 5",
+              "start, stop"
+            ],
+            [
+              "`range(0, 10, 3)`",
+              "0, 3, 6, 9",
+              "start, stop, step"
+            ],
+            [
+              "`range(5, 0, -1)`",
+              "5, 4, 3, 2, 1",
+              "a negative step counts down"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "The stop value is never included. `range(1, 5)` gives 1, 2, 3, 4. If you want to include 5, write `range(1, 6)`."
+        }
+      ]
+    },
+    {
+      "heading": "The while loop",
+      "body": [
+        {
+          "type": "p",
+          "text": "A `while` loop checks a condition before each iteration. If it is `True`, the body runs. When it becomes `False`, the loop ends."
+        },
+        {
+          "type": "code",
+          "code": "count = 3\nwhile count > 0:\n    print(count)\n    count = count - 1\nprint(\"Liftoff!\")",
+          "caption": "Counting down"
+        },
+        {
+          "type": "p",
+          "text": "The variable `count` is a **counter**. It is changed inside the loop so that the condition will eventually become false. This is the most important rule of `while` loops."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "If nothing in the loop ever makes the condition false, you get an **infinite loop** and the program never stops. For example `while True:` without a `break` runs forever. If this happens, press Ctrl+C to stop your program."
+        }
+      ]
+    },
+    {
+      "heading": "Counters and accumulators",
+      "body": [
+        {
+          "type": "p",
+          "text": "Loops often build up a result. You make a variable before the loop, then update it inside. A variable that adds up a total is called an **accumulator**."
+        },
+        {
+          "type": "code",
+          "code": "total = 0\nfor n in range(1, 6):\n    total = total + n\nprint(total)",
+          "caption": "Adds 1+2+3+4+5"
+        },
+        {
+          "type": "p",
+          "text": "Python lets you write `total += n` as a short form of `total = total + n`. The same idea works for counting: start at 0 and do `count += 1` each time something happens."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Always give the accumulator its starting value *before* the loop. Putting `total = 0` inside the loop resets it on every iteration, which is a classic bug."
+        }
+      ]
+    },
+    {
+      "heading": "break, continue and else",
+      "body": [
+        {
+          "type": "p",
+          "text": "Two keywords let you change how a loop runs from inside the body."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`break` stops the whole loop immediately and jumps to the code after it.",
+            "`continue` skips the rest of the current iteration and goes straight to the next one."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "for n in range(1, 8):\n    if n == 5:\n        break\n    if n % 2 == 0:\n        continue\n    print(n)",
+          "caption": "Prints 1, 3 and stops at 5"
+        },
+        {
+          "type": "p",
+          "text": "Loops can also have an `else` part. It runs only if the loop finished normally, meaning it was **not** stopped by `break`. You will not need it often, but it is neat for searching."
+        },
+        {
+          "type": "code",
+          "code": "for n in range(2, 5):\n    if n == 9:\n        print(\"found 9\")\n        break\nelse:\n    print(\"9 was not found\")"
+        }
+      ]
+    },
+    {
+      "heading": "Nested loops and patterns",
+      "body": [
+        {
+          "type": "p",
+          "text": "You can put a loop inside another loop. The inner loop runs completely for every single iteration of the outer loop. This is how we make grids and patterns."
+        },
+        {
+          "type": "code",
+          "code": "for row in range(1, 4):\n    for col in range(row):\n        print(\"*\", end=\"\")\n    print()",
+          "caption": "A triangle of stars"
+        },
+        {
+          "type": "p",
+          "text": "By default `print` ends with a new line. Writing `end=\"\"` tells it to print nothing at the end, so the next print continues on the same line. The empty `print()` at the end of each row moves to the next line."
+        },
+        {
+          "type": "p",
+          "text": "Here is a handy trick for counting how many times a nested loop runs: multiply the counts. An outer loop of 3 and an inner loop of 4 runs the inner body 12 times."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py1-t5-e1",
+      "title": "Counting with range",
+      "description": "A for loop with start, stop and step.",
+      "code": "for i in range(2, 11, 2):\n    print(\"Number\", i)\nprint(\"Done\")",
+      "runnable": true,
+      "expectedOutput": "Number 2\nNumber 4\nNumber 6\nNumber 8\nNumber 10\nDone",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Start at 2, stop before 11, go up by 2."
+        },
+        {
+          "lines": "2",
+          "text": "Runs once for each number, with i holding the current one."
+        },
+        {
+          "lines": "3",
+          "text": "Not indented, so it runs once after the loop."
+        }
+      ]
+    },
+    {
+      "id": "py1-t5-e2",
+      "title": "Sum with a while loop",
+      "description": "Add numbers until the total passes 20.",
+      "code": "total = 0\nnumber = 1\nwhile total <= 20:\n    total += number\n    number += 1\nprint(\"Total:\", total)\nprint(\"Last number added:\", number - 1)",
+      "runnable": true,
+      "expectedOutput": "Total: 21\nLast number added: 6",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "Two variables before the loop: the accumulator and the counter."
+        },
+        {
+          "lines": "3",
+          "text": "Keep going while the total is 20 or less."
+        },
+        {
+          "lines": "4-5",
+          "text": "Update the total and move the counter. This makes the loop end."
+        }
+      ]
+    },
+    {
+      "id": "py1-t5-e3",
+      "title": "break and continue",
+      "description": "Skip even numbers and stop at 9.",
+      "code": "for n in range(1, 20):\n    if n % 2 == 0:\n        continue\n    if n > 9:\n        break\n    print(n)\nprint(\"Stopped at\", n)",
+      "runnable": true,
+      "expectedOutput": "1\n3\n5\n7\n9\nStopped at 11",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "Even numbers are skipped with continue."
+        },
+        {
+          "lines": "4-5",
+          "text": "The first odd number above 9 (which is 11) ends the loop."
+        },
+        {
+          "lines": "7",
+          "text": "The loop variable keeps its last value after the loop."
+        }
+      ]
+    },
+    {
+      "id": "py1-t5-e4",
+      "title": "Nested loops: a small table",
+      "description": "A multiplication table with nested loops.",
+      "code": "for a in range(1, 4):\n    for b in range(1, 4):\n        print(a * b, end=\" \")\n    print()",
+      "runnable": true,
+      "expectedOutput": "1 2 3 \n2 4 6 \n3 6 9",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Outer loop picks the row."
+        },
+        {
+          "lines": "2",
+          "text": "Inner loop picks the column and runs fully for each row."
+        },
+        {
+          "lines": "4",
+          "text": "New line after each row."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting that range stops before the stop value",
+      "wrong": "for i in range(1, 5):\n    print(i)   # wanted 1 to 5",
+      "fix": "for i in range(1, 6):\n    print(i)",
+      "explanation": "range(1, 5) stops before 5, so the last number is 4. To include 5, the stop value must be 6."
+    },
+    {
+      "title": "A while loop that never ends",
+      "wrong": "n = 1\nwhile n < 5:\n    print(n)\n    # n never changes!",
+      "fix": "n = 1\nwhile n < 5:\n    print(n)\n    n += 1",
+      "explanation": "The condition `n < 5` stays true forever because n is never updated. Always change something in the loop that moves it toward the end."
+    },
+    {
+      "title": "Resetting the accumulator inside the loop",
+      "wrong": "for n in range(1, 4):\n    total = 0\n    total += n\nprint(total)   # prints 3, not 6",
+      "fix": "total = 0\nfor n in range(1, 4):\n    total += n\nprint(total)",
+      "explanation": "Setting total to 0 inside the loop wipes it clean on every pass. Create it once, before the loop."
+    },
+    {
+      "title": "Wrong indentation",
+      "wrong": "for i in range(3):\nprint(i)",
+      "fix": "for i in range(3):\n    print(i)",
+      "explanation": "Everything inside a loop must be indented. Without indentation Python raises an IndentationError."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py1-t5-x1",
+      "title": "Countdown",
+      "prompt": "Print the numbers 5, 4, 3, 2, 1 each on its own line, then print Go!",
+      "starterCode": "# Write your loop here",
+      "expectedOutput": "5\n4\n3\n2\n1\nGo!",
+      "hint": "Use range(5, 0, -1).",
+      "solution": "for i in range(5, 0, -1):\n    print(i)\nprint(\"Go!\")"
+    },
+    {
+      "id": "py1-t5-x2",
+      "title": "Sum of multiples of 3",
+      "prompt": "Add up all multiples of 3 from 3 to 30 (3, 6, 9, ... 30) and print the total.",
+      "starterCode": "total = 0\n# Write your loop here",
+      "expectedOutput": "165",
+      "hint": "Use range(3, 31, 3) and an accumulator.",
+      "solution": "total = 0\nfor n in range(3, 31, 3):\n    total += n\nprint(total)"
+    },
+    {
+      "id": "py1-t5-x3",
+      "title": "Number triangle",
+      "prompt": "Use nested loops to print this pattern:\n1\n22\n333\n4444",
+      "starterCode": "# Hint: the outer loop picks the number",
+      "expectedOutput": "1\n22\n333\n4444",
+      "hint": "Inner loop runs row times, printing row with end=\"\". Then call print().",
+      "solution": "for row in range(1, 5):\n    for _ in range(row):\n        print(row, end=\"\")\n    print()"
+    }
+  ],
+  "summaryPoints": [
+    "A for loop with range repeats code a known number of times.",
+    "range(start, stop, step) never includes the stop value.",
+    "A while loop repeats while its condition is True, so something inside must change the condition.",
+    "An accumulator is created before the loop and updated inside it.",
+    "break exits the loop, continue skips to the next iteration.",
+    "A nested loop runs the inner loop fully for each outer iteration."
+  ],
+  "nextStep": "Next you will look closely at strings: how to pick out letters, slice them and change them with handy methods.",
+  "quiz": [
+    {
+      "id": "py1-t5-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "How many numbers does range(5) produce?",
+      "options": [
+        "5 numbers: 0 to 4",
+        "5 numbers: 1 to 5",
+        "6 numbers: 0 to 5",
+        "4 numbers: 1 to 4"
+      ],
+      "answer": 0,
+      "explanation": "range(5) starts at 0 and stops before 5, so you get 0, 1, 2, 3, 4."
+    },
+    {
+      "id": "py1-t5-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which loop is best when you do not know in advance how many times to repeat?",
+      "options": [
+        "for with range",
+        "while",
+        "if",
+        "def"
+      ],
+      "answer": 1,
+      "explanation": "A while loop keeps going as long as its condition is true, so it fits unknown repeat counts."
+    },
+    {
+      "id": "py1-t5-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does break do?",
+      "options": [
+        "Skips to the next iteration",
+        "Pauses the loop for a second",
+        "Stops the whole loop immediately",
+        "Restarts the loop"
+      ],
+      "answer": 2,
+      "explanation": "break leaves the loop at once. Skipping only the current iteration is what continue does."
+    },
+    {
+      "id": "py1-t5-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does continue do?",
+      "options": [
+        "Ends the loop",
+        "Ends the program",
+        "Repeats this iteration again",
+        "Skips the rest of this iteration and moves to the next"
+      ],
+      "answer": 3,
+      "explanation": "continue jumps straight to the next iteration of the loop."
+    },
+    {
+      "id": "py1-t5-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "for i in range(3, 0, -1):\n    print(i)",
+      "options": [
+        "3\n2\n1\n0",
+        "3\n2\n1",
+        "1\n2\n3",
+        "2\n1\n0"
+      ],
+      "answer": 1,
+      "explanation": "The step is -1, starting at 3 and stopping before 0, so it prints 3, 2, 1.",
+      "verified": true
+    },
+    {
+      "id": "py1-t5-q6",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "total = 0\nfor n in range(1, 4):\n    total += n\nprint(total)",
+      "options": [
+        "10",
+        "3",
+        "6",
+        "15"
+      ],
+      "answer": 2,
+      "explanation": "The accumulator adds 1, 2 and 3, giving 6.",
+      "verified": true
+    },
+    {
+      "id": "py1-t5-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "for i in range(0, 10, 2):\n    print(i, end=\" \")",
+      "options": [
+        "0 2 4 6 8 10 ",
+        "2 4 6 8 10 ",
+        "0 1 2 3 4 ",
+        "0 2 4 6 8 "
+      ],
+      "answer": 3,
+      "explanation": "range(0, 10, 2) gives 0, 2, 4, 6, 8. The end=\" \" keeps everything on one line.",
+      "verified": true
+    },
+    {
+      "id": "py1-t5-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "for n in range(1, 6):\n    if n == 3:\n        continue\n    print(n)",
+      "options": [
+        "1\n2\n4\n5",
+        "1\n2\n3\n4\n5",
+        "1\n2",
+        "3"
+      ],
+      "answer": 0,
+      "explanation": "When n is 3, continue skips the print. All other numbers are printed.",
+      "verified": true
+    },
+    {
+      "id": "py1-t5-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "for n in range(1, 6):\n    if n == 3:\n        break\n    print(n)",
+      "options": [
+        "1\n2\n3",
+        "1\n2",
+        "1",
+        "2\n3"
+      ],
+      "answer": 1,
+      "explanation": "When n reaches 3, break ends the loop before anything is printed for 3.",
+      "verified": true
+    },
+    {
+      "id": "py1-t5-q10",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "How many times does the print line run?",
+      "code": "for a in range(2):\n    for b in range(3):\n        print(a, b)",
+      "options": [
+        "3",
+        "4",
+        "6",
+        "9"
+      ],
+      "answer": 2,
+      "explanation": "The outer loop runs 2 times and the inner loop 3 times per outer pass, so 2 x 3 = 6."
+    },
+    {
+      "id": "py1-t5-q11",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is the value of x after the loop?",
+      "code": "x = 0\nwhile x < 4:\n    x += 1",
+      "options": [
+        "3",
+        "5",
+        "0",
+        "4"
+      ],
+      "answer": 3,
+      "explanation": "x goes 0, 1, 2, 3 and then one more add makes the loop condition fail at 4."
+    },
+    {
+      "id": "py1-t5-q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This loop never ends. What is the problem?",
+      "code": "i = 0\nwhile i < 3:\n    print(i)",
+      "options": [
+        "i is never changed inside the loop",
+        "The condition uses < instead of >",
+        "print cannot be used in a loop",
+        "i should start at 1"
+      ],
+      "answer": 0,
+      "explanation": "The condition i < 3 is always true because i stays 0. Add i += 1 inside the loop."
+    },
+    {
+      "id": "py1-t5-q13",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "The program should print the sum 1+2+3 = 6 but prints 3. Why?",
+      "code": "for n in range(1, 4):\n    total = 0\n    total += n\nprint(total)",
+      "options": [
+        "range(1, 4) is wrong",
+        "total is reset to 0 on every iteration",
+        "print is in the wrong place",
+        "+= is not allowed"
+      ],
+      "answer": 1,
+      "explanation": "total = 0 is inside the loop, so each pass wipes the previous total. Move it above the loop."
+    },
+    {
+      "id": "py1-t5-q14",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which range gives the numbers 10, 20, 30, 40, 50?",
+      "options": [
+        "range(10, 50, 10)",
+        "range(10, 51)",
+        "range(10, 60, 10)",
+        "range(0, 50, 10)"
+      ],
+      "answer": 2,
+      "explanation": "Start at 10, step 10, and stop at 60 so that 50 is included."
+    },
+    {
+      "id": "py1-t5-q15",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "When does the else part of a for loop run?",
+      "options": [
+        "Every time the loop repeats",
+        "Only when break is used",
+        "Only if the loop has zero iterations",
+        "When the loop finishes without hitting break"
+      ],
+      "answer": 3,
+      "explanation": "The loop else runs if the loop ended normally. A break skips it."
+    },
+    {
+      "id": "py1-t5-q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "for r in range(1, 4):\n    for _ in range(r):\n        print(r, end=\"\")\n    print()",
+      "options": [
+        "1\n12\n123",
+        "1\n22\n333",
+        "111\n22\n3",
+        "1\n2\n3"
+      ],
+      "answer": 1,
+      "explanation": "Row r prints the digit r exactly r times, then a new line.",
+      "verified": true
+    },
+    {
+      "id": "py1-t5-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "How many times does the inner body run in a nested loop with outer range(3) and inner range(4)?",
+      "options": [
+        "7",
+        "3",
+        "12",
+        "4"
+      ],
+      "answer": 2,
+      "explanation": "The inner loop runs 4 times for each of the 3 outer iterations: 3 x 4 = 12."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "loop",
+      "definition": "Code that repeats a block of instructions.",
+      "category": "Control flow",
+      "example": "for i in range(3):"
+    },
+    {
+      "term": "iteration",
+      "definition": "One single run through the body of a loop.",
+      "category": "Control flow"
+    },
+    {
+      "term": "for loop",
+      "definition": "A loop that goes through a series of values one at a time.",
+      "category": "Control flow",
+      "example": "for i in range(5):"
+    },
+    {
+      "term": "while loop",
+      "definition": "A loop that repeats as long as its condition is True.",
+      "category": "Control flow",
+      "example": "while n < 10:"
+    },
+    {
+      "term": "range()",
+      "definition": "A built-in that makes a series of numbers from start up to but not including stop, using a step.",
+      "category": "Syntax",
+      "example": "range(0, 10, 2)"
+    },
+    {
+      "term": "counter",
+      "definition": "A variable that is changed in a loop to track how many times something has happened.",
+      "category": "Control flow",
+      "example": "count += 1"
+    },
+    {
+      "term": "accumulator",
+      "definition": "A variable that collects a running total or result inside a loop.",
+      "category": "Control flow",
+      "example": "total += n"
+    },
+    {
+      "term": "break",
+      "definition": "A statement that stops a loop immediately.",
+      "category": "Control flow"
+    },
+    {
+      "term": "continue",
+      "definition": "A statement that skips to the next iteration of a loop.",
+      "category": "Control flow"
+    },
+    {
+      "term": "infinite loop",
+      "definition": "A loop whose condition never becomes False, so it never stops.",
+      "category": "Control flow",
+      "example": "while True:"
+    },
+    {
+      "term": "nested loop",
+      "definition": "A loop placed inside another loop.",
+      "category": "Control flow"
+    },
+    {
+      "term": "indentation",
+      "definition": "The spaces at the start of a line that show which code belongs to a block.",
+      "category": "Syntax"
+    }
+  ],
+  "language": "python"
+}

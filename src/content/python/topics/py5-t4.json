@@ -1,0 +1,851 @@
+{
+  "id": "py5-t4",
+  "language": "python",
+  "level": 5,
+  "order": 4,
+  "title": "Web requests and APIs",
+  "summary": "Learn what APIs, HTTP and status codes are, and practise reading JSON responses and handling errors safely.",
+  "minutes": 40,
+  "objectives": [
+    "Explain what an API, a request and a response are.",
+    "Read common HTTP methods and status codes.",
+    "Turn a JSON response into Python data and pick out fields.",
+    "Know how requests and urllib.request make calls, including timeouts and raise_for_status.",
+    "Build query strings with urllib.parse.",
+    "Handle errors, rate limits and API keys safely."
+  ],
+  "intro": [
+    "Much of the software you use talks to other software over the internet: weather apps, maps, payments, chat. They do it through web APIs, and with the JSON skills from the last lesson you can do it too.",
+    "This lesson explains how a web request works and what the answers mean. Because the course sandbox has no network, you will practise with hard-coded and fake responses, which is also how programmers test this kind of code."
+  ],
+  "sections": [
+    {
+      "heading": "What is an API?",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **API** (Application Programming Interface) is a way for one program to ask another program for something. A weather service, for example, does not give you its database. Instead it offers an API: you send a question such as \"what is the weather in Oslo?\" and it sends back an answer."
+        },
+        {
+          "type": "p",
+          "text": "Think of a restaurant. You (the **client**) do not walk into the kitchen. You give your order to a waiter, and the waiter brings back the food. The API is the waiter: a fixed, polite way to ask and to get an answer. The program that answers is the **server**."
+        },
+        {
+          "type": "p",
+          "text": "Web APIs work over the internet using **HTTP**, the same language your browser uses to load pages. Each question is a **request** and each answer is a **response**. A request goes to an address called a **URL**, and the response carries data, most often in JSON, the format from the last lesson."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You use APIs all the time without noticing: showing a map in an app, logging in with another account, or checking a parcel's status are all done with API calls."
+        }
+      ]
+    },
+    {
+      "heading": "HTTP requests, methods and status codes",
+      "body": [
+        {
+          "type": "p",
+          "text": "A URL has a few parts. In `https://api.example.com/v1/books?author=Orwell&page=2`, `https` is the scheme, `api.example.com` is the host (the server), `/v1/books` is the path (which thing you want), and `?author=Orwell&page=2` is the **query string**, extra options written as `name=value` pairs joined with `&`."
+        },
+        {
+          "type": "p",
+          "text": "Every request has a **method** that says what you want to do. The two you meet first are `GET` to read data and `POST` to send new data."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Method",
+            "Used to",
+            "Example"
+          ],
+          "rows": [
+            [
+              "GET",
+              "Read data, change nothing",
+              "Get a list of books"
+            ],
+            [
+              "POST",
+              "Send new data",
+              "Create a new account"
+            ],
+            [
+              "PUT / PATCH",
+              "Replace or update data",
+              "Change a profile name"
+            ],
+            [
+              "DELETE",
+              "Remove data",
+              "Delete a comment"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Every response starts with a **status code**, a number that tells you how it went. You do not need to learn them all. The first digit tells the story."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Code",
+            "Meaning",
+            "What to do"
+          ],
+          "rows": [
+            [
+              "200",
+              "OK, here is your data",
+              "Use the response"
+            ],
+            [
+              "201",
+              "Created",
+              "Your POST worked"
+            ],
+            [
+              "400",
+              "Bad request",
+              "Fix what you sent"
+            ],
+            [
+              "401",
+              "Not logged in or bad API key",
+              "Check your key"
+            ],
+            [
+              "403",
+              "Forbidden",
+              "You are not allowed"
+            ],
+            [
+              "404",
+              "Not found",
+              "Check the URL"
+            ],
+            [
+              "429",
+              "Too many requests",
+              "Slow down and retry later"
+            ],
+            [
+              "500",
+              "Server error",
+              "Not your fault; try again later"
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "2xx means success.",
+            "4xx means your request has a problem (the client made a mistake).",
+            "5xx means the server has a problem."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A response also has **headers** (small facts about the response, such as its content type) and a **body**, which holds the actual data."
+        }
+      ]
+    },
+    {
+      "heading": "JSON responses",
+      "body": [
+        {
+          "type": "p",
+          "text": "Most APIs send their body as JSON text. In Python you turn it into dictionaries and lists, and then use it as normal. Here is a hard-coded response, so we can practise without any internet connection."
+        },
+        {
+          "type": "code",
+          "code": "import json\n\nbody = '{\"title\": \"Dune\", \"year\": 1965, \"authors\": [\"Frank Herbert\"], \"in_stock\": true}'\nbook = json.loads(body)\n\nprint(type(book).__name__)\nprint(book[\"title\"], book[\"year\"])\nprint(book[\"authors\"][0])\nprint(book.get(\"price\", \"unknown\"))",
+          "caption": "Output:\ndict\nDune 1965\nFrank Herbert\nunknown"
+        },
+        {
+          "type": "p",
+          "text": "Use `.get(\"key\", default)` for fields that may be missing. Reading a missing key with square brackets raises a `KeyError`, and real APIs sometimes leave fields out."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "An error response usually has a different shape from a success response, for example `{\"error\": \"not found\"}`. Always check the status code before you read the data."
+        }
+      ]
+    },
+    {
+      "heading": "Making a real request",
+      "body": [
+        {
+          "type": "p",
+          "text": "The most popular tool for web requests is the third-party **`requests`** library. It is installed with `pip install requests`. It is not part of the standard library, so it is not available in every sandbox."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A real request needs an internet connection. The online sandbox used in this course has no network, so the code blocks in this section are for reading and are not run here. Try them on your own computer."
+        },
+        {
+          "type": "code",
+          "code": "import requests\n\nurl = \"https://api.example.com/v1/books/1\"\nresponse = requests.get(url, timeout=5)\n\nprint(response.status_code)     # 200\nresponse.raise_for_status()     # raises an error for 4xx and 5xx\n\nbook = response.json()          # JSON body -> dict\nprint(book[\"title\"])",
+          "caption": "Needs internet, so it is not run here."
+        },
+        {
+          "type": "p",
+          "text": "Three things to notice. `timeout=5` tells Python to give up after 5 seconds. **`raise_for_status()`** raises an exception if the status code means an error, so you do not carry on with bad data. And `response.json()` parses the body for you."
+        },
+        {
+          "type": "p",
+          "text": "To pass options, give a dictionary as `params` and `requests` builds the query string for you. To send data, use `requests.post(url, json=data)`."
+        },
+        {
+          "type": "code",
+          "code": "import requests\n\nresponse = requests.get(\n    \"https://api.example.com/v1/books\",\n    params={\"author\": \"Orwell\", \"page\": 2},\n    timeout=5,\n)\nprint(response.url)   # .../v1/books?author=Orwell&page=2",
+          "caption": "Needs internet, so it is not run here."
+        },
+        {
+          "type": "p",
+          "text": "Python also has a tool built in that needs nothing to be installed: `urllib.request`. It is a bit more work, because you read and decode the body yourself."
+        },
+        {
+          "type": "code",
+          "code": "import json\nfrom urllib.request import urlopen\n\nwith urlopen(\"https://api.example.com/v1/books/1\", timeout=5) as reply:\n    print(reply.status)\n    book = json.loads(reply.read().decode(\"utf-8\"))\nprint(book[\"title\"])",
+          "caption": "Needs internet, so it is not run here."
+        }
+      ]
+    },
+    {
+      "heading": "Query strings with urllib.parse",
+      "body": [
+        {
+          "type": "p",
+          "text": "You can build and take apart URLs without any network at all, using `urllib.parse` from the standard library. **`urlencode`** turns a dictionary into a query string and takes care of spaces and special characters for you."
+        },
+        {
+          "type": "code",
+          "code": "from urllib.parse import urlencode, quote, urlparse, parse_qs\n\nparams = {\"q\": \"python tips\", \"page\": 2, \"sort\": \"new\"}\nquery = urlencode(params)\nprint(query)\n\nurl = \"https://api.example.com/search?\" + query\nprint(url)\n\nprint(quote(\"a b&c\"))\n\nparts = urlparse(url)\nprint(parts.netloc)\nprint(parts.path)\nprint(parse_qs(parts.query))",
+          "caption": "Output:\nq=python+tips&page=2&sort=new\nhttps://api.example.com/search?q=python+tips&page=2&sort=new\na%20b%26c\napi.example.com\n/search\n{'q': ['python tips'], 'page': ['2'], 'sort': ['new']}"
+        },
+        {
+          "type": "p",
+          "text": "Spaces become `+` (or `%20`) and symbols like `&` become `%26`, because those characters have special meaning in a URL. Never glue user text into a URL by hand; let `urlencode` do it."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "`parse_qs` puts every value in a list, because a name may appear more than once in a query string."
+        }
+      ]
+    },
+    {
+      "heading": "Handling errors and status codes",
+      "body": [
+        {
+          "type": "p",
+          "text": "Things go wrong: the key is wrong, the item is missing, the server is down, you asked too many times. A good program checks the status code and reacts, instead of crashing on the first surprise. With `requests`, a typical pattern looks like this."
+        },
+        {
+          "type": "code",
+          "code": "import requests\n\ntry:\n    response = requests.get(url, timeout=5)\n    response.raise_for_status()\n    data = response.json()\nexcept requests.exceptions.Timeout:\n    print(\"The server took too long\")\nexcept requests.exceptions.HTTPError as error:\n    print(\"Bad status:\", error)\nexcept requests.exceptions.RequestException as error:\n    print(\"Network problem:\", error)",
+          "caption": "Needs internet, so it is not run here."
+        },
+        {
+          "type": "p",
+          "text": "`HTTPError` comes from `raise_for_status()`. `Timeout` happens when the server is too slow. `RequestException` is the parent of all of them, so it catches everything else, such as having no connection."
+        },
+        {
+          "type": "p",
+          "text": "To practise safely, you can write a **fake** response function that behaves like the real thing. You will do exactly that in the examples. This trick is also how professional programmers test code that would otherwise need a live server."
+        }
+      ]
+    },
+    {
+      "heading": "API keys, rate limits and good manners",
+      "body": [
+        {
+          "type": "p",
+          "text": "Many APIs need an **API key**, a long secret text that tells the service who you are. It is like a password. Anyone who has it can use the service as you, and may even be billed for it."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Never write a key directly in your code or paste it into a public place such as GitHub.",
+            "Keep it in an environment variable and read it with `os.environ.get(\"WEATHER_KEY\")`.",
+            "If a key leaks, make a new one at once and delete the old one."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "import os\nimport requests\n\nkey = os.environ.get(\"WEATHER_KEY\")\nif key is None:\n    raise SystemExit(\"Set the WEATHER_KEY environment variable first\")\n\nresponse = requests.get(\n    \"https://api.example.com/v1/weather\",\n    params={\"city\": \"Oslo\"},\n    headers={\"Authorization\": \"Bearer \" + key},\n    timeout=5,\n)",
+          "caption": "Needs internet and a real key, so it is not run here."
+        },
+        {
+          "type": "p",
+          "text": "Services also protect themselves with a **rate limit**: a maximum number of requests you may send, for example 60 per minute. If you go over, you get status `429`. The polite reaction is to wait and try again later, not to send the request again immediately. Many APIs also send a `Retry-After` header that says how long to wait."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Always set a `timeout`. Without one, a request to a slow server can make your program wait for ever."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py5-t4-e1",
+      "title": "Reading a JSON response",
+      "description": "Turn a hard-coded response body into data and pick out the fields.",
+      "code": "import json\n\nbody = \"\"\"\n{\n  \"user\": {\"name\": \"Mia\", \"followers\": 120},\n  \"repos\": [\n    {\"name\": \"notes\", \"stars\": 5},\n    {\"name\": \"game\", \"stars\": 17}\n  ]\n}\n\"\"\"\n\ndata = json.loads(body)\nprint(data[\"user\"][\"name\"], \"has\", data[\"user\"][\"followers\"], \"followers\")\n\ntotal = 0\nfor repo in data[\"repos\"]:\n    print(repo[\"name\"], repo[\"stars\"])\n    total += repo[\"stars\"]\nprint(\"Total stars:\", total)\nprint(data.get(\"email\", \"no email given\"))",
+      "runnable": true,
+      "expectedOutput": "Mia has 120 followers\nnotes 5\ngame 17\nTotal stars: 22\nno email given",
+      "lineByLine": [
+        {
+          "lines": "3-11",
+          "text": "A response body as text, the way an API would send it."
+        },
+        {
+          "lines": "13",
+          "text": "`loads` turns it into nested dictionaries and lists."
+        },
+        {
+          "lines": "14",
+          "text": "Chain square brackets to go into nested data."
+        },
+        {
+          "lines": "16-20",
+          "text": "Loop over the list of repositories and add up the stars."
+        },
+        {
+          "lines": "21",
+          "text": "`.get` gives a default for a field that is missing."
+        }
+      ]
+    },
+    {
+      "id": "py5-t4-e2",
+      "title": "Fake responses and status codes",
+      "description": "A fake request function lets us practise error handling without a network.",
+      "code": "import json\n\nclass FakeResponse:\n    def __init__(self, status_code, text):\n        self.status_code = status_code\n        self.text = text\n\n    def json(self):\n        return json.loads(self.text)\n\n    def raise_for_status(self):\n        if self.status_code >= 400:\n            raise RuntimeError(f\"HTTP error {self.status_code}\")\n\ndef fake_get(url):\n    if url.endswith(\"/books/1\"):\n        return FakeResponse(200, '{\"id\": 1, \"title\": \"Dune\"}')\n    if url.endswith(\"/books/99\"):\n        return FakeResponse(404, '{\"error\": \"not found\"}')\n    if url.endswith(\"/admin\"):\n        return FakeResponse(403, \"\")\n    return FakeResponse(500, \"\")\n\nfor url in [\"/books/1\", \"/books/99\", \"/admin\", \"/oops\"]:\n    response = fake_get(url)\n    try:\n        response.raise_for_status()\n        print(\"OK:\", response.json()[\"title\"])\n    except RuntimeError as error:\n        print(\"Failed:\", error)",
+      "runnable": true,
+      "expectedOutput": "OK: Dune\nFailed: HTTP error 404\nFailed: HTTP error 403\nFailed: HTTP error 500",
+      "lineByLine": [
+        {
+          "lines": "3-13",
+          "text": "A small class that acts like a real response: it has a status code, a body, `json()` and `raise_for_status()`."
+        },
+        {
+          "lines": "15-22",
+          "text": "A fake `get` that returns a different status depending on the URL."
+        },
+        {
+          "lines": "24-25",
+          "text": "Try four URLs, one at a time."
+        },
+        {
+          "lines": "26-28",
+          "text": "On success, read the data."
+        },
+        {
+          "lines": "29-30",
+          "text": "`raise_for_status` raised an error for 4xx and 5xx, so we report it instead of crashing."
+        }
+      ]
+    },
+    {
+      "id": "py5-t4-e3",
+      "title": "Building and reading query strings",
+      "description": "urlencode, quote and urlparse need no internet.",
+      "code": "from urllib.parse import urlencode, urlparse, parse_qs\n\nbase = \"https://api.example.com/v1/search\"\nparams = {\"q\": \"learn python\", \"limit\": 10, \"lang\": \"en\"}\n\nurl = base + \"?\" + urlencode(params)\nprint(url)\n\nparts = urlparse(url)\nprint(\"host:\", parts.netloc)\nprint(\"path:\", parts.path)\n\nquery = parse_qs(parts.query)\nprint(query[\"q\"][0])\nprint(int(query[\"limit\"][0]) + 1)",
+      "runnable": true,
+      "expectedOutput": "https://api.example.com/v1/search?q=learn+python&limit=10&lang=en\nhost: api.example.com\npath: /v1/search\nlearn python\n11",
+      "lineByLine": [
+        {
+          "lines": "3-4",
+          "text": "The base address and the options as a dictionary."
+        },
+        {
+          "lines": "6-7",
+          "text": "`urlencode` builds the query string; the space became `+`."
+        },
+        {
+          "lines": "9-11",
+          "text": "`urlparse` splits a URL into its parts."
+        },
+        {
+          "lines": "13-15",
+          "text": "`parse_qs` reads the options back; each value is in a list."
+        }
+      ]
+    },
+    {
+      "id": "py5-t4-e4",
+      "title": "A weather report formatter",
+      "description": "Turn sample API data into a short readable report.",
+      "code": "sample = {\n    \"city\": \"Oslo\",\n    \"current\": {\"temp_c\": 4.5, \"humidity\": 81, \"condition\": \"Light rain\"},\n    \"forecast\": [\n        {\"day\": \"Mon\", \"high_c\": 6, \"low_c\": 1},\n        {\"day\": \"Tue\", \"high_c\": 9, \"low_c\": 3},\n        {\"day\": \"Wed\", \"high_c\": 3, \"low_c\": -2},\n    ],\n}\n\ndef c_to_f(celsius):\n    return celsius * 9 / 5 + 32\n\ndef report(data):\n    now = data[\"current\"]\n    lines = [f\"Weather in {data['city']}\"]\n    lines.append(f\"Now: {now['temp_c']}C ({c_to_f(now['temp_c']):.1f}F), {now['condition']}\")\n    lines.append(f\"Humidity: {now['humidity']}%\")\n    for day in data[\"forecast\"]:\n        lines.append(f\"{day['day']}: {day['low_c']}C to {day['high_c']}C\")\n    warmest = max(data[\"forecast\"], key=lambda d: d[\"high_c\"])\n    lines.append(f\"Warmest day: {warmest['day']}\")\n    return \"\\n\".join(lines)\n\nprint(report(sample))",
+      "runnable": true,
+      "expectedOutput": "Weather in Oslo\nNow: 4.5C (40.1F), Light rain\nHumidity: 81%\nMon: 1C to 6C\nTue: 3C to 9C\nWed: -2C to 3C\nWarmest day: Tue",
+      "lineByLine": [
+        {
+          "lines": "1-9",
+          "text": "Sample data shaped like a real weather API response."
+        },
+        {
+          "lines": "11-12",
+          "text": "A helper to convert Celsius to Fahrenheit."
+        },
+        {
+          "lines": "14-16",
+          "text": "The function starts a list of text lines with the city name."
+        },
+        {
+          "lines": "17-18",
+          "text": "Read the current conditions and format numbers inside f-strings."
+        },
+        {
+          "lines": "19-20",
+          "text": "Loop over the forecast list."
+        },
+        {
+          "lines": "21-22",
+          "text": "`max` with a `key` finds the warmest day."
+        },
+        {
+          "lines": "25",
+          "text": "Print all the lines at once."
+        }
+      ]
+    },
+    {
+      "id": "py5-t4-e5",
+      "title": "Retrying after a rate limit",
+      "description": "React to status 429 by trying again, using a fake flaky server.",
+      "code": "attempts = {\"count\": 0}\n\ndef flaky_get():\n    attempts[\"count\"] += 1\n    if attempts[\"count\"] < 3:\n        return 429\n    return 200\n\nfor try_number in range(1, 6):\n    status = flaky_get()\n    print(\"Try\", try_number, \"->\", status)\n    if status == 200:\n        print(\"Success\")\n        break\n    if status == 429:\n        print(\"Rate limited, waiting before the next try\")\nelse:\n    print(\"Giving up\")",
+      "runnable": true,
+      "expectedOutput": "Try 1 -> 429\nRate limited, waiting before the next try\nTry 2 -> 429\nRate limited, waiting before the next try\nTry 3 -> 200\nSuccess",
+      "lineByLine": [
+        {
+          "lines": "1-7",
+          "text": "A fake server that says 429 twice and then 200."
+        },
+        {
+          "lines": "9-10",
+          "text": "Try at most five times."
+        },
+        {
+          "lines": "12-14",
+          "text": "Stop as soon as it works."
+        },
+        {
+          "lines": "15-16",
+          "text": "On 429, a real program would wait here, for example with `time.sleep`."
+        },
+        {
+          "lines": "17-18",
+          "text": "The `else` of a `for` loop runs only if we never used `break`."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using the response without checking the status",
+      "wrong": "response = requests.get(url, timeout=5)\nbook = response.json()\nprint(book[\"title\"])   # KeyError if the server sent an error body",
+      "fix": "response = requests.get(url, timeout=5)\nresponse.raise_for_status()\nbook = response.json()\nprint(book[\"title\"])",
+      "explanation": "A 404 or 500 response still has a body, but it does not have the fields you expect. Call raise_for_status() (or check status_code) first so errors are caught at the source."
+    },
+    {
+      "title": "Forgetting the brackets on json()",
+      "wrong": "import json\nbody = '{\"a\": 1}'\ndata = json.loads\nprint(data[\"a\"])   # TypeError",
+      "fix": "import json\nbody = '{\"a\": 1}'\ndata = json.loads(body)\nprint(data[\"a\"])   # 1",
+      "explanation": "Without round brackets you only name the function; you do not call it. The same goes for response.json: write response.json() to get the data."
+    },
+    {
+      "title": "Putting an API key in the code",
+      "wrong": "API_KEY = \"sk-live-8f3a91c2\"   # shared with the file on GitHub",
+      "fix": "import os\nAPI_KEY = os.environ.get(\"WEATHER_KEY\")",
+      "explanation": "Code is copied, shared and uploaded, and anyone who sees the key can use it as you. Keep secrets in environment variables or a separate private file that is never shared."
+    },
+    {
+      "title": "Building a URL by hand",
+      "wrong": "url = \"https://api.example.com/search?q=\" + \"tom & jerry\"",
+      "fix": "from urllib.parse import urlencode\nurl = \"https://api.example.com/search?\" + urlencode({\"q\": \"tom & jerry\"})",
+      "explanation": "Spaces and symbols such as & have special meaning in a URL. urlencode escapes them, so the server receives exactly the text you meant."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py5-t4-x1",
+      "title": "Read a nested response",
+      "prompt": "The JSON text `raw` is given. Parse it and print `Mia has 3 repos` using the values inside it.",
+      "starterCode": "import json\n\nraw = '{\"user\": {\"name\": \"Mia\", \"repos\": 3}}'\n\n# parse raw and print the sentence\n",
+      "expectedOutput": "Mia has 3 repos",
+      "hint": "Use json.loads, then data[\"user\"][\"name\"] and data[\"user\"][\"repos\"].",
+      "solution": "import json\n\nraw = '{\"user\": {\"name\": \"Mia\", \"repos\": 3}}'\ndata = json.loads(raw)\nprint(data[\"user\"][\"name\"], \"has\", data[\"user\"][\"repos\"], \"repos\")"
+    },
+    {
+      "id": "py5-t4-x2",
+      "title": "Build a search URL",
+      "prompt": "Build the URL for a search of `python tips` on page 2 and print it. Use `urlencode` with the keys `q` and `page`, in that order.",
+      "starterCode": "from urllib.parse import urlencode\n\nbase = \"https://api.example.com/search\"\n\n# build and print the full URL\n",
+      "expectedOutput": "https://api.example.com/search?q=python+tips&page=2",
+      "hint": "Print base + \"?\" + urlencode({...}).",
+      "solution": "from urllib.parse import urlencode\n\nbase = \"https://api.example.com/search\"\nurl = base + \"?\" + urlencode({\"q\": \"python tips\", \"page\": 2})\nprint(url)"
+    },
+    {
+      "id": "py5-t4-x3",
+      "title": "Describe a status code",
+      "prompt": "Write a function `describe(code)` that returns `OK` for 200, `Not found` for 404, `Server error` for any code from 500 up, and `Other` for anything else. Print the result for 200, 404 and 503, one per line.",
+      "starterCode": "def describe(code):\n    # your code here\n    pass\n\n# print describe(200), describe(404), describe(503)\n",
+      "expectedOutput": "OK\nNot found\nServer error",
+      "hint": "Use if, elif and else, and return in each branch.",
+      "solution": "def describe(code):\n    if code == 200:\n        return \"OK\"\n    if code == 404:\n        return \"Not found\"\n    if code >= 500:\n        return \"Server error\"\n    return \"Other\"\n\nprint(describe(200))\nprint(describe(404))\nprint(describe(503))"
+    }
+  ],
+  "summaryPoints": [
+    "An API lets one program ask another for data; on the web, a client sends an HTTP request and a server sends back a response.",
+    "Status codes tell you how it went: 2xx success, 4xx your mistake, 5xx the server's problem; 404 is not found and 429 is too many requests.",
+    "Most APIs reply with JSON: parse it with `json.loads` (or `response.json()`) and use `.get` for fields that may be missing.",
+    "With `requests`, always set a `timeout` and call `raise_for_status()` before reading the data.",
+    "`urllib.parse.urlencode` builds safe query strings, and `urlparse` and `parse_qs` take URLs apart.",
+    "Keep API keys out of your code, respect rate limits, and wait before you retry."
+  ],
+  "nextStep": "You can now read and handle web API responses. In the next lesson you will store and search data with SQLite, Python's built-in database.",
+  "quiz": [
+    {
+      "id": "py5-t4-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does API stand for?",
+      "options": [
+        "Application Programming Interface",
+        "Automatic Program Installer",
+        "Advanced Python Input",
+        "Applied Page Index"
+      ],
+      "answer": 0,
+      "explanation": "An API is a defined way for one program to ask another program for something."
+    },
+    {
+      "id": "py5-t4-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does the status code 404 mean?",
+      "options": [
+        "The server crashed",
+        "The thing you asked for was not found",
+        "You sent too many requests",
+        "The request worked"
+      ],
+      "answer": 1,
+      "explanation": "404 is a client-side error code: the URL points to nothing."
+    },
+    {
+      "id": "py5-t4-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which HTTP method is normally used to read data?",
+      "options": [
+        "POST",
+        "DELETE",
+        "GET",
+        "SEND"
+      ],
+      "answer": 2,
+      "explanation": "GET asks for data and should not change anything on the server."
+    },
+    {
+      "id": "py5-t4-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "import json\nprint(json.loads('{\"a\": 5}')[\"a\"] * 2)",
+      "options": [
+        "5",
+        "a",
+        "An error",
+        "10"
+      ],
+      "answer": 3,
+      "explanation": "loads turns the text into a dictionary; the value 5 is then doubled.",
+      "verified": true
+    },
+    {
+      "id": "py5-t4-q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which range of status codes means the request succeeded?",
+      "options": [
+        "100 to 199",
+        "400 to 499",
+        "200 to 299",
+        "500 to 599"
+      ],
+      "answer": 2,
+      "explanation": "2xx is success, 4xx is a client mistake and 5xx is a server problem."
+    },
+    {
+      "id": "py5-t4-q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why should a request have a timeout?",
+      "options": [
+        "To make the server faster",
+        "To hide the API key",
+        "To change JSON into a dictionary",
+        "So the program does not wait for ever for a slow server"
+      ],
+      "answer": 3,
+      "explanation": "Without a timeout a stuck connection can freeze your program."
+    },
+    {
+      "id": "py5-t4-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from urllib.parse import urlencode\nprint(urlencode({\"q\": \"hi there\", \"n\": 2}))",
+      "options": [
+        "q=hi+there&n=2",
+        "q=hi there&n=2",
+        "q=hi%20there,n=2",
+        "hi+there&2"
+      ],
+      "answer": 0,
+      "explanation": "urlencode joins name=value pairs with & and turns spaces into +.",
+      "verified": true
+    },
+    {
+      "id": "py5-t4-q8",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "What is the safest place to keep an API key?",
+      "options": [
+        "Written inside the code file",
+        "In an environment variable that is not shared",
+        "In the URL of every page",
+        "In a public comment"
+      ],
+      "answer": 1,
+      "explanation": "Secrets should stay out of code that is copied or uploaded. Read them with os.environ.get."
+    },
+    {
+      "id": "py5-t4-q9",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does data[\"a\"] fail in this code?",
+      "code": "import json\nbody = '{\"a\": 1}'\ndata = json.loads\nprint(data[\"a\"])",
+      "options": [
+        "The text has the wrong quotes",
+        "loads only works on lists",
+        "The key a does not exist in JSON",
+        "json.loads is not called, so data is only the function"
+      ],
+      "answer": 3,
+      "explanation": "Without round brackets the function is not run, so data is the function itself."
+    },
+    {
+      "id": "py5-t4-q10",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does status code 429 tell you?",
+      "options": [
+        "You sent too many requests and should slow down",
+        "The server is broken",
+        "The page was moved",
+        "Your key is correct"
+      ],
+      "answer": 0,
+      "explanation": "429 is the rate limit response: wait before you try again."
+    },
+    {
+      "id": "py5-t4-q11",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "codes = [200, 404, 200, 500]\nok = 0\nfor c in codes:\n    if c < 400:\n        ok += 1\nprint(ok)",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answer": 1,
+      "explanation": "Only the codes below 400 are counted: 200 and 200."
+    },
+    {
+      "id": "py5-t4-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import json\nraw = '{\"items\": [{\"n\": \"a\"}, {\"n\": \"b\"}]}'\nnames = [i[\"n\"] for i in json.loads(raw)[\"items\"]]\nprint(names)",
+      "options": [
+        "a b",
+        "[{'n': 'a'}, {'n': 'b'}]",
+        "['a', 'b']",
+        "['n', 'n']"
+      ],
+      "answer": 2,
+      "explanation": "The list comprehension takes the n value from each item in the items list.",
+      "verified": true
+    },
+    {
+      "id": "py5-t4-q13",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "What does response.raise_for_status() do in requests?",
+      "options": [
+        "Raises an exception for every response",
+        "Raises an exception when the status code is 4xx or 5xx",
+        "Retries the request",
+        "Converts the body to JSON"
+      ],
+      "answer": 1,
+      "explanation": "It lets you stop at the first sign of an error instead of using a bad response."
+    },
+    {
+      "id": "py5-t4-q14",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "from urllib.parse import urlparse\nu = urlparse(\"https://api.example.com/v1/users?id=7\")\nprint(u.netloc, u.path)",
+      "options": [
+        "https /v1/users",
+        "api.example.com id=7",
+        "api.example.com /v1/users",
+        "/v1/users api.example.com"
+      ],
+      "answer": 2,
+      "explanation": "urlparse splits the URL: netloc is the host and path is the part after it.",
+      "verified": true
+    },
+    {
+      "id": "py5-t4-q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "This code raises KeyError for a missing URL. What is the best explanation?",
+      "code": "response = requests.get(url, timeout=5)\nprint(response.json()[\"temp\"])",
+      "options": [
+        "JSON cannot hold the key temp",
+        "The request was sent twice",
+        "The timeout was too long",
+        "Error responses have a different body, so the status should be checked first"
+      ],
+      "answer": 3,
+      "explanation": "A 404 body such as {\"error\": ...} has no temp field. Check the status before reading the data."
+    },
+    {
+      "id": "py5-t4-q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does response.json() return for a JSON object?",
+      "options": [
+        "A dictionary",
+        "A list of strings",
+        "A single string",
+        "A tuple"
+      ],
+      "answer": 0,
+      "explanation": "A JSON object becomes a Python dict, and a JSON array becomes a list."
+    },
+    {
+      "id": "py5-t4-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "A server answers 429. What is the best reaction?",
+      "options": [
+        "Wait for a while, then try again",
+        "Send the same request again as fast as possible",
+        "Delete the API key",
+        "Ignore the answer and use the body"
+      ],
+      "answer": 0,
+      "explanation": "Hammering a server that says slow down makes things worse. Wait, and use Retry-After if given."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "API",
+      "definition": "A set of rules that lets one program ask another program for data or actions.",
+      "example": "a weather service",
+      "category": "Web"
+    },
+    {
+      "term": "HTTP",
+      "definition": "The language of the web that browsers and programs use to send requests and get responses.",
+      "example": "GET /index.html",
+      "category": "Web"
+    },
+    {
+      "term": "request",
+      "definition": "A message a client sends to a server asking for something.",
+      "example": "requests.get(url)",
+      "category": "Web"
+    },
+    {
+      "term": "response",
+      "definition": "The answer a server sends back, with a status code, headers and a body.",
+      "example": "response.json()",
+      "category": "Web"
+    },
+    {
+      "term": "URL",
+      "definition": "The address of a resource on the web, such as a page or an API endpoint.",
+      "example": "https://api.example.com/v1/books",
+      "category": "Web"
+    },
+    {
+      "term": "endpoint",
+      "definition": "One specific URL of an API that does one job.",
+      "example": "/v1/books/1",
+      "category": "Web"
+    },
+    {
+      "term": "status code",
+      "definition": "A number in every response that tells whether the request worked.",
+      "example": "404",
+      "category": "Web"
+    },
+    {
+      "term": "query string",
+      "definition": "The part of a URL after ? that holds name=value options.",
+      "example": "?q=python&page=2",
+      "category": "Web"
+    },
+    {
+      "term": "header",
+      "definition": "Extra information sent with a request or response, such as the content type.",
+      "example": "Authorization: Bearer ...",
+      "category": "Web"
+    },
+    {
+      "term": "API key",
+      "definition": "A secret text that identifies you to a service. Treat it like a password.",
+      "example": "os.environ.get(\"KEY\")",
+      "category": "Web"
+    },
+    {
+      "term": "rate limit",
+      "definition": "A cap on how many requests you may send in a period of time.",
+      "example": "60 per minute",
+      "category": "Web"
+    },
+    {
+      "term": "timeout",
+      "definition": "The longest time a request may wait before giving up.",
+      "example": "requests.get(url, timeout=5)",
+      "category": "I/O"
+    },
+    {
+      "term": "raise_for_status",
+      "definition": "A requests method that raises an exception if the response is a 4xx or 5xx error.",
+      "example": "response.raise_for_status()",
+      "category": "Data access"
+    },
+    {
+      "term": "urllib",
+      "definition": "A standard library package for working with URLs and making web requests.",
+      "example": "from urllib.parse import urlencode",
+      "category": "Data access"
+    }
+  ]
+}

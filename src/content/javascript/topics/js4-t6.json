@@ -1,0 +1,716 @@
+{
+  "id": "js4-t6",
+  "language": "javascript",
+  "level": 4,
+  "order": 6,
+  "title": "Symbols, immutability and design patterns",
+  "summary": "Learn what symbols are for, keep data safe with freeze and immutable updates, and meet four simple design patterns and when to skip them.",
+  "minutes": 45,
+  "objectives": [
+    "Create unique symbols and share them with Symbol.for.",
+    "Use Symbol.iterator, Symbol.toPrimitive and Symbol.toStringTag.",
+    "Tell apart const, Object.freeze and deep freeze.",
+    "Update objects and arrays without mutating them.",
+    "Write a module, factory, observer and strategy in plain JavaScript.",
+    "Decide when a pattern helps and when it is too much."
+  ],
+  "intro": [
+    "Some values need to be unique. Some data should never change. Some problems come up so often that programmers gave their solutions names. This lesson covers all three: symbols, immutability and design patterns.",
+    "The goal is not to memorise names. It is to write code that is safe to change, easy to read and no more complicated than it needs to be."
+  ],
+  "sections": [
+    {
+      "heading": "Symbols: unique keys",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **symbol** is a primitive value that is always unique. You make one with `Symbol(\"description\")`. The description is only a label for you. It does not make the symbol equal to another one."
+        },
+        {
+          "type": "code",
+          "code": "const a = Symbol(\"id\");\nconst b = Symbol(\"id\");\nconsole.log(a === b);",
+          "caption": "Prints false"
+        },
+        {
+          "type": "p",
+          "text": "Symbols are handy as object keys. A symbol key never clashes with a normal string key, and it does not show up in `Object.keys`, `for...in` or `JSON.stringify`."
+        },
+        {
+          "type": "p",
+          "text": "Use `.description` to read the label. Printing a symbol with `console.log` shows `Symbol(id)`. Joining it into a string needs `String(sym)` or `.toString()`."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Symbols are hidden from the usual loops, but not truly private. `Object.getOwnPropertySymbols(obj)` lists them. For real privacy use `#private` fields."
+        }
+      ]
+    },
+    {
+      "heading": "Shared symbols and well-known symbols",
+      "body": [
+        {
+          "type": "p",
+          "text": "`Symbol.for(\"key\")` looks in a shared registry. The same key always gives the same symbol, even from different files. `Symbol.keyFor(sym)` gives the key back."
+        },
+        {
+          "type": "p",
+          "text": "JavaScript also has **well-known symbols**. They are hooks that let your objects take part in the language:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`Symbol.iterator` makes an object work with `for...of` and spread. You met it in the last lesson.",
+            "`Symbol.toPrimitive` decides what your object becomes in a string or number context.",
+            "`Symbol.toStringTag` changes the label in `Object.prototype.toString.call(obj)`."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "`Symbol.toPrimitive` is a method that receives a **hint**: `\"number\"`, `\"string\"` or `\"default\"`. You return the primitive that fits."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You will rarely need these hooks every day. Knowing they exist helps you read other people's code and library source."
+        }
+      ]
+    },
+    {
+      "heading": "Immutability: const, freeze and copies",
+      "body": [
+        {
+          "type": "p",
+          "text": "Something is **immutable** if it cannot change after it is made. Immutable data is easier to reason about, because nobody can change it behind your back."
+        },
+        {
+          "type": "p",
+          "text": "`const` is not immutability. It only stops you from reassigning the variable. The object inside can still change."
+        },
+        {
+          "type": "p",
+          "text": "`Object.freeze(obj)` locks an object: you cannot add, remove or change its properties. In normal (sloppy) mode a bad write is silently ignored. In strict mode it throws a TypeError."
+        },
+        {
+          "type": "p",
+          "text": "Freeze is **shallow**. Objects nested inside stay changeable. A **deep freeze** function freezes every nested object too, by calling itself on each property."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`const` locks the name.",
+            "`Object.freeze` locks the top level of the object.",
+            "Deep freeze locks all levels.",
+            "`Object.isFrozen(obj)` tells you if it is frozen."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Add `\"use strict\";` at the top of a file to make writes to frozen objects throw. A loud error is better than a silent bug."
+        }
+      ]
+    },
+    {
+      "heading": "Immutable updates",
+      "body": [
+        {
+          "type": "p",
+          "text": "Instead of changing data, make a new copy with the change applied. The old value stays untouched. This is the idea behind many modern tools, such as React state."
+        },
+        {
+          "type": "p",
+          "text": "Use spread for objects and arrays: `{ ...user, age: 31 }` and `[...list, item]`. For arrays, `map`, `filter` and `slice` return new arrays, while `push`, `splice` and `sort` change the original."
+        },
+        {
+          "type": "p",
+          "text": "Spread copies are shallow too. For nested data, copy each level you change. Modern JavaScript also has `structuredClone(value)` for a full deep copy, and the methods `toSorted`, `toReversed` and `with` for arrays."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`const copy = original` does not copy anything. Both names point to the same object. Always spread or clone."
+        }
+      ]
+    },
+    {
+      "heading": "Design patterns in plain words",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **design pattern** is a named, proven way to solve a problem that comes up again and again. It is not a library. It is a shape for your code, and a shared word for your team."
+        },
+        {
+          "type": "p",
+          "text": "**Module / singleton.** One place owns some state and shares it. A function that returns an object with methods, with the state kept private in a closure, is a module. A **singleton** is a module where only one instance ever exists."
+        },
+        {
+          "type": "p",
+          "text": "**Factory.** A function that builds and returns objects, so callers do not need to know the details. `createUser(\"admin\")` can return different shapes of user."
+        },
+        {
+          "type": "p",
+          "text": "**Observer.** Objects subscribe to events and are told when something happens. You write a small event emitter with `on` and `emit`. This is how DOM events and many libraries work."
+        },
+        {
+          "type": "p",
+          "text": "**Strategy.** Keep several ways to do a task (strategies) in an object, and choose one by name or by passing it in. It replaces long `if / else` chains."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "In JavaScript, closures and first-class functions make many patterns tiny. A strategy is often just an object of functions."
+        }
+      ]
+    },
+    {
+      "heading": "When NOT to use a pattern",
+      "body": [
+        {
+          "type": "p",
+          "text": "Patterns are tools, not goals. Using a pattern where it is not needed makes code longer and harder to read. This is called **over-engineering**."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Do not add a factory if a plain object literal is enough.",
+            "Do not build an event emitter for two lines that can call each other directly.",
+            "Do not use a singleton for convenience. It is a hidden global, and it makes tests harder.",
+            "Wait until you see the same problem twice or three times, then reach for a pattern."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A good rule: write the simplest code that works. If it becomes painful, look for a pattern that removes the pain. Let the problem choose the pattern, not the other way round."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js4-t6-e1",
+      "title": "Unique and shared symbols",
+      "description": "See that symbols never clash, are hidden from loops, and can be shared with Symbol.for.",
+      "code": "const id = Symbol(\"id\");\nconst user = { name: \"Ana\", [id]: 101 };\nconsole.log(user[id]);\nconsole.log(Object.keys(user).join(\",\"));\nconsole.log(JSON.stringify(user));\nconsole.log(Symbol(\"x\") === Symbol(\"x\"));\nconsole.log(Symbol.for(\"app\") === Symbol.for(\"app\"));\nconsole.log(id.description, String(id));",
+      "runnable": true,
+      "expectedOutput": "101\nname\n{\"name\":\"Ana\"}\nfalse\ntrue\nid Symbol(id)",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "A symbol in square brackets becomes a property key."
+        },
+        {
+          "lines": "4-5",
+          "text": "Object.keys and JSON ignore symbol keys."
+        },
+        {
+          "lines": "6-7",
+          "text": "Two Symbol() calls differ. Symbol.for returns the same shared symbol."
+        },
+        {
+          "lines": "8",
+          "text": "description is the label. String(id) gives the text Symbol(id)."
+        }
+      ]
+    },
+    {
+      "id": "js4-t6-e2",
+      "title": "Well-known symbols",
+      "description": "Control how an object turns into a primitive and what its tag says.",
+      "code": "class Money {\n  constructor(amount) { this.amount = amount; }\n  [Symbol.toPrimitive](hint) {\n    return hint === \"string\" ? this.amount + \" EUR\" : this.amount;\n  }\n  get [Symbol.toStringTag]() { return \"Money\"; }\n}\nconst m = new Money(5);\nconsole.log(`${m}`);\nconsole.log(m + 10);\nconsole.log(m * 2);\nconsole.log(Object.prototype.toString.call(m));",
+      "runnable": true,
+      "expectedOutput": "5 EUR\n15\n10\n[object Money]",
+      "lineByLine": [
+        {
+          "lines": "3-5",
+          "text": "toPrimitive receives a hint and returns a string or a number."
+        },
+        {
+          "lines": "6",
+          "text": "toStringTag is the label inside [object ...]."
+        },
+        {
+          "lines": "9",
+          "text": "A template literal asks for a string, so the hint is string."
+        },
+        {
+          "lines": "10-11",
+          "text": "Plus and times ask for a number or default, so we get 5."
+        },
+        {
+          "lines": "12",
+          "text": "The tag appears in the result."
+        }
+      ]
+    },
+    {
+      "id": "js4-t6-e3",
+      "title": "Freeze and immutable updates",
+      "description": "Show what const, freeze and deep freeze really do, and update without mutating.",
+      "code": "const cfg = { port: 80, tags: [\"a\"] };\ncfg.port = 90;\nconsole.log(cfg.port);\nObject.freeze(cfg);\ntry { cfg.port = 100; } catch (e) { console.log(\"blocked\"); }\ncfg.tags.push(\"b\");\nconsole.log(cfg.port, cfg.tags.join(\"\"));\n\nfunction deepFreeze(o) {\n  Object.values(o).forEach(v => { if (typeof v === \"object\" && v !== null) deepFreeze(v); });\n  return Object.freeze(o);\n}\nconst safe = deepFreeze({ list: [1, 2] });\ntry { safe.list.push(3); } catch (e) { console.log(\"blocked\"); }\n\nconst user = { name: \"Bo\", age: 30 };\nconst older = { ...user, age: 31 };\nconsole.log(user.age, older.age);\nconst nums = [3, 1, 2];\nconst sorted = [...nums].sort();\nconsole.log(nums.join(\"\"), sorted.join(\"\"));",
+      "runnable": true,
+      "expectedOutput": "90\nblocked\n90 ab\nblocked\n30 31\n312 123",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "const does not stop changes inside the object."
+        },
+        {
+          "lines": "4-7",
+          "text": "freeze blocks top-level changes (this code runs in strict mode, so the write throws), but the nested array still accepts push."
+        },
+        {
+          "lines": "9-12",
+          "text": "deepFreeze freezes nested objects first, then the object itself."
+        },
+        {
+          "lines": "13-14",
+          "text": "Pushing into a frozen array throws a TypeError."
+        },
+        {
+          "lines": "16-18",
+          "text": "Spread makes a new object. The original keeps age 30."
+        },
+        {
+          "lines": "19-21",
+          "text": "Copy before sort, because sort changes the array."
+        }
+      ]
+    },
+    {
+      "id": "js4-t6-e4",
+      "title": "Four patterns in small code",
+      "description": "A module, a factory, an observer and a strategy.",
+      "code": "const counter = (() => {\n  let n = 0;\n  return { inc: () => ++n, get: () => n };\n})();\ncounter.inc(); counter.inc();\nconsole.log(counter.get());\n\nconst createShape = (type, size) =>\n  type === \"square\" ? { type, area: size * size } : { type, area: size * size * 3 };\nconsole.log(createShape(\"square\", 2).area, createShape(\"tri\", 2).area);\n\nclass Emitter {\n  constructor() { this.handlers = {}; }\n  on(name, fn) { (this.handlers[name] ||= []).push(fn); }\n  emit(name, data) { (this.handlers[name] || []).forEach(fn => fn(data)); }\n}\nconst bus = new Emitter();\nbus.on(\"hi\", name => console.log(\"Hello\", name));\nbus.on(\"hi\", name => console.log(\"Bye\", name));\nbus.emit(\"hi\", \"Ana\");\n\nconst pricing = { normal: p => p, sale: p => p * 0.5 };\nfor (const mode of [\"normal\", \"sale\"]) console.log(mode, pricing[mode](40));",
+      "runnable": true,
+      "expectedOutput": "2\n4 12\nHello Ana\nBye Ana\nnormal 40\nsale 20",
+      "lineByLine": [
+        {
+          "lines": "1-6",
+          "text": "A module: n is private in a closure, only inc and get are exposed."
+        },
+        {
+          "lines": "8-10",
+          "text": "A factory picks the shape of the object it returns."
+        },
+        {
+          "lines": "12-16",
+          "text": "The emitter stores handlers by event name. ||= creates the array on first use."
+        },
+        {
+          "lines": "17-20",
+          "text": "Observers subscribe with on, and emit tells all of them."
+        },
+        {
+          "lines": "22-23",
+          "text": "Strategies are functions in an object, chosen by name."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Thinking const makes an object constant",
+      "wrong": "const user = { name: \"Ana\" };\nuser.name = \"Bo\";   // allowed!",
+      "fix": "const user = Object.freeze({ name: \"Ana\" });",
+      "explanation": "const only locks the variable name. To lock the object itself, freeze it. Remember freeze is shallow, so use a deep freeze for nested data."
+    },
+    {
+      "title": "Mutating the original when you wanted a copy",
+      "wrong": "const sorted = nums.sort();   // nums changes too",
+      "fix": "const sorted = [...nums].sort();",
+      "explanation": "sort, push, splice and reverse change the array in place. Copy first, then change the copy."
+    },
+    {
+      "title": "Comparing symbols made with Symbol()",
+      "wrong": "Symbol(\"id\") === Symbol(\"id\")   // false",
+      "fix": "Symbol.for(\"id\") === Symbol.for(\"id\")   // true",
+      "explanation": "Every Symbol() call is unique. Use Symbol.for when you need the same symbol from different places."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js4-t6-x1",
+      "title": "Update without mutating",
+      "prompt": "The code below changes `cart` in place. Write `withItem(cart, item)` so it returns a NEW array with the item added, and leaves `cart` as it is.",
+      "starterCode": "const cart = [\"pen\", \"book\"];\n\nfunction withItem(cart, item) {\n  // return a new array\n}\n\nconst next = withItem(cart, \"lamp\");\nconsole.log(cart.length, next.length);\n",
+      "expectedOutput": "2 3",
+      "hint": "Return [...cart, item] instead of calling push.",
+      "solution": "const cart = [\"pen\", \"book\"];\n\nfunction withItem(cart, item) {\n  return [...cart, item];\n}\n\nconst next = withItem(cart, \"lamp\");\nconsole.log(cart.length, next.length);"
+    },
+    {
+      "id": "js4-t6-x2",
+      "title": "A tiny event emitter",
+      "prompt": "Finish the `Emitter` class. `on(name, fn)` stores a handler. `emit(name, data)` calls every handler stored for that name with the data.",
+      "starterCode": "class Emitter {\n  constructor() { this.handlers = {}; }\n  on(name, fn) {\n    // store fn\n  }\n  emit(name, data) {\n    // call every handler\n  }\n}\n\nconst e = new Emitter();\ne.on(\"msg\", d => console.log(\"A got\", d));\ne.on(\"msg\", d => console.log(\"B got\", d));\ne.emit(\"msg\", \"hi\");\n",
+      "expectedOutput": "A got hi\nB got hi",
+      "hint": "Keep an array per name: (this.handlers[name] ||= []).push(fn). In emit, loop over (this.handlers[name] || []).",
+      "solution": "class Emitter {\n  constructor() { this.handlers = {}; }\n  on(name, fn) {\n    (this.handlers[name] ||= []).push(fn);\n  }\n  emit(name, data) {\n    (this.handlers[name] || []).forEach(fn => fn(data));\n  }\n}\n\nconst e = new Emitter();\ne.on(\"msg\", d => console.log(\"A got\", d));\ne.on(\"msg\", d => console.log(\"B got\", d));\ne.emit(\"msg\", \"hi\");"
+    },
+    {
+      "id": "js4-t6-x3",
+      "title": "Choose a strategy",
+      "prompt": "Fill the `ops` object with strategies `add` and `mul`, so that `apply` runs the chosen one. No if / else chain allowed.",
+      "starterCode": "const ops = {\n  // add and mul go here\n};\n\nfunction apply(name, a, b) {\n  return ops[name](a, b);\n}\n\nconsole.log(apply(\"add\", 2, 3), apply(\"mul\", 2, 3));\n",
+      "expectedOutput": "5 6",
+      "hint": "Each strategy is a function: add: (a, b) => a + b.",
+      "solution": "const ops = {\n  add: (a, b) => a + b,\n  mul: (a, b) => a * b\n};\n\nfunction apply(name, a, b) {\n  return ops[name](a, b);\n}\n\nconsole.log(apply(\"add\", 2, 3), apply(\"mul\", 2, 3));"
+    }
+  ],
+  "summaryPoints": [
+    "Every Symbol() is unique. Symbol.for(key) gives a shared symbol. Symbol keys are hidden from Object.keys, for...in and JSON.",
+    "Well-known symbols (Symbol.iterator, Symbol.toPrimitive, Symbol.toStringTag) let your objects plug into the language.",
+    "const locks the name, Object.freeze locks the top level, and a deep freeze locks every level.",
+    "Update data by making copies with spread, map, filter, slice or structuredClone instead of mutating.",
+    "Module, factory, observer and strategy are simple shapes that closures and functions make short in JavaScript.",
+    "Do not use a pattern just because it exists. Start simple and add a pattern when it removes a real problem."
+  ],
+  "nextStep": "You finished Level 4. In Level 5, 'Async and the Web', you will learn promises, async/await and fetching data, where the observer idea you met here shows up again.",
+  "quiz": [
+    {
+      "id": "js4-t6-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a symbol in JavaScript?",
+      "options": [
+        "A kind of string that is easy to read",
+        "A primitive value that is always unique",
+        "A function that creates objects",
+        "A number used as a key"
+      ],
+      "answer": 1,
+      "explanation": "Every Symbol() call gives a new unique value, even with the same description."
+    },
+    {
+      "id": "js4-t6-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(Symbol(\"a\") === Symbol(\"a\"));",
+      "options": [
+        "true",
+        "undefined",
+        "false",
+        "Symbol(a)"
+      ],
+      "answer": 2,
+      "explanation": "Two Symbol(\"a\") calls give two different symbols, so they are not equal.",
+      "verified": true
+    },
+    {
+      "id": "js4-t6-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Does `const` make an object immutable?",
+      "options": [
+        "No, it only stops reassigning the variable",
+        "Yes, nothing inside can change",
+        "Yes, but only for arrays",
+        "No, it makes the object slower"
+      ],
+      "answer": 0,
+      "explanation": "const locks the name. The object can still be changed unless you freeze it."
+    },
+    {
+      "id": "js4-t6-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const k = Symbol.for(\"n\");\nconst o = { [k]: 1 };\no[Symbol.for(\"n\")] = 2;\nconsole.log(o[k]);",
+      "options": [
+        "1",
+        "3",
+        "undefined",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "Calling Symbol.for twice with the same key gives the same symbol, so the key lookup finds the value set earlier.",
+      "verified": true
+    },
+    {
+      "id": "js4-t6-q5",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which pattern lets many parts of a program react when something happens?",
+      "options": [
+        "Factory",
+        "Strategy",
+        "Observer",
+        "Singleton"
+      ],
+      "answer": 2,
+      "explanation": "In the observer pattern, listeners subscribe and are called when an event is emitted."
+    },
+    {
+      "id": "js4-t6-q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does `Object.freeze(obj)` NOT do?",
+      "options": [
+        "Stop new properties being added",
+        "Freeze objects nested inside obj",
+        "Stop existing properties being changed",
+        "Stop properties being removed"
+      ],
+      "answer": 1,
+      "explanation": "Freeze is shallow. Nested objects need a deep freeze."
+    },
+    {
+      "id": "js4-t6-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const s = Symbol(\"s\");\nconst o = { a: 1, b: 2, [s]: 3 };\nconsole.log(Object.keys(o).join(\",\"));",
+      "options": [
+        "a,b",
+        "a",
+        "a,b,c",
+        "Symbol(s),a"
+      ],
+      "answer": 0,
+      "explanation": "Symbol keys are skipped by Object.keys, so only a and b appear.",
+      "verified": true
+    },
+    {
+      "id": "js4-t6-q8",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "After this code runs, what is `list.length`?",
+      "code": "const list = [1, 2, 3];\nconst copy = [...list];\ncopy.push(4);",
+      "options": [
+        "2",
+        "4",
+        "3",
+        "0"
+      ],
+      "answer": 2,
+      "explanation": "The spread made a separate copy, so pushing 4 into copy does not touch list. The original list still has 3 items."
+    },
+    {
+      "id": "js4-t6-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const x = { [Symbol.toPrimitive]: () => 10 };\nconsole.log(x * 2);",
+      "options": [
+        "10",
+        "20",
+        "[object Object]",
+        "NaN"
+      ],
+      "answer": 1,
+      "explanation": "The multiplication asks for a number, so toPrimitive returns 10 and 10 * 2 is 20.",
+      "verified": true
+    },
+    {
+      "id": "js4-t6-q10",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "A frozen config object ignores `cfg.port = 90` and no error appears. Why?",
+      "options": [
+        "Freeze copies the object",
+        "The port property is a symbol",
+        "Assignments to objects never work",
+        "Sloppy mode silently ignores writes to frozen objects"
+      ],
+      "answer": 3,
+      "explanation": "Without \"use strict\" the write is ignored silently. In strict mode it throws a TypeError."
+    },
+    {
+      "id": "js4-t6-q11",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "After `const a = { n: 1 }; const b = a; b.n = 2;` what is `a.n`?",
+      "options": [
+        "1",
+        "2",
+        "undefined",
+        "It throws"
+      ],
+      "answer": 1,
+      "explanation": "b is not a copy. Both names point to the same object, so the change shows through a."
+    },
+    {
+      "id": "js4-t6-q12",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You need to add `age: 31` to `user` without changing `user`. Which is best?",
+      "options": [
+        "const next = { ...user, age: 31 };",
+        "user.age = 31;",
+        "Object.freeze(user).age = 31;",
+        "const next = user; next.age = 31;"
+      ],
+      "answer": 0,
+      "explanation": "Spread builds a new object. The other options change the original or do nothing useful."
+    },
+    {
+      "id": "js4-t6-q13",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You have a list of discount rules chosen by name, such as \"sale\" or \"vip\". Which pattern fits best?",
+      "options": [
+        "Singleton: one global discount object",
+        "Observer: emit a discount event",
+        "Module: hide the rules in a closure only",
+        "Strategy: an object of functions chosen by key"
+      ],
+      "answer": 3,
+      "explanation": "Strategy keeps interchangeable ways of doing a task and picks one at run time, replacing long if / else chains."
+    },
+    {
+      "id": "js4-t6-q14",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const s = Symbol(\"t\");\nconsole.log(s, s.description);",
+      "options": [
+        "Symbol(t) Symbol(t)",
+        "Symbol(t) t",
+        "t t",
+        "t Symbol(t)"
+      ],
+      "answer": 1,
+      "explanation": "console.log prints a symbol as Symbol(t) and .description gives the plain label t.",
+      "verified": true
+    },
+    {
+      "id": "js4-t6-q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "`deepFreeze` freezes the object first and then loops over its properties. Why does that fail to protect nested objects?",
+      "options": [
+        "Frozen objects cannot be read",
+        "Object.values skips frozen objects",
+        "Nested objects are never frozen unless the loop freezes them too",
+        "The loop would freeze them twice"
+      ],
+      "answer": 2,
+      "explanation": "The loop must also freeze each nested object. Freezing only the top level leaves nested objects changeable."
+    },
+    {
+      "id": "js4-t6-q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which is a good reason NOT to use a singleton?",
+      "options": [
+        "It uses too much memory",
+        "It is a hidden global that makes testing harder",
+        "It cannot hold any state",
+        "It only works with classes"
+      ],
+      "answer": 1,
+      "explanation": "A singleton shares state everywhere without showing it in function arguments, so tests can affect each other."
+    },
+    {
+      "id": "js4-t6-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which statement about over-engineering is true?",
+      "options": [
+        "Every program needs at least three patterns",
+        "Patterns make code shorter in every case",
+        "A factory is better than an object literal always",
+        "Use a pattern when it removes a real problem, not just because it has a name"
+      ],
+      "answer": 3,
+      "explanation": "Start simple. Reach for a pattern when the same pain returns."
+    },
+    {
+      "id": "js4-t6-q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const a = { v: 1 };\nconst b = { ...a };\nb.v = 2;\nconsole.log(a.v, b.v);",
+      "options": [
+        "1 2",
+        "2 2",
+        "1 1",
+        "2 1"
+      ],
+      "answer": 0,
+      "explanation": "Spread copies the top level. Changing the copy's value does not change the original.",
+      "verified": true
+    }
+  ],
+  "glossary": [
+    {
+      "term": "symbol",
+      "definition": "A primitive value that is always unique, often used as a hidden property key.",
+      "example": "const id = Symbol(\"id\");",
+      "category": "Types"
+    },
+    {
+      "term": "Symbol.for",
+      "definition": "Returns a shared symbol from a global registry, the same one for the same key.",
+      "example": "Symbol.for(\"app\")",
+      "category": "Language features"
+    },
+    {
+      "term": "well-known symbol",
+      "definition": "A built-in symbol, like Symbol.iterator, that lets an object plug into a language feature.",
+      "example": "[Symbol.toPrimitive](hint) { }",
+      "category": "Language features"
+    },
+    {
+      "term": "Symbol.toPrimitive",
+      "definition": "A method that decides what primitive an object becomes in string or number contexts.",
+      "example": "[Symbol.toPrimitive](hint) { return 5; }",
+      "category": "Language features"
+    },
+    {
+      "term": "immutable",
+      "definition": "Data that cannot be changed after it is created.",
+      "example": "Object.freeze({ a: 1 })",
+      "category": "Language features"
+    },
+    {
+      "term": "Object.freeze",
+      "definition": "Locks the top level of an object so properties cannot be added, removed or changed.",
+      "example": "Object.freeze(cfg)",
+      "category": "Methods"
+    },
+    {
+      "term": "deep freeze",
+      "definition": "Freezing an object and every object nested inside it, usually with a recursive function.",
+      "example": "deepFreeze(settings)",
+      "category": "Language features"
+    },
+    {
+      "term": "design pattern",
+      "definition": "A named, proven way to solve a common problem in code.",
+      "example": "observer, factory, strategy",
+      "category": "Design"
+    },
+    {
+      "term": "singleton",
+      "definition": "A module or class that has only one shared instance.",
+      "example": "const config = { debug: false };",
+      "category": "Design"
+    },
+    {
+      "term": "factory",
+      "definition": "A function that builds and returns objects so callers need not know the details.",
+      "example": "createUser(\"admin\")",
+      "category": "Design"
+    },
+    {
+      "term": "observer",
+      "definition": "A pattern where listeners subscribe to an event source and are told when it fires.",
+      "example": "bus.on(\"hi\", fn)",
+      "category": "Design"
+    },
+    {
+      "term": "strategy",
+      "definition": "A pattern that keeps interchangeable ways of doing a task and picks one at run time.",
+      "example": "pricing[mode](40)",
+      "category": "Design"
+    },
+    {
+      "term": "shallow copy",
+      "definition": "A copy of the top level only. Nested objects are still shared with the original.",
+      "example": "{ ...user }",
+      "category": "OOP"
+    }
+  ]
+}

@@ -1,0 +1,685 @@
+{
+  "id": "py6-t4",
+  "language": "python",
+  "level": 6,
+  "order": 4,
+  "title": "Capstone projects",
+  "summary": "Plan, build and test three complete projects, then learn how to share your work and choose what to learn next.",
+  "minutes": 60,
+  "objectives": [
+    "Plan a project by describing its goal, must-haves, data and actions.",
+    "Split a program into small functions that return results.",
+    "Test code with assert, including edge cases and errors.",
+    "Build a command-line expense tracker with dicts, argparse and json.",
+    "Build a text adventure engine driven by input lines.",
+    "Build an inventory system with classes, a dataclass and sqlite3.",
+    "Name your next steps: git, GitHub, virtual environments and frameworks."
+  ],
+  "intro": [
+    "You have learned variables, loops, functions, classes, files and databases. Now it is time to use them together. In this last lesson you will build three small but complete programs and learn how to plan, organise and test them.",
+    "Each project is a runnable program with a clear build-up, so you can rebuild it step by step and then extend it with your own ideas. At the end you will see how to share your work and which direction to take next."
+  ],
+  "sections": [
+    {
+      "heading": "Planning a project",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **capstone project** is a program you build from start to finish using everything you have learned. The hardest part is usually not the code but knowing where to begin. A short plan makes any project less scary."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Say what it does** in two sentences. Example: \"A tool that records expenses by category and prints a report.\"",
+            "**List the must-haves** (the smallest version that works) and put extras in a separate wish list.",
+            "**Sketch the data**: which dictionaries, lists, classes or tables will hold information?",
+            "**List the actions** the user can take: add, remove, show, quit.",
+            "**Build the smallest working version first**, then grow it one feature at a time."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Run your program after every small change. A bug is easy to find when you wrote only three new lines since it last worked."
+        }
+      ]
+    },
+    {
+      "heading": "Splitting a program into functions",
+      "body": [
+        {
+          "type": "p",
+          "text": "Write one function for each job, with a clear name. A good function does one thing, takes its inputs as parameters and **returns** a result instead of printing it. Printing and reading input belong in a thin layer at the edge of the program."
+        },
+        {
+          "type": "p",
+          "text": "Why? Functions that only calculate are easy to **test**, easy to reuse and easy to change. In the projects below, `run` builds a text and returns it, and only the outer loop prints. That is also why you can drive each program from a prepared list or fake input instead of a keyboard."
+        },
+        {
+          "type": "p",
+          "text": "A handy structure is: **data** (dicts, dataclasses, tables), **logic** (functions that work on data), and **interface** (the part that talks to the user). Keep them apart and you can replace one without breaking the others."
+        }
+      ]
+    },
+    {
+      "heading": "Testing with assert",
+      "body": [
+        {
+          "type": "p",
+          "text": "`assert condition` does nothing when the condition is true and raises an **AssertionError** when it is false. A few asserts next to your functions are a cheap safety net: if you break something later, the program stops and tells you."
+        },
+        {
+          "type": "code",
+          "code": "def clean(text):\n    return text.strip().lower()\n\n\ndef is_correct(answer, expected):\n    return clean(answer) == clean(expected)\n\n\n# small checks that stay silent when everything is fine\nassert clean(\"  Hi \") == \"hi\"\nassert is_correct(\" YES\", \"yes\")\nprint(\"Checks passed\")",
+          "caption": "Output:\nChecks passed"
+        },
+        {
+          "type": "p",
+          "text": "Good tests check the normal case, the edge cases (empty input, zero, extra spaces) and the error cases. Real projects use tools like `unittest` or `pytest` to run many tests and report them nicely, but they work on the same idea."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Asserts are for checking your own code while you build. For problems caused by users, such as typing text where a number is needed, use `if` checks and clear error messages or exceptions."
+        }
+      ]
+    },
+    {
+      "heading": "Project 1: expense tracker",
+      "body": [
+        {
+          "type": "p",
+          "text": "The first project is a command-line **expense tracker**. Commands look like `expenses add food 12.5` and `expenses report`. The data is a dict from category to total, so adding is `expenses.get(category, 0) + amount`."
+        },
+        {
+          "type": "p",
+          "text": "The `argparse` module reads commands like a real tool does. Normally it reads the words the user typed, but `parse_args(list)` lets you give it a list instead, so you can test it without a terminal. For saving, `json.dump` writes the dict to a file and `json.load` reads it back. We use `io.StringIO`, a file that lives in memory, so the sandbox needs no real files. In a real program you would open a file with `open(\"expenses.json\", \"w\")`."
+        },
+        {
+          "type": "p",
+          "text": "**Build-up:** 1) the dict and an `add` function; 2) a `report` function; 3) the argparse layer; 4) save and load. **Ideas to extend:** record dates, add a `remove` command, show the biggest category, set a monthly budget with a warning, or export to CSV."
+        }
+      ]
+    },
+    {
+      "heading": "Project 2: a text adventure or quiz engine",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **game engine** is a loop: read a command, change the game state, show the result. For a text adventure the world is data (a dict of rooms) and the state is small: where you are and what you carry. Commands are matched with `if` and `elif`."
+        },
+        {
+          "type": "p",
+          "text": "Games use `input()`, which waits for the keyboard. To make a program that tests itself, replace `sys.stdin` with `io.StringIO(\"line1\\nline2\\n\")`. Now `input()` reads your prepared lines. The same trick works for a quiz engine: a list of question and answer pairs, a loop that asks each, and a score at the end."
+        },
+        {
+          "type": "p",
+          "text": "**Build-up:** 1) one room and a `quit` command; 2) several rooms linked by directions; 3) items and a locked door; 4) a win condition. **Ideas to extend:** more rooms, a `look` command, enemies or a health counter, saving progress with json, or a quiz with levels and a high-score list."
+        }
+      ]
+    },
+    {
+      "heading": "Project 3: mini inventory system",
+      "body": [
+        {
+          "type": "p",
+          "text": "The third project combines classes, dataclasses and a database. An **`@dataclass`** is a class that mostly holds data: write the fields with types and Python makes `__init__` and a readable printout for you. An `Inventory` class owns the SQLite connection and offers methods such as `add`, `remove` and `total_value`."
+        },
+        {
+          "type": "p",
+          "text": "The database means data is stored in a table and searched with SQL, and `:memory:` keeps it temporary so it works anywhere. Use `?` placeholders for values, never f-strings inside SQL. When removing stock, check first and raise a `ValueError` so the caller can decide what to show the user."
+        },
+        {
+          "type": "p",
+          "text": "**Build-up:** 1) the `Item` dataclass; 2) create the table; 3) `add` and `all_items`; 4) `remove` with checks; 5) asserts for every method. **Ideas to extend:** a low-stock report, search by name, categories in a second table, or connect to a real database file by changing `:memory:` to a file name."
+        }
+      ]
+    },
+    {
+      "heading": "Next steps after the capstones",
+      "body": [
+        {
+          "type": "p",
+          "text": "Real programmers save and share their work. **Git** records the history of your project so you can undo mistakes and try ideas safely. **GitHub** is a website that stores a Git repository online, so it is your backup and your public portfolio. Learn `git init`, `git add`, `git commit`, `git push` and how to write a `.gitignore` so passwords and junk are never uploaded."
+        },
+        {
+          "type": "p",
+          "text": "A **virtual environment** (`python -m venv .venv`) gives each project its own set of installed packages, and `pip install` adds packages into it. Keep a `requirements.txt` so others can recreate your setup."
+        },
+        {
+          "type": "table",
+          "head": [
+            "I want to build",
+            "Look at"
+          ],
+          "rows": [
+            [
+              "A website or web pages",
+              "Flask (small and simple) or Django (everything included)"
+            ],
+            [
+              "A fast API for apps",
+              "FastAPI"
+            ],
+            [
+              "Analyse tables and spreadsheets",
+              "pandas, then matplotlib for charts"
+            ],
+            [
+              "Automate boring tasks",
+              "Standard library, requests, pathlib"
+            ],
+            [
+              "Games",
+              "pygame"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "For your **portfolio**, pick two or three projects, give each a README (what it does, how to run it, a screenshot or sample output) and some tests, and put them on GitHub. Finished and tidy beats big and messy. Then keep building something you personally want to use."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py6-t4-e1",
+      "title": "Capstone 1: expense tracker",
+      "description": "A command-line tracker: argparse reads commands from a list, a dict holds totals, and json saves and reloads them through an in-memory file.",
+      "code": "import argparse\nimport io\nimport json\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"expenses\")\n    sub = parser.add_subparsers(dest=\"command\", required=True)\n    add = sub.add_parser(\"add\")\n    add.add_argument(\"category\")\n    add.add_argument(\"amount\", type=float)\n    sub.add_parser(\"report\")\n    return parser\n\n\ndef run(argv, expenses):\n    args = build_parser().parse_args(argv)\n    if args.command == \"add\":\n        expenses[args.category] = expenses.get(args.category, 0) + args.amount\n        return f\"Added {args.amount:.2f} to {args.category}\"\n    lines = [f\"{name}: {total:.2f}\" for name, total in sorted(expenses.items())]\n    lines.append(f\"Total: {sum(expenses.values()):.2f}\")\n    return \"\\n\".join(lines)\n\n\ndef save(expenses, file):\n    json.dump(expenses, file)\n\n\ndef load(file):\n    return json.load(file)\n\n\nexpenses = {}\ncommands = [\n    [\"add\", \"food\", \"12.5\"],\n    [\"add\", \"bus\", \"3\"],\n    [\"add\", \"food\", \"7.25\"],\n    [\"report\"],\n]\nfor argv in commands:\n    print(run(argv, expenses))\n\nfile = io.StringIO()\nsave(expenses, file)\nfile.seek(0)\nprint(\"Saved and reloaded:\", load(file) == expenses)",
+      "runnable": true,
+      "expectedOutput": "Added 12.50 to food\nAdded 3.00 to bus\nAdded 7.25 to food\nbus: 3.00\nfood: 19.75\nTotal: 22.75\nSaved and reloaded: True",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Standard library tools: argparse for commands, io for a fake file, json for saving."
+        },
+        {
+          "lines": "6-13",
+          "text": "`build_parser` describes two commands: `add category amount` and `report`."
+        },
+        {
+          "lines": "16-23",
+          "text": "`run` takes a list of words, updates the dict or builds a report, and returns text."
+        },
+        {
+          "lines": "26-31",
+          "text": "`save` and `load` turn the dict into JSON and back."
+        },
+        {
+          "lines": "34-40",
+          "text": "The data and the commands we pretend the user typed."
+        },
+        {
+          "lines": "41-42",
+          "text": "Run each command and print its result."
+        },
+        {
+          "lines": "44-47",
+          "text": "Save to a file-like object, rewind with seek, load it and compare."
+        }
+      ]
+    },
+    {
+      "id": "py6-t4-e2",
+      "title": "Capstone 2: text adventure",
+      "description": "A small game engine that reads commands with input(). We feed it lines through a StringIO so the game plays itself.",
+      "code": "import io\nimport sys\n\nROOMS = {\n    \"hall\": {\"text\": \"You are in a dusty hall. A locked door leads north.\", \"north\": \"vault\"},\n    \"vault\": {\"text\": \"The vault glitters with treasure!\"},\n}\n\n\ndef play():\n    room = \"hall\"\n    items = []\n    key_in_hall = True\n    print(ROOMS[room][\"text\"])\n    while True:\n        line = input().strip().lower()\n        print(f\"> {line}\")\n        if line == \"take key\" and room == \"hall\" and key_in_hall:\n            key_in_hall = False\n            items.append(\"key\")\n            print(\"You pick up a key.\")\n        elif line == \"inventory\":\n            print(\"You carry: \" + (\", \".join(items) or \"nothing\"))\n        elif line == \"north\":\n            if \"key\" not in items:\n                print(\"The door is locked.\")\n            else:\n                room = \"vault\"\n                print(ROOMS[room][\"text\"])\n                print(\"You win!\")\n                break\n        elif line == \"quit\":\n            print(\"Bye.\")\n            break\n        else:\n            print(\"I do not understand that.\")\n\n\n# Pretend the player typed these lines.\nsys.stdin = io.StringIO(\"north\\ndance\\ntake key\\ninventory\\nnorth\\n\")\nplay()",
+      "runnable": true,
+      "expectedOutput": "You are in a dusty hall. A locked door leads north.\n> north\nThe door is locked.\n> dance\nI do not understand that.\n> take key\nYou pick up a key.\n> inventory\nYou carry: key\n> north\nThe vault glitters with treasure!\nYou win!",
+      "lineByLine": [
+        {
+          "lines": "4-7",
+          "text": "The world is data: a dict of rooms."
+        },
+        {
+          "lines": "11-14",
+          "text": "Game state is a room name, a list of items and a flag."
+        },
+        {
+          "lines": "15-17",
+          "text": "Each loop reads one line and echoes it so the output shows the story."
+        },
+        {
+          "lines": "18-23",
+          "text": "Taking the key and listing items change or show the state."
+        },
+        {
+          "lines": "24-31",
+          "text": "Going north checks for the key before moving and ending the game."
+        },
+        {
+          "lines": "32-36",
+          "text": "Quit and unknown commands are handled last."
+        },
+        {
+          "lines": "39-41",
+          "text": "Replace the keyboard with prepared lines, then start the game."
+        }
+      ]
+    },
+    {
+      "id": "py6-t4-e3",
+      "title": "Capstone 3: mini inventory system",
+      "description": "A dataclass describes an item, a class wraps an in-memory SQLite table, and assert statements test the logic.",
+      "code": "import sqlite3\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass Item:\n    name: str\n    qty: int\n    price: float\n\n    def value(self):\n        return self.qty * self.price\n\n\nclass Inventory:\n    def __init__(self):\n        self.conn = sqlite3.connect(\":memory:\")\n        self.conn.execute(\n            \"CREATE TABLE items (name TEXT PRIMARY KEY, qty INTEGER, price REAL)\"\n        )\n\n    def add(self, item):\n        self.conn.execute(\n            \"INSERT INTO items VALUES (?, ?, ?) \"\n            \"ON CONFLICT(name) DO UPDATE SET qty = qty + excluded.qty\",\n            (item.name, item.qty, item.price),\n        )\n        self.conn.commit()\n\n    def remove(self, name, amount):\n        row = self.conn.execute(\n            \"SELECT qty FROM items WHERE name = ?\", (name,)\n        ).fetchone()\n        if row is None or row[0] < amount:\n            raise ValueError(f\"not enough {name}\")\n        self.conn.execute(\n            \"UPDATE items SET qty = qty - ? WHERE name = ?\", (amount, name)\n        )\n        self.conn.commit()\n\n    def all_items(self):\n        rows = self.conn.execute(\"SELECT name, qty, price FROM items ORDER BY name\")\n        return [Item(*row) for row in rows]\n\n    def total_value(self):\n        return sum(item.value() for item in self.all_items())\n\n\ninventory = Inventory()\ninventory.add(Item(\"pen\", 10, 1.5))\ninventory.add(Item(\"book\", 2, 12.0))\ninventory.add(Item(\"pen\", 5, 1.5))\ninventory.remove(\"book\", 1)\n\n# Tests: assert stays silent when everything is right.\nassert inventory.all_items()[1].qty == 15\nassert inventory.total_value() == 15 * 1.5 + 12.0\n\ntry:\n    inventory.remove(\"pen\", 99)\nexcept ValueError as error:\n    print(\"Error:\", error)\n\nfor item in inventory.all_items():\n    print(item)\nprint(f\"Total value: {inventory.total_value():.2f}\")",
+      "runnable": true,
+      "expectedOutput": "Error: not enough pen\nItem(name='book', qty=1, price=12.0)\nItem(name='pen', qty=15, price=1.5)\nTotal value: 34.50",
+      "lineByLine": [
+        {
+          "lines": "5-12",
+          "text": "`Item` is a dataclass: it gets `__init__` and a readable print for free, plus a method."
+        },
+        {
+          "lines": "15-20",
+          "text": "The Inventory class opens a database in memory and creates a table."
+        },
+        {
+          "lines": "22-28",
+          "text": "`add` inserts an item, or adds to the quantity if the name exists (an upsert)."
+        },
+        {
+          "lines": "30-39",
+          "text": "`remove` checks the stock first and raises an error if there is not enough."
+        },
+        {
+          "lines": "41-46",
+          "text": "Turn database rows back into Item objects and add up their value."
+        },
+        {
+          "lines": "49-53",
+          "text": "Build some data, then use it."
+        },
+        {
+          "lines": "55-57",
+          "text": "assert checks that the numbers are right and stays silent if they are."
+        },
+        {
+          "lines": "59-66",
+          "text": "Prove the error path works by catching it, then print the stock and the total."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Starting with everything at once",
+      "wrong": "# Day 1: write 500 lines of code\n# add accounts, graphs, saving and a menu\n# then run it for the first time\n",
+      "fix": "# Step 1: add_expense works (run it)\n# Step 2: report works (run it)\n# Step 3: save and load (run it)\n",
+      "explanation": "Big untested code hides bugs. Build the smallest working version, run it, and add one feature at a time."
+    },
+    {
+      "title": "Mixing input, printing and logic",
+      "wrong": "def add_expense():\n    category = input(\"Category: \")\n    amount = float(input(\"Amount: \"))\n    print(\"Added\", amount, \"to\", category)\n",
+      "fix": "def add_expense(expenses, category, amount):\n    expenses[category] = expenses.get(category, 0) + amount\n    return expenses[category]\n",
+      "explanation": "A function that reads, calculates and prints is hard to test. Keep the logic in a function with parameters and a return value, and put input and print at the edge."
+    },
+    {
+      "title": "Building SQL with f-strings",
+      "wrong": "name = \"pen\"\nconn.execute(f\"SELECT qty FROM items WHERE name = '{name}'\")\n",
+      "fix": "name = \"pen\"\nconn.execute(\"SELECT qty FROM items WHERE name = ?\", (name,))\n",
+      "explanation": "Putting values straight into SQL text allows SQL injection and breaks on quotes. Pass values separately with `?` placeholders."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py6-t4-x1",
+      "title": "Expense helper",
+      "prompt": "Finish `add_expense` so it adds an amount to a category (starting from 0 for a new category). Then print the total of all expenses with two decimals, like `Total: 10.50`.",
+      "starterCode": "def add_expense(expenses, category, amount):\n    # add amount to expenses[category], starting at 0 if it is new\n    pass\n\n\nexpenses = {}\nadd_expense(expenses, \"food\", 5)\nadd_expense(expenses, \"food\", 2.5)\nadd_expense(expenses, \"bus\", 3)\n# print the total of all values with 2 decimals, like Total: 10.50\n",
+      "expectedOutput": "Total: 10.50",
+      "hint": "Use expenses.get(category, 0) + amount, and sum(expenses.values()) with an f-string and :.2f.",
+      "solution": "def add_expense(expenses, category, amount):\n    expenses[category] = expenses.get(category, 0) + amount\n\n\nexpenses = {}\nadd_expense(expenses, \"food\", 5)\nadd_expense(expenses, \"food\", 2.5)\nadd_expense(expenses, \"bus\", 3)\nprint(f\"Total: {sum(expenses.values()):.2f}\")\n"
+    },
+    {
+      "id": "py6-t4-x2",
+      "title": "Test an answer checker",
+      "prompt": "Write `is_correct` so it compares two strings ignoring capital letters and spaces at the ends. When both asserts pass, print `All tests passed`.",
+      "starterCode": "def is_correct(answer, expected):\n    # return True if they match ignoring case and extra spaces\n    pass\n\n\nassert is_correct(\"  Paris \", \"paris\")\nassert not is_correct(\"Rome\", \"paris\")\n# if both asserts pass, print: All tests passed\n",
+      "expectedOutput": "All tests passed",
+      "hint": "Compare answer.strip().lower() with expected.strip().lower().",
+      "solution": "def is_correct(answer, expected):\n    return answer.strip().lower() == expected.strip().lower()\n\n\nassert is_correct(\"  Paris \", \"paris\")\nassert not is_correct(\"Rome\", \"paris\")\nprint(\"All tests passed\")\n"
+    },
+    {
+      "id": "py6-t4-x3",
+      "title": "Stock in SQLite",
+      "prompt": "Insert the rows (\"pen\", 4) and (\"cup\", 6) into the `stock` table using `?` placeholders, then print the total quantity as a plain number.",
+      "starterCode": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE stock (name TEXT, qty INTEGER)\")\n# insert (\"pen\", 4) and (\"cup\", 6) using ? placeholders\n# then print the total quantity as a single number\n",
+      "expectedOutput": "10",
+      "hint": "Use executemany with a list of tuples, then SELECT SUM(qty) and take fetchone()[0].",
+      "solution": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE stock (name TEXT, qty INTEGER)\")\nconn.executemany(\"INSERT INTO stock VALUES (?, ?)\", [(\"pen\", 4), (\"cup\", 6)])\nprint(conn.execute(\"SELECT SUM(qty) FROM stock\").fetchone()[0])\n"
+    }
+  ],
+  "summaryPoints": [
+    "Plan before you code: describe the goal, list must-haves, sketch the data and build the smallest working version first.",
+    "Split code into small functions that take parameters and return results; keep input and printing at the edge.",
+    "Use assert to test normal cases, edge cases and error cases; it stays silent when everything is right.",
+    "You can test programs without a terminal by passing a list to argparse, feeding input from StringIO and using an in-memory database.",
+    "Dataclasses and sqlite3 give you tidy data objects and real storage for projects like an inventory system.",
+    "Use Git, GitHub and virtual environments to manage and share your work, then pick a framework to match your goal."
+  ],
+  "nextStep": "Congratulations, you have finished the Python course! You can plan, build, test and organise real programs. Next, build something you actually want: extend one of these capstones, put it on GitHub with a README, and set up a virtual environment for it. Then pick a direction: Flask or FastAPI for the web, pandas for data, or pygame for games, and learn testing with pytest along the way.",
+  "quiz": [
+    {
+      "id": "py6-t4-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is a good first step when planning a project?",
+      "options": [
+        "Write all the code at once",
+        "Pick the fanciest framework",
+        "Add every feature you can think of",
+        "Write two sentences saying what the program should do"
+      ],
+      "answer": 3,
+      "explanation": "A clear goal tells you what to build and what to leave out. Code comes after the plan."
+    },
+    {
+      "id": "py6-t4-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Why split a program into functions?",
+      "options": [
+        "Python cannot run long programs",
+        "Each function does one job and is easier to read, reuse and test",
+        "Functions make code run twice as fast",
+        "It stops you from using variables"
+      ],
+      "answer": 1,
+      "explanation": "Small named functions keep the program organised and let you test each piece alone."
+    },
+    {
+      "id": "py6-t4-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "assert 2 + 2 == 4\nprint(\"ok\")",
+      "options": [
+        "ok then an error",
+        "Nothing at all",
+        "ok",
+        "AssertionError"
+      ],
+      "answer": 2,
+      "explanation": "The assert is true, so it does nothing and the next line prints ok.",
+      "verified": true
+    },
+    {
+      "id": "py6-t4-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is Git used for?",
+      "options": [
+        "Recording the history of your project so you can go back and share it",
+        "Making Python run faster",
+        "Installing Python itself",
+        "Drawing charts"
+      ],
+      "answer": 0,
+      "explanation": "Git saves snapshots (commits) of your files, which lets you undo changes and work with others."
+    },
+    {
+      "id": "py6-t4-q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does a virtual environment give a project?",
+      "options": [
+        "Its own set of installed packages, separate from other projects",
+        "A faster computer",
+        "A copy of the whole internet",
+        "Automatic bug fixing"
+      ],
+      "answer": 0,
+      "explanation": "Each project can have its own package versions, so projects do not break one another."
+    },
+    {
+      "id": "py6-t4-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import json\nprint(json.dumps({\"a\": [1, 2]}))",
+      "options": [
+        "{'a': [1, 2]}",
+        "{\"a\": (1, 2)}",
+        "{\"a\": [1, 2]}",
+        "a: [1, 2]"
+      ],
+      "answer": 2,
+      "explanation": "json.dumps writes JSON text, which uses double quotes and square brackets.",
+      "verified": true
+    },
+    {
+      "id": "py6-t4-q7",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This line stops the program with an error. What happened? assert len(items) == 3 when items has 2 entries.",
+      "options": [
+        "items must be a tuple",
+        "The condition was false, so assert raised AssertionError",
+        "len cannot be used in assert",
+        "Python ran out of memory"
+      ],
+      "answer": 1,
+      "explanation": "A failing assert raises AssertionError. It shows a check about your code did not hold."
+    },
+    {
+      "id": "py6-t4-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import argparse\np = argparse.ArgumentParser()\np.add_argument(\"item\")\nargs = p.parse_args([\"tea\"])\nprint(args.item)",
+      "options": [
+        "add",
+        "tea add",
+        "['tea']",
+        "tea"
+      ],
+      "answer": 3,
+      "explanation": "parse_args reads the list we gave it, and the item argument gets the value tea.",
+      "verified": true
+    },
+    {
+      "id": "py6-t4-q9",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You want to build a small web API quickly with type hints. Which framework fits well?",
+      "options": [
+        "pygame",
+        "pandas",
+        "tkinter-only scripts",
+        "FastAPI"
+      ],
+      "answer": 3,
+      "explanation": "FastAPI is made for building APIs and uses type hints. pandas is for data tables and pygame for games."
+    },
+    {
+      "id": "py6-t4-q10",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You have a large spreadsheet of sales and want to analyse it. Which library fits best?",
+      "options": [
+        "pandas",
+        "pygame",
+        "argparse",
+        "sqlite3 :memory: only"
+      ],
+      "answer": 0,
+      "explanation": "pandas is the standard tool for working with tables of data in Python."
+    },
+    {
+      "id": "py6-t4-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "from dataclasses import dataclass\n\n@dataclass\nclass Item:\n    name: str\n    qty: int\n\nprint(Item(\"pen\", 2))",
+      "options": [
+        "Item(qty=2, name='pen')",
+        "Item('pen', 2)",
+        "Item(name='pen', qty=2)",
+        "pen 2"
+      ],
+      "answer": 2,
+      "explanation": "A dataclass writes a readable repr that shows the field names and values in the order they were defined.",
+      "verified": true
+    },
+    {
+      "id": "py6-t4-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import sqlite3\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE t (qty INTEGER)\")\nconn.executemany(\"INSERT INTO t VALUES (?)\", [(2,), (3,)])\nprint(conn.execute(\"SELECT SUM(qty) FROM t\").fetchone()[0])",
+      "options": [
+        "(5,)",
+        "5",
+        "[5]",
+        "[(5,)]"
+      ],
+      "answer": 1,
+      "explanation": "fetchone()[0] takes the first column of the single row, which is the plain number 5.",
+      "verified": true
+    },
+    {
+      "id": "py6-t4-q13",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why is it better for a function to return a value than to print it?",
+      "options": [
+        "print is not allowed in functions",
+        "The result can be tested, reused and shown in different ways",
+        "Returned values use less memory",
+        "Printing is slower than returning"
+      ],
+      "answer": 1,
+      "explanation": "Returning keeps logic separate from the interface, so tests and other code can use the result."
+    },
+    {
+      "id": "py6-t4-q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "You accidentally pushed a file containing a password to a public GitHub repository. What should you do?",
+      "options": [
+        "Delete the file and carry on, nobody saw it",
+        "Rename the repository",
+        "Add an assert for the password",
+        "Change the password right away and keep secrets out with a .gitignore or environment variables"
+      ],
+      "answer": 3,
+      "explanation": "Once pushed, assume the secret is public. Replace it, then keep secrets out of the code."
+    },
+    {
+      "id": "py6-t4-q15",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "What makes a project in your portfolio convincing?",
+      "options": [
+        "A README, tests, and code that runs, shared on GitHub",
+        "The longest possible code",
+        "No comments and no tests",
+        "Only screenshots with no code"
+      ],
+      "answer": 0,
+      "explanation": "Clear, working, tested projects with instructions show others that you can finish and explain your work."
+    },
+    {
+      "id": "py6-t4-q16",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "The expense tracker keeps data in a dict and the program ends. What happens to the data next run, and what fixes it?",
+      "options": [
+        "It stays because dicts are permanent",
+        "It is gone; add more asserts",
+        "It is gone; save it to a file such as JSON or to a database",
+        "It is gone; use a longer variable name"
+      ],
+      "answer": 2,
+      "explanation": "Variables live only in memory. To keep data between runs, write it to a file or database and load it at the start."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "capstone project",
+      "definition": "A larger project that combines many skills you have learned.",
+      "example": "An expense tracker",
+      "category": "Design"
+    },
+    {
+      "term": "requirements",
+      "definition": "A list of what a program must do.",
+      "example": "Must add expenses and print a report",
+      "category": "Design"
+    },
+    {
+      "term": "MVP",
+      "definition": "The smallest version of a program that is useful and works.",
+      "example": "Add and report only",
+      "category": "Design"
+    },
+    {
+      "term": "refactor",
+      "definition": "Rewrite code to make it cleaner without changing what it does.",
+      "example": "Move repeated lines into a function",
+      "category": "Design"
+    },
+    {
+      "term": "function",
+      "definition": "A named, reusable block of code that can take inputs and return a result.",
+      "example": "def total(items): ...",
+      "category": "Design"
+    },
+    {
+      "term": "assert",
+      "definition": "A statement that raises AssertionError if a condition is false; used to check your code.",
+      "example": "assert total([1, 2]) == 3",
+      "category": "Tooling"
+    },
+    {
+      "term": "unit test",
+      "definition": "A small check of one piece of code, such as a single function.",
+      "example": "assert clean(' Hi ') == 'hi'",
+      "category": "Tooling"
+    },
+    {
+      "term": "git",
+      "definition": "A tool that records the history of your files and lets you undo and share changes.",
+      "example": "git commit -m \"Add report\"",
+      "category": "Tooling"
+    },
+    {
+      "term": "repository",
+      "definition": "A project folder tracked by Git, with its full history.",
+      "example": "git init",
+      "category": "Tooling"
+    },
+    {
+      "term": "GitHub",
+      "definition": "A website that hosts Git repositories online for backup, sharing and portfolios.",
+      "example": "git push origin main",
+      "category": "Tooling"
+    },
+    {
+      "term": "virtual environment",
+      "definition": "A separate folder of installed packages for one project.",
+      "example": "python -m venv .venv",
+      "category": "Tooling"
+    },
+    {
+      "term": "pip",
+      "definition": "Python's tool for installing packages.",
+      "example": "pip install flask",
+      "category": "Tooling"
+    },
+    {
+      "term": "framework",
+      "definition": "A ready-made structure of code for building a certain kind of program, such as a website.",
+      "example": "Flask, FastAPI",
+      "category": "Tooling"
+    },
+    {
+      "term": "portfolio",
+      "definition": "A collection of your finished projects that you can show to others.",
+      "example": "Three tidy repositories with READMEs",
+      "category": "Design"
+    }
+  ]
+}

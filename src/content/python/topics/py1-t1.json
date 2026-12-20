@@ -1,0 +1,720 @@
+{
+  "id": "py1-t1",
+  "level": 1,
+  "order": 1,
+  "title": "Welcome to Python and your first program",
+  "summary": "Meet Python, run your first program with print(), add comments, and learn to read a simple error message.",
+  "minutes": 25,
+  "objectives": [
+    "Explain what Python is and what a program is.",
+    "Write and run a program that uses print().",
+    "Write strings with single quotes, double quotes and \\n.",
+    "Add comments to explain your code.",
+    "Read a simple error message and fix the mistake.",
+    "Understand why indentation matters in Python."
+  ],
+  "intro": [
+    "Python is a programming language. A programming language is a way to write instructions that a computer can follow. Python is famous for being easy to read, so it is a great first language.",
+    "People use Python for websites, games, science, data and even robots. Big companies use it, and so do students writing their first program.",
+    "In this lesson you will run your first program, learn how to show text on the screen, and find out what to do when something goes wrong. Everyone makes mistakes at the start. That is how learning works."
+  ],
+  "sections": [
+    {
+      "heading": "What is a program?",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **program** is a list of instructions. The computer follows them one at a time, starting at the top and working down to the bottom."
+        },
+        {
+          "type": "p",
+          "text": "You write the instructions as plain text. This text is called **source code**. Python reads your code and does what it says. Python is an **interpreter**: it reads your code and carries it out right away, line by line."
+        },
+        {
+          "type": "list",
+          "items": [
+            "You write code in an editor.",
+            "You press Run.",
+            "Python reads each line from top to bottom.",
+            "Any text your program prints appears in the output area."
+          ],
+          "ordered": true
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "You do not need to install anything to follow this course. The editor on this site runs real Python for you."
+        }
+      ]
+    },
+    {
+      "heading": "Showing text with print()",
+      "body": [
+        {
+          "type": "p",
+          "text": "The function `print()` shows something on the screen. Put the text you want inside the brackets and wrap it in quotes."
+        },
+        {
+          "type": "code",
+          "code": "print(\"Hello, world!\")",
+          "caption": "Your first program"
+        },
+        {
+          "type": "p",
+          "text": "Text in quotes is called a **string**. The quotes tell Python 'this is text, not an instruction'. The quotes themselves are not shown in the output."
+        },
+        {
+          "type": "p",
+          "text": "Every `print()` starts a new line. Two calls give two lines."
+        },
+        {
+          "type": "code",
+          "code": "print(\"Hello\")\nprint(\"Python\")"
+        },
+        {
+          "type": "p",
+          "text": "You can print several things in one call by separating them with commas. Python puts a space between them."
+        },
+        {
+          "type": "code",
+          "code": "print(\"I\", \"love\", \"Python\")",
+          "caption": "Prints: I love Python"
+        },
+        {
+          "type": "p",
+          "text": "An empty `print()` gives a blank line. This is handy for spacing out your output."
+        }
+      ]
+    },
+    {
+      "heading": "Strings and quotes",
+      "body": [
+        {
+          "type": "p",
+          "text": "You can use double quotes or single quotes. Both work the same. Just use the same kind at both ends."
+        },
+        {
+          "type": "code",
+          "code": "print(\"Double quotes\")\nprint('Single quotes')"
+        },
+        {
+          "type": "p",
+          "text": "What if your text contains a quote? Use the other kind of quote around it."
+        },
+        {
+          "type": "code",
+          "code": "print(\"It's a lovely day\")\nprint('She said \"hello\"')"
+        },
+        {
+          "type": "p",
+          "text": "Some special characters start with a backslash. These are called **escape sequences**."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Write this",
+            "You get"
+          ],
+          "rows": [
+            [
+              "`\\n`",
+              "A new line"
+            ],
+            [
+              "`\\t`",
+              "A tab (a wide space)"
+            ],
+            [
+              "`\\\\`",
+              "One backslash"
+            ],
+            [
+              "`\\\"`",
+              "A double quote"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "print(\"First line\\nSecond line\")"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Use a backslash `\\`, not a forward slash `/`. Writing `/n` just prints the characters / and n."
+        }
+      ]
+    },
+    {
+      "heading": "Comments",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **comment** is a note for humans. Python ignores it. A comment starts with a `#` and lasts until the end of the line."
+        },
+        {
+          "type": "code",
+          "code": "# This line is a comment\nprint(\"Hi\")  # this one is too"
+        },
+        {
+          "type": "p",
+          "text": "Use comments to explain why your code does something. You can also put `#` in front of a line to switch it off for a moment, which is called **commenting out**."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Good comments say why, not just what. Keep them short and friendly."
+        }
+      ]
+    },
+    {
+      "heading": "Errors are normal",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sooner or later Python will say it cannot understand your code. It shows an **error message**. Do not panic. The message is trying to help you."
+        },
+        {
+          "type": "code",
+          "code": "print(\"Hello)",
+          "caption": "A missing closing quote"
+        },
+        {
+          "type": "p",
+          "text": "Python replies with something like this:"
+        },
+        {
+          "type": "code",
+          "code": "  File \"main.py\", line 1\n    print(\"Hello)\n          ^\nSyntaxError: unterminated string literal (detected at line 1)"
+        },
+        {
+          "type": "p",
+          "text": "Read it from the bottom up:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "The last line names the kind of error: SyntaxError. A syntax error means the code breaks the language rules, like a spelling mistake in a sentence.",
+            "The line above it points at the place, and shows the line number (here, line 1).",
+            "The explanation says what is wrong: the string was never finished."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Two more errors you will meet soon: a **NameError** means Python found a word it does not know (often text missing its quotes), and an **IndentationError** means spaces at the start of a line are wrong."
+        }
+      ]
+    },
+    {
+      "heading": "Indentation basics",
+      "body": [
+        {
+          "type": "p",
+          "text": "**Indentation** means spaces at the start of a line. In many languages indentation is only for looks. In Python it is part of the rules."
+        },
+        {
+          "type": "p",
+          "text": "For now, the rule is simple: lines that are part of the same plain program must start in the very first column, with no spaces."
+        },
+        {
+          "type": "code",
+          "code": "print(\"Good\")\n    print(\"Bad\")",
+          "caption": "The second line is indented by mistake"
+        },
+        {
+          "type": "p",
+          "text": "This gives an `IndentationError: unexpected indent`. Later you will indent on purpose, to show that lines belong inside something like an `if`. Here is a small preview."
+        },
+        {
+          "type": "code",
+          "code": "if True:\n    print(\"Inside\")\nprint(\"Outside\")"
+        },
+        {
+          "type": "p",
+          "text": "The line with four spaces belongs to the `if`. The standard in Python is four spaces for each level."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "This course uses Python 3.12 or newer. Everything here works in any recent Python 3."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py1-t1-e1",
+      "title": "Hello, world",
+      "description": "The classic first program: two lines of text.",
+      "code": "print(\"Hello, world!\")\nprint(\"Welcome to Python\")",
+      "runnable": true,
+      "expectedOutput": "Hello, world!\nWelcome to Python",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Prints the text inside the quotes, then moves to a new line."
+        },
+        {
+          "lines": "2",
+          "text": "A second print() makes a second line."
+        }
+      ]
+    },
+    {
+      "id": "py1-t1-e2",
+      "title": "Quotes and new lines",
+      "description": "Using single and double quotes, and the \\n escape sequence.",
+      "code": "# Quotes inside text\nprint(\"It's a nice day\")\nprint('She said \"hi\"')\nprint(\"Line one\\nLine two\")",
+      "runnable": true,
+      "expectedOutput": "It's a nice day\nShe said \"hi\"\nLine one\nLine two",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "A comment. Python skips it."
+        },
+        {
+          "lines": "2",
+          "text": "Double quotes outside, so the single quote inside is fine."
+        },
+        {
+          "lines": "3",
+          "text": "Single quotes outside, so the double quotes inside are fine."
+        },
+        {
+          "lines": "4",
+          "text": "\\n splits the output into two lines."
+        }
+      ]
+    },
+    {
+      "id": "py1-t1-e3",
+      "title": "Several values and blank lines",
+      "description": "print() with commas, and an empty print() for a blank line.",
+      "code": "print(\"Python\", \"is\", \"fun\")\nprint()\nprint(\"The end\")  # a comment after code",
+      "runnable": true,
+      "expectedOutput": "Python is fun\n\nThe end",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Commas put a space between the values."
+        },
+        {
+          "lines": "2",
+          "text": "An empty print() makes a blank line."
+        },
+        {
+          "lines": "3",
+          "text": "A comment can sit at the end of a line of code."
+        }
+      ]
+    },
+    {
+      "id": "py1-t1-e4",
+      "title": "A first look at indentation",
+      "description": "The indented line belongs to the if. The last line does not.",
+      "code": "if True:\n    print(\"Inside the if\")\nprint(\"Outside the if\")",
+      "runnable": true,
+      "expectedOutput": "Inside the if\nOutside the if",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "True is always true, so the indented block runs."
+        },
+        {
+          "lines": "2",
+          "text": "Four spaces mean this line is inside the if."
+        },
+        {
+          "lines": "3",
+          "text": "No spaces, so this line is back at the top level."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting quotes around text",
+      "wrong": "print(Hello)",
+      "fix": "print(\"Hello\")",
+      "explanation": "Without quotes Python thinks Hello is a name and raises a NameError. Put quotes around any text."
+    },
+    {
+      "title": "Missing closing quote or bracket",
+      "wrong": "print(\"Hello)",
+      "fix": "print(\"Hello\")",
+      "explanation": "Every opening quote and bracket needs a partner. Count them if you see a SyntaxError."
+    },
+    {
+      "title": "Mixing quote styles",
+      "wrong": "print('Hello\")",
+      "fix": "print('Hello')",
+      "explanation": "Start and end a string with the same quote character."
+    },
+    {
+      "title": "Spaces at the start of a line",
+      "wrong": "print(\"A\")\n    print(\"B\")",
+      "fix": "print(\"A\")\nprint(\"B\")",
+      "explanation": "An unexpected indent gives an IndentationError. Start ordinary lines in the first column."
+    },
+    {
+      "title": "Capital letters in print",
+      "wrong": "Print(\"Hi\")",
+      "fix": "print(\"Hi\")",
+      "explanation": "Python cares about capital letters. print must be all lowercase, otherwise you get a NameError."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py1-t1-x1",
+      "title": "Introduce yourself",
+      "prompt": "Write a program that prints exactly these two lines:\nHello, Python!\nI am learning to code.",
+      "starterCode": "# Print the two lines here\n",
+      "expectedOutput": "Hello, Python!\nI am learning to code.",
+      "hint": "Use one print() for each line, and put the text inside quotes.",
+      "solution": "print(\"Hello, Python!\")\nprint(\"I am learning to code.\")"
+    },
+    {
+      "id": "py1-t1-x2",
+      "title": "Quotes everywhere",
+      "prompt": "Print these three lines. Pay attention to the quote marks.\nIt's my first program\nMy teacher said \"well done\"\nTab\tseparated",
+      "starterCode": "# Line 1: contains a single quote\n# Line 2: contains double quotes\n# Line 3: use \\t for the gap\n",
+      "expectedOutput": "It's my first program\nMy teacher said \"well done\"\nTab\tseparated",
+      "hint": "Wrap a line in double quotes if it contains a single quote, and in single quotes if it contains double quotes. \\t makes a tab.",
+      "solution": "print(\"It's my first program\")\nprint('My teacher said \"well done\"')\nprint(\"Tab\\tseparated\")"
+    },
+    {
+      "id": "py1-t1-x3",
+      "title": "Spaced out",
+      "prompt": "Print the word Start, then a blank line, then the word Finish.",
+      "starterCode": "# Three print calls, one of them empty\n",
+      "expectedOutput": "Start\n\nFinish",
+      "hint": "An empty print() gives a blank line.",
+      "solution": "print(\"Start\")\nprint()\nprint(\"Finish\")"
+    }
+  ],
+  "summaryPoints": [
+    "Python is a beginner-friendly language that runs your code from top to bottom.",
+    "print() shows text on the screen, and every print() starts a new line.",
+    "Text goes in quotes. Use single or double quotes, but match the ends.",
+    "Comments start with # and are ignored by Python.",
+    "Read error messages from the bottom up: the last line names the error type.",
+    "Indentation matters. Ordinary lines start in the first column."
+  ],
+  "nextStep": "Next you will learn to store information in variables and do maths with numbers and text.",
+  "quiz": [
+    {
+      "id": "py1-t1-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is Python?",
+      "options": [
+        "A web browser",
+        "A kind of computer chip",
+        "A programming language you use to give a computer instructions",
+        "A spreadsheet program"
+      ],
+      "answer": 2,
+      "explanation": "Python is a programming language. You write instructions in it, and the computer follows them."
+    },
+    {
+      "id": "py1-t1-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which function shows text on the screen?",
+      "options": [
+        "print()",
+        "show()",
+        "display()",
+        "write_screen()"
+      ],
+      "answer": 0,
+      "explanation": "print() is the built-in function that shows text (and other values) in the output."
+    },
+    {
+      "id": "py1-t1-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(\"Hello\")\nprint(\"Python\")",
+      "options": [
+        "Hello Python",
+        "HelloPython",
+        "Hello\\nPython",
+        "Hello\nPython"
+      ],
+      "answer": 3,
+      "explanation": "Each print() call puts its text on a new line, so you get two lines.",
+      "verified": true
+    },
+    {
+      "id": "py1-t1-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "How do you start a comment in Python?",
+      "options": [
+        "With //",
+        "With a # symbol",
+        "With --",
+        "With /*"
+      ],
+      "answer": 1,
+      "explanation": "A # starts a comment. Python ignores everything after it on that line."
+    },
+    {
+      "id": "py1-t1-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "# print(\"A\")\nprint(\"B\")",
+      "options": [
+        "A",
+        "B",
+        "A\\nB",
+        "Nothing"
+      ],
+      "answer": 1,
+      "explanation": "The first line is a comment, so Python skips it. Only print(\"B\") runs.",
+      "verified": true
+    },
+    {
+      "id": "py1-t1-q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Python reads and runs your program in which order?",
+      "options": [
+        "From the bottom line up",
+        "In alphabetical order",
+        "Randomly",
+        "From the top line down to the bottom line"
+      ],
+      "answer": 3,
+      "explanation": "Python follows your instructions one line at a time, top to bottom."
+    },
+    {
+      "id": "py1-t1-q7",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this line cause an error?",
+      "code": "print(\"Hello)",
+      "options": [
+        "The closing quote is missing, so the text is never finished",
+        "print must be written in capitals",
+        "There should be a # at the start",
+        "Hello is not a real word"
+      ],
+      "answer": 0,
+      "explanation": "A string needs a quote at both ends. Without the closing quote Python reports a SyntaxError."
+    },
+    {
+      "id": "py1-t1-q8",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This program fails with a NameError. What is the cause?",
+      "code": "print(Hello)",
+      "options": [
+        "print is spelled wrongly",
+        "Brackets are not allowed",
+        "Hello has no quotes, so Python treats it as a name it has never heard of",
+        "Hello is too long"
+      ],
+      "answer": 2,
+      "explanation": "Text must be inside quotes. Without them Python looks for something called Hello and cannot find it."
+    },
+    {
+      "id": "py1-t1-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(\"It's sunny\")\nprint('Say \"hi\"')",
+      "options": [
+        "It's sunny\\nSay \\\"hi\\\"",
+        "Its sunny\nSay hi",
+        "It's sunny\nSay 'hi'",
+        "It's sunny\nSay \"hi\""
+      ],
+      "answer": 3,
+      "explanation": "A string in double quotes can hold a single quote, and one in single quotes can hold double quotes. Quotes around the string are not printed.",
+      "verified": true
+    },
+    {
+      "id": "py1-t1-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(\"A\\nB\")",
+      "options": [
+        "A\\nB",
+        "A\nB",
+        "AB",
+        "A B"
+      ],
+      "answer": 1,
+      "explanation": "\\n is an escape sequence that means 'start a new line'.",
+      "verified": true
+    },
+    {
+      "id": "py1-t1-q11",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "How many lines of output does this program make?",
+      "code": "print(\"one\")\nprint()\nprint(\"two\")",
+      "options": [
+        "2",
+        "1",
+        "3",
+        "4"
+      ],
+      "answer": 2,
+      "explanation": "print() with nothing inside prints an empty line. So the output is one, a blank line, then two: three lines."
+    },
+    {
+      "id": "py1-t1-q12",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What happens when you run this?",
+      "code": "print(\"Hi\")\n    print(\"There\")",
+      "options": [
+        "Python stops with an IndentationError",
+        "It prints Hi and There on one line",
+        "It prints Hi only",
+        "It prints There first"
+      ],
+      "answer": 0,
+      "explanation": "Extra spaces at the start of a line are not allowed unless the line belongs to a block. Python raises an IndentationError."
+    },
+    {
+      "id": "py1-t1-q13",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "In a Python error message, which part usually tells you where to look first?",
+      "options": [
+        "The first word of the file",
+        "The last line, which names the error type, and the line number just above it",
+        "The blank lines",
+        "Nothing, error messages are random"
+      ],
+      "answer": 1,
+      "explanation": "Read the bottom of the message first. It names the problem (like SyntaxError) and the lines above point to the file line number."
+    },
+    {
+      "id": "py1-t1-q14",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Which fix makes this program print Welcome?",
+      "code": "print('Welcome\")",
+      "options": [
+        "print(\"Welcome)",
+        "print('Welcome\")",
+        "print('Welcome')",
+        "print(Welcome)"
+      ],
+      "answer": 2,
+      "explanation": "Both ends of a string must use the same kind of quote. 'Welcome' with single quotes at both ends is correct."
+    },
+    {
+      "id": "py1-t1-q15",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You want a program that prints your name, then on the next line a greeting. What is the simplest way?",
+      "options": [
+        "Use two print() calls, one per line",
+        "Use one print() and hope it splits",
+        "Write the lines in a comment",
+        "Use two # symbols"
+      ],
+      "answer": 0,
+      "explanation": "Each print() call ends with a new line, so two calls give two lines."
+    },
+    {
+      "id": "py1-t1-q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "print(\"Hi\", \"there\")\nprint(\"Hi\" \"there\")",
+      "options": [
+        "Hi there\nHi there",
+        "Hithere\nHithere",
+        "Hi, there\nHi, there",
+        "Hi there\nHithere"
+      ],
+      "answer": 3,
+      "explanation": "Commas inside print() put a space between values. Two strings written side by side with no comma are joined together with no space.",
+      "verified": true
+    },
+    {
+      "id": "py1-t1-q17",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which tool do you use to type your Python program?",
+      "options": [
+        "A calculator",
+        "An image viewer",
+        "A code editor, such as the one on this site",
+        "A music player"
+      ],
+      "answer": 2,
+      "explanation": "A Python program is just text. You write it in a code editor and then run it."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "program",
+      "definition": "A list of instructions that a computer follows, one after another.",
+      "category": "Syntax"
+    },
+    {
+      "term": "source code",
+      "definition": "The text you write in a programming language.",
+      "category": "Syntax"
+    },
+    {
+      "term": "interpreter",
+      "definition": "A tool that reads your code and carries it out. Python uses one.",
+      "category": "Tooling"
+    },
+    {
+      "term": "print()",
+      "definition": "A function that shows text or values in the output.",
+      "example": "print(\"Hi\")",
+      "category": "Methods"
+    },
+    {
+      "term": "string",
+      "definition": "Text inside quotes.",
+      "example": "\"Hello\"",
+      "category": "Types"
+    },
+    {
+      "term": "comment",
+      "definition": "A note for humans that starts with # and is ignored by Python.",
+      "example": "# a note",
+      "category": "Syntax"
+    },
+    {
+      "term": "escape sequence",
+      "definition": "A backslash plus a letter that stands for a special character.",
+      "example": "\\n",
+      "category": "Syntax"
+    },
+    {
+      "term": "syntax error",
+      "definition": "An error caused by code that breaks the rules of the language.",
+      "category": "Exceptions"
+    },
+    {
+      "term": "NameError",
+      "definition": "An error shown when Python meets a name it does not know.",
+      "category": "Exceptions"
+    },
+    {
+      "term": "indentation",
+      "definition": "Spaces at the start of a line. Python uses them to group lines together.",
+      "category": "Syntax"
+    },
+    {
+      "term": "output",
+      "definition": "What a program shows when it runs.",
+      "category": "I/O"
+    }
+  ]
+}

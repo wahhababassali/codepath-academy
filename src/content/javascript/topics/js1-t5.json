@@ -1,0 +1,800 @@
+{
+  "id": "js1-t5",
+  "language": "javascript",
+  "level": 1,
+  "order": 5,
+  "title": "Loops",
+  "summary": "Repeat work with while, do...while, for and for...of, and learn to stop loops safely with break and continue.",
+  "minutes": 30,
+  "objectives": [
+    "Write while, do...while and classic for loops and explain the three parts of a for loop.",
+    "Use for...of to go through the letters of a string or the items of an array.",
+    "Control a loop with break and continue.",
+    "Build totals and counts with a counter and an accumulator.",
+    "Use nested loops to print patterns and tables.",
+    "Spot infinite loops and off-by-one errors and fix them."
+  ],
+  "intro": [
+    "Computers are great at boring work. If you want to print the numbers 1 to 100, you do not write one line per number. You write a loop, which repeats the same code again and again.",
+    "In this lesson you will meet the loops JavaScript offers, learn when to use each one, and see the two classic problems every programmer runs into: loops that never stop and loops that go one step too far."
+  ],
+  "sections": [
+    {
+      "heading": "The while loop",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **while loop** repeats a block of code as long as its condition is true. Before every round, JavaScript checks the condition. If it is true, the body runs. If it is false, the loop ends."
+        },
+        {
+          "type": "code",
+          "code": "let count = 1;\nwhile (count <= 3) {\n  console.log(\"Round\", count);\n  count++;\n}\nconsole.log(\"Done\");",
+          "caption": "Output:\nRound 1\nRound 2\nRound 3\nDone"
+        },
+        {
+          "type": "p",
+          "text": "The variable `count` is a **counter**. It starts at 1, and `count++` adds 1 at the end of each round. Without that line the condition would never become false."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A while loop needs three things: something to start with, a condition, and something inside the body that moves towards making the condition false."
+        }
+      ]
+    },
+    {
+      "heading": "do...while: run first, check later",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **do...while loop** is a while loop that checks its condition at the end. That means the body always runs at least once."
+        },
+        {
+          "type": "code",
+          "code": "let answer;\nlet tries = 0;\ndo {\n  tries++;\n  answer = tries * 10;\n} while (answer < 25);\nconsole.log(tries, answer);",
+          "caption": "Output: 3 30"
+        },
+        {
+          "type": "p",
+          "text": "It is handy when you must do something once before you can decide whether to repeat it, such as asking a question and then checking the reply. Most of the time a plain while or for loop is enough."
+        }
+      ]
+    },
+    {
+      "heading": "The classic for loop",
+      "body": [
+        {
+          "type": "p",
+          "text": "Counting with a while loop takes three separate pieces: the start, the condition and the update. The **for loop** puts all three on one line."
+        },
+        {
+          "type": "code",
+          "code": "for (let i = 1; i <= 3; i++) {\n  console.log(\"Round\", i);\n}"
+        },
+        {
+          "type": "table",
+          "head": [
+            "Part",
+            "Example",
+            "When it runs"
+          ],
+          "rows": [
+            [
+              "Start",
+              "`let i = 1`",
+              "Once, before the loop begins"
+            ],
+            [
+              "Condition",
+              "`i <= 3`",
+              "Before every round"
+            ],
+            [
+              "Update",
+              "`i++`",
+              "After every round"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "`i++` is a short way to write `i = i + 1`. Likewise `i--` subtracts 1 and `i += 2` adds 2. You can count down or in steps:"
+        },
+        {
+          "type": "code",
+          "code": "for (let n = 10; n >= 0; n -= 5) {\n  console.log(n);\n}",
+          "caption": "Output:\n10\n5\n0"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Programmers often name the counter `i`, then `j` and `k` for loops inside loops. For something clearer, use names like `row` or `number`."
+        }
+      ]
+    },
+    {
+      "heading": "for...of: go through the items",
+      "body": [
+        {
+          "type": "p",
+          "text": "Often you do not care about counting. You just want to visit every letter of a word or every item of a list. For that, use **for...of**."
+        },
+        {
+          "type": "code",
+          "code": "for (const letter of \"cat\") {\n  console.log(letter);\n}\n\nconst colors = [\"red\", \"green\", \"blue\"];\nfor (const color of colors) {\n  console.log(color);\n}",
+          "caption": "Output:\nc\na\nt\nred\ngreen\nblue"
+        },
+        {
+          "type": "p",
+          "text": "On each round the next value is stored in the variable (here `letter` and `color`). We use `const` because a fresh variable is created for every round. You will use arrays properly in lesson 7."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "There is also **for...in**. It looks similar, but it gives you the *keys* (for an array, the indexes as strings like `\"0\"`, `\"1\"`), not the values. Beginners often pick it by mistake. When you want the values of an array or string, use for...of."
+        }
+      ]
+    },
+    {
+      "heading": "break and continue",
+      "body": [
+        {
+          "type": "p",
+          "text": "Two keywords let you change how a loop runs from the inside."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`break` ends the whole loop immediately.",
+            "`continue` skips the rest of the current round and jumps to the next one."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "for (let i = 1; i <= 10; i++) {\n  if (i % 2 === 0) {\n    continue; // skip even numbers\n  }\n  if (i > 7) {\n    break; // stop completely\n  }\n  console.log(i);\n}",
+          "caption": "Output:\n1\n3\n5\n7"
+        },
+        {
+          "type": "p",
+          "text": "Use `break` when you have found what you were looking for and there is no point carrying on."
+        }
+      ]
+    },
+    {
+      "heading": "Counters and accumulators",
+      "body": [
+        {
+          "type": "p",
+          "text": "Loops become really useful when they build up a result. A variable that collects a running total is called an **accumulator**. A variable that counts how many times something happened is a **counter**. Both start before the loop and change inside it."
+        },
+        {
+          "type": "code",
+          "code": "const scores = [8, 5, 9, 4];\nlet total = 0;   // accumulator\nlet high = 0;    // counter\nfor (const score of scores) {\n  total += score;\n  if (score >= 8) {\n    high++;\n  }\n}\nconsole.log(\"Total:\", total);\nconsole.log(\"High scores:\", high);",
+          "caption": "Output:\nTotal: 26\nHigh scores: 2"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Always declare the accumulator *before* the loop. If you declare it inside, it is reset to its start value on every round."
+        }
+      ]
+    },
+    {
+      "heading": "Loops inside loops: patterns and tables",
+      "body": [
+        {
+          "type": "p",
+          "text": "You can put a loop inside another loop. The inner loop runs completely for every single round of the outer loop. This is perfect for rows and columns."
+        },
+        {
+          "type": "code",
+          "code": "for (let row = 1; row <= 3; row++) {\n  let line = \"\";\n  for (let star = 1; star <= row; star++) {\n    line += \"*\";\n  }\n  console.log(line);\n}",
+          "caption": "Output:\n*\n**\n***"
+        },
+        {
+          "type": "p",
+          "text": "Here the outer loop picks the row. The inner loop adds as many stars as the row number, and then the line is printed. Building a whole line in a string first, then printing once, keeps each row on its own line. (`console.log` always adds a new line.)"
+        },
+        {
+          "type": "p",
+          "text": "A multiplication table works the same way: one loop for the rows, one for the columns."
+        }
+      ]
+    },
+    {
+      "heading": "Infinite loops and off-by-one errors",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **infinite loop** is a loop whose condition never becomes false. Your program seems to freeze. Usual causes are forgetting the update (`i++`) or counting in the wrong direction."
+        },
+        {
+          "type": "code",
+          "code": "// DO NOT RUN: i never changes, so this never ends\nlet i = 0;\nwhile (i < 5) {\n  console.log(i);\n}"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "If a program hangs, the editor stops it after a few seconds. When you write a loop, always check: what makes the condition false eventually?"
+        },
+        {
+          "type": "p",
+          "text": "An **off-by-one error** means the loop runs one time too many or one too few. It usually comes from mixing up `<` and `<=`, or starting from 1 when arrays start at 0."
+        },
+        {
+          "type": "list",
+          "items": [
+            "To run 5 times from 0, use `i < 5` (0, 1, 2, 3, 4).",
+            "To run 5 times from 1, use `i <= 5` (1, 2, 3, 4, 5).",
+            "To visit every index of an array, use `i < array.length`, never `<=`."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "When a loop gives a strange result, check the first and last round by hand. Off-by-one mistakes hide at the edges."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js1-t5-e1",
+      "title": "Countdown with while",
+      "description": "Count down from 3 and finish with a message.",
+      "code": "let n = 3;\nwhile (n > 0) {\n  console.log(n);\n  n--;\n}\nconsole.log(\"Liftoff!\");",
+      "runnable": true,
+      "expectedOutput": "3\n2\n1\nLiftoff!",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The counter starts at 3."
+        },
+        {
+          "lines": "2",
+          "text": "The loop keeps going while n is more than 0."
+        },
+        {
+          "lines": "3-4",
+          "text": "Print the number, then take 1 away. Without n-- this would never end."
+        },
+        {
+          "lines": "6",
+          "text": "This line runs once, after the loop is finished."
+        }
+      ]
+    },
+    {
+      "id": "js1-t5-e2",
+      "title": "Adding up with a for loop",
+      "description": "Add the numbers 1 to 5 using an accumulator.",
+      "code": "let total = 0;\nfor (let i = 1; i <= 5; i++) {\n  total += i;\n}\nconsole.log(\"Total:\", total);",
+      "runnable": true,
+      "expectedOutput": "Total: 15",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The accumulator starts at 0, before the loop."
+        },
+        {
+          "lines": "2-4",
+          "text": "i is 1, 2, 3, 4, 5 in turn, and each value is added to total."
+        },
+        {
+          "lines": "5",
+          "text": "Printed once, after the loop."
+        }
+      ]
+    },
+    {
+      "id": "js1-t5-e3",
+      "title": "do...while and for...of",
+      "description": "A do...while that runs once, then for...of over a string and an array.",
+      "code": "let count = 5;\ndo {\n  console.log(\"Count is\", count);\n  count++;\n} while (count < 3);\n\nfor (const ch of \"hey\") {\n  console.log(ch);\n}\nconst names = [\"Mia\", \"Leo\"];\nfor (const name of names) {\n  console.log(\"Hi \" + name);\n}",
+      "runnable": true,
+      "expectedOutput": "Count is 5\nh\ne\ny\nHi Mia\nHi Leo",
+      "lineByLine": [
+        {
+          "lines": "1-5",
+          "text": "The condition is already false, but the body still runs once."
+        },
+        {
+          "lines": "7-9",
+          "text": "for...of visits each letter of the string."
+        },
+        {
+          "lines": "10-13",
+          "text": "The same loop works on an array and gives each item."
+        }
+      ]
+    },
+    {
+      "id": "js1-t5-e4",
+      "title": "Skip and stop",
+      "description": "Print odd numbers up to 7 using continue and break.",
+      "code": "for (let i = 1; i <= 10; i++) {\n  if (i % 2 === 0) {\n    continue;\n  }\n  if (i > 7) {\n    break;\n  }\n  console.log(i);\n}",
+      "runnable": true,
+      "expectedOutput": "1\n3\n5\n7",
+      "lineByLine": [
+        {
+          "lines": "2-4",
+          "text": "Even numbers jump straight to the next round."
+        },
+        {
+          "lines": "5-7",
+          "text": "Once i is above 7 the whole loop ends."
+        }
+      ]
+    },
+    {
+      "id": "js1-t5-e5",
+      "title": "A star triangle",
+      "description": "Nested loops build a triangle, one row at a time.",
+      "code": "for (let row = 1; row <= 4; row++) {\n  let line = \"\";\n  for (let star = 1; star <= row; star++) {\n    line += \"*\";\n  }\n  console.log(line);\n}",
+      "runnable": true,
+      "expectedOutput": "*\n**\n***\n****",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The outer loop counts the rows."
+        },
+        {
+          "lines": "2",
+          "text": "Each row starts as an empty line."
+        },
+        {
+          "lines": "3-5",
+          "text": "The inner loop adds one star for each step, up to the row number."
+        },
+        {
+          "lines": "6",
+          "text": "The finished line is printed."
+        }
+      ]
+    },
+    {
+      "id": "js1-t5-e6",
+      "title": "A times table",
+      "description": "Read a number and print its table from 1 to 5.",
+      "code": "const n = Number(prompt(\"Number: \"));\nfor (let i = 1; i <= 5; i++) {\n  console.log(`${n} x ${i} = ${n * i}`);\n}",
+      "runnable": true,
+      "expectedOutput": "Number: 7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21\n7 x 4 = 28\n7 x 5 = 35",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "prompt gives text, so Number() turns it into a real number."
+        },
+        {
+          "lines": "2-4",
+          "text": "The loop prints one line for each i, using a template string."
+        }
+      ],
+      "stdin": "7\n"
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting to change the counter",
+      "wrong": "let i = 0;\nwhile (i < 3) {\n  console.log(i);\n}   // never ends",
+      "fix": "let i = 0;\nwhile (i < 3) {\n  console.log(i);\n  i++;\n}",
+      "explanation": "The condition must be able to become false. Something inside the loop has to move the counter."
+    },
+    {
+      "title": "Going one step too far",
+      "wrong": "const items = [\"a\", \"b\", \"c\"];\nfor (let i = 0; i <= items.length; i++) {\n  console.log(items[i]);   // last line is undefined\n}",
+      "fix": "const items = [\"a\", \"b\", \"c\"];\nfor (let i = 0; i < items.length; i++) {\n  console.log(items[i]);\n}",
+      "explanation": "The indexes are 0 to length - 1. Use < with length. Or avoid indexes completely with for...of."
+    },
+    {
+      "title": "Using for...in on an array",
+      "wrong": "const nums = [10, 20];\nfor (const n in nums) {\n  console.log(n);   // prints \"0\" and \"1\"\n}",
+      "fix": "const nums = [10, 20];\nfor (const n of nums) {\n  console.log(n);   // prints 10 and 20\n}",
+      "explanation": "for...in gives keys, not values. For arrays and strings, use for...of."
+    },
+    {
+      "title": "Declaring the accumulator inside the loop",
+      "wrong": "for (let i = 1; i <= 3; i++) {\n  let total = 0;\n  total += i;\n}\n// total is not even available here",
+      "fix": "let total = 0;\nfor (let i = 1; i <= 3; i++) {\n  total += i;\n}\nconsole.log(total);",
+      "explanation": "A variable declared inside the loop body is created fresh each round and disappears after it. Declare it before the loop."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js1-t5-x1",
+      "title": "Sum up to N",
+      "prompt": "Read a whole number N and print the sum of 1 + 2 + ... + N in the form `Sum: 55`. Use a loop.",
+      "starterCode": "const n = Number(prompt(\"N: \"));\n// add a loop and print the sum\n",
+      "expectedOutput": "N: Sum: 55",
+      "hint": "Start with let sum = 0, then add each i from 1 to n.",
+      "solution": "const n = Number(prompt(\"N: \"));\nlet sum = 0;\nfor (let i = 1; i <= n; i++) {\n  sum += i;\n}\nconsole.log(\"Sum:\", sum);",
+      "stdin": "10\n"
+    },
+    {
+      "id": "js1-t5-x2",
+      "title": "Even numbers only",
+      "prompt": "Print the even numbers from 2 to 10, one per line.",
+      "starterCode": "for (let i = 1; i <= 10; i++) {\n  console.log(i);\n}\n",
+      "expectedOutput": "2\n4\n6\n8\n10",
+      "hint": "Either use continue when i % 2 is not 0, or start at 2 and count in steps of 2.",
+      "solution": "for (let i = 2; i <= 10; i += 2) {\n  console.log(i);\n}"
+    },
+    {
+      "id": "js1-t5-x3",
+      "title": "Number triangle",
+      "prompt": "Print a triangle where row 1 is `1`, row 2 is `12`, row 3 is `123` and row 4 is `1234`.",
+      "starterCode": "for (let row = 1; row <= 4; row++) {\n  // build and print one line\n}\n",
+      "expectedOutput": "1\n12\n123\n1234",
+      "hint": "Use an inner loop that adds the numbers 1 to row to a string, then print the string.",
+      "solution": "for (let row = 1; row <= 4; row++) {\n  let line = \"\";\n  for (let n = 1; n <= row; n++) {\n    line += n;\n  }\n  console.log(line);\n}"
+    }
+  ],
+  "summaryPoints": [
+    "A while loop repeats while its condition is true. do...while always runs at least once.",
+    "A for loop packs start, condition and update into one line: for (let i = 0; i < 5; i++).",
+    "Use for...of to visit the letters of a string or the items of an array. Avoid for...in for arrays.",
+    "break ends the loop, continue skips to the next round.",
+    "An accumulator or counter is declared before the loop and changed inside it.",
+    "Infinite loops need an update that makes the condition false, and off-by-one errors come from < versus <= mistakes."
+  ],
+  "nextStep": "Loops let you repeat code, but what if you want to reuse a block of code anywhere in your program, with different values each time? That is what functions are for, and they are the topic of the next lesson.",
+  "quiz": [
+    {
+      "id": "js1-t5-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "When does a while loop check its condition?",
+      "options": [
+        "Only once, at the very start",
+        "Before every round, including the first",
+        "Only after the loop body has finished the last round",
+        "Never, it checks the counter instead"
+      ],
+      "answer": 1,
+      "explanation": "A while loop tests the condition before each round. If it is false right away, the body never runs."
+    },
+    {
+      "id": "js1-t5-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "In for (let i = 0; i < 3; i++), which part runs after every round of the loop body?",
+      "options": [
+        "let i = 0",
+        "i < 3",
+        "The curly braces",
+        "i++"
+      ],
+      "answer": 3,
+      "explanation": "The three parts are: start (once), condition (before each round) and update (after each round). i++ is the update."
+    },
+    {
+      "id": "js1-t5-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "for (let i = 1; i <= 3; i++) {\n  console.log(i * 2);\n}",
+      "options": [
+        "2\n4\n6",
+        "1\n2\n3",
+        "2\n4\n6\n8",
+        "0\n2\n4"
+      ],
+      "answer": 0,
+      "explanation": "i is 1, 2 and 3, so the loop prints 2, 4 and 6.",
+      "verified": true
+    },
+    {
+      "id": "js1-t5-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "let n = 3;\nwhile (n > 0) {\n  n--;\n}\nconsole.log(n);",
+      "options": [
+        "3",
+        "1",
+        "0",
+        "-1"
+      ],
+      "answer": 2,
+      "explanation": "n goes 3, 2, 1, 0. When n is 0 the condition n > 0 is false and the loop stops, so 0 is printed.",
+      "verified": true
+    },
+    {
+      "id": "js1-t5-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "let x = 10;\ndo {\n  console.log(\"run\");\n  x++;\n} while (x < 5);",
+      "options": [
+        "run\nrun",
+        "Nothing is printed",
+        "run",
+        "run\nrun\nrun\nrun\nrun"
+      ],
+      "answer": 2,
+      "explanation": "do...while runs the body first and checks the condition afterwards, so it always runs at least once.",
+      "verified": true
+    },
+    {
+      "id": "js1-t5-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "for (let i = 1; i <= 5; i++) {\n  if (i === 3) break;\n  console.log(i);\n}",
+      "options": [
+        "1\n2",
+        "1\n2\n3",
+        "1\n2\n4\n5",
+        "3"
+      ],
+      "answer": 0,
+      "explanation": "break leaves the loop completely when i is 3, so only 1 and 2 are printed.",
+      "verified": true
+    },
+    {
+      "id": "js1-t5-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "for (let i = 1; i <= 5; i++) {\n  if (i === 3) continue;\n  console.log(i);\n}",
+      "options": [
+        "1\n2",
+        "1\n2\n3\n4\n5",
+        "3",
+        "1\n2\n4\n5"
+      ],
+      "answer": 3,
+      "explanation": "continue skips the rest of this round only, so 3 is missed but the loop carries on with 4 and 5.",
+      "verified": true
+    },
+    {
+      "id": "js1-t5-q8",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is total after this loop finishes?",
+      "code": "let total = 0;\nfor (let i = 1; i <= 4; i++) {\n  total += i;\n}",
+      "options": [
+        "4",
+        "10",
+        "6",
+        "24"
+      ],
+      "answer": 1,
+      "explanation": "total grows 0, 1, 3, 6, 10. It adds up 1 + 2 + 3 + 4."
+    },
+    {
+      "id": "js1-t5-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this nested loop print?",
+      "code": "for (let r = 1; r <= 2; r++) {\n  let line = \"\";\n  for (let c = 1; c <= 3; c++) {\n    line += r * c;\n  }\n  console.log(line);\n}",
+      "options": [
+        "123\n123",
+        "123\n246",
+        "246\n123",
+        "12\n24"
+      ],
+      "answer": 1,
+      "explanation": "For r = 1 the inner loop builds 1, 2, 3 and for r = 2 it builds 2, 4, 6.",
+      "verified": true
+    },
+    {
+      "id": "js1-t5-q10",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "How many times does the body of this loop run?",
+      "code": "for (let i = 0; i < 5; i++) {\n  console.log(\"hi\");\n}",
+      "options": [
+        "4",
+        "6",
+        "It never stops",
+        "5"
+      ],
+      "answer": 3,
+      "explanation": "i takes the values 0, 1, 2, 3 and 4. That is five rounds."
+    },
+    {
+      "id": "js1-t5-q11",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This program never stops. What is the best fix?",
+      "code": "let i = 0;\nwhile (i < 5) {\n  console.log(i);\n}",
+      "options": [
+        "Add i++ inside the loop body",
+        "Change < to <=",
+        "Use for...in instead",
+        "Remove the console.log"
+      ],
+      "answer": 0,
+      "explanation": "Nothing changes i, so i < 5 stays true forever. The loop needs an update such as i++."
+    },
+    {
+      "id": "js1-t5-q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "The last line of output is undefined. Why?",
+      "code": "const nums = [4, 5, 6];\nfor (let i = 0; i <= nums.length; i++) {\n  console.log(nums[i]);\n}",
+      "options": [
+        "console.log cannot print numbers",
+        "nums needs to be declared with let",
+        "i <= goes one step too far, because the last valid index is length - 1",
+        "The loop starts at the wrong number"
+      ],
+      "answer": 2,
+      "explanation": "The array has indexes 0, 1 and 2. When i is 3, nums[3] does not exist, so you get undefined. Use i < nums.length."
+    },
+    {
+      "id": "js1-t5-q13",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "for (const i in [\"a\", \"b\"]) {\n  console.log(i + 1);\n}",
+      "options": [
+        "1\n2",
+        "a1\nb1",
+        "01\n11",
+        "1\n11"
+      ],
+      "answer": 2,
+      "explanation": "for...in gives the indexes as strings (\"0\" and \"1\"), so adding 1 glues text together and gives 01 and 11.",
+      "verified": true
+    },
+    {
+      "id": "js1-t5-q14",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which loop is the natural choice when you know exactly how many times to repeat?",
+      "options": [
+        "A classic for loop",
+        "An if statement",
+        "A while (true) loop with no break",
+        "A const declaration"
+      ],
+      "answer": 0,
+      "explanation": "A for loop keeps the counter, the condition and the update together on one line, which is ideal when the number of rounds is known."
+    },
+    {
+      "id": "js1-t5-q15",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which loop prints 5 4 3 2 1, one number per line?",
+      "options": [
+        "for (let i = 5; i >= 1; i++) { console.log(i); }",
+        "for (let i = 5; i > 1; i--) { console.log(i); }",
+        "for (let i = 1; i <= 5; i--) { console.log(i); }",
+        "for (let i = 5; i >= 1; i--) { console.log(i); }"
+      ],
+      "answer": 3,
+      "explanation": "Start at 5, keep going while i >= 1, and count down with i--. The others never stop, miss the 1, or never start."
+    },
+    {
+      "id": "js1-t5-q16",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "You want every value in an array. Which statement is correct?",
+      "options": [
+        "Use for...in, because it gives the values",
+        "Use for...of, because it gives the values themselves",
+        "Use while (true), because it is faster",
+        "Use do...while, because it is the only loop for arrays"
+      ],
+      "answer": 1,
+      "explanation": "for...of gives values. for...in gives keys (indexes as strings), which is rarely what you want for an array."
+    },
+    {
+      "id": "js1-t5-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is the difference between break and continue?",
+      "options": [
+        "break skips one round, continue leaves the loop",
+        "break leaves the whole loop, continue skips only the current round",
+        "They do exactly the same thing",
+        "break works only in while, continue only in for"
+      ],
+      "answer": 1,
+      "explanation": "break ends the loop. continue jumps straight to the next round."
+    },
+    {
+      "id": "js1-t5-q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "let result = \"\";\nfor (const ch of \"abc\") {\n  result = ch + result;\n}\nconsole.log(result);",
+      "options": [
+        "abc",
+        "a",
+        "cab",
+        "cba"
+      ],
+      "answer": 3,
+      "explanation": "Each letter is put in front of the text built so far: a, then ba, then cba. This reverses the string.",
+      "verified": true
+    }
+  ],
+  "glossary": [
+    {
+      "term": "loop",
+      "definition": "Code that repeats a block of statements several times.",
+      "example": "for (let i = 0; i < 3; i++) { }",
+      "category": "Control flow"
+    },
+    {
+      "term": "while loop",
+      "definition": "A loop that repeats as long as its condition is true.",
+      "example": "while (n > 0) { n--; }",
+      "category": "Control flow"
+    },
+    {
+      "term": "do...while loop",
+      "definition": "A loop that runs its body once and then checks the condition.",
+      "example": "do { n++; } while (n < 3);",
+      "category": "Control flow"
+    },
+    {
+      "term": "for loop",
+      "definition": "A loop that keeps its start, condition and update together on one line.",
+      "example": "for (let i = 0; i < 5; i++) { }",
+      "category": "Control flow"
+    },
+    {
+      "term": "for...of",
+      "definition": "A loop that gives you each value of a string or array in turn.",
+      "example": "for (const x of [1, 2]) { }",
+      "category": "Control flow"
+    },
+    {
+      "term": "for...in",
+      "definition": "A loop that gives the keys of an object. For arrays it gives the indexes as strings.",
+      "example": "for (const key in obj) { }",
+      "category": "Control flow"
+    },
+    {
+      "term": "break",
+      "definition": "A statement that ends the loop immediately.",
+      "example": "if (i === 3) break;",
+      "category": "Control flow"
+    },
+    {
+      "term": "continue",
+      "definition": "A statement that skips the rest of this round and starts the next one.",
+      "example": "if (i === 3) continue;",
+      "category": "Control flow"
+    },
+    {
+      "term": "counter",
+      "definition": "A variable that counts how often something happens or which round we are on.",
+      "example": "let i = 0; i++;",
+      "category": "Syntax"
+    },
+    {
+      "term": "accumulator",
+      "definition": "A variable that collects a running total or result inside a loop.",
+      "example": "total += score;",
+      "category": "Syntax"
+    },
+    {
+      "term": "infinite loop",
+      "definition": "A loop whose condition never becomes false, so it never ends.",
+      "example": "while (true) { }",
+      "category": "Control flow"
+    },
+    {
+      "term": "off-by-one error",
+      "definition": "A bug where a loop runs one time too many or too few.",
+      "example": "i <= array.length",
+      "category": "Control flow"
+    },
+    {
+      "term": "nested loop",
+      "definition": "A loop placed inside another loop.",
+      "example": "for (...) { for (...) { } }",
+      "category": "Control flow"
+    },
+    {
+      "term": "increment",
+      "definition": "Adding 1 to a variable. The short form is ++.",
+      "example": "i++",
+      "category": "Syntax"
+    }
+  ]
+}

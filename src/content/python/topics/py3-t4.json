@@ -1,0 +1,856 @@
+{
+  "id": "py3-t4",
+  "language": "python",
+  "level": 3,
+  "order": 4,
+  "title": "Errors and exceptions",
+  "summary": "Understand why programs crash, read a traceback, catch errors with try and except, raise your own, and check user input.",
+  "minutes": 35,
+  "objectives": [
+    "Read a traceback and find the real problem.",
+    "Use try, except, else and finally.",
+    "Catch specific exceptions such as ValueError, KeyError and ZeroDivisionError.",
+    "Raise an exception with raise and write a small custom exception.",
+    "Build an input validation loop.",
+    "Explain EAFP and LBYL."
+  ],
+  "intro": [
+    "Every programmer sees errors, all the time. A program crashes when it meets something it cannot handle: a number that is really text, a missing key, a file that is not there. The crash is called an exception.",
+    "Exceptions are not a failure of the programmer. They are a message. In this lesson you will learn to read that message, to handle the errors you can expect, and to stop your program from falling over when the user types something odd."
+  ],
+  "sections": [
+    {
+      "heading": "What is an exception?",
+      "body": [
+        {
+          "type": "p",
+          "text": "There are two kinds of mistake. A **syntax error** means Python cannot even read your code, for example a missing bracket. The program never starts."
+        },
+        {
+          "type": "p",
+          "text": "An **exception** happens while the program is running. The code is valid, but one line fails. When that happens Python stops the program and prints an error message, unless your code **handles** the exception."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Exception",
+            "When it happens",
+            "Example"
+          ],
+          "rows": [
+            [
+              "ValueError",
+              "Right type, wrong value",
+              "int(\"abc\")"
+            ],
+            [
+              "ZeroDivisionError",
+              "Dividing by zero",
+              "10 / 0"
+            ],
+            [
+              "KeyError",
+              "Missing dictionary key",
+              "d[\"x\"]"
+            ],
+            [
+              "IndexError",
+              "List position too big",
+              "[1, 2][5]"
+            ],
+            [
+              "TypeError",
+              "Wrong type for an operation",
+              "\"5\" + 5"
+            ],
+            [
+              "FileNotFoundError",
+              "File does not exist",
+              "open(\"no.txt\")"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Each exception has a **type** (its name) and a **message** that explains what went wrong."
+        }
+      ]
+    },
+    {
+      "heading": "Reading a traceback",
+      "body": [
+        {
+          "type": "p",
+          "text": "When an exception is not handled, Python prints a **traceback**. It lists the chain of function calls that led to the failure."
+        },
+        {
+          "type": "code",
+          "code": "def average(numbers):\n    return sum(numbers) / len(numbers)\n\ndef report(numbers):\n    print(\"Average:\", average(numbers))\n\nreport([])",
+          "caption": "Output:\nTraceback (most recent call last):\n  File \"main.py\", line 7, in <module>\n    report([])\n  File \"main.py\", line 5, in report\n    print(\"Average:\", average(numbers))\n  File \"main.py\", line 2, in average\n    return sum(numbers) / len(numbers)\nZeroDivisionError: division by zero"
+        },
+        {
+          "type": "p",
+          "text": "Read it **from the bottom up**."
+        },
+        {
+          "type": "list",
+          "items": [
+            "The last line is the exception type and message: `ZeroDivisionError: division by zero`.",
+            "The line just above it shows the exact code that failed, and its line number.",
+            "The lines above that show who called it, from the inside out, back to the start of the program."
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Do not panic at a long traceback. Read the last line first, then look at the line number just above it. That is usually all you need."
+        }
+      ]
+    },
+    {
+      "heading": "try and except",
+      "body": [
+        {
+          "type": "p",
+          "text": "To handle an exception, put the risky code in a `try` block and say what to do in an `except` block."
+        },
+        {
+          "type": "code",
+          "code": "try:\n    number = int(\"abc\")\n    print(\"Converted:\", number)\nexcept ValueError:\n    print(\"That is not a number\")\nprint(\"Program goes on\")",
+          "caption": "Output:\nThat is not a number\nProgram goes on"
+        },
+        {
+          "type": "p",
+          "text": "Python runs the `try` block. When the line `int(\"abc\")` fails, it jumps straight to `except`. The `print(\"Converted\")` line is skipped. If no exception happens, the `except` block is ignored."
+        },
+        {
+          "type": "p",
+          "text": "You can catch the exception object with `as` to see its message."
+        },
+        {
+          "type": "code",
+          "code": "try:\n    print(10 / 0)\nexcept ZeroDivisionError as e:\n    print(\"Problem:\", e)",
+          "caption": "Output:\nProblem: division by zero"
+        }
+      ]
+    },
+    {
+      "heading": "Catch specific exceptions",
+      "body": [
+        {
+          "type": "p",
+          "text": "Name the exception you expect. A **bare** `except:` or `except Exception:` catches everything, including bugs you did not know about, and hides them."
+        },
+        {
+          "type": "code",
+          "code": "def to_age(text):\n    try:\n        return int(text)\n    except ValueError:\n        return None\n\nprint(to_age(\"12\"))\nprint(to_age(\"twelve\"))",
+          "caption": "Output:\n12\nNone"
+        },
+        {
+          "type": "p",
+          "text": "You can have several `except` blocks for different problems. Python uses the first one that matches. To handle two exception types the same way, put them in a tuple."
+        },
+        {
+          "type": "code",
+          "code": "data = {\"a\": [1, 2, 3]}\n\nfor key, pos in [(\"a\", 1), (\"b\", 0), (\"a\", 9)]:\n    try:\n        print(data[key][pos])\n    except KeyError:\n        print(\"no such key:\", key)\n    except IndexError:\n        print(\"no such position:\", pos)",
+          "caption": "Output:\n2\nno such key: b\nno such position: 9"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Never write a bare `except: pass`. It silently swallows every error, and later you will not know why your program misbehaves."
+        }
+      ]
+    },
+    {
+      "heading": "else and finally",
+      "body": [
+        {
+          "type": "p",
+          "text": "Two more parts make a `try` statement complete."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`else` runs only when the `try` block had **no** exception. Use it for the code that depends on success.",
+            "`finally` runs **always**: after success, after an exception and even after a `return`. Use it for clean up."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "def divide(a, b):\n    try:\n        result = a / b\n    except ZeroDivisionError:\n        print(\"Cannot divide by zero\")\n    else:\n        print(\"Result:\", result)\n    finally:\n        print(\"Done with\", a, \"and\", b)\n\ndivide(10, 4)\ndivide(5, 0)",
+          "caption": "Output:\nResult: 2.5\nDone with 10 and 4\nCannot divide by zero\nDone with 5 and 0"
+        },
+        {
+          "type": "p",
+          "text": "For `divide(10, 4)` the `else` block printed the result. For `divide(5, 0)` the `except` block ran instead. In both cases `finally` printed its message."
+        },
+        {
+          "type": "p",
+          "text": "Remember that `with open(...)` already closes a file for you, which is why it is the best way to handle clean up for files."
+        }
+      ]
+    },
+    {
+      "heading": "Raising your own exceptions",
+      "body": [
+        {
+          "type": "p",
+          "text": "Sometimes your own code should say \"this is wrong\". Use `raise` with an exception type and a message."
+        },
+        {
+          "type": "code",
+          "code": "def set_age(age):\n    if age < 0:\n        raise ValueError(\"age cannot be negative\")\n    return age\n\ntry:\n    set_age(-1)\nexcept ValueError as e:\n    print(\"Caught:\", e)",
+          "caption": "Output:\nCaught: age cannot be negative"
+        },
+        {
+          "type": "p",
+          "text": "For a problem that is special to your program, you can make a **custom exception**. It is a class that inherits from `Exception`. Often it needs no code inside at all."
+        },
+        {
+          "type": "code",
+          "code": "class OutOfStockError(Exception):\n    pass\n\ntry:\n    raise OutOfStockError(\"no apples left\")\nexcept OutOfStockError as e:\n    print(e)",
+          "caption": "Output:\nno apples left"
+        },
+        {
+          "type": "p",
+          "text": "Custom names make code easier to read, and callers can catch exactly your error without catching others."
+        }
+      ]
+    },
+    {
+      "heading": "Checking user input with a loop",
+      "body": [
+        {
+          "type": "p",
+          "text": "People type unexpected things. A **validation loop** keeps asking until the answer is good. Combine `while True`, `try`/`except`, and `break` when the input is valid."
+        },
+        {
+          "type": "code",
+          "code": "while True:\n    text = input(\"Enter your age: \")\n    try:\n        age = int(text)\n    except ValueError:\n        print(\"Please type a whole number.\")\n        continue\n    if age < 0 or age > 120:\n        print(\"Age must be between 0 and 120.\")\n        continue\n    break\n\nprint(\"Your age is\", age)",
+          "caption": "Output (input: abc, -3, 200, 42):\nEnter your age: Please type a whole number.\nEnter your age: Age must be between 0 and 120.\nEnter your age: Age must be between 0 and 120.\nEnter your age: Your age is 42"
+        },
+        {
+          "type": "p",
+          "text": "`int(text)` raises `ValueError` for \"abc\", so we ask again. A number outside the range is handled by an ordinary `if`. Only a good number reaches `break`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "In the online sandbox the typed input comes from a stdin box, and the prompt text appears in the output without the typed answers."
+        }
+      ]
+    },
+    {
+      "heading": "EAFP and LBYL",
+      "body": [
+        {
+          "type": "p",
+          "text": "There are two styles for dealing with risk."
+        },
+        {
+          "type": "list",
+          "items": [
+            "**LBYL**: Look Before You Leap. Check first with `if`, then act.",
+            "**EAFP**: Easier to Ask Forgiveness than Permission. Just try it and handle the exception."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "prices = {\"tea\": 2, \"cake\": 4}\n\n# LBYL: look before you leap\nif \"milk\" in prices:\n    print(prices[\"milk\"])\nelse:\n    print(\"LBYL: no milk\")\n\n# EAFP: easier to ask forgiveness than permission\ntry:\n    print(prices[\"milk\"])\nexcept KeyError:\n    print(\"EAFP: no milk\")",
+          "caption": "Output:\nLBYL: no milk\nEAFP: no milk"
+        },
+        {
+          "type": "p",
+          "text": "Both work. Python programmers often prefer EAFP because it is short and avoids a race where the situation changes between the check and the action, for example a file deleted right after you checked it exists. Use LBYL when the check is simple and clear, such as `if x != 0`. Use EAFP when the check is awkward, such as \"will this text convert to a number?\"."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py3-t4-e1",
+      "title": "try, except, else and finally",
+      "description": "See which blocks run for good and bad input.",
+      "code": "def divide(a, b):\n    try:\n        result = a / b\n    except ZeroDivisionError:\n        print(\"Cannot divide by zero\")\n    else:\n        print(\"Result:\", result)\n    finally:\n        print(\"Done with\", a, \"and\", b)\n\ndivide(10, 4)\ndivide(5, 0)",
+      "runnable": true,
+      "expectedOutput": "Result: 2.5\nDone with 10 and 4\nCannot divide by zero\nDone with 5 and 0",
+      "lineByLine": [
+        {
+          "lines": "1-9",
+          "text": "Only the division is inside try. else runs on success, finally runs always."
+        },
+        {
+          "lines": "11",
+          "text": "Normal case: else prints the result, then finally runs."
+        },
+        {
+          "lines": "12",
+          "text": "Division by zero jumps to except. else is skipped, finally still runs."
+        }
+      ]
+    },
+    {
+      "id": "py3-t4-e2",
+      "title": "Different exceptions, different handlers",
+      "description": "Trigger five common errors and catch each one.",
+      "code": "items = [\n    lambda: int(\"abc\"),\n    lambda: {\"a\": 1}[\"b\"],\n    lambda: [1, 2, 3][5],\n    lambda: \"5\" + 5,\n    lambda: 10 / 0,\n]\n\nfor item in items:\n    try:\n        item()\n    except ValueError as e:\n        print(\"ValueError:\", e)\n    except (KeyError, IndexError) as e:\n        print(type(e).__name__, \"->\", e)\n    except TypeError as e:\n        print(\"TypeError:\", e)\n    except ZeroDivisionError:\n        print(\"ZeroDivisionError\")",
+      "runnable": true,
+      "expectedOutput": "ValueError: invalid literal for int() with base 10: 'abc'\nKeyError -> 'b'\nIndexError -> list index out of range\nTypeError: can only concatenate str (not \"int\") to str\nZeroDivisionError",
+      "lineByLine": [
+        {
+          "lines": "1-7",
+          "text": "Five small functions, each one fails in a different way."
+        },
+        {
+          "lines": "9-11",
+          "text": "Call each one inside try."
+        },
+        {
+          "lines": "12-13",
+          "text": "int(\"abc\") raises ValueError; we print its message."
+        },
+        {
+          "lines": "14-15",
+          "text": "A tuple catches KeyError or IndexError; type(e).__name__ gives the name."
+        },
+        {
+          "lines": "16-19",
+          "text": "Adding text and a number is a TypeError, and 10 / 0 is a ZeroDivisionError."
+        }
+      ]
+    },
+    {
+      "id": "py3-t4-e3",
+      "title": "Raise and a custom exception",
+      "description": "A function that rejects bad amounts with its own error.",
+      "code": "class NegativeAmountError(Exception):\n    \"\"\"Raised when an amount is below zero.\"\"\"\n\n\ndef withdraw(balance, amount):\n    if amount < 0:\n        raise NegativeAmountError(\"amount cannot be negative\")\n    if amount > balance:\n        raise ValueError(\"not enough money\")\n    return balance - amount\n\n\nfor amount in [30, 500, -5]:\n    try:\n        print(\"New balance:\", withdraw(100, amount))\n    except NegativeAmountError as e:\n        print(\"Custom error:\", e)\n    except ValueError as e:\n        print(\"Value error:\", e)",
+      "runnable": true,
+      "expectedOutput": "New balance: 70\nValue error: not enough money\nCustom error: amount cannot be negative",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "A custom exception: a class that inherits from Exception."
+        },
+        {
+          "lines": "5-10",
+          "text": "raise stops the function and sends the error to the caller."
+        },
+        {
+          "lines": "13-19",
+          "text": "The loop tries three amounts. Python picks the except block matching each error."
+        }
+      ]
+    },
+    {
+      "id": "py3-t4-e4",
+      "title": "An input validation loop",
+      "description": "Keep asking until the age is a sensible number.",
+      "code": "while True:\n    text = input(\"Enter your age: \")\n    try:\n        age = int(text)\n    except ValueError:\n        print(\"Please type a whole number.\")\n        continue\n    if age < 0 or age > 120:\n        print(\"Age must be between 0 and 120.\")\n        continue\n    break\n\nprint(\"Your age is\", age)",
+      "runnable": true,
+      "stdin": "abc\n-3\n200\n42\n",
+      "expectedOutput": "Enter your age: Please type a whole number.\nEnter your age: Age must be between 0 and 120.\nEnter your age: Age must be between 0 and 120.\nEnter your age: Your age is 42",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Loop forever and read a line of text."
+        },
+        {
+          "lines": "4-8",
+          "text": "Converting can fail with ValueError; if so, say so and ask again with continue."
+        },
+        {
+          "lines": "9-11",
+          "text": "A range check with if. Failures also ask again."
+        },
+        {
+          "lines": "12",
+          "text": "break leaves the loop only when the age is good."
+        },
+        {
+          "lines": "13",
+          "text": "Print the final valid age."
+        }
+      ]
+    },
+    {
+      "id": "py3-t4-e5",
+      "title": "EAFP and LBYL",
+      "description": "The same lookup done with a check and with try.",
+      "code": "prices = {\"tea\": 2, \"cake\": 4}\n\n# LBYL: look before you leap\nif \"milk\" in prices:\n    print(prices[\"milk\"])\nelse:\n    print(\"LBYL: no milk\")\n\n# EAFP: easier to ask forgiveness than permission\ntry:\n    print(prices[\"milk\"])\nexcept KeyError:\n    print(\"EAFP: no milk\")",
+      "runnable": true,
+      "expectedOutput": "LBYL: no milk\nEAFP: no milk",
+      "lineByLine": [
+        {
+          "lines": "3-7",
+          "text": "LBYL: check with in before reading."
+        },
+        {
+          "lines": "9-13",
+          "text": "EAFP: try the read and catch KeyError."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A bare except that hides every error",
+      "wrong": "try:\n    total = int(text) / count\nexcept:\n    pass",
+      "fix": "try:\n    total = int(text) / count\nexcept (ValueError, ZeroDivisionError):\n    total = 0",
+      "explanation": "A bare except swallows every error, even typos in your own code. Catch only the exceptions you expect."
+    },
+    {
+      "title": "Putting too much code inside try",
+      "wrong": "try:\n    n = int(input(\"Number: \"))\n    print(\"Square:\", n * n)\n    print(data[n])\nexcept ValueError:\n    print(\"Bad number\")",
+      "fix": "try:\n    n = int(input(\"Number: \"))\nexcept ValueError:\n    print(\"Bad number\")\nelse:\n    print(\"Square:\", n * n)",
+      "explanation": "Keep try small: only the line that can fail. Use else for the code that depends on success."
+    },
+    {
+      "title": "Catching the wrong exception type",
+      "wrong": "try:\n    int(\"abc\")\nexcept KeyError:    # does not match\n    print(\"bad\")",
+      "fix": "try:\n    int(\"abc\")\nexcept ValueError:\n    print(\"bad\")",
+      "explanation": "Only a matching except block runs. int(\"abc\") raises ValueError, so a KeyError handler never fires and the program crashes."
+    },
+    {
+      "title": "Forgetting that input() gives text",
+      "wrong": "age = input(\"Age: \")\nif age > 18:   # TypeError\n    print(\"adult\")",
+      "fix": "age = int(input(\"Age: \"))\nif age > 18:\n    print(\"adult\")",
+      "explanation": "input() always returns a string. Convert with int() and handle ValueError for bad input."
+    },
+    {
+      "title": "Putting except blocks in the wrong order",
+      "wrong": "try:\n    risky()\nexcept Exception:\n    print(\"something\")\nexcept ValueError:   # never reached\n    print(\"value\")",
+      "fix": "try:\n    risky()\nexcept ValueError:\n    print(\"value\")\nexcept Exception:\n    print(\"something\")",
+      "explanation": "Python uses the first matching block. Put specific exceptions before general ones."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py3-t4-x1",
+      "title": "Safe division",
+      "prompt": "Write the function `safe_divide(a, b)` that returns a / b, or the text \"undefined\" when b is 0. Then print the result of safe_divide(8, 2) and safe_divide(1, 0).",
+      "starterCode": "def safe_divide(a, b):\n    # return a / b, or \"undefined\" if b is zero\n    pass\n\nprint(safe_divide(8, 2))\nprint(safe_divide(1, 0))\n",
+      "expectedOutput": "4.0\nundefined",
+      "hint": "Put a / b in try and return \"undefined\" in except ZeroDivisionError.",
+      "solution": "def safe_divide(a, b):\n    try:\n        return a / b\n    except ZeroDivisionError:\n        return \"undefined\"\n\nprint(safe_divide(8, 2))\nprint(safe_divide(1, 0))"
+    },
+    {
+      "id": "py3-t4-x2",
+      "title": "Convert a list safely",
+      "prompt": "The list `values` has some bad entries. Convert each to int, print the number if it works and \"skip\" if it does not.",
+      "starterCode": "values = [\"4\", \"x\", \"10\", \"\"]\n# print each number, or skip\n",
+      "expectedOutput": "4\nskip\n10\nskip",
+      "hint": "Use try with int(v) and except ValueError inside the loop.",
+      "solution": "values = [\"4\", \"x\", \"10\", \"\"]\nfor v in values:\n    try:\n        print(int(v))\n    except ValueError:\n        print(\"skip\")"
+    },
+    {
+      "id": "py3-t4-x3",
+      "title": "Ask until positive",
+      "prompt": "Read numbers from the user until one is a whole number greater than 0. For bad input print \"Try again\". When it is good, print \"Got N\" with the number.",
+      "starterCode": "# loop until a positive whole number is entered\n",
+      "stdin": "hello\n0\n-4\n7\n",
+      "expectedOutput": "Try again\nTry again\nTry again\nGot 7",
+      "hint": "Use while True, try/except ValueError with continue, an if for n <= 0, and break.",
+      "solution": "while True:\n    try:\n        n = int(input())\n    except ValueError:\n        print(\"Try again\")\n        continue\n    if n <= 0:\n        print(\"Try again\")\n        continue\n    break\nprint(\"Got\", n)"
+    }
+  ],
+  "summaryPoints": [
+    "An exception is an error that happens while the program runs; unhandled, it stops the program.",
+    "Read a traceback from the bottom: the last line names the error, the line above shows where.",
+    "try runs risky code, except handles a named exception, else runs on success and finally always runs.",
+    "Catch specific exceptions like ValueError, KeyError, IndexError and ZeroDivisionError, never a bare except.",
+    "raise throws your own exception, and a custom exception is a class that inherits from Exception.",
+    "A while True loop with try, except and break validates input; EAFP tries first, LBYL checks first."
+  ],
+  "nextStep": "You can now keep a program running when things go wrong. In the next lesson you will learn about modules and packages: how to use Python's standard library and organise your own code into separate files.",
+  "quiz": [
+    {
+      "id": "py3-t4-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is an exception?",
+      "options": [
+        "A mistake in how the code is spelled that stops the program starting",
+        "An error that happens while the program is running",
+        "A comment that Python ignores",
+        "A kind of loop"
+      ],
+      "answer": 1,
+      "explanation": "An exception is a runtime error. A spelling mistake in the code is a syntax error."
+    },
+    {
+      "id": "py3-t4-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which exception does int(\"abc\") raise?",
+      "options": [
+        "TypeError",
+        "KeyError",
+        "ValueError",
+        "IndexError"
+      ],
+      "answer": 2,
+      "explanation": "The type is right (a string) but the value cannot be turned into a number."
+    },
+    {
+      "id": "py3-t4-q3",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which exception is raised by 10 / 0?",
+      "options": [
+        "ZeroDivisionError",
+        "ValueError",
+        "TypeError",
+        "OverflowError"
+      ],
+      "answer": 0,
+      "explanation": "Python raises ZeroDivisionError for division by zero."
+    },
+    {
+      "id": "py3-t4-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which exception is raised when a dictionary key does not exist and you use d[key]?",
+      "options": [
+        "IndexError",
+        "KeyError",
+        "NameError",
+        "ValueError"
+      ],
+      "answer": 1,
+      "explanation": "A missing key gives a KeyError."
+    },
+    {
+      "id": "py3-t4-q5",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which exception does [1, 2, 3][10] raise?",
+      "options": [
+        "KeyError",
+        "ValueError",
+        "TypeError",
+        "IndexError"
+      ],
+      "answer": 3,
+      "explanation": "The position 10 is outside the list, so IndexError."
+    },
+    {
+      "id": "py3-t4-q6",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "When does the else block of a try statement run?",
+      "options": [
+        "Always",
+        "Only if an exception happened",
+        "Only if no exception happened",
+        "Never"
+      ],
+      "answer": 2,
+      "explanation": "else runs when the try block finished without an exception."
+    },
+    {
+      "id": "py3-t4-q7",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "When does the finally block run?",
+      "options": [
+        "Only after an error",
+        "Only after success",
+        "Never when there is a return",
+        "Always, whether or not an exception happened"
+      ],
+      "answer": 3,
+      "explanation": "finally always runs, which makes it right for clean up."
+    },
+    {
+      "id": "py3-t4-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "try:\n    print(\"A\")\n    int(\"x\")\n    print(\"B\")\nexcept ValueError:\n    print(\"C\")\nprint(\"D\")",
+      "options": [
+        "A B D",
+        "A C",
+        "A\nC\nD",
+        "A B C D"
+      ],
+      "answer": 2,
+      "explanation": "Printing A works, int(\"x\") fails and jumps to except which prints C, then D runs after the try.",
+      "verified": true
+    },
+    {
+      "id": "py3-t4-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "try:\n    x = 10 / 2\nexcept ZeroDivisionError:\n    print(\"zero\")\nelse:\n    print(\"ok\", x)\nfinally:\n    print(\"end\")",
+      "options": [
+        "zero\nend",
+        "ok 5.0",
+        "ok 5\nend",
+        "ok 5.0\nend"
+      ],
+      "answer": 3,
+      "explanation": "No exception, so else prints ok 5.0 (division gives a float) and then finally prints end.",
+      "verified": true
+    },
+    {
+      "id": "py3-t4-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "def f():\n    try:\n        return \"try\"\n    finally:\n        print(\"cleanup\")\n\nprint(f())",
+      "options": [
+        "cleanup\ntry",
+        "try\ncleanup",
+        "cleanup",
+        "try"
+      ],
+      "answer": 0,
+      "explanation": "finally runs before the function returns, so cleanup prints first, then the returned try.",
+      "verified": true
+    },
+    {
+      "id": "py3-t4-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "for v in [\"3\", \"a\", \"5\"]:\n    try:\n        print(int(v) * 2)\n    except ValueError:\n        print(\"bad\")",
+      "options": [
+        "6\nbad\n10",
+        "6\n10",
+        "6\nbad",
+        "bad\nbad\nbad"
+      ],
+      "answer": 0,
+      "explanation": "Each pass is handled on its own, so the bad entry only prints bad and the loop carries on.",
+      "verified": true
+    },
+    {
+      "id": "py3-t4-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "try:\n    d = {\"a\": 1}\n    print(d[\"b\"])\nexcept (KeyError, IndexError) as e:\n    print(type(e).__name__)",
+      "options": [
+        "IndexError",
+        "'b'",
+        "KeyError",
+        "None"
+      ],
+      "answer": 2,
+      "explanation": "The missing key raises KeyError, and type(e).__name__ is the text KeyError.",
+      "verified": true
+    },
+    {
+      "id": "py3-t4-q13",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "text = input()\ntry:\n    n = int(text)\nexcept ValueError:\n    n = 0\nprint(n + 1)",
+      "options": [
+        "0",
+        "1",
+        "11",
+        "ten1"
+      ],
+      "answer": 1,
+      "explanation": "The text ten cannot be converted, so n becomes 0 and the program prints 1.",
+      "stdin": "ten\n",
+      "verified": true
+    },
+    {
+      "id": "py3-t4-q14",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What is printed by this program?",
+      "code": "try:\n    print(1)\n    [][0]\n    print(2)\nexcept IndexError:\n    print(\"error\")\nprint(\"after\")",
+      "options": [
+        "1\n2",
+        "1\nafter",
+        "1\nerror\nafter",
+        "error\nafter"
+      ],
+      "answer": 2,
+      "explanation": "Printing 1 works, the IndexError jumps to except which prints error, then after runs."
+    },
+    {
+      "id": "py3-t4-q15",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "In a traceback, where do you find the type of the error?",
+      "options": [
+        "On the first line",
+        "On the last line",
+        "In the middle",
+        "Tracebacks do not show it"
+      ],
+      "answer": 1,
+      "explanation": "The last line holds the exception type and its message."
+    },
+    {
+      "id": "py3-t4-q16",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this handler never run?",
+      "code": "try:\n    int(\"abc\")\nexcept KeyError:\n    print(\"bad\")",
+      "options": [
+        "except needs a colon",
+        "int(\"abc\") raises ValueError, not KeyError",
+        "try cannot contain int",
+        "print is missing"
+      ],
+      "answer": 1,
+      "explanation": "Only the matching exception type is caught, so the ValueError crashes the program."
+    },
+    {
+      "id": "py3-t4-q17",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why is the second handler useless?",
+      "code": "try:\n    int(\"x\")\nexcept Exception:\n    print(\"general\")\nexcept ValueError:\n    print(\"value\")",
+      "options": [
+        "Exception comes first and already catches every error",
+        "ValueError is not an exception",
+        "except can only be used once",
+        "The print is wrong"
+      ],
+      "answer": 0,
+      "explanation": "Python takes the first matching block, so specific handlers must come before general ones."
+    },
+    {
+      "id": "py3-t4-q18",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which line raises a ValueError with a message?",
+      "options": [
+        "throw ValueError(\"bad\")",
+        "raise ValueError(\"bad\")",
+        "error ValueError(\"bad\")",
+        "except ValueError(\"bad\")"
+      ],
+      "answer": 1,
+      "explanation": "Python uses the word raise, not throw."
+    },
+    {
+      "id": "py3-t4-q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "How do you write a custom exception called PriceError?",
+      "options": [
+        "def PriceError(Exception): pass",
+        "exception PriceError: pass",
+        "class PriceError(Exception): pass",
+        "PriceError = raise Exception"
+      ],
+      "answer": 2,
+      "explanation": "A custom exception is a class that inherits from Exception."
+    },
+    {
+      "id": "py3-t4-q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which describes EAFP?",
+      "options": [
+        "Check everything with if before acting",
+        "Try the action and handle the exception if it fails",
+        "Never use exceptions",
+        "Always use a bare except"
+      ],
+      "answer": 1,
+      "explanation": "EAFP means Easier to Ask Forgiveness than Permission: try first, handle problems after."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "exception",
+      "definition": "An error that happens while a program runs and stops it unless it is handled.",
+      "example": "ValueError",
+      "category": "Exceptions"
+    },
+    {
+      "term": "syntax error",
+      "definition": "A mistake in how code is written, found before the program starts running.",
+      "example": "print(\"hi\"",
+      "category": "Exceptions"
+    },
+    {
+      "term": "traceback",
+      "definition": "The report Python prints for an unhandled exception, listing the calls that led to it.",
+      "example": "Traceback (most recent call last):",
+      "category": "Exceptions"
+    },
+    {
+      "term": "try",
+      "definition": "The block that holds code which might raise an exception.",
+      "example": "try:",
+      "category": "Exceptions"
+    },
+    {
+      "term": "except",
+      "definition": "The block that handles a named exception when it happens in try.",
+      "example": "except ValueError:",
+      "category": "Exceptions"
+    },
+    {
+      "term": "else (try)",
+      "definition": "A block that runs only when the try block raised no exception.",
+      "example": "else:",
+      "category": "Exceptions"
+    },
+    {
+      "term": "finally",
+      "definition": "A block that always runs, used for clean up.",
+      "example": "finally:",
+      "category": "Exceptions"
+    },
+    {
+      "term": "raise",
+      "definition": "The statement that creates and throws an exception on purpose.",
+      "example": "raise ValueError(\"bad\")",
+      "category": "Exceptions"
+    },
+    {
+      "term": "ValueError",
+      "definition": "The exception for a correct type with an unsuitable value.",
+      "example": "int(\"abc\")",
+      "category": "Exceptions"
+    },
+    {
+      "term": "ZeroDivisionError",
+      "definition": "The exception raised when you divide by zero.",
+      "example": "10 / 0",
+      "category": "Exceptions"
+    },
+    {
+      "term": "KeyError",
+      "definition": "The exception raised when a dictionary key is missing.",
+      "example": "d[\"x\"]",
+      "category": "Exceptions"
+    },
+    {
+      "term": "IndexError",
+      "definition": "The exception raised when a list position does not exist.",
+      "example": "[1][5]",
+      "category": "Exceptions"
+    },
+    {
+      "term": "custom exception",
+      "definition": "Your own exception type, a class that inherits from Exception.",
+      "example": "class MyError(Exception): pass",
+      "category": "Exceptions"
+    },
+    {
+      "term": "EAFP",
+      "definition": "Easier to Ask Forgiveness than Permission: try first and handle the exception.",
+      "example": "try: d[k] except KeyError:",
+      "category": "Exceptions"
+    },
+    {
+      "term": "LBYL",
+      "definition": "Look Before You Leap: check with if before doing the action.",
+      "example": "if k in d:",
+      "category": "Exceptions"
+    }
+  ]
+}

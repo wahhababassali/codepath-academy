@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import heroGif from '../assets/dash-hero.gif';
+import heroPoster from '../assets/dash-hero-poster.jpg';
 
 export type HeroArt = 'book' | 'code' | 'folder' | 'chart' | 'info' | 'search' | 'globe' | 'trophy';
 
@@ -14,12 +16,13 @@ const ART: Record<HeroArt, string> = {
 };
 
 /** The banner at the top of a page: a gradient, a big faint icon, the title and an optional row of facts. */
-export function PageHero({ eyebrow, title, lede, art = 'book', children, from, to }: {
-  eyebrow?: string; title: ReactNode; lede?: ReactNode; art?: HeroArt; children?: ReactNode; from?: string; to?: string;
+export function PageHero({ eyebrow, title, lede, art = 'book', children, from, to, gif }: {
+  eyebrow?: string; title: ReactNode; lede?: ReactNode; art?: HeroArt; children?: ReactNode; from?: string; to?: string; gif?: boolean;
 }) {
   const style = from && to ? ({ '--lv-from': from, '--lv-to': to } as React.CSSProperties) : undefined;
   return (
-    <header className="phero" style={style}>
+    <header className={`phero${gif ? ' has-gif' : ''}`} style={style}>
+      {gif && <div className="phero-bg" aria-hidden="true"><img className="anim" src={heroGif} alt="" decoding="async" /><img className="still" src={heroPoster} alt="" decoding="async" /></div>}
       <svg className="phero-art" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d={ART[art]} /></svg>
       <span className="phero-orb" aria-hidden="true" />
       <div className="phero-body">

@@ -1,0 +1,769 @@
+{
+  "id": "js2-t5",
+  "language": "javascript",
+  "level": 2,
+  "order": 5,
+  "title": "Maps and sets",
+  "summary": "Store pairs with Map and unique values with Set, convert between collections, and know when to pick each one.",
+  "minutes": 35,
+  "objectives": [
+    "Create a Map and use set, get, has, delete and size, and loop over it in insertion order.",
+    "Explain how a Map differs from a plain object, including key types.",
+    "Use a Set to store unique values and to remove duplicates from an array.",
+    "Build union, intersection and difference with Sets.",
+    "Convert between arrays, Maps, Sets and objects.",
+    "Count items with a Map and choose the right collection for a job."
+  ],
+  "intro": [
+    "In Level 1 you used arrays for lists and objects for records. They are great, but sometimes they are not the best fit. What if you want a list with no repeats? Or a lookup table whose keys are numbers?",
+    "JavaScript has two more collections for these jobs: **Map** and **Set**. In this lesson you will learn how they work, how they differ from arrays and objects, and how to pick the right one."
+  ],
+  "sections": [
+    {
+      "heading": "Map: keys and values of any type",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **Map** stores pairs of a key and a value, a bit like an object. You create one with `new Map()` and use methods to work with it: `set(key, value)` adds or changes a pair, `get(key)` reads a value, `has(key)` checks if a key exists, and `delete(key)` removes a pair. The property `size` tells you how many pairs there are."
+        },
+        {
+          "type": "code",
+          "code": "const stock = new Map();\nstock.set(\"apples\", 5);\nstock.set(\"pears\", 2);\nstock.set(\"apples\", 9);\n\nconsole.log(stock.get(\"apples\"));\nconsole.log(stock.get(\"kiwis\"));\nconsole.log(stock.has(\"pears\"));\nconsole.log(stock.size);",
+          "caption": "Output:\n9\nundefined\ntrue\n2"
+        },
+        {
+          "type": "p",
+          "text": "Setting a key that already exists replaces its value, so `apples` ends up as 9. Reading a key that is missing gives `undefined`, not an error."
+        },
+        {
+          "type": "p",
+          "text": "You can also fill a Map right away by giving it an array of `[key, value]` pairs: `new Map([[\"a\", 1], [\"b\", 2]])`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Note that `size` is a property, not a method. Write `map.size`, not `map.size()`."
+        }
+      ]
+    },
+    {
+      "heading": "Map versus a plain object",
+      "body": [
+        {
+          "type": "p",
+          "text": "Objects and Maps both store key-value pairs, so how do they differ? The biggest difference is the **keys**. An object turns every key into a string. A Map keeps the key exactly as it is, so a number, a boolean or even an object can be a key."
+        },
+        {
+          "type": "code",
+          "code": "const obj = {};\nobj[1] = \"number one\";\nobj[\"1\"] = \"string one\";\nconsole.log(Object.keys(obj).length);\n\nconst map = new Map();\nmap.set(1, \"number one\");\nmap.set(\"1\", \"string one\");\nconsole.log(map.size);\nconsole.log(map.get(1));",
+          "caption": "Output:\n1\n2\nnumber one"
+        },
+        {
+          "type": "p",
+          "text": "In the object, `1` and `\"1\"` became the same key. In the Map they stay two different keys."
+        },
+        {
+          "type": "table",
+          "head": [
+            "",
+            "Plain object",
+            "Map"
+          ],
+          "rows": [
+            [
+              "Key types",
+              "Strings (and symbols)",
+              "Anything"
+            ],
+            [
+              "Size",
+              "Count the keys yourself",
+              "`map.size`"
+            ],
+            [
+              "Order",
+              "Mostly insertion order, but number-like keys jump first",
+              "Always insertion order"
+            ],
+            [
+              "Best for",
+              "A fixed record such as a user",
+              "A changing lookup table"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A Map remembers the order in which you added the keys, and loops visit them in that order. Use `for (const [key, value] of map)` to go through it. To get only the keys or only the values, use `map.keys()` and `map.values()`."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Do not write `map[\"a\"] = 1`. That does not fail, but it adds an ordinary property to the Map object instead of a pair. Always use `set` and `get`."
+        }
+      ]
+    },
+    {
+      "heading": "Set: a collection of unique values",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **Set** is a collection where each value can appear only once. You create one with `new Set()` and use `add(value)`, `has(value)` and `delete(value)`. Adding a value that is already there does nothing."
+        },
+        {
+          "type": "code",
+          "code": "const seen = new Set();\nseen.add(\"a\");\nseen.add(\"b\");\nseen.add(\"a\");\nconsole.log(seen.size);\nconsole.log(seen.has(\"b\"));\nseen.delete(\"b\");\nconsole.log(seen);",
+          "caption": "Output:\n2\ntrue\nSet(1) { 'a' }"
+        },
+        {
+          "type": "p",
+          "text": "A Set is also in insertion order, and you can loop over it with `for...of`. Its most popular job is removing duplicates from an array: build a Set from the array, then spread it back into an array."
+        },
+        {
+          "type": "code",
+          "code": "const nums = [3, 1, 3, 2, 1];\nconst unique = [...new Set(nums)];\nconsole.log(unique);",
+          "caption": "Output:\n[ 3, 1, 2 ]"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A Set checks with `has` very quickly, even with thousands of values. Searching an array with `includes` gets slower as the array grows."
+        }
+      ]
+    },
+    {
+      "heading": "Converting between arrays, Maps and Sets",
+      "body": [
+        {
+          "type": "p",
+          "text": "These collections turn into each other easily. The spread operator `...` and `Array.from` make an array from any Map or Set. The `new Map(...)` and `new Set(...)` constructors take an array, or any other iterable, and build the collection."
+        },
+        {
+          "type": "code",
+          "code": "const m = new Map([[\"a\", 1], [\"b\", 2]]);\nconsole.log(Array.from(m.keys()));\nconsole.log([...m.values()]);\nconsole.log([...m]);\n\nconst obj = Object.fromEntries(m);\nconsole.log(obj);\nconsole.log(new Map(Object.entries(obj)));",
+          "caption": "Output:\n[ 'a', 'b' ]\n[ 1, 2 ]\n[ [ 'a', 1 ], [ 'b', 2 ] ]\n{ a: 1, b: 2 }\nMap(2) { 'a' => 1, 'b' => 2 }"
+        },
+        {
+          "type": "p",
+          "text": "`Object.entries` turns an object into an array of pairs, and `Object.fromEntries` does the reverse. Together with `new Map` they let you move between objects and Maps."
+        },
+        {
+          "type": "p",
+          "text": "**Set operations** come from spreading Sets into arrays and filtering. Union means everything from both, intersection means values in both, and difference means values in one but not the other."
+        },
+        {
+          "type": "code",
+          "code": "const a = new Set([1, 2, 3, 4]);\nconst b = new Set([3, 4, 5]);\n\nconsole.log(new Set([...a, ...b]));\nconsole.log(new Set([...a].filter((x) => b.has(x))));\nconsole.log(new Set([...a].filter((x) => !b.has(x))));",
+          "caption": "Output:\nSet(5) { 1, 2, 3, 4, 5 }\nSet(2) { 3, 4 }\nSet(2) { 1, 2 }"
+        }
+      ]
+    },
+    {
+      "heading": "Counting words and choosing the right tool",
+      "body": [
+        {
+          "type": "p",
+          "text": "Counting how often things appear is a classic job for a Map. For each word, read the current count (or 0 if there is none yet), add 1 and store it back."
+        },
+        {
+          "type": "code",
+          "code": "const text = \"the cat and the hat and the\";\nconst counts = new Map();\n\nfor (const word of text.split(\" \")) {\n  counts.set(word, (counts.get(word) || 0) + 1);\n}\n\nconsole.log(counts);",
+          "caption": "Output:\nMap(4) { 'the' => 3, 'cat' => 1, 'and' => 2, 'hat' => 1 }"
+        },
+        {
+          "type": "p",
+          "text": "There are also **WeakMap** and **WeakSet**. Their keys must be objects, and they do not stop JavaScript from cleaning those objects out of memory. You cannot loop over them or ask for their size. You will rarely need them as a beginner, so just remember they exist."
+        },
+        {
+          "type": "p",
+          "text": "How do you choose? Ask what your data looks like:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "A list where order and position matter: use an **array**.",
+            "A list of values with no duplicates, or fast yes-or-no checks: use a **Set**.",
+            "A fixed record with known names, like `{ name, age }`: use an **object**.",
+            "A lookup table with changing keys, or keys that are not strings: use a **Map**."
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js2-t5-e1",
+      "title": "Map basics",
+      "description": "Add, read, check and remove pairs in a Map.",
+      "code": "const ages = new Map();\nages.set(\"Mia\", 12);\nages.set(\"Leo\", 9);\nconsole.log(ages.get(\"Mia\"));\nconsole.log(ages.has(\"Zoe\"));\nconsole.log(ages.size);\nages.delete(\"Leo\");\nconsole.log(ages);",
+      "runnable": true,
+      "expectedOutput": "12\nfalse\n2\nMap(1) { 'Mia' => 12 }",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Create a Map and add two pairs."
+        },
+        {
+          "lines": "4",
+          "text": "get reads the value for a key."
+        },
+        {
+          "lines": "5",
+          "text": "has says whether a key exists. Zoe is not there."
+        },
+        {
+          "lines": "6",
+          "text": "size counts the pairs."
+        },
+        {
+          "lines": "7-8",
+          "text": "delete removes Leo, so only Mia is left."
+        }
+      ]
+    },
+    {
+      "id": "js2-t5-e2",
+      "title": "Remove duplicates",
+      "description": "Use a Set to keep each value once.",
+      "code": "const nums = [3, 1, 3, 2, 1];\nconst unique = [...new Set(nums)];\nconsole.log(unique);\n\nconst seen = new Set();\nseen.add(\"a\");\nseen.add(\"b\");\nseen.add(\"a\");\nconsole.log(seen.size, seen.has(\"b\"));\nconsole.log(seen);",
+      "runnable": true,
+      "expectedOutput": "[ 3, 1, 2 ]\n2 true\nSet(2) { 'a', 'b' }",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "A Set drops repeated values, and the spread puts the rest back in an array."
+        },
+        {
+          "lines": "5-8",
+          "text": "Adding \"a\" twice keeps only one copy."
+        },
+        {
+          "lines": "9",
+          "text": "The Set holds 2 values, and \"b\" is one of them."
+        },
+        {
+          "lines": "10",
+          "text": "Printing a Set shows its size and values."
+        }
+      ]
+    },
+    {
+      "id": "js2-t5-e3",
+      "title": "Union, intersection, difference",
+      "description": "Combine two Sets in three ways.",
+      "code": "const a = new Set([1, 2, 3, 4]);\nconst b = new Set([3, 4, 5]);\n\nconst union = new Set([...a, ...b]);\nconst both = new Set([...a].filter((x) => b.has(x)));\nconst onlyA = new Set([...a].filter((x) => !b.has(x)));\n\nconsole.log(union);\nconsole.log(both);\nconsole.log(onlyA);",
+      "runnable": true,
+      "expectedOutput": "Set(5) { 1, 2, 3, 4, 5 }\nSet(2) { 3, 4 }\nSet(2) { 1, 2 }",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "Two Sets that share the values 3 and 4."
+        },
+        {
+          "lines": "4",
+          "text": "Union: spread both into one array and make a Set."
+        },
+        {
+          "lines": "5",
+          "text": "Intersection: keep values of a that b also has."
+        },
+        {
+          "lines": "6",
+          "text": "Difference: keep values of a that b does not have."
+        },
+        {
+          "lines": "8-10",
+          "text": "Print the three results."
+        }
+      ]
+    },
+    {
+      "id": "js2-t5-e4",
+      "title": "Count words with a Map",
+      "description": "Count how often each word appears.",
+      "code": "const text = \"the cat and the hat and the\";\nconst counts = new Map();\n\nfor (const word of text.split(\" \")) {\n  counts.set(word, (counts.get(word) || 0) + 1);\n}\n\nconsole.log(counts);\nfor (const [word, n] of counts) {\n  console.log(word, n);\n}",
+      "runnable": true,
+      "expectedOutput": "Map(4) { 'the' => 3, 'cat' => 1, 'and' => 2, 'hat' => 1 }\nthe 3\ncat 1\nand 2\nhat 1",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "A sentence to analyse."
+        },
+        {
+          "lines": "2",
+          "text": "An empty Map to hold the counts."
+        },
+        {
+          "lines": "4-6",
+          "text": "For each word, take its old count (or 0) and add 1."
+        },
+        {
+          "lines": "8",
+          "text": "The Map keeps the order of first appearance."
+        },
+        {
+          "lines": "9-11",
+          "text": "Loop over the pairs and print each word with its count."
+        }
+      ]
+    },
+    {
+      "id": "js2-t5-e5",
+      "title": "Convert between types",
+      "description": "Move between Maps, arrays and objects.",
+      "code": "const m = new Map([[\"a\", 1], [\"b\", 2]]);\nconsole.log(Array.from(m.keys()));\nconsole.log([...m.values()]);\nconst obj = Object.fromEntries(m);\nconsole.log(obj);\nconsole.log(new Map(Object.entries(obj)));",
+      "runnable": true,
+      "expectedOutput": "[ 'a', 'b' ]\n[ 1, 2 ]\n{ a: 1, b: 2 }\nMap(2) { 'a' => 1, 'b' => 2 }",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Build a Map from an array of pairs."
+        },
+        {
+          "lines": "2-3",
+          "text": "Get the keys or the values as arrays."
+        },
+        {
+          "lines": "4-5",
+          "text": "Object.fromEntries turns the Map into a plain object."
+        },
+        {
+          "lines": "6",
+          "text": "Object.entries and new Map turn the object back into a Map."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using square brackets on a Map",
+      "wrong": "const m = new Map();\nm[\"a\"] = 1;\nconsole.log(m.get(\"a\"));   // undefined\nconsole.log(m.size);        // 0",
+      "fix": "const m = new Map();\nm.set(\"a\", 1);\nconsole.log(m.get(\"a\"));   // 1\nconsole.log(m.size);        // 1",
+      "explanation": "Square brackets add a normal property to the Map object, not a pair inside the Map. Use set and get."
+    },
+    {
+      "title": "Calling push on a Set",
+      "wrong": "const s = new Set([1, 2]);\ns.push(3);   // TypeError",
+      "fix": "const s = new Set([1, 2]);\ns.add(3);",
+      "explanation": "A Set has no push and no index. You add values with add."
+    },
+    {
+      "title": "Expecting two equal objects to be one Set value",
+      "wrong": "const s = new Set([{ id: 1 }, { id: 1 }]);\nconsole.log(s.size);   // 2, not 1",
+      "fix": "const s = new Set([1, 1]);\nconsole.log(s.size);   // 1",
+      "explanation": "A Set compares objects by identity, not by their contents. Two separate objects are always different, even with the same properties. Numbers and strings are compared by value."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js2-t5-x1",
+      "title": "Unique letters",
+      "prompt": "Print how many different letters are in the word \"banana\", then print the unique letters as an array.",
+      "starterCode": "const word = \"banana\";\n// print the number of different letters, then the letters\n",
+      "expectedOutput": "3\n[ 'b', 'a', 'n' ]",
+      "hint": "Make a Set from the word (a string is a list of letters), then use size and the spread operator.",
+      "solution": "const word = \"banana\";\nconst letters = new Set(word);\nconsole.log(letters.size);\nconsole.log([...letters]);"
+    },
+    {
+      "id": "js2-t5-x2",
+      "title": "Count the votes",
+      "prompt": "The array `votes` holds names. Count each name with a Map and print the Map.",
+      "starterCode": "const votes = [\"red\", \"blue\", \"red\", \"green\", \"red\", \"blue\"];\nconst tally = new Map();\n// count the votes, then print tally\n",
+      "expectedOutput": "Map(3) { 'red' => 3, 'blue' => 2, 'green' => 1 }",
+      "hint": "Loop with for...of and use tally.set(vote, (tally.get(vote) || 0) + 1).",
+      "solution": "const votes = [\"red\", \"blue\", \"red\", \"green\", \"red\", \"blue\"];\nconst tally = new Map();\nfor (const vote of votes) {\n  tally.set(vote, (tally.get(vote) || 0) + 1);\n}\nconsole.log(tally);"
+    },
+    {
+      "id": "js2-t5-x3",
+      "title": "Shared friends",
+      "prompt": "Two Sets hold friends. Print a Set with only the names that are in both.",
+      "starterCode": "const mia = new Set([\"Ana\", \"Ben\", \"Cy\"]);\nconst leo = new Set([\"Ben\", \"Cy\", \"Di\"]);\n// print the names in both\n",
+      "expectedOutput": "Set(2) { 'Ben', 'Cy' }",
+      "hint": "Spread one Set into an array, filter it with the other Set's has, and wrap the result in new Set.",
+      "solution": "const mia = new Set([\"Ana\", \"Ben\", \"Cy\"]);\nconst leo = new Set([\"Ben\", \"Cy\", \"Di\"]);\nconsole.log(new Set([...mia].filter((name) => leo.has(name))));"
+    }
+  ],
+  "summaryPoints": [
+    "A Map stores key-value pairs. Use set, get, has, delete and size. Keys can be any type, and order is kept.",
+    "A Set stores unique values. Use add, has, delete and size. [...new Set(array)] removes duplicates.",
+    "Use an object for a fixed record with string names, and a Map for a lookup table that changes or has other key types.",
+    "Spread (...) and Array.from turn Maps and Sets into arrays. Object.entries, Object.fromEntries and new Map move between objects and Maps.",
+    "Count things with a Map: map.set(key, (map.get(key) || 0) + 1). WeakMap and WeakSet exist for special memory cases."
+  ],
+  "nextStep": "You can now organise data in the right collection. Next in Level 2, 'JSON and dates', you will turn data into text that programs can share, and work with dates.",
+  "quiz": [
+    {
+      "id": "js2-t5-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which collection keeps each value only once?",
+      "options": [
+        "Map",
+        "Set",
+        "Array",
+        "Object"
+      ],
+      "answer": 1,
+      "explanation": "A Set ignores a value that it already holds, so every value is unique."
+    },
+    {
+      "id": "js2-t5-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const s = new Set([1, 2, 2, 3]);\nconsole.log(s.size);",
+      "options": [
+        "3",
+        "4",
+        "2",
+        "1"
+      ],
+      "answer": 0,
+      "explanation": "The duplicate 2 is dropped, leaving 1, 2 and 3.",
+      "verified": true
+    },
+    {
+      "id": "js2-t5-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "const m = new Map();\nm.set(\"a\", 1);\nconsole.log(m.get(\"a\"), m.get(\"b\"));",
+      "options": [
+        "1 1",
+        "undefined undefined",
+        "a undefined",
+        "1 undefined"
+      ],
+      "answer": 3,
+      "explanation": "get returns the value for a key that exists and undefined for one that does not.",
+      "verified": true
+    },
+    {
+      "id": "js2-t5-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(new Set(\"hello\").size);",
+      "options": [
+        "5",
+        "3",
+        "4",
+        "1"
+      ],
+      "answer": 2,
+      "explanation": "A string is a list of letters. The unique letters are h, e, l and o.",
+      "verified": true
+    },
+    {
+      "id": "js2-t5-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const m = new Map();\nm.set(1, \"num\");\nm.set(\"1\", \"str\");\nconsole.log(m.size, m.get(1));",
+      "options": [
+        "1 num",
+        "2 num",
+        "2 str",
+        "1 str"
+      ],
+      "answer": 1,
+      "explanation": "A Map keeps the number 1 and the string \"1\" as different keys, so size is 2.",
+      "verified": true
+    },
+    {
+      "id": "js2-t5-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log([...new Set([5, 5, 6])]);",
+      "options": [
+        "[ 5, 6 ]",
+        "[ 5, 5, 6 ]",
+        "Set(2) { 5, 6 }",
+        "[ 6, 5 ]"
+      ],
+      "answer": 0,
+      "explanation": "The Set removes the repeated 5, and the spread turns it back into an array.",
+      "verified": true
+    },
+    {
+      "id": "js2-t5-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const m = new Map();\nm.set(\"x\", 1);\nm.set(\"x\", 2);\nconsole.log(m);",
+      "options": [
+        "Map(2) { 'x' => 1, 'x' => 2 }",
+        "Map(1) { 'x' => 1 }",
+        "Map(0) {}",
+        "Map(1) { 'x' => 2 }"
+      ],
+      "answer": 3,
+      "explanation": "Setting an existing key replaces its value, so there is still one pair.",
+      "verified": true
+    },
+    {
+      "id": "js2-t5-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "const m = new Map([[\"a\", 1], [\"b\", 2]]);\nconsole.log([...m.keys()]);",
+      "options": [
+        "[ 1, 2 ]",
+        "[ [ 'a', 1 ], [ 'b', 2 ] ]",
+        "[ 'a', 'b' ]",
+        "Map(2) { 'a' => 1, 'b' => 2 }"
+      ],
+      "answer": 2,
+      "explanation": "keys() gives the keys in insertion order, and the spread makes an array of them.",
+      "verified": true
+    },
+    {
+      "id": "js2-t5-q9",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const o = {};\no[1] = \"a\";\no[\"1\"] = \"b\";\nconsole.log(Object.keys(o).length);",
+      "options": [
+        "2",
+        "1",
+        "0",
+        "undefined"
+      ],
+      "answer": 1,
+      "explanation": "An object turns the key 1 into the string \"1\", so both assignments use the same key.",
+      "verified": true
+    },
+    {
+      "id": "js2-t5-q10",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const a = new Set([1, 2, 3]);\nconst b = new Set([2, 3, 4]);\nconsole.log([...a].filter((x) => !b.has(x)));",
+      "options": [
+        "[ 1 ]",
+        "[ 4 ]",
+        "[ 2, 3 ]",
+        "[ 1, 4 ]"
+      ],
+      "answer": 0,
+      "explanation": "Only 1 is in the first Set but not in the second Set.",
+      "verified": true
+    },
+    {
+      "id": "js2-t5-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(new Set([{ a: 1 }, { a: 1 }]).size);",
+      "options": [
+        "1",
+        "0",
+        "undefined",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "The two objects are separate, and a Set compares objects by identity, so both stay.",
+      "verified": true
+    },
+    {
+      "id": "js2-t5-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "const m = new Map([[\"a\", 1]]);\nm.delete(\"a\");\nconsole.log(m.delete(\"a\"), m.size);",
+      "options": [
+        "true 0",
+        "false 1",
+        "false 0",
+        "true 1"
+      ],
+      "answer": 2,
+      "explanation": "The first delete removes the pair. The second finds nothing, so it returns false and size is 0.",
+      "verified": true
+    },
+    {
+      "id": "js2-t5-q13",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "When is a Map a better choice than a plain object?",
+      "options": [
+        "When you have a fixed record like a user",
+        "When keys are not strings or change often",
+        "When you need a list in numbered order",
+        "When you need each value only once"
+      ],
+      "answer": 1,
+      "explanation": "A Map accepts keys of any type and is built for adding and removing pairs. A fixed record fits an object better."
+    },
+    {
+      "id": "js2-t5-q14",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "The loop below runs over \"a b a\". What is counts.get(\"a\") at the end?",
+      "code": "const counts = new Map();\nfor (const w of \"a b a\".split(\" \")) {\n  counts.set(w, (counts.get(w) || 0) + 1);\n}",
+      "options": [
+        "2",
+        "1",
+        "3",
+        "undefined"
+      ],
+      "answer": 0,
+      "explanation": "The first \"a\" stores 1. The second \"a\" reads 1 and stores 2."
+    },
+    {
+      "id": "js2-t5-q15",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this print undefined?",
+      "code": "const m = new Map();\nm[\"a\"] = 1;\nconsole.log(m.get(\"a\"));",
+      "options": [
+        "Maps cannot hold numbers",
+        "get needs two arguments",
+        "The Map must be declared with let",
+        "Square brackets do not add a pair to a Map"
+      ],
+      "answer": 3,
+      "explanation": "m[\"a\"] makes an ordinary property. Use m.set(\"a\", 1) so that get can find it."
+    },
+    {
+      "id": "js2-t5-q16",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code crashes. What is the fix?",
+      "code": "const s = new Set([1, 2]);\ns.push(3);",
+      "options": [
+        "Use s.append(3)",
+        "Declare s with let",
+        "Use s.add(3) instead of push",
+        "Write s[2] = 3"
+      ],
+      "answer": 2,
+      "explanation": "A Set has no push method. add is the way to put a value in."
+    },
+    {
+      "id": "js2-t5-q17",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "How do you remove the duplicates from an array called list?",
+      "options": [
+        "list.unique()",
+        "[...new Set(list)]",
+        "new Map(list)",
+        "list.filter(Set)"
+      ],
+      "answer": 1,
+      "explanation": "A Set keeps each value once, and the spread turns it back into an array."
+    },
+    {
+      "id": "js2-t5-q18",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What is special about a WeakMap?",
+      "options": [
+        "Its keys must be objects and can be cleaned up from memory",
+        "It can only hold numbers",
+        "It is faster than a Map for loops",
+        "It keeps pairs in sorted order"
+      ],
+      "answer": 0,
+      "explanation": "A WeakMap does not stop its object keys from being garbage collected. You cannot loop over it or read its size."
+    },
+    {
+      "id": "js2-t5-q19",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(new Set([NaN, NaN]).size, new Map([[NaN, 1]]).get(NaN));",
+      "options": [
+        "2 1",
+        "1 undefined",
+        "2 undefined",
+        "1 1"
+      ],
+      "answer": 3,
+      "explanation": "A Set and a Map both treat NaN as equal to NaN, unlike ===.",
+      "verified": true
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Map",
+      "definition": "A collection of key-value pairs where keys can be any type and order is kept.",
+      "example": "new Map([[\"a\", 1]])",
+      "category": "Collections"
+    },
+    {
+      "term": "Set",
+      "definition": "A collection of unique values that keeps insertion order.",
+      "example": "new Set([1, 1, 2])",
+      "category": "Collections"
+    },
+    {
+      "term": "key",
+      "definition": "The label you use to look up a value in an object or Map.",
+      "example": "map.get(\"apples\")",
+      "category": "Data access"
+    },
+    {
+      "term": "value",
+      "definition": "The data stored under a key.",
+      "example": "map.set(\"a\", 5)",
+      "category": "Data access"
+    },
+    {
+      "term": "size",
+      "definition": "A property that tells how many pairs or values a Map or Set holds.",
+      "example": "set.size",
+      "category": "Collections"
+    },
+    {
+      "term": "insertion order",
+      "definition": "The order in which items were added, which Maps and Sets keep when you loop.",
+      "example": "for (const x of set) {}",
+      "category": "Collections"
+    },
+    {
+      "term": "duplicate",
+      "definition": "A value that appears more than once. A Set removes duplicates.",
+      "example": "[...new Set([1, 1])]",
+      "category": "Collections"
+    },
+    {
+      "term": "union",
+      "definition": "All values that are in either of two Sets.",
+      "example": "new Set([...a, ...b])",
+      "category": "Collections"
+    },
+    {
+      "term": "intersection",
+      "definition": "Only the values that are in both Sets.",
+      "example": "[...a].filter((x) => b.has(x))",
+      "category": "Collections"
+    },
+    {
+      "term": "difference",
+      "definition": "Values that are in one Set but not in the other.",
+      "example": "[...a].filter((x) => !b.has(x))",
+      "category": "Collections"
+    },
+    {
+      "term": "WeakMap",
+      "definition": "A Map-like collection whose keys are objects that may be removed from memory when nothing else uses them.",
+      "example": "new WeakMap()",
+      "category": "Collections"
+    },
+    {
+      "term": "iterable",
+      "definition": "Anything you can loop over with for...of, such as arrays, strings, Maps and Sets.",
+      "example": "for (const x of \"abc\") {}",
+      "category": "Types"
+    },
+    {
+      "term": "Object.entries",
+      "definition": "A function that turns an object into an array of [key, value] pairs.",
+      "example": "Object.entries({ a: 1 })",
+      "category": "Data access"
+    }
+  ]
+}

@@ -1,0 +1,851 @@
+{
+  "id": "py2-t3",
+  "language": "python",
+  "level": 2,
+  "order": 3,
+  "title": "Dictionaries",
+  "summary": "Store data as key and value pairs, look things up by name, and use dictionaries to count and group.",
+  "minutes": 30,
+  "objectives": [
+    "Explain what keys and values are.",
+    "Create a dictionary and read values with [] and .get().",
+    "Explain a KeyError and avoid it.",
+    "Add, update and delete pairs.",
+    "Check for a key with in and loop with items().",
+    "Count things and group items with a dictionary."
+  ],
+  "intro": [
+    "Lists are great when order matters, but sometimes you want to look something up by name. What is Mia's age? What is the price of tea? A dictionary is built for exactly that.",
+    "Dictionaries are one of the most useful tools in Python. Counting, grouping, storing settings and describing real things like a pupil or a product all use them."
+  ],
+  "sections": [
+    {
+      "heading": "Key and value: the idea",
+      "body": [
+        {
+          "type": "p",
+          "text": "A list finds items by position: the first, the second, the third. Often that is awkward. If you store phone numbers, you want to ask for \"Mia\", not for \"item number 4\"."
+        },
+        {
+          "type": "p",
+          "text": "A **dictionary** (dict) stores **key and value pairs**. The key is the label you look things up by, and the value is the data stored under that label. Think of a real dictionary: the word is the key and the meaning is the value."
+        },
+        {
+          "type": "p",
+          "text": "Dictionaries are written with curly brackets. Each pair is `key: value`, and pairs are separated by commas."
+        },
+        {
+          "type": "code",
+          "code": "ages = {\"Mia\": 12, \"Sam\": 10, \"Zoe\": 11}\nprint(ages)\nprint(len(ages))",
+          "caption": "Output:\n{'Mia': 12, 'Sam': 10, 'Zoe': 11}\n3"
+        },
+        {
+          "type": "p",
+          "text": "Keys must be unique. If you use the same key twice, the later value wins. Keys also have to be a type that cannot change, such as a string, a number or a tuple. A list cannot be a key."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Python keeps dictionary pairs in the order you added them, so printing a dict gives a predictable result."
+        }
+      ]
+    },
+    {
+      "heading": "Creating a dictionary",
+      "body": [
+        {
+          "type": "p",
+          "text": "You can start with an empty dictionary and fill it later, or write the pairs straight away."
+        },
+        {
+          "type": "code",
+          "code": "empty = {}\nalso_empty = dict()\ncolours = {\"sky\": \"blue\", \"grass\": \"green\"}\nprint(empty, also_empty)\nprint(colours)",
+          "caption": "Output:\n{} {}\n{'sky': 'blue', 'grass': 'green'}"
+        },
+        {
+          "type": "p",
+          "text": "Values can be any type: numbers, strings, lists, even other dictionaries. Keys are most often strings."
+        },
+        {
+          "type": "code",
+          "code": "pupil = {\"name\": \"Mia\", \"age\": 12, \"marks\": [7, 9, 8]}\nprint(pupil)"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`{}` makes an empty dictionary, not an empty set. To make an empty set you write `set()`."
+        }
+      ]
+    },
+    {
+      "heading": "Reading values, KeyError and .get()",
+      "body": [
+        {
+          "type": "p",
+          "text": "To read a value, put its key in square brackets. This looks like list indexing, but you give a key instead of a position."
+        },
+        {
+          "type": "code",
+          "code": "ages = {\"Mia\": 12, \"Sam\": 10}\nprint(ages[\"Mia\"])   # 12\nprint(ages[\"Sam\"])   # 10"
+        },
+        {
+          "type": "p",
+          "text": "If the key is not in the dictionary, Python raises a **KeyError** and the program stops."
+        },
+        {
+          "type": "code",
+          "code": "ages = {\"Mia\": 12}\nprint(ages[\"Leo\"])   # KeyError: 'Leo'"
+        },
+        {
+          "type": "p",
+          "text": "The method `.get()` is the gentle alternative. It returns `None` for a missing key, or a default value that you choose."
+        },
+        {
+          "type": "code",
+          "code": "ages = {\"Mia\": 12}\nprint(ages.get(\"Mia\"))        # 12\nprint(ages.get(\"Leo\"))        # None\nprint(ages.get(\"Leo\", 0))     # 0"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use `[]` when the key must exist and a missing key would be a bug. Use `.get()` when a missing key is normal."
+        }
+      ]
+    },
+    {
+      "heading": "Adding, updating and deleting",
+      "body": [
+        {
+          "type": "p",
+          "text": "Assigning to a key does two jobs. If the key is new, it adds a pair. If the key exists, it replaces the value."
+        },
+        {
+          "type": "code",
+          "code": "stock = {\"apples\": 5}\nstock[\"pears\"] = 3     # add\nstock[\"apples\"] = 8     # update\nprint(stock)",
+          "caption": "Output:\n{'apples': 8, 'pears': 3}"
+        },
+        {
+          "type": "p",
+          "text": "To remove a pair use `del`, or `.pop(key)` which also hands you the removed value."
+        },
+        {
+          "type": "code",
+          "code": "stock = {\"apples\": 8, \"pears\": 3, \"plums\": 1}\ndel stock[\"plums\"]\nremoved = stock.pop(\"pears\")\nprint(removed)   # 3\nprint(stock)     # {'apples': 8}"
+        },
+        {
+          "type": "p",
+          "text": "`.update()` merges in several pairs at once, and `.clear()` empties the whole dictionary."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`del` and `.pop(key)` raise a KeyError if the key is missing. Check with `in` first, or give pop a default: `stock.pop(\"kiwi\", None)`."
+        }
+      ]
+    },
+    {
+      "heading": "Checking with in",
+      "body": [
+        {
+          "type": "p",
+          "text": "The word `in` checks whether a **key** exists. It gives `True` or `False` and never raises an error."
+        },
+        {
+          "type": "code",
+          "code": "ages = {\"Mia\": 12, \"Sam\": 10}\nprint(\"Mia\" in ages)       # True\nprint(\"Leo\" in ages)       # False\nprint(\"Leo\" not in ages)   # True\nprint(12 in ages)          # False, 12 is a value, not a key"
+        },
+        {
+          "type": "p",
+          "text": "A common pattern is to test first and then read."
+        },
+        {
+          "type": "code",
+          "code": "if \"Leo\" in ages:\n    print(ages[\"Leo\"])\nelse:\n    print(\"Leo is not here\")"
+        }
+      ]
+    },
+    {
+      "heading": "keys(), values() and items()",
+      "body": [
+        {
+          "type": "p",
+          "text": "Three methods let you look at the parts of a dictionary. They return view objects, which you can loop over or turn into a list with `list()`."
+        },
+        {
+          "type": "code",
+          "code": "ages = {\"Mia\": 12, \"Sam\": 10}\nprint(list(ages.keys()))     # ['Mia', 'Sam']\nprint(list(ages.values()))   # [12, 10]\nprint(list(ages.items()))    # [('Mia', 12), ('Sam', 10)]"
+        },
+        {
+          "type": "p",
+          "text": "`.items()` gives each pair as a tuple of `(key, value)`. You will use it all the time when looping."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "`sum(d.values())`, `max(d.values())` and `len(d)` are quick ways to summarise a dictionary."
+        }
+      ]
+    },
+    {
+      "heading": "Looping over a dictionary",
+      "body": [
+        {
+          "type": "p",
+          "text": "A plain `for` loop goes through the **keys**. To get keys and values together, loop over `.items()` and unpack each pair into two names."
+        },
+        {
+          "type": "code",
+          "code": "ages = {\"Mia\": 12, \"Sam\": 10}\n\nfor name in ages:\n    print(name)\n\nfor name, age in ages.items():\n    print(name, \"is\", age)",
+          "caption": "Output:\nMia\nSam\nMia is 12\nSam is 10"
+        },
+        {
+          "type": "p",
+          "text": "Do not add or delete keys while looping over the same dictionary. Python will complain. Build a new dictionary instead, or loop over `list(d)`."
+        }
+      ]
+    },
+    {
+      "heading": "Counting words",
+      "body": [
+        {
+          "type": "p",
+          "text": "Counting is the classic dictionary job. The key is the thing you count and the value is how many times you have seen it."
+        },
+        {
+          "type": "code",
+          "code": "words = [\"red\", \"blue\", \"red\", \"green\", \"blue\", \"red\"]\ncounts = {}\nfor word in words:\n    counts[word] = counts.get(word, 0) + 1\nprint(counts)",
+          "caption": "Output:\n{'red': 3, 'blue': 2, 'green': 1}"
+        },
+        {
+          "type": "p",
+          "text": "The trick is `counts.get(word, 0)`. For a new word it gives 0, so adding 1 starts the count. For a known word it gives the current count, and we add 1 to it."
+        }
+      ]
+    },
+    {
+      "heading": "Dictionaries of lists",
+      "body": [
+        {
+          "type": "p",
+          "text": "A value can itself be a list. This is handy for grouping things, such as every mark a pupil has received."
+        },
+        {
+          "type": "code",
+          "code": "marks = {\"Mia\": [7, 9], \"Sam\": [6]}\nmarks[\"Sam\"].append(8)\nmarks[\"Leo\"] = [10]\nprint(marks)\nprint(sum(marks[\"Mia\"]) / len(marks[\"Mia\"]))",
+          "caption": "Output:\n{'Mia': [7, 9], 'Sam': [6, 8], 'Leo': [10]}\n8.0"
+        },
+        {
+          "type": "p",
+          "text": "Reading `marks[\"Sam\"]` gives you the list, so you can use any list method on it. Note the two steps when adding to a group that might not exist yet: create the list first, then append."
+        },
+        {
+          "type": "code",
+          "code": "groups = {}\nfor word in [\"apple\", \"avocado\", \"banana\"]:\n    letter = word[0]\n    if letter not in groups:\n        groups[letter] = []\n    groups[letter].append(word)\nprint(groups)   # {'a': ['apple', 'avocado'], 'b': ['banana']}"
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py2-t3-e1",
+      "title": "Making and reading a dictionary",
+      "description": "Create a dictionary, read, add, update and delete.",
+      "code": "capitals = {\"France\": \"Paris\", \"Italy\": \"Rome\"}\nprint(capitals[\"France\"])\ncapitals[\"Spain\"] = \"Madrid\"\ncapitals[\"Italy\"] = \"Roma\"\ndel capitals[\"France\"]\nprint(capitals)\nprint(len(capitals))",
+      "runnable": true,
+      "expectedOutput": "Paris\n{'Italy': 'Roma', 'Spain': 'Madrid'}\n2",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Two key and value pairs."
+        },
+        {
+          "lines": "2",
+          "text": "Square brackets with a key read the value."
+        },
+        {
+          "lines": "3",
+          "text": "A new key adds a pair."
+        },
+        {
+          "lines": "4",
+          "text": "An existing key replaces the value."
+        },
+        {
+          "lines": "5",
+          "text": "`del` removes the pair."
+        },
+        {
+          "lines": "6-7",
+          "text": "The dictionary now has two pairs."
+        }
+      ]
+    },
+    {
+      "id": "py2-t3-e2",
+      "title": "Safe lookups",
+      "description": "Use .get() and in so missing keys do not crash.",
+      "code": "prices = {\"tea\": 2, \"cake\": 4}\nprint(prices.get(\"tea\"))\nprint(prices.get(\"milk\"))\nprint(prices.get(\"milk\", 0))\nfor item in [\"cake\", \"pie\"]:\n    if item in prices:\n        print(item, \"costs\", prices[item])\n    else:\n        print(item, \"is not on the menu\")",
+      "runnable": true,
+      "expectedOutput": "2\nNone\n0\ncake costs 4\npie is not on the menu",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "The key exists, so we get its value."
+        },
+        {
+          "lines": "3",
+          "text": "A missing key gives None."
+        },
+        {
+          "lines": "4",
+          "text": "A missing key with a default gives that default."
+        },
+        {
+          "lines": "5-9",
+          "text": "Checking with `in` first avoids a KeyError."
+        }
+      ]
+    },
+    {
+      "id": "py2-t3-e3",
+      "title": "Looping with items()",
+      "description": "Go through keys and values together.",
+      "code": "scores = {\"Mia\": 8, \"Sam\": 6, \"Zoe\": 9}\nfor name, score in scores.items():\n    print(name, \"scored\", score)\nprint(\"Total:\", sum(scores.values()))\nprint(\"Best:\", max(scores.values()))\nprint(\"Names:\", list(scores.keys()))",
+      "runnable": true,
+      "expectedOutput": "Mia scored 8\nSam scored 6\nZoe scored 9\nTotal: 23\nBest: 9\nNames: ['Mia', 'Sam', 'Zoe']",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "Each pair is unpacked into `name` and `score`."
+        },
+        {
+          "lines": "4",
+          "text": "`values()` lets us add up the scores."
+        },
+        {
+          "lines": "5",
+          "text": "`max` finds the highest value."
+        },
+        {
+          "lines": "6",
+          "text": "`keys()` turned into a list."
+        }
+      ]
+    },
+    {
+      "id": "py2-t3-e4",
+      "title": "Counting words",
+      "description": "Count how often each word appears in a sentence typed by the user.",
+      "code": "text = input()\ncounts = {}\nfor word in text.split():\n    word = word.lower()\n    counts[word] = counts.get(word, 0) + 1\nfor word, n in counts.items():\n    print(word, n)",
+      "runnable": true,
+      "expectedOutput": "the 3\ncat 1\nand 2\ndog 1\nbird 1",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The user types a sentence."
+        },
+        {
+          "lines": "3",
+          "text": "`split()` cuts it into words."
+        },
+        {
+          "lines": "4",
+          "text": "Lowercase so The and the match."
+        },
+        {
+          "lines": "5",
+          "text": "Add one to the count, starting from 0."
+        },
+        {
+          "lines": "6-7",
+          "text": "Print every word with its count."
+        }
+      ],
+      "stdin": "the cat and The dog and the bird\n"
+    },
+    {
+      "id": "py2-t3-e5",
+      "title": "A dictionary of lists",
+      "description": "Group words by their first letter.",
+      "code": "words = [\"apple\", \"banana\", \"avocado\", \"blueberry\", \"cherry\"]\ngroups = {}\nfor word in words:\n    letter = word[0]\n    if letter not in groups:\n        groups[letter] = []\n    groups[letter].append(word)\nfor letter, group in groups.items():\n    print(letter, group)",
+      "runnable": true,
+      "expectedOutput": "a ['apple', 'avocado']\nb ['banana', 'blueberry']\nc ['cherry']",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "Start with an empty dictionary."
+        },
+        {
+          "lines": "4",
+          "text": "The first letter is the key."
+        },
+        {
+          "lines": "5-6",
+          "text": "Create an empty list the first time a letter appears."
+        },
+        {
+          "lines": "7",
+          "text": "Add the word to its group."
+        },
+        {
+          "lines": "8-9",
+          "text": "Print each group."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Reading a key that does not exist",
+      "wrong": "ages = {\"Mia\": 12}\nprint(ages[\"Leo\"])   # KeyError: 'Leo'",
+      "fix": "ages = {\"Mia\": 12}\nprint(ages.get(\"Leo\", \"unknown\"))   # unknown",
+      "explanation": "Square brackets raise a KeyError for a missing key. Use .get() or check with `in` first."
+    },
+    {
+      "title": "Using in to look for a value",
+      "wrong": "ages = {\"Mia\": 12}\nprint(12 in ages)   # False",
+      "fix": "ages = {\"Mia\": 12}\nprint(12 in ages.values())   # True",
+      "explanation": "`in` checks keys only. To search the values, use `.values()`."
+    },
+    {
+      "title": "Using a list as a key",
+      "wrong": "d = {}\nd[[1, 2]] = \"pair\"   # TypeError: unhashable type: 'list'",
+      "fix": "d = {}\nd[(1, 2)] = \"pair\"   # a tuple works",
+      "explanation": "Keys must be unchangeable. Use a string, a number or a tuple, never a list."
+    },
+    {
+      "title": "Changing the dictionary while looping",
+      "wrong": "d = {\"a\": 1, \"b\": 2}\nfor key in d:\n    del d[key]   # RuntimeError",
+      "fix": "d = {\"a\": 1, \"b\": 2}\nfor key in list(d):\n    del d[key]",
+      "explanation": "The dictionary cannot change size during a loop. Loop over a copy of the keys with list(d)."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py2-t3-x1",
+      "title": "Phone book",
+      "prompt": "Create a dictionary `phone` with \"Mia\" -> \"555-1234\" and \"Sam\" -> \"555-9876\". Print Sam's number.",
+      "starterCode": "phone = {}\n# fill it, then print Sam's number\n",
+      "expectedOutput": "555-9876",
+      "hint": "Put the pairs inside the curly brackets, then print phone[\"Sam\"].",
+      "solution": "phone = {\"Mia\": \"555-1234\", \"Sam\": \"555-9876\"}\nprint(phone[\"Sam\"])"
+    },
+    {
+      "id": "py2-t3-x2",
+      "title": "Safe lookup",
+      "prompt": "The dictionary `stock` is given. Print the stock of \"pears\", using 0 if there is none.",
+      "starterCode": "stock = {\"apples\": 5, \"plums\": 2}\n# print the pears\n",
+      "expectedOutput": "0",
+      "hint": "Use stock.get(\"pears\", 0).",
+      "solution": "stock = {\"apples\": 5, \"plums\": 2}\nprint(stock.get(\"pears\", 0))"
+    },
+    {
+      "id": "py2-t3-x3",
+      "title": "Letter counter",
+      "prompt": "Count how many times each letter appears in the word typed by the user, and print the dictionary. For `banana` the result is `{'b': 1, 'a': 3, 'n': 2}`.",
+      "starterCode": "word = input()\ncounts = {}\n# count the letters and print counts\n",
+      "expectedOutput": "{'b': 1, 'a': 3, 'n': 2}",
+      "hint": "Loop over the letters and use counts[letter] = counts.get(letter, 0) + 1.",
+      "solution": "word = input()\ncounts = {}\nfor letter in word:\n    counts[letter] = counts.get(letter, 0) + 1\nprint(counts)",
+      "stdin": "banana\n"
+    },
+    {
+      "id": "py2-t3-x4",
+      "title": "Total of the prices",
+      "prompt": "Print each item and its price as `tea: 2`, then print `Total: 11` using the sum of the values.",
+      "starterCode": "prices = {\"tea\": 2, \"cake\": 4, \"juice\": 5}\n# loop, then print the total\n",
+      "expectedOutput": "tea: 2\ncake: 4\njuice: 5\nTotal: 11",
+      "hint": "Loop over prices.items() and finish with sum(prices.values()).",
+      "solution": "prices = {\"tea\": 2, \"cake\": 4, \"juice\": 5}\nfor item, price in prices.items():\n    print(f\"{item}: {price}\")\nprint(\"Total:\", sum(prices.values()))"
+    }
+  ],
+  "summaryPoints": [
+    "A dictionary stores key and value pairs in curly brackets: {\"Mia\": 12}.",
+    "Read with d[key]; a missing key raises KeyError, while d.get(key, default) does not.",
+    "Assign to a key to add or update; use del or .pop() to remove.",
+    "`in` checks keys, and keys(), values() and items() show the parts.",
+    "A for loop gives keys; loop over items() for keys and values together.",
+    "Counting uses counts.get(word, 0) + 1, and a value can be a list for grouping."
+  ],
+  "nextStep": "You can now store and look up data by name. In the next lesson you will learn comprehensions, a short way to build new lists, dictionaries and sets from existing ones.",
+  "quiz": [
+    {
+      "id": "py2-t3-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does a dictionary store?",
+      "options": [
+        "Key and value pairs",
+        "Only numbers in order",
+        "Only text",
+        "Items found by their position"
+      ],
+      "answer": 0,
+      "explanation": "A dictionary links each key to a value."
+    },
+    {
+      "id": "py2-t3-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which brackets are used to write a dictionary?",
+      "options": [
+        "Round brackets ()",
+        "Square brackets []",
+        "Curly brackets {}",
+        "Angle brackets <>"
+      ],
+      "answer": 2,
+      "explanation": "Dictionaries use curly brackets with key: value pairs."
+    },
+    {
+      "id": "py2-t3-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "ages = {\"Mia\": 12, \"Sam\": 10}\nprint(ages[\"Mia\"])",
+      "options": [
+        "Mia",
+        "12",
+        "10",
+        "KeyError"
+      ],
+      "answer": 1,
+      "explanation": "The key \"Mia\" holds the value 12.",
+      "verified": true
+    },
+    {
+      "id": "py2-t3-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "d = {\"a\": 1, \"b\": 2, \"c\": 3}\nprint(len(d))",
+      "options": [
+        "2",
+        "6",
+        "1",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "len counts the pairs, and there are three.",
+      "verified": true
+    },
+    {
+      "id": "py2-t3-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "ages = {\"Mia\": 12}\nprint(ages.get(\"Leo\"))",
+      "options": [
+        "None",
+        "0",
+        "KeyError",
+        "Leo"
+      ],
+      "answer": 0,
+      "explanation": ".get returns None when the key is missing.",
+      "verified": true
+    },
+    {
+      "id": "py2-t3-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "ages = {\"Mia\": 12}\nprint(ages.get(\"Leo\", 0))",
+      "options": [
+        "None",
+        "KeyError",
+        "0",
+        "Leo"
+      ],
+      "answer": 2,
+      "explanation": "The second argument of .get is the default.",
+      "verified": true
+    },
+    {
+      "id": "py2-t3-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "d = {\"a\": 1, \"b\": 2}\nd[\"a\"] = 5\nprint(d)",
+      "options": [
+        "{'a': 1, 'b': 2}",
+        "{'a': 5, 'b': 2}",
+        "{'a': 1, 'b': 2, 'a': 5}",
+        "{'a': 6, 'b': 2}"
+      ],
+      "answer": 1,
+      "explanation": "Assigning to an existing key replaces its value.",
+      "verified": true
+    },
+    {
+      "id": "py2-t3-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "d = {\"a\": 1}\nprint(\"a\" in d, 1 in d)",
+      "options": [
+        "False True",
+        "True True",
+        "False False",
+        "True False"
+      ],
+      "answer": 3,
+      "explanation": "in checks keys only, and 1 is a value, not a key.",
+      "verified": true
+    },
+    {
+      "id": "py2-t3-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "d = {\"a\": 1, \"b\": 3}\nx = d.pop(\"b\")\nprint(x, d)",
+      "options": [
+        "3 {'a': 1, 'b': 3}",
+        "None {'a': 1, 'b': 3}",
+        "3 {'a': 1}",
+        "{'a': 1} 3"
+      ],
+      "answer": 2,
+      "explanation": "pop removes the pair and returns its value, 3.",
+      "verified": true
+    },
+    {
+      "id": "py2-t3-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "d = {\"a\": 1, \"b\": 2}\nfor k, v in d.items():\n    print(f\"{k}={v}\")",
+      "options": [
+        "a=1\nb=2",
+        "a b",
+        "1 2",
+        "a=b"
+      ],
+      "answer": 0,
+      "explanation": "items gives each key and value, which the loop prints.",
+      "verified": true
+    },
+    {
+      "id": "py2-t3-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "d = {\"a\": 1, \"b\": 2, \"c\": 3}\nprint(sum(d.values()))",
+      "options": [
+        "3",
+        "6",
+        "2",
+        "[1, 2, 3]"
+      ],
+      "answer": 1,
+      "explanation": "sum adds up the values 1, 2 and 3.",
+      "verified": true
+    },
+    {
+      "id": "py2-t3-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "c = {}\nfor ch in \"xyx\":\n    c[ch] = c.get(ch, 0) + 1\nprint(c)",
+      "options": [
+        "{'x': 2, 'y': 1}",
+        "{'x': 1, 'y': 1}",
+        "{'x': 3}",
+        "{'y': 1, 'x': 2}"
+      ],
+      "answer": 0,
+      "explanation": "x appears twice and y once, in the order first seen.",
+      "verified": true
+    },
+    {
+      "id": "py2-t3-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this raise a KeyError?",
+      "code": "ages = {\"Mia\": 12}\nprint(ages[\"Leo\"])",
+      "options": [
+        "Dictionaries cannot be printed",
+        "The key \"Leo\" is not in the dictionary",
+        "Ages must be strings",
+        "Square brackets are not allowed"
+      ],
+      "answer": 1,
+      "explanation": "Reading a missing key with [] raises KeyError. Use .get() or check with in."
+    },
+    {
+      "id": "py2-t3-q14",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this fail?",
+      "code": "d = {}\nd[[1, 2]] = \"pair\"",
+      "options": [
+        "Dictionaries need three keys",
+        "The value is a string",
+        "A list cannot be a dictionary key",
+        "d must start with a capital"
+      ],
+      "answer": 2,
+      "explanation": "Keys must be unchangeable. Use a tuple instead."
+    },
+    {
+      "id": "py2-t3-q15",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "Why does this print False when 12 is clearly in the dictionary?",
+      "code": "ages = {\"Mia\": 12}\nprint(12 in ages)",
+      "options": [
+        "in checks keys, and 12 is a value",
+        "12 is too large",
+        "The dictionary is empty",
+        "print changes the answer"
+      ],
+      "answer": 0,
+      "explanation": "Use 12 in ages.values() to search the values."
+    },
+    {
+      "id": "py2-t3-q16",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "After this code, what is stock[\"apples\"]?",
+      "code": "stock = {\"apples\": 5}\nstock[\"pears\"] = 3\nstock[\"apples\"] = 8",
+      "options": [
+        "5",
+        "8",
+        "3",
+        "KeyError"
+      ],
+      "answer": 1,
+      "explanation": "Assigning to an existing key replaces the old value."
+    },
+    {
+      "id": "py2-t3-q17",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "How many pairs does d hold at the end?",
+      "code": "d = {}\nd[\"a\"] = 1\nd[\"b\"] = 2\nd[\"a\"] = 3",
+      "options": [
+        "1",
+        "3",
+        "2",
+        "4"
+      ],
+      "answer": 2,
+      "explanation": "Key a is added, key b is added, a is overwritten, so two pairs remain."
+    },
+    {
+      "id": "py2-t3-q18",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which line adds a pair for \"Leo\" with the value 9 to scores?",
+      "options": [
+        "scores.add(\"Leo\", 9)",
+        "scores(\"Leo\") = 9",
+        "scores.append(\"Leo\", 9)",
+        "scores[\"Leo\"] = 9"
+      ],
+      "answer": 3,
+      "explanation": "Assign to a new key with square brackets."
+    },
+    {
+      "id": "py2-t3-q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which expression safely reads the pears from stock, giving 0 if there are none?",
+      "options": [
+        "stock.get(\"pears\", 0)",
+        "stock[\"pears\", 0]",
+        "stock.read(\"pears\")",
+        "get(stock, \"pears\")"
+      ],
+      "answer": 0,
+      "explanation": ".get with a default never raises KeyError."
+    },
+    {
+      "id": "py2-t3-q20",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "What does a plain for loop over a dictionary give you?",
+      "options": [
+        "The values",
+        "The keys",
+        "The pairs",
+        "The positions"
+      ],
+      "answer": 1,
+      "explanation": "Loop over .items() for pairs or .values() for values."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "dictionary",
+      "definition": "A collection of key and value pairs, written with curly brackets.",
+      "example": "{\"Mia\": 12}",
+      "category": "Collections"
+    },
+    {
+      "term": "key",
+      "definition": "The label used to look up a value in a dictionary. Keys are unique.",
+      "example": "ages[\"Mia\"]",
+      "category": "Collections"
+    },
+    {
+      "term": "value",
+      "definition": "The data stored under a key in a dictionary.",
+      "example": "12 in {\"Mia\": 12}",
+      "category": "Collections"
+    },
+    {
+      "term": "key-value pair",
+      "definition": "One key together with its value.",
+      "example": "\"Mia\": 12",
+      "category": "Collections"
+    },
+    {
+      "term": "KeyError",
+      "definition": "The error raised when you read a key that is not in the dictionary.",
+      "example": "{}[\"x\"]",
+      "category": "Collections"
+    },
+    {
+      "term": ".get()",
+      "definition": "Reads a key and returns None or a chosen default when it is missing.",
+      "example": "ages.get(\"Leo\", 0)",
+      "category": "Collections"
+    },
+    {
+      "term": ".items()",
+      "definition": "Gives the key and value pairs, ready for looping.",
+      "example": "for k, v in d.items():",
+      "category": "Collections"
+    },
+    {
+      "term": ".keys()",
+      "definition": "Gives all the keys of a dictionary.",
+      "example": "list(d.keys())",
+      "category": "Collections"
+    },
+    {
+      "term": ".values()",
+      "definition": "Gives all the values of a dictionary.",
+      "example": "sum(d.values())",
+      "category": "Collections"
+    },
+    {
+      "term": ".pop()",
+      "definition": "Removes a key and returns its value.",
+      "example": "d.pop(\"a\")",
+      "category": "Collections"
+    },
+    {
+      "term": "del",
+      "definition": "Removes a pair from a dictionary by key.",
+      "example": "del d[\"a\"]",
+      "category": "Collections"
+    },
+    {
+      "term": "hashable",
+      "definition": "A value that cannot change, so it is allowed as a key. Strings, numbers and tuples are hashable.",
+      "example": "(1, 2) can be a key",
+      "category": "Collections"
+    }
+  ]
+}

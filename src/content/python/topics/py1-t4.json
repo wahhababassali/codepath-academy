@@ -1,0 +1,819 @@
+{
+  "id": "py1-t4",
+  "language": "python",
+  "level": 1,
+  "order": 4,
+  "title": "Making decisions with if, elif and else",
+  "summary": "Ask yes or no questions with comparisons, combine them with and, or and not, and choose what to run with if, elif and else.",
+  "minutes": 25,
+  "objectives": [
+    "Explain booleans and use the comparison operators == != < > <= >=.",
+    "Combine conditions with and, or and not.",
+    "Write if, elif and else blocks with correct indentation.",
+    "Explain which values are truthy and falsy.",
+    "Use chained comparisons, nested ifs and the one-line ternary expression."
+  ],
+  "intro": [
+    "Until now your programs followed one path. Real programs choose: if the password is right, let you in, otherwise show an error.",
+    "In this lesson you will learn to ask questions in code and run different lines depending on the answer. This is called control flow, and it is what makes programs feel smart."
+  ],
+  "sections": [
+    {
+      "heading": "Booleans: True and False",
+      "body": [
+        {
+          "type": "p",
+          "text": "So far your programs ran every line from top to bottom. To make decisions, a program needs to ask yes or no questions. Python answers them with a **boolean**, a value that is either `True` or `False`."
+        },
+        {
+          "type": "code",
+          "code": "print(5 > 3)\nprint(5 < 3)\nprint(type(True))",
+          "caption": "Output:\nTrue\nFalse\n<class 'bool'>"
+        },
+        {
+          "type": "p",
+          "text": "Booleans are a type, just like `int` and `str`. You can store them in variables, for example `is_raining = False`. A question that gives a boolean is called a **condition**."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "`True` and `False` start with a capital letter and have no quotes. `\"True\"` in quotes is just text."
+        }
+      ]
+    },
+    {
+      "heading": "Comparison operators",
+      "body": [
+        {
+          "type": "p",
+          "text": "Comparison operators compare two values and give back a boolean."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Operator",
+            "Meaning",
+            "Example",
+            "Result"
+          ],
+          "rows": [
+            [
+              "`==`",
+              "Equal to",
+              "`4 == 4`",
+              "`True`"
+            ],
+            [
+              "`!=`",
+              "Not equal to",
+              "`4 != 4`",
+              "`False`"
+            ],
+            [
+              "`<`",
+              "Less than",
+              "`3 < 5`",
+              "`True`"
+            ],
+            [
+              "`>`",
+              "Greater than",
+              "`3 > 5`",
+              "`False`"
+            ],
+            [
+              "`<=`",
+              "Less than or equal",
+              "`5 <= 5`",
+              "`True`"
+            ],
+            [
+              "`>=`",
+              "Greater than or equal",
+              "`3 >= 5`",
+              "`False`"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`=` stores a value, `==` compares two values. Writing `if x = 5:` is an error. You almost always want `==` in a condition."
+        },
+        {
+          "type": "p",
+          "text": "Comparisons work on text too. `\"cat\" == \"cat\"` is `True`, but capitals matter, so `\"Cat\" == \"cat\"` is `False`."
+        }
+      ]
+    },
+    {
+      "heading": "Combining conditions: and, or, not",
+      "body": [
+        {
+          "type": "p",
+          "text": "Three **logical operators** build bigger conditions out of smaller ones."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`and` is `True` only when both sides are `True`.",
+            "`or` is `True` when at least one side is `True`.",
+            "`not` flips a boolean: `not True` is `False`."
+          ]
+        },
+        {
+          "type": "table",
+          "head": [
+            "A",
+            "B",
+            "A and B",
+            "A or B"
+          ],
+          "rows": [
+            [
+              "`True`",
+              "`True`",
+              "`True`",
+              "`True`"
+            ],
+            [
+              "`True`",
+              "`False`",
+              "`False`",
+              "`True`"
+            ],
+            [
+              "`False`",
+              "`True`",
+              "`False`",
+              "`True`"
+            ],
+            [
+              "`False`",
+              "`False`",
+              "`False`",
+              "`False`"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "age = 16\nhas_ticket = True\nprint(age >= 12 and has_ticket)   # True\nprint(age < 5 or age > 65)        # False\nprint(not has_ticket)             # False"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Use brackets when mixing `and` and `or`. `not` is worked out first, then `and`, then `or`."
+        }
+      ]
+    },
+    {
+      "heading": "The if statement and indentation",
+      "body": [
+        {
+          "type": "p",
+          "text": "An `if` statement runs some code only when a condition is `True`. The line ends with a colon, and the code that belongs to it is **indented** underneath."
+        },
+        {
+          "type": "code",
+          "code": "temperature = 30\nif temperature > 25:\n    print(\"It is hot!\")\nprint(\"Done\")",
+          "caption": "The last line is not indented, so it always runs."
+        },
+        {
+          "type": "p",
+          "text": "The indentation is not decoration. Python uses it to know which lines belong to the `if`. The standard is four spaces. All lines in the same **block** must be indented by the same amount."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Forgetting the colon gives a `SyntaxError`. Forgetting to indent gives an `IndentationError`."
+        }
+      ]
+    },
+    {
+      "heading": "Choosing between options: else and elif",
+      "body": [
+        {
+          "type": "p",
+          "text": "Add `else` to run code when the condition is `False`. Add `elif` (short for \"else if\") to check another condition."
+        },
+        {
+          "type": "code",
+          "code": "score = 72\nif score >= 90:\n    print(\"A\")\nelif score >= 70:\n    print(\"B\")\nelif score >= 50:\n    print(\"C\")\nelse:\n    print(\"Try again\")",
+          "caption": "Output:\nB"
+        },
+        {
+          "type": "p",
+          "text": "Python checks the conditions from the top. The **first** one that is `True` runs, and all the rest are skipped. That is why 72 gives `B` and not `C`, even though 72 is also at least 50."
+        },
+        {
+          "type": "p",
+          "text": "The `else` at the end is optional, and it has no condition. It catches everything that did not match above. Separate `if` statements, on the other hand, are each checked on their own."
+        }
+      ]
+    },
+    {
+      "heading": "Truthiness: values that count as True or False",
+      "body": [
+        {
+          "type": "p",
+          "text": "An `if` does not need a real boolean. Python treats every value as either **truthy** or **falsy**."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Falsy values: `0`, `0.0`, the empty string `\"\"`, and `False` itself.",
+            "Truthy values: almost everything else, such as `5`, `-1` and any text with characters in it."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "name = \"\"\nif name:\n    print(\"Hello,\", name)\nelse:\n    print(\"No name given\")",
+          "caption": "Output:\nNo name given"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "The text `\"0\"` and the text `\"False\"` are truthy, because they are not empty. Only an empty string is falsy."
+        }
+      ]
+    },
+    {
+      "heading": "Chained comparisons and nested ifs",
+      "body": [
+        {
+          "type": "p",
+          "text": "Python lets you chain comparisons the way you would write them in maths. `13 <= age <= 19` checks that `age` is between 13 and 19, both included. It is the same as `age >= 13 and age <= 19`, only neater."
+        },
+        {
+          "type": "code",
+          "code": "age = 15\nprint(13 <= age <= 19)   # True"
+        },
+        {
+          "type": "p",
+          "text": "You can also put an `if` inside another `if`. This is called **nesting**. The inner `if` only runs when the outer condition is `True`, and it is indented one level deeper."
+        },
+        {
+          "type": "code",
+          "code": "has_ticket = True\nage = 10\nif has_ticket:\n    if age < 12:\n        print(\"Child seat\")\n    else:\n        print(\"Normal seat\")\nelse:\n    print(\"Buy a ticket\")"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Deep nesting is hard to read. Often `and` can replace a nested `if`: `if has_ticket and age < 12:`."
+        }
+      ]
+    },
+    {
+      "heading": "The ternary expression",
+      "body": [
+        {
+          "type": "p",
+          "text": "When you only need to choose between two values, a one-line **ternary expression** is handy. Read it as \"value A if condition, otherwise value B\"."
+        },
+        {
+          "type": "code",
+          "code": "age = 20\nstatus = \"adult\" if age >= 18 else \"minor\"\nprint(status)   # adult"
+        },
+        {
+          "type": "p",
+          "text": "It is the same as a small `if` and `else` that assigns a variable. Use it only for short choices. If it gets long, a normal `if` is clearer."
+        },
+        {
+          "type": "note",
+          "kind": "version",
+          "text": "All of this works in Python 3.12 and later, and in older Python 3 versions too."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py1-t4-e1",
+      "title": "Comparisons give booleans",
+      "description": "Print the result of several comparisons.",
+      "code": "age = 15\nprint(age >= 13)\nprint(age == 15)\nprint(age != 15)\nprint(3 < age < 20)\nprint(not age > 20)",
+      "runnable": true,
+      "expectedOutput": "True\nTrue\nFalse\nTrue\nTrue",
+      "lineByLine": [
+        {
+          "lines": "2",
+          "text": "15 is at least 13."
+        },
+        {
+          "lines": "3-4",
+          "text": "`==` and `!=` are opposites."
+        },
+        {
+          "lines": "5",
+          "text": "A chained comparison: 15 is between 3 and 20."
+        },
+        {
+          "lines": "6",
+          "text": "`age > 20` is `False`, and `not` flips it."
+        }
+      ]
+    },
+    {
+      "id": "py1-t4-e2",
+      "title": "Grade checker with if, elif, else",
+      "description": "Read a score and print the matching grade.",
+      "code": "score = int(input(\"Score: \"))\nif score >= 90:\n    print(\"Grade A\")\nelif score >= 75:\n    print(\"Grade B\")\nelif score >= 50:\n    print(\"Grade C\")\nelse:\n    print(\"Try again\")",
+      "runnable": true,
+      "expectedOutput": "Score: Grade B",
+      "stdin": "82\n",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "`int()` turns the typed text into a number."
+        },
+        {
+          "lines": "2-3",
+          "text": "Checked first. 82 is not 90 or more, so it is skipped."
+        },
+        {
+          "lines": "4-5",
+          "text": "82 is at least 75, so Grade B prints."
+        },
+        {
+          "lines": "6-9",
+          "text": "The remaining branches are skipped."
+        }
+      ]
+    },
+    {
+      "id": "py1-t4-e3",
+      "title": "Using and, or, not",
+      "description": "Combine conditions for a ticket office.",
+      "code": "age = 16\nhas_ticket = True\nif age >= 12 and has_ticket:\n    print(\"Welcome in\")\nif age < 5 or age > 65:\n    print(\"Free entry\")\nelse:\n    print(\"Pay at the desk\")\nprint(not has_ticket)",
+      "runnable": true,
+      "expectedOutput": "Welcome in\nPay at the desk\nFalse",
+      "lineByLine": [
+        {
+          "lines": "3-4",
+          "text": "Both parts are `True`, so the message prints."
+        },
+        {
+          "lines": "5-8",
+          "text": "Neither part of the `or` is `True`, so the `else` runs."
+        },
+        {
+          "lines": "9",
+          "text": "`not` flips `True` into `False`."
+        }
+      ]
+    },
+    {
+      "id": "py1-t4-e4",
+      "title": "Nesting, ternary and truthiness",
+      "description": "Three small decisions in one program.",
+      "code": "temp = 25\nraining = False\nif temp > 20:\n    if raining:\n        print(\"Take an umbrella\")\n    else:\n        print(\"Enjoy the sun\")\nelse:\n    print(\"Wear a coat\")\nlabel = \"warm\" if temp > 20 else \"cold\"\nprint(label)\nname = \"\"\nif name:\n    print(\"Hello\", name)\nelse:\n    print(\"No name given\")",
+      "runnable": true,
+      "expectedOutput": "Enjoy the sun\nwarm\nNo name given",
+      "lineByLine": [
+        {
+          "lines": "3-8",
+          "text": "The outer `if` is `True`, then the inner `if` is `False`, so the inner `else` runs."
+        },
+        {
+          "lines": "10-11",
+          "text": "The ternary expression picks `\"warm\"`."
+        },
+        {
+          "lines": "12-16",
+          "text": "An empty string is falsy, so the `else` branch runs."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using = instead of ==",
+      "wrong": "x = 5\nif x = 5:\n    print(\"five\")",
+      "fix": "x = 5\nif x == 5:\n    print(\"five\")",
+      "explanation": "A single = stores a value. Use == to compare. Python reports a SyntaxError for the first version."
+    },
+    {
+      "title": "Forgetting the colon or the indentation",
+      "wrong": "if x > 3\nprint(\"big\")",
+      "fix": "if x > 3:\n    print(\"big\")",
+      "explanation": "The if line must end with a colon, and the lines that belong to it must be indented."
+    },
+    {
+      "title": "Writing or with a single value",
+      "wrong": "if answer == \"y\" or \"yes\":\n    print(\"OK\")",
+      "fix": "if answer == \"y\" or answer == \"yes\":\n    print(\"OK\")",
+      "explanation": "\"yes\" on its own is a non-empty string, which is truthy, so the condition is always True. Compare each value separately."
+    },
+    {
+      "title": "Using separate ifs where elif is needed",
+      "wrong": "if score >= 90:\n    print(\"A\")\nif score >= 50:\n    print(\"Pass\")",
+      "fix": "if score >= 90:\n    print(\"A\")\nelif score >= 50:\n    print(\"Pass\")",
+      "explanation": "Separate ifs are all checked, so a score of 95 prints both lines. elif only runs when the earlier checks failed."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py1-t4-x1",
+      "title": "Even or odd",
+      "prompt": "Read a whole number. Print `Even` if it divides by 2 with no remainder, otherwise print `Odd`.",
+      "starterCode": "n = int(input())\n# print Even or Odd\n",
+      "expectedOutput": "Odd",
+      "hint": "A number is even when n % 2 is 0.",
+      "solution": "n = int(input())\nif n % 2 == 0:\n    print(\"Even\")\nelse:\n    print(\"Odd\")",
+      "stdin": "7\n"
+    },
+    {
+      "id": "py1-t4-x2",
+      "title": "Ticket price",
+      "prompt": "Read an age. Under 5 pays 0, ages 5 to 17 pay 5, everyone else pays 10. Print the price in the form `Price: 5`.",
+      "starterCode": "age = int(input())\n# print the price\n",
+      "expectedOutput": "Price: 5",
+      "hint": "Use if, elif and else, and check the smallest age group first.",
+      "solution": "age = int(input())\nif age < 5:\n    price = 0\nelif age <= 17:\n    price = 5\nelse:\n    price = 10\nprint(f\"Price: {price}\")",
+      "stdin": "12\n"
+    },
+    {
+      "id": "py1-t4-x3",
+      "title": "Largest of three",
+      "prompt": "Print the largest of the three numbers in the form `Largest: 9`.",
+      "starterCode": "a = 4\nb = 9\nc = 6\n# print the largest\n",
+      "expectedOutput": "Largest: 9",
+      "hint": "Check whether a is at least both others, then whether b is at least both others, else c is largest.",
+      "solution": "a = 4\nb = 9\nc = 6\nif a >= b and a >= c:\n    largest = a\nelif b >= a and b >= c:\n    largest = b\nelse:\n    largest = c\nprint(f\"Largest: {largest}\")"
+    }
+  ],
+  "summaryPoints": [
+    "Comparisons (== != < > <= >=) give a boolean: True or False.",
+    "= stores a value, == compares two values.",
+    "and needs both sides True, or needs at least one, and not flips a boolean.",
+    "if, elif and else run only the first matching branch. The code under each is indented and the line ends with a colon.",
+    "0, 0.0, \"\" and False are falsy. Almost everything else is truthy.",
+    "13 <= x <= 19 is a chained comparison, and a if cond else b is a one-line choice."
+  ],
+  "nextStep": "Your programs can now choose between paths. In the next lesson you will learn loops, which let a program repeat work again and again.",
+  "quiz": [
+    {
+      "id": "py1-t4-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which are the only two values of the bool type?",
+      "options": [
+        "Yes and No",
+        "True and False",
+        "1 and 0 only",
+        "true and false in lowercase"
+      ],
+      "answer": 1,
+      "explanation": "The bool type has exactly True and False, written with capital first letters."
+    },
+    {
+      "id": "py1-t4-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What is the difference between = and ==?",
+      "options": [
+        "They mean the same",
+        "= compares, == stores",
+        "== is only used for text",
+        "= stores a value, == compares two values"
+      ],
+      "answer": 3,
+      "explanation": "A single = is assignment. A double == asks whether two values are equal."
+    },
+    {
+      "id": "py1-t4-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(5 > 3)",
+      "options": [
+        "True",
+        "False",
+        "5 > 3",
+        "Error"
+      ],
+      "answer": 0,
+      "explanation": "5 is greater than 3, so the comparison is True.",
+      "verified": true
+    },
+    {
+      "id": "py1-t4-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(10 == 10.0)",
+      "options": [
+        "False",
+        "Error",
+        "True",
+        "10"
+      ],
+      "answer": 2,
+      "explanation": "Python compares the values, and 10 equals 10.0.",
+      "verified": true
+    },
+    {
+      "id": "py1-t4-q5",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "print(not False)",
+      "options": [
+        "False",
+        "True",
+        "None",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "not flips False into True.",
+      "verified": true
+    },
+    {
+      "id": "py1-t4-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(4 > 2 and 3 > 5)",
+      "options": [
+        "True",
+        "None",
+        "Error",
+        "False"
+      ],
+      "answer": 3,
+      "explanation": "and needs both sides True. 3 > 5 is False, so the whole thing is False.",
+      "verified": true
+    },
+    {
+      "id": "py1-t4-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "x = 7\nif x > 10:\n    print(\"big\")\nelif x > 5:\n    print(\"medium\")\nelse:\n    print(\"small\")",
+      "options": [
+        "medium",
+        "big",
+        "small",
+        "big\nmedium"
+      ],
+      "answer": 0,
+      "explanation": "7 is not above 10, but it is above 5, so the elif runs and the rest are skipped.",
+      "verified": true
+    },
+    {
+      "id": "py1-t4-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(1 < 5 < 3)",
+      "options": [
+        "True",
+        "Error",
+        "False",
+        "5"
+      ],
+      "answer": 2,
+      "explanation": "The chain means 1 < 5 and 5 < 3. The second part is False.",
+      "verified": true
+    },
+    {
+      "id": "py1-t4-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "if \"\":\n    print(\"A\")\nelse:\n    print(\"B\")",
+      "options": [
+        "A",
+        "A\nB",
+        "Nothing is printed",
+        "B"
+      ],
+      "answer": 3,
+      "explanation": "The empty string is falsy, so the else branch runs.",
+      "verified": true
+    },
+    {
+      "id": "py1-t4-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "print(\"even\" if 7 % 2 == 0 else \"odd\")",
+      "options": [
+        "even",
+        "odd",
+        "True",
+        "Error"
+      ],
+      "answer": 1,
+      "explanation": "7 % 2 is 1, not 0, so the condition is False and the ternary picks \"odd\".",
+      "verified": true
+    },
+    {
+      "id": "py1-t4-q11",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "a = 3\nif a > 1:\n    if a > 5:\n        print(\"X\")\n    else:\n        print(\"Y\")\nelse:\n    print(\"Z\")",
+      "options": [
+        "X",
+        "Z",
+        "Y",
+        "X\nY"
+      ],
+      "answer": 2,
+      "explanation": "a is above 1, so the outer if runs. The inner check a > 5 is False, so the inner else prints Y.",
+      "verified": true
+    },
+    {
+      "id": "py1-t4-q12",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "Why does this code give an error?",
+      "code": "x = 5\nif x = 5:\n    print(\"five\")",
+      "options": [
+        "The condition uses = instead of ==",
+        "print needs two arguments",
+        "x must be a string",
+        "5 is not allowed"
+      ],
+      "answer": 0,
+      "explanation": "= is assignment. A comparison needs ==."
+    },
+    {
+      "id": "py1-t4-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "What error does this code cause?",
+      "code": "if 3 > 1:\nprint(\"yes\")",
+      "options": [
+        "NameError, because yes is unknown",
+        "No error, it prints yes",
+        "TypeError, because 3 is a number",
+        "IndentationError, because the print is not indented"
+      ],
+      "answer": 3,
+      "explanation": "The line after an if statement must be indented to show it belongs to the block."
+    },
+    {
+      "id": "py1-t4-q14",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is g after this code runs?",
+      "code": "score = 70\nif score >= 90:\n    g = \"A\"\nelif score >= 60:\n    g = \"B\"\nelif score >= 50:\n    g = \"C\"\nelse:\n    g = \"D\"",
+      "options": [
+        "\"A\"",
+        "\"C\"",
+        "\"B\"",
+        "\"D\""
+      ],
+      "answer": 2,
+      "explanation": "The first true condition wins. 70 is at least 60, so g becomes \"B\" and the other branches are skipped."
+    },
+    {
+      "id": "py1-t4-q15",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What is n after this code runs?",
+      "code": "n = 10\nif n > 5:\n    n = n - 4\nif n > 5:\n    n = n - 4",
+      "options": [
+        "2",
+        "6",
+        "10",
+        "-2"
+      ],
+      "answer": 0,
+      "explanation": "Two separate ifs are both checked. n goes from 10 to 6, then 6 is still above 5, so it goes to 2."
+    },
+    {
+      "id": "py1-t4-q16",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "Which condition checks that age is from 13 to 19, both included?",
+      "options": [
+        "age >= 13 or age <= 19",
+        "13 <= age <= 19",
+        "age > 13 and age < 19",
+        "13 <= age, 19"
+      ],
+      "answer": 1,
+      "explanation": "A chained comparison with <= on both sides includes both ends. The or version is True for every number."
+    },
+    {
+      "id": "py1-t4-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Which of these values is falsy?",
+      "options": [
+        "\"0\"",
+        "\" \"",
+        "-1",
+        "0"
+      ],
+      "answer": 3,
+      "explanation": "Only 0, 0.0, an empty string and False are falsy. The text \"0\" and a single space are non-empty, so they are truthy."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "boolean",
+      "definition": "A value that is either True or False. Its type is bool.",
+      "example": "True",
+      "category": "Types"
+    },
+    {
+      "term": "condition",
+      "definition": "An expression that gives True or False and decides which code runs.",
+      "example": "age >= 18",
+      "category": "Control flow"
+    },
+    {
+      "term": "comparison operator",
+      "definition": "A symbol that compares two values and gives a boolean.",
+      "example": "==",
+      "category": "Syntax"
+    },
+    {
+      "term": "equality operator",
+      "definition": "The == operator, which checks whether two values are equal.",
+      "example": "x == 5",
+      "category": "Syntax"
+    },
+    {
+      "term": "logical operator",
+      "definition": "One of and, or, not, used to combine or flip conditions.",
+      "example": "a and b",
+      "category": "Syntax"
+    },
+    {
+      "term": "and",
+      "definition": "A logical operator that is True only when both sides are True.",
+      "example": "x > 1 and x < 9",
+      "category": "Syntax"
+    },
+    {
+      "term": "or",
+      "definition": "A logical operator that is True when at least one side is True.",
+      "example": "x < 1 or x > 9",
+      "category": "Syntax"
+    },
+    {
+      "term": "not",
+      "definition": "A logical operator that flips True to False and False to True.",
+      "example": "not done",
+      "category": "Syntax"
+    },
+    {
+      "term": "if statement",
+      "definition": "Code that runs only when its condition is True.",
+      "example": "if x > 3:",
+      "category": "Control flow"
+    },
+    {
+      "term": "elif",
+      "definition": "Short for else if. It checks another condition when the earlier ones were False.",
+      "example": "elif x > 1:",
+      "category": "Control flow"
+    },
+    {
+      "term": "else",
+      "definition": "The branch that runs when none of the earlier conditions were True.",
+      "example": "else:",
+      "category": "Control flow"
+    },
+    {
+      "term": "indentation",
+      "definition": "The spaces at the start of a line that show which block of code it belongs to.",
+      "example": "    print(\"hi\")",
+      "category": "Syntax"
+    },
+    {
+      "term": "block",
+      "definition": "A group of indented lines that belong to the same if, elif or else.",
+      "category": "Syntax"
+    },
+    {
+      "term": "nested if",
+      "definition": "An if statement placed inside another if statement.",
+      "category": "Control flow"
+    },
+    {
+      "term": "truthy and falsy",
+      "definition": "How Python treats non-boolean values in a condition. 0 and empty text are falsy, most else is truthy.",
+      "example": "if name:",
+      "category": "Types"
+    },
+    {
+      "term": "chained comparison",
+      "definition": "Several comparisons written in one expression, like in maths.",
+      "example": "1 < x < 10",
+      "category": "Syntax"
+    },
+    {
+      "term": "ternary expression",
+      "definition": "A one-line if and else that picks between two values.",
+      "example": "\"yes\" if ok else \"no\"",
+      "category": "Control flow"
+    }
+  ]
+}

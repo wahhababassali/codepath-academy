@@ -12,3 +12,49 @@
 .lang-tag.available { background: var(--good-bg); color: var(--good); }
 .lang-tag.soon { background: var(--soft); color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .lang-card { transition: none; } }
+
+/* Design refresh */
+.lang-card { border: 1px solid var(--line); border-radius: 14px; box-shadow: none; background: var(--card); transition: transform 300ms var(--ease), box-shadow 300ms var(--ease), border-color 300ms var(--ease); }
+.lang-card.on { box-shadow: none; border-color: #171e19; }
+:root[data-theme='dark'] .lang-card.on { border-color: #ffe17c; }
+.lang-card.on:hover { transform: translateY(-4px); box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.25); }
+.lang-mark { background: #171e19 !important; color: #ffe17c; border-radius: 10px; font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; }
+:root[data-theme='dark'] .lang-mark { background: #ffe17c !important; color: #171e19; }
+.lang-body strong { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; font-size: 1.5rem; letter-spacing: 0.01em; }
+.lang-tag.available { background: #ffe17c; color: #171e19; }
+
+/* Official logo cards */
+.lang-card { grid-template-columns: 1fr; gap: 14px; padding: 22px; }
+.lang-logo { display: grid; place-items: center; height: 72px; border-radius: 10px; background: #ffffff; border: 1px solid rgba(23, 30, 25, 0.1); transition: transform 300ms var(--ease); }
+.lang-logo img { width: 40px; height: 40px; object-fit: contain; }
+.lang-card.on:hover .lang-logo { transform: scale(1.06) rotate(-2deg); }
+.lang-body strong { font-size: 1.5rem; }
+.lang-tag { margin-top: 0; }
+
+/* Home: Java featured, other courses compact */
+.lang-grid.has-featured { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.lang-grid.has-featured .lang-card { padding: 16px; gap: 10px; }
+.lang-grid.has-featured .lang-logo { height: 56px; }
+.lang-grid.has-featured .lang-logo img { width: 32px; height: 32px; }
+.lang-grid.has-featured .lang-body strong { font-size: 1.25rem; }
+.lang-grid.has-featured .lang-blurb { font-size: 0.8rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.lang-grid.has-featured .feat-li { grid-column: 1 / -1; }
+.lang-grid.has-featured .feat-card { grid-template-columns: 120px minmax(0, 1fr) auto; align-items: center; padding: 24px; gap: 8px 24px; background: #171e19; color: #fff; border-color: #171e19; }
+:root[data-theme='dark'] .feat-card { background: #0f1411; border-color: #ffe17c; }
+.lang-grid.has-featured .feat-card .lang-logo { height: 120px; }
+.lang-grid.has-featured .feat-card .lang-logo img { width: 64px; height: 64px; }
+.lang-grid.has-featured .feat-card .lang-body strong { font-size: 2.5rem; }
+.lang-grid.has-featured .feat-card .lang-blurb { color: #b7c6c2; font-size: 1rem; -webkit-line-clamp: unset; display: block; }
+.lang-grid.has-featured .feat-card .lang-tag { grid-column: auto; margin: 0; }
+@media (max-width: 640px) { .lang-grid.has-featured .feat-card { grid-template-columns: 1fr; } .lang-grid.has-featured .feat-card .lang-logo { height: 96px; } }
+
+/* Compact horizontal cards: logo left (larger), text right */
+.lang-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+.lang-card { grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto auto; align-items: start; gap: 6px 14px; padding: 14px; }
+.lang-logo { grid-row: 1 / span 2; height: 72px; width: 72px; border-radius: 10px; }
+.lang-logo img { width: 52px; height: 52px; }
+.lang-body { grid-column: 2; grid-row: 1; gap: 2px; }
+.lang-body strong { font-size: 1.25rem; line-height: 1.1; }
+.lang-blurb { font-size: 0.78rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.lang-tag { grid-column: 2; grid-row: 2; margin: 2px 0 0; padding: 2px 10px; font-size: 0.6875rem; }
+.lang-mark { width: 52px; height: 52px; }

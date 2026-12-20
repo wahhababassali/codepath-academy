@@ -3,5 +3,16 @@ dist
 dist-standalone
 *.local
 .env
+.env.*
+!.env.example
+serviceAccount*.json
+*-adminsdk-*.json
+*.pem
+*.key
+*.p12
+.vercel
+*.log
+exports/
+*.csv
 .DS_Store
 *.tsbuildinfo

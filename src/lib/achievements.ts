@@ -12,7 +12,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'first-lesson', title: 'First lesson', description: 'Complete your first lesson.', test: (p) => Object.keys(p.completed).length >= 1 },
   { id: 'first-quiz', title: 'Quiz taker', description: 'Finish your first quiz.', test: (p) => p.attempts.length >= 1 },
   { id: 'perfect-score', title: 'Full marks', description: 'Score 100% on a quiz.', test: (p) => p.attempts.some((a) => a.total > 0 && a.score === a.total) },
-  {
+  { 
     id: 'solid-three',
     title: 'Solid foundations',
     description: 'Score at least 80% on quizzes for three different topics.',
@@ -22,8 +22,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'first-project', title: 'Builder', description: 'Complete your first practical project.', test: (p) => Object.keys(p.projects).length >= 1 },
   {
     id: 'level-1',
-    title: 'Level 1 complete',
-    description: 'Complete every Level 1 lesson and pass each quiz with 70% or more.',
+    title: 'Java Level 1 complete',
+    description: 'Complete every Java Level 1 lesson and pass each quiz with 70% or more.',
     test: (p) => topicIdsForLevel(1).every((id) => p.completed[id] && (bestScore(p, id) ? percentOf(bestScore(p, id)!) >= 70 : false)),
   },
 ];

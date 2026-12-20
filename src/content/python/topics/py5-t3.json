@@ -1,0 +1,743 @@
+{
+  "id": "py5-t3",
+  "language": "python",
+  "level": 5,
+  "order": 3,
+  "title": "Dates, times and JSON",
+  "summary": "Work with dates and time gaps, and read and write the JSON format that programs use to share data.",
+  "minutes": 40,
+  "objectives": [
+    "Create dates and datetimes and read their parts.",
+    "Add and subtract time with timedelta.",
+    "Format dates with strftime and read them with strptime.",
+    "Convert between JSON text and Python data with dumps and loads.",
+    "Save and load JSON files with dump and load."
+  ],
+  "intro": [
+    "Almost every real program deals with time and with shared data. When is the deadline? How many days are left? How do I save this data, or send it to another program?",
+    "In this lesson you meet two helpers. The datetime module handles dates and time gaps, and the json module turns Python data into a text format that nearly everything understands."
+  ],
+  "sections": [
+    {
+      "heading": "Dates and times with datetime",
+      "body": [
+        {
+          "type": "p",
+          "text": "Programs often need dates: a due date, a birthday, how many days are left. Python has a built-in module called `datetime` for this. You do not install it, you just import it."
+        },
+        {
+          "type": "p",
+          "text": "The module gives you three main tools. A **date** holds a year, month and day. A **datetime** also holds the time of day. A **timedelta** is a length of time, such as 30 days or 2 hours."
+        },
+        {
+          "type": "code",
+          "code": "from datetime import date, timedelta\n\nstart = date(2025, 3, 14)\nprint(start)\nprint(start.year, start.month, start.day)\nprint(start.weekday())\nlater = start + timedelta(days=30)\nprint(later)\nprint((later - start).days)\nprint(date(2025, 12, 25) > start)",
+          "caption": "Output:\n2025-03-14\n2025 3 14\n4\n2025-04-13\n30\nTrue"
+        },
+        {
+          "type": "p",
+          "text": "You build a date yourself with `date(2025, 3, 14)`. You can read `.year`, `.month` and `.day`. Adding a `timedelta` moves a date forward, and subtracting one date from another gives a `timedelta`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Python can also read the computer clock with `datetime.now()`. That gives a different answer every time you run it, so the examples in this lesson always use fixed dates."
+        }
+      ]
+    },
+    {
+      "heading": "Comparing and calculating",
+      "body": [
+        {
+          "type": "p",
+          "text": "Dates compare like numbers: `<`, `>` and `==` work, and an earlier date is smaller. This makes it easy to check whether a deadline has passed or to sort a list of dates."
+        },
+        {
+          "type": "code",
+          "code": "from datetime import date, timedelta\n\ndeadline = date(2025, 6, 1)\ntoday = date(2025, 5, 20)\nprint(deadline - today)\nprint((deadline - today).days)\nprint(today + timedelta(weeks=2))\nprint(today < deadline)",
+          "caption": "Output:\n12 days, 0:00:00\n12\n2025-06-03\nTrue"
+        },
+        {
+          "type": "p",
+          "text": "A `timedelta` prints as days, like `12 days, 0:00:00`. Use `.days` for a plain number, or `.total_seconds()` when you need seconds. You can create one with `days`, `hours`, `minutes`, `seconds` or `weeks`."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "You cannot compare a `date` with a `datetime`. Keep to one type, or convert with `.date()`."
+        }
+      ]
+    },
+    {
+      "heading": "Formatting and parsing with strftime and strptime",
+      "body": [
+        {
+          "type": "p",
+          "text": "Printing a date gives the ISO style `2025-03-14`. To choose your own style use `strftime` (\"string from time\"). You give it a format made of codes that start with `%`."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Code",
+            "Meaning",
+            "Example"
+          ],
+          "rows": [
+            [
+              "%Y",
+              "Year, 4 digits",
+              "2025"
+            ],
+            [
+              "%m",
+              "Month number",
+              "03"
+            ],
+            [
+              "%d",
+              "Day of month",
+              "14"
+            ],
+            [
+              "%H",
+              "Hour, 24-hour",
+              "09"
+            ],
+            [
+              "%M",
+              "Minute",
+              "30"
+            ],
+            [
+              "%A",
+              "Weekday name",
+              "Friday"
+            ],
+            [
+              "%B",
+              "Month name",
+              "March"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "code": "from datetime import datetime\n\nmoment = datetime(2025, 3, 14, 9, 30)\nprint(moment.strftime(\"%d/%m/%Y\"))\nprint(moment.strftime(\"%A, %B %d at %H:%M\"))\n\ntext = \"2025-07-04 18:45\"\nparsed = datetime.strptime(text, \"%Y-%m-%d %H:%M\")\nprint(parsed.month, parsed.hour)\nprint(parsed - moment)",
+          "caption": "Output:\n14/03/2025\nFriday, March 14 at 09:30\n7 18\n112 days, 9:15:00"
+        },
+        {
+          "type": "p",
+          "text": "The opposite job is `strptime` (\"string parsed to time\"). You give it the text and a format that describes the text exactly. If the text does not match, Python raises a `ValueError`."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Remember: `strftime` goes from a datetime to text (f for format). `strptime` goes from text to a datetime (p for parse)."
+        }
+      ]
+    },
+    {
+      "heading": "JSON: a text format for data",
+      "body": [
+        {
+          "type": "p",
+          "text": "**JSON** (JavaScript Object Notation) is a plain-text way to write data. Almost every website, app and API uses it, so it is the common language for sharing data. It looks very much like Python dicts and lists."
+        },
+        {
+          "type": "p",
+          "text": "The `json` module converts in both directions. `json.dumps(data)` turns Python data into a JSON string. `json.loads(text)` turns a JSON string back into Python data."
+        },
+        {
+          "type": "code",
+          "code": "import json\n\nperson = {\"name\": \"Ada\", \"age\": 36, \"languages\": [\"Python\", \"C\"], \"active\": True, \"boss\": None}\ntext = json.dumps(person)\nprint(text)\nprint(json.dumps(person, indent=2, sort_keys=True))\n\nback = json.loads('{\"price\": 9.5, \"tags\": [\"a\", \"b\"], \"ok\": false}')\nprint(back[\"price\"], back[\"tags\"][1], back[\"ok\"])\nprint(type(back))",
+          "caption": "Output:\n{\"name\": \"Ada\", \"age\": 36, \"languages\": [\"Python\", \"C\"], \"active\": true, \"boss\": null}\n{\n  \"active\": true,\n  \"age\": 36,\n  \"boss\": null,\n  \"languages\": [\n    \"Python\",\n    \"C\"\n  ],\n  \"name\": \"Ada\"\n}\n9.5 b False\n<class 'dict'>"
+        },
+        {
+          "type": "table",
+          "head": [
+            "JSON",
+            "Python"
+          ],
+          "rows": [
+            [
+              "object {}",
+              "dict"
+            ],
+            [
+              "array []",
+              "list"
+            ],
+            [
+              "string \"x\"",
+              "str"
+            ],
+            [
+              "number 3 or 3.5",
+              "int or float"
+            ],
+            [
+              "true / false",
+              "True / False"
+            ],
+            [
+              "null",
+              "None"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "JSON is stricter than Python. Strings need double quotes, there are no trailing commas, and there are no tuples or sets. Dict keys always become strings."
+        }
+      ]
+    },
+    {
+      "heading": "Reading and writing JSON files",
+      "body": [
+        {
+          "type": "p",
+          "text": "To save data between runs, write it to a file. `json.dump(data, file)` writes JSON into an open file and `json.load(file)` reads it back. Note there is no `s` at the end: the `s` versions work with strings, the others work with files."
+        },
+        {
+          "type": "code",
+          "code": "import json\n\nscores = {\"ana\": 12, \"ben\": 9, \"cy\": 15}\n\nwith open(\"scores.json\", \"w\") as f:\n    json.dump(scores, f, indent=2)\n\nwith open(\"scores.json\") as f:\n    loaded = json.load(f)\n\nprint(loaded == scores)\nprint(max(loaded, key=loaded.get))\nloaded[\"dee\"] = 7\nprint(len(loaded), len(scores))",
+          "caption": "Output:\nTrue\ncy\n4 3"
+        },
+        {
+          "type": "p",
+          "text": "Use `with open(...)` so the file is closed for you. Use `\"w\"` to write and the default `\"r\"` to read. Add `indent=2` when a person may open the file."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "If a file might be missing or damaged, wrap `json.load` in `try` and catch `FileNotFoundError` and `json.JSONDecodeError`."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py5-t3-e1",
+      "title": "Fixed dates and timedelta",
+      "description": "Make a date, read its parts, add 30 days and compare two dates.",
+      "code": "from datetime import date, timedelta\n\nstart = date(2025, 3, 14)\nprint(start)\nprint(start.year, start.month, start.day)\nprint(start.weekday())\nlater = start + timedelta(days=30)\nprint(later)\nprint((later - start).days)\nprint(date(2025, 12, 25) > start)",
+      "runnable": true,
+      "expectedOutput": "2025-03-14\n2025 3 14\n4\n2025-04-13\n30\nTrue",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "Import the date and timedelta tools."
+        },
+        {
+          "lines": "3",
+          "text": "A date is built from year, month and day. No clock is read."
+        },
+        {
+          "lines": "4-5",
+          "text": "Print the date, then its parts."
+        },
+        {
+          "lines": "6",
+          "text": "weekday() gives 0 for Monday up to 6 for Sunday, so 4 is Friday."
+        },
+        {
+          "lines": "7-9",
+          "text": "Adding a timedelta moves the date; subtracting two dates gives a timedelta with `.days`."
+        },
+        {
+          "lines": "10",
+          "text": "Dates can be compared with >, < and ==."
+        }
+      ]
+    },
+    {
+      "id": "py5-t3-e2",
+      "title": "strftime and strptime",
+      "description": "Turn a datetime into text and text back into a datetime.",
+      "code": "from datetime import datetime\n\nmoment = datetime(2025, 3, 14, 9, 30)\nprint(moment.strftime(\"%d/%m/%Y\"))\nprint(moment.strftime(\"%A, %B %d at %H:%M\"))\n\ntext = \"2025-07-04 18:45\"\nparsed = datetime.strptime(text, \"%Y-%m-%d %H:%M\")\nprint(parsed.month, parsed.hour)\nprint(parsed - moment)",
+      "runnable": true,
+      "expectedOutput": "14/03/2025\nFriday, March 14 at 09:30\n7 18\n112 days, 9:15:00",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "A datetime also holds hours and minutes."
+        },
+        {
+          "lines": "4-5",
+          "text": "strftime turns it into text using codes like %d, %m, %Y, %A, %B, %H and %M."
+        },
+        {
+          "lines": "7-9",
+          "text": "strptime reads text using a matching format and returns a datetime."
+        },
+        {
+          "lines": "10",
+          "text": "Subtracting two datetimes gives a timedelta."
+        }
+      ]
+    },
+    {
+      "id": "py5-t3-e3",
+      "title": "dumps and loads",
+      "description": "Convert a dict to JSON text and JSON text back into Python.",
+      "code": "import json\n\nperson = {\"name\": \"Ada\", \"age\": 36, \"languages\": [\"Python\", \"C\"], \"active\": True, \"boss\": None}\ntext = json.dumps(person)\nprint(text)\nprint(json.dumps(person, indent=2, sort_keys=True))\n\nback = json.loads('{\"price\": 9.5, \"tags\": [\"a\", \"b\"], \"ok\": false}')\nprint(back[\"price\"], back[\"tags\"][1], back[\"ok\"])\nprint(type(back))",
+      "runnable": true,
+      "expectedOutput": "{\"name\": \"Ada\", \"age\": 36, \"languages\": [\"Python\", \"C\"], \"active\": true, \"boss\": null}\n{\n  \"active\": true,\n  \"age\": 36,\n  \"boss\": null,\n  \"languages\": [\n    \"Python\",\n    \"C\"\n  ],\n  \"name\": \"Ada\"\n}\n9.5 b False\n<class 'dict'>",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "A dict with a list, True and None."
+        },
+        {
+          "lines": "4-5",
+          "text": "dumps makes one line of JSON text. Python True becomes true and None becomes null."
+        },
+        {
+          "lines": "6",
+          "text": "indent=2 makes it readable and sort_keys=True orders the keys."
+        },
+        {
+          "lines": "8-10",
+          "text": "loads turns JSON text into a dict; JSON false becomes Python False."
+        }
+      ]
+    },
+    {
+      "id": "py5-t3-e4",
+      "title": "Write and read a JSON file",
+      "description": "Save a dict to a file and load it back in the same program.",
+      "code": "import json\n\nscores = {\"ana\": 12, \"ben\": 9, \"cy\": 15}\n\nwith open(\"scores.json\", \"w\") as f:\n    json.dump(scores, f, indent=2)\n\nwith open(\"scores.json\") as f:\n    loaded = json.load(f)\n\nprint(loaded == scores)\nprint(max(loaded, key=loaded.get))\nloaded[\"dee\"] = 7\nprint(len(loaded), len(scores))",
+      "runnable": true,
+      "expectedOutput": "True\ncy\n4 3",
+      "lineByLine": [
+        {
+          "lines": "3",
+          "text": "Some data to save."
+        },
+        {
+          "lines": "5-6",
+          "text": "json.dump writes the dict straight into the open file."
+        },
+        {
+          "lines": "8-9",
+          "text": "json.load reads the file back into a new dict."
+        },
+        {
+          "lines": "11-12",
+          "text": "The loaded copy equals the original and is a separate dict."
+        },
+        {
+          "lines": "13-14",
+          "text": "Changing the copy does not change the original."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using the wrong format code or text in strptime",
+      "wrong": "from datetime import datetime\nd = datetime.strptime(\"14/03/2025\", \"%Y-%m-%d\")   # ValueError",
+      "fix": "from datetime import datetime\nd = datetime.strptime(\"14/03/2025\", \"%d/%m/%Y\")\nprint(d.year)   # 2025",
+      "explanation": "The format must describe the text exactly, with the same order and the same separators. A mismatch raises `ValueError`."
+    },
+    {
+      "title": "Mixing up dump/dumps and load/loads",
+      "wrong": "import json\ndata = json.loads(open(\"a.json\"))   # TypeError",
+      "fix": "import json\nwith open(\"a.json\") as f:\n    data = json.load(f)",
+      "explanation": "`loads` and `dumps` work with strings. `load` and `dump` work with open files. Remember: s means string."
+    },
+    {
+      "title": "Expecting JSON to keep Python-only types",
+      "wrong": "import json\nprint(json.dumps({1: \"a\", \"t\": (1, 2)}))\nprint(json.dumps({\"s\": {1, 2}}))   # TypeError",
+      "fix": "import json\nprint(json.dumps({\"s\": [1, 2]}))   # use a list instead of a set",
+      "explanation": "JSON has no sets, so turn them into lists first. Tuples become lists and number keys become strings, so the data you load back can differ from what you saved."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py5-t3-x1",
+      "title": "Days until the party",
+      "prompt": "Print how many days there are from `start` to `birthday`.",
+      "starterCode": "from datetime import date\n\nbirthday = date(2025, 9, 1)\nstart = date(2025, 8, 20)\n# print the number of days from start to birthday\n",
+      "expectedOutput": "12",
+      "hint": "Subtract the two dates and use `.days`.",
+      "solution": "from datetime import date\n\nbirthday = date(2025, 9, 1)\nstart = date(2025, 8, 20)\nprint((birthday - start).days)"
+    },
+    {
+      "id": "py5-t3-x2",
+      "title": "Weekday of a date",
+      "prompt": "Parse the text with strptime, then print the full weekday name with strftime.",
+      "starterCode": "from datetime import datetime\n\ntext = \"2025-12-31\"\n# turn the text into a datetime and print its weekday name\n",
+      "expectedOutput": "Wednesday",
+      "hint": "Use the format \"%Y-%m-%d\" to parse and \"%A\" to print.",
+      "solution": "from datetime import datetime\n\ntext = \"2025-12-31\"\nd = datetime.strptime(text, \"%Y-%m-%d\")\nprint(d.strftime(\"%A\"))"
+    },
+    {
+      "id": "py5-t3-x3",
+      "title": "Count the items",
+      "prompt": "Parse the JSON text with `json.loads` and print the number of items in the list.",
+      "starterCode": "import json\n\ntext = '{\"name\": \"Mia\", \"items\": [\"pen\", \"book\", \"cup\"]}'\n# parse the text and print how many items there are\n",
+      "expectedOutput": "3",
+      "hint": "`json.loads(text)` gives a dict; use `len()` on the list.",
+      "solution": "import json\n\ntext = '{\"name\": \"Mia\", \"items\": [\"pen\", \"book\", \"cup\"]}'\ndata = json.loads(text)\nprint(len(data[\"items\"]))"
+    },
+    {
+      "id": "py5-t3-x4",
+      "title": "Save and reload settings",
+      "prompt": "Write the dict to the file `s.json` with `json.dump`, read it back with `json.load`, then print the theme.",
+      "starterCode": "import json\n\nsettings = {\"theme\": \"dark\", \"size\": 14}\n# write settings to \"s.json\", read it back, then print the theme\n",
+      "expectedOutput": "dark",
+      "hint": "Open with \"w\" to write, then open again to read.",
+      "solution": "import json\n\nsettings = {\"theme\": \"dark\", \"size\": 14}\nwith open(\"s.json\", \"w\") as f:\n    json.dump(settings, f)\nwith open(\"s.json\") as f:\n    back = json.load(f)\nprint(back[\"theme\"])"
+    }
+  ],
+  "summaryPoints": [
+    "`date`, `datetime` and `timedelta` come from the `datetime` module; build them from fixed numbers, or read the clock with `now()` when you need the real time.",
+    "Subtract two dates to get a `timedelta`, and use `.days` for a plain number.",
+    "`strftime` formats a datetime as text; `strptime` parses text into a datetime, and the format must match exactly.",
+    "`json.dumps` and `json.loads` work with strings; `json.dump` and `json.load` work with files.",
+    "JSON maps to Python: object to dict, array to list, true/false to True/False, null to None."
+  ],
+  "nextStep": "You can now handle dates and move data in and out of JSON. In the next lesson you will use this to talk to web services: requests, APIs, status codes and the JSON that comes back.",
+  "quiz": [
+    {
+      "id": "py5-t3-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which module gives you date, datetime and timedelta?",
+      "options": [
+        "calendar",
+        "clock",
+        "datetime",
+        "timeutils"
+      ],
+      "answer": 2,
+      "explanation": "`datetime` is the built-in module for dates and times."
+    },
+    {
+      "id": "py5-t3-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does JSON stand for?",
+      "options": [
+        "JavaScript Object Notation",
+        "Java Standard Output Node",
+        "Joined Source Object Names",
+        "Jumbled Syntax Of Numbers"
+      ],
+      "answer": 0,
+      "explanation": "JSON means JavaScript Object Notation. It is a text format for data."
+    },
+    {
+      "id": "py5-t3-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "from datetime import date, timedelta\nprint(date(2025, 3, 14) + timedelta(days=1))",
+      "options": [
+        "2025-03-14",
+        "15",
+        "2025-04-14",
+        "2025-03-15"
+      ],
+      "answer": 3,
+      "explanation": "Adding one day to 14 March gives 15 March.",
+      "verified": true
+    },
+    {
+      "id": "py5-t3-q4",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which function turns a Python dict into a JSON string?",
+      "options": [
+        "json.loads()",
+        "json.dumps()",
+        "json.read()",
+        "json.string()"
+      ],
+      "answer": 1,
+      "explanation": "`dumps` (\"dump to string\") makes JSON text. `loads` does the opposite."
+    },
+    {
+      "id": "py5-t3-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "from datetime import date\nprint((date(2025, 6, 10) - date(2025, 6, 1)).days)",
+      "options": [
+        "10",
+        "9",
+        "8",
+        "11"
+      ],
+      "answer": 1,
+      "explanation": "The difference between 1 and 10 June is 9 days.",
+      "verified": true
+    },
+    {
+      "id": "py5-t3-q6",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is the format code for a four-digit year in strftime?",
+      "options": [
+        "%y2",
+        "%d",
+        "%A",
+        "%Y"
+      ],
+      "answer": 3,
+      "explanation": "`%Y` is the four-digit year. `%y` is two digits."
+    },
+    {
+      "id": "py5-t3-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import json\nprint(json.dumps(None))",
+      "options": [
+        "null",
+        "None",
+        "none",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "A Python None becomes null in JSON text.",
+      "verified": true
+    },
+    {
+      "id": "py5-t3-q8",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This code raises ValueError. Why?\n\nfrom datetime import datetime\ndatetime.strptime(\"05/03/2025\", \"%Y-%m-%d\")",
+      "options": [
+        "strptime cannot read dates",
+        "There is no year in the text",
+        "The format does not match the text",
+        "The month is too small"
+      ],
+      "answer": 2,
+      "explanation": "The text uses slashes in day/month/year order but the format expects dashes and year first."
+    },
+    {
+      "id": "py5-t3-q9",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Which pair reads JSON from and writes JSON to an open file?",
+      "options": [
+        "json.loads() and json.dumps()",
+        "json.open() and json.save()",
+        "json.read() and json.write()",
+        "json.load() and json.dump()"
+      ],
+      "answer": 3,
+      "explanation": "Without the s, the functions work with files. With the s, they work with strings."
+    },
+    {
+      "id": "py5-t3-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import json\nprint(json.dumps({\"a\": 1}))",
+      "options": [
+        "{'a': 1}",
+        "{\"a\": 1}",
+        "{a: 1}",
+        "[\"a\", 1]"
+      ],
+      "answer": 1,
+      "explanation": "JSON text uses double quotes, even though Python dicts print with single quotes.",
+      "verified": true
+    },
+    {
+      "id": "py5-t3-q11",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What type is `data` after this code?\n\nimport json\ndata = json.loads('[1, 2, 3]')",
+      "options": [
+        "list",
+        "str",
+        "dict",
+        "tuple"
+      ],
+      "answer": 0,
+      "explanation": "A JSON array becomes a Python list."
+    },
+    {
+      "id": "py5-t3-q12",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "from datetime import datetime\nprint(datetime(2025, 3, 14).strftime(\"%A\"))",
+      "options": [
+        "Thursday",
+        "Saturday",
+        "Friday",
+        "5"
+      ],
+      "answer": 2,
+      "explanation": "14 March 2025 was a Friday, and %A prints the weekday name.",
+      "verified": true
+    },
+    {
+      "id": "py5-t3-q13",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "json.dumps({\"s\": {1, 2}}) fails. What is the cause?",
+      "options": [
+        "Dict keys must be numbers",
+        "JSON has no set type",
+        "dumps only accepts lists",
+        "The set is empty"
+      ],
+      "answer": 1,
+      "explanation": "Sets cannot be written as JSON. Convert the set to a list first."
+    },
+    {
+      "id": "py5-t3-q14",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "You need to save a dict so it is still there next time the program runs. What do you do?",
+      "options": [
+        "Use json.dump() into a file opened for writing",
+        "Use json.loads() on the dict",
+        "Print the dict and copy it",
+        "Use strptime on the dict"
+      ],
+      "answer": 0,
+      "explanation": "`json.dump` writes the data into a file. Later you read it with `json.load`."
+    },
+    {
+      "id": "py5-t3-q15",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "You have the text \"2025-07-04\" and want to know what date it is 10 days later. Which steps work?",
+      "options": [
+        "Add 10 to the string",
+        "Use json.loads on the text",
+        "Use strftime on the string first",
+        "Parse it with strptime, add timedelta(days=10)"
+      ],
+      "answer": 3,
+      "explanation": "Convert text to a datetime first, then date maths works with a timedelta."
+    },
+    {
+      "id": "py5-t3-q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "from datetime import date\nprint(date(2025, 5, 1) > date(2025, 5, 20))",
+      "options": [
+        "True",
+        "Error",
+        "False",
+        "None"
+      ],
+      "answer": 2,
+      "explanation": "Dates compare by calendar order, so 1 May is not later than 20 May.",
+      "verified": true
+    },
+    {
+      "id": "py5-t3-q17",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Why do the lessons use fixed dates instead of datetime.now()?",
+      "options": [
+        "now() changes every run, so the output would not be repeatable",
+        "now() is not part of Python",
+        "now() only works on Windows",
+        "Fixed dates run faster"
+      ],
+      "answer": 0,
+      "explanation": "The clock changes constantly, so a program that uses it prints different output each time."
+    },
+    {
+      "id": "py5-t3-q18",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "What does `json.loads('{\"ok\": true}')[\"ok\"]` give?",
+      "options": [
+        "\"true\"",
+        "1",
+        "An error",
+        "True"
+      ],
+      "answer": 3,
+      "explanation": "JSON true becomes the Python value True."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "datetime",
+      "definition": "A built-in module (and a type) for working with dates and times.",
+      "example": "from datetime import datetime",
+      "category": "Language features"
+    },
+    {
+      "term": "date",
+      "definition": "A value holding a year, month and day.",
+      "example": "date(2025, 3, 14)",
+      "category": "Types"
+    },
+    {
+      "term": "timedelta",
+      "definition": "A length of time, such as 30 days, used to add or subtract from dates.",
+      "example": "timedelta(days=30)",
+      "category": "Types"
+    },
+    {
+      "term": "strftime",
+      "definition": "Method that turns a date or datetime into text using a format.",
+      "example": "d.strftime(\"%d/%m/%Y\")",
+      "category": "Methods"
+    },
+    {
+      "term": "strptime",
+      "definition": "Function that reads text into a datetime using a matching format.",
+      "example": "datetime.strptime(\"2025-01-02\", \"%Y-%m-%d\")",
+      "category": "Methods"
+    },
+    {
+      "term": "format code",
+      "definition": "A % code such as %Y or %H that stands for part of a date.",
+      "example": "%B",
+      "category": "Syntax"
+    },
+    {
+      "term": "JSON",
+      "definition": "A plain-text format for data that looks like Python dicts and lists.",
+      "example": "{\"name\": \"Ada\"}",
+      "category": "Data access"
+    },
+    {
+      "term": "json.dumps",
+      "definition": "Turns Python data into a JSON string.",
+      "example": "json.dumps({\"a\": 1})",
+      "category": "Data access"
+    },
+    {
+      "term": "json.loads",
+      "definition": "Turns a JSON string into Python data.",
+      "example": "json.loads(\"[1, 2]\")",
+      "category": "Data access"
+    },
+    {
+      "term": "json.dump",
+      "definition": "Writes Python data as JSON into an open file.",
+      "example": "json.dump(data, f)",
+      "category": "I/O"
+    },
+    {
+      "term": "json.load",
+      "definition": "Reads JSON from an open file into Python data.",
+      "example": "data = json.load(f)",
+      "category": "I/O"
+    },
+    {
+      "term": "indent",
+      "definition": "An option that adds line breaks and spaces so JSON is easy to read.",
+      "example": "json.dumps(d, indent=2)",
+      "category": "Data access"
+    }
+  ]
+}

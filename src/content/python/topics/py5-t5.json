@@ -1,0 +1,877 @@
+{
+  "id": "py5-t5",
+  "language": "python",
+  "level": 5,
+  "order": 5,
+  "title": "Databases with SQLite",
+  "summary": "Store and query data with SQL using Python's built-in sqlite3 module, safely and with real examples.",
+  "minutes": 45,
+  "objectives": [
+    "Open an in-memory SQLite database with sqlite3 and run SQL statements.",
+    "Create tables and use INSERT, SELECT, WHERE, ORDER BY, UPDATE and DELETE.",
+    "Use COUNT, SUM and GROUP BY to summarise data.",
+    "Write parameterised queries with ? placeholders and explain SQL injection.",
+    "Save changes with commit and read results with fetchone, fetchall and row_factory.",
+    "Build a small todo or grades app on top of a database."
+  ],
+  "intro": [
+    "So far your data has lived in variables, lists and dictionaries, and it disappears when the program stops. Real apps need to store lots of data, search it and change it safely. That is the job of a database.",
+    "In this lesson you will use SQLite, a small database that comes with Python, and learn the basic SQL commands. Every example uses an in-memory database, so nothing is written to disk and every run starts fresh."
+  ],
+  "sections": [
+    {
+      "heading": "Databases and SQLite",
+      "body": [
+        {
+          "type": "p",
+          "text": "A **database** is an organised place to keep data so you can search and change it quickly. A list or a dictionary forgets everything when your program ends. A database can keep data safely, hold millions of records, and let you ask questions such as \"which students scored above 80?\"."
+        },
+        {
+          "type": "p",
+          "text": "**SQLite** is a tiny database that lives in a single file, and it needs no server. Python includes a module for it called **`sqlite3`**, so there is nothing to install. You talk to a database in a language called **SQL** (often said \"sequel\"), which you send to the database as text."
+        },
+        {
+          "type": "p",
+          "text": "The first step is to open a **connection**. If you give a file name, SQLite creates that file. If you give the special name **`\":memory:\"`**, SQLite builds a temporary database in memory that vanishes when the program ends. That is perfect for learning and testing, and every example here uses it."
+        },
+        {
+          "type": "code",
+          "code": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nprint(type(conn).__name__)\nprint(conn.execute(\"SELECT 1 + 1\").fetchone())\nconn.close()",
+          "caption": "Output:\nConnection\n(2,)"
+        },
+        {
+          "type": "p",
+          "text": "`conn.execute(...)` sends one SQL statement and gives back a **cursor**, an object that holds the results. `fetchone()` takes the first result row. Every row comes back as a **tuple**, which is why you see `(2,)` with a comma."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A `:memory:` database belongs to one connection only. If you open a second `connect(\":memory:\")`, you get a completely separate, empty database."
+        }
+      ]
+    },
+    {
+      "heading": "Tables and the SQL basics",
+      "body": [
+        {
+          "type": "p",
+          "text": "Data in a database lives in **tables**. A table is like a spreadsheet: each **column** has a name and a type, and each **row** is one record. SQL has a small set of commands that you will use all the time."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Command",
+            "What it does",
+            "Example"
+          ],
+          "rows": [
+            [
+              "CREATE TABLE",
+              "Makes a new table",
+              "CREATE TABLE pets (name TEXT, age INTEGER)"
+            ],
+            [
+              "INSERT",
+              "Adds a row",
+              "INSERT INTO pets VALUES ('Rex', 3)"
+            ],
+            [
+              "SELECT",
+              "Reads rows",
+              "SELECT name FROM pets"
+            ],
+            [
+              "WHERE",
+              "Keeps only matching rows",
+              "SELECT * FROM pets WHERE age > 2"
+            ],
+            [
+              "ORDER BY",
+              "Sorts the result",
+              "SELECT * FROM pets ORDER BY age DESC"
+            ],
+            [
+              "UPDATE",
+              "Changes existing rows",
+              "UPDATE pets SET age = 4 WHERE name = 'Rex'"
+            ],
+            [
+              "DELETE",
+              "Removes rows",
+              "DELETE FROM pets WHERE age > 10"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The common column types in SQLite are `INTEGER`, `REAL` (decimals), `TEXT` and `BLOB` (raw bytes). A **primary key** is a column that identifies each row, such as an `id`. With `INTEGER PRIMARY KEY` SQLite fills in 1, 2, 3 and so on for you."
+        },
+        {
+          "type": "code",
+          "code": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\ncur = conn.cursor()\ncur.execute(\"CREATE TABLE pets (id INTEGER PRIMARY KEY, name TEXT, age INTEGER)\")\ncur.execute(\"INSERT INTO pets (name, age) VALUES ('Rex', 3)\")\ncur.execute(\"INSERT INTO pets (name, age) VALUES ('Mia', 5)\")\nconn.commit()\ncur.execute(\"SELECT id, name, age FROM pets\")\nfor row in cur.fetchall():\n    print(row)\nconn.close()",
+          "caption": "Output:\n(1, 'Rex', 3)\n(2, 'Mia', 5)"
+        },
+        {
+          "type": "p",
+          "text": "`SELECT *` means \"all columns\". `ORDER BY age` sorts from small to large, and `ORDER BY age DESC` sorts from large to small. `LIMIT 3` returns only the first three rows. SQL keywords are not case sensitive, but writing them in capitals makes statements easy to spot."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Text values in SQL go in **single quotes**, like `'Rex'`. Because the Python string around the SQL uses double quotes, the two kinds do not clash."
+        }
+      ]
+    },
+    {
+      "heading": "Changing data and saving it",
+      "body": [
+        {
+          "type": "p",
+          "text": "`UPDATE` changes rows that already exist and `DELETE` removes them. Both should nearly always have a **`WHERE`** clause that says which rows to touch."
+        },
+        {
+          "type": "code",
+          "code": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE pets (name TEXT, age INTEGER)\")\nconn.executemany(\"INSERT INTO pets VALUES (?, ?)\", [(\"Rex\", 3), (\"Mia\", 5), (\"Bo\", 1), (\"Zed\", 7)])\n\nrows = conn.execute(\"SELECT name FROM pets WHERE age > 2 ORDER BY age DESC\").fetchall()\nprint(rows)\n\nconn.execute(\"UPDATE pets SET age = age + 1 WHERE name = 'Bo'\")\nprint(conn.execute(\"SELECT age FROM pets WHERE name = 'Bo'\").fetchone())\n\nconn.execute(\"DELETE FROM pets WHERE age > 5\")\nprint(conn.execute(\"SELECT name FROM pets ORDER BY name\").fetchall())\nconn.close()",
+          "caption": "Output:\n[('Zed',), ('Mia',), ('Rex',)]\n(2,)\n[('Bo',), ('Mia',), ('Rex',)]"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`UPDATE pets SET age = 0` and `DELETE FROM pets` with no `WHERE` change or remove **every** row. Check your `WHERE` before you run them."
+        },
+        {
+          "type": "p",
+          "text": "When you change data, SQLite starts a **transaction**: a group of changes that are saved together or not at all. Nothing is final until you call **`conn.commit()`**. If something goes wrong you can call `conn.rollback()` to undo the unsaved changes. A handy shortcut is `with conn:`, which commits at the end of the block and rolls back if an error happens."
+        },
+        {
+          "type": "code",
+          "code": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE stock (item TEXT, qty INTEGER)\")\nconn.execute(\"INSERT INTO stock VALUES ('pens', 10)\")\nconn.commit()\n\ntry:\n    with conn:\n        conn.execute(\"UPDATE stock SET qty = qty - 4\")\n        raise ValueError(\"something went wrong\")\nexcept ValueError:\n    print(\"error, changes undone\")\n\nprint(conn.execute(\"SELECT qty FROM stock\").fetchone()[0])",
+          "caption": "Output:\nerror, changes undone\n10"
+        },
+        {
+          "type": "p",
+          "text": "The error happened inside `with conn:`, so the subtraction was rolled back and the quantity is still 10. With a database file, forgetting to commit means your changes are lost when the program ends."
+        }
+      ]
+    },
+    {
+      "heading": "Parameterised queries and SQL injection",
+      "body": [
+        {
+          "type": "p",
+          "text": "Programs often need to put a value into a query, such as a name the user typed. The tempting way is to build the SQL text with `+` or an f-string. **Never do this.** If the value contains SQL, the database will run it. This attack is called **SQL injection** and it is one of the most common ways websites get hacked."
+        },
+        {
+          "type": "p",
+          "text": "The safe way is a **parameterised query**. You write a **`?` placeholder** where the value goes and pass the values separately as a tuple. The database then treats them strictly as data, never as SQL."
+        },
+        {
+          "type": "code",
+          "code": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE users (name TEXT, secret TEXT)\")\nconn.execute(\"INSERT INTO users VALUES ('ann', 'apple')\")\nconn.execute(\"INSERT INTO users VALUES ('bob', 'banana')\")\n\nuser_input = \"nobody' OR '1'='1\"\n\nunsafe = \"SELECT secret FROM users WHERE name = '\" + user_input + \"'\"\nprint(unsafe)\nprint(conn.execute(unsafe).fetchall())\n\nsafe = \"SELECT secret FROM users WHERE name = ?\"\nprint(conn.execute(safe, (user_input,)).fetchall())",
+          "caption": "Output:\nSELECT secret FROM users WHERE name = 'nobody' OR '1'='1'\n[('apple',), ('banana',)]\n[]"
+        },
+        {
+          "type": "p",
+          "text": "The unsafe query turned `name = 'nobody' OR '1'='1'` into a test that is true for every row, so it leaked every secret. The safe query looked for a user whose name is literally `nobody' OR '1'='1`, and found nobody."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "Placeholders work only for **values**, not for table or column names. Never build SQL text from user input, even for \"harmless\" cases like a name."
+        },
+        {
+          "type": "p",
+          "text": "Remember that the values must be a **tuple**, even for one value: `(name,)` with the comma. To insert many rows at once use **`executemany`** with a list of tuples, as you saw above."
+        }
+      ]
+    },
+    {
+      "heading": "Reading results: fetchall, fetchone and row_factory",
+      "body": [
+        {
+          "type": "p",
+          "text": "After a `SELECT` you collect the rows from the cursor. Choose the method that fits what you expect:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "`fetchone()` returns the next row, or `None` if there are no more rows.",
+            "`fetchall()` returns a list of all remaining rows (an empty list if there are none).",
+            "Looping directly over the cursor, `for row in cursor:`, handles one row at a time and works well for big results."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "By default each row is a tuple, so you read columns by position: `row[0]`. That is easy to get wrong. If you set **`conn.row_factory = sqlite3.Row`**, each row also lets you read columns by **name**, such as `row[\"title\"]`."
+        },
+        {
+          "type": "code",
+          "code": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.row_factory = sqlite3.Row\nconn.execute(\"CREATE TABLE books (title TEXT, pages INTEGER)\")\nconn.execute(\"INSERT INTO books VALUES (?, ?)\", (\"Dune\", 412))\nconn.execute(\"INSERT INTO books VALUES (?, ?)\", (\"Emma\", 320))\n\nrow = conn.execute(\"SELECT * FROM books WHERE title = ?\", (\"Dune\",)).fetchone()\nprint(row[\"title\"], row[\"pages\"])\nprint(row.keys())\nprint(tuple(row))\n\nmissing = conn.execute(\"SELECT * FROM books WHERE title = ?\", (\"Nope\",)).fetchone()\nprint(missing)\n\nfor r in conn.execute(\"SELECT * FROM books ORDER BY pages\"):\n    print(dict(r))",
+          "caption": "Output:\nDune 412\n['title', 'pages']\n('Dune', 412)\nNone\n{'title': 'Emma', 'pages': 320}\n{'title': 'Dune', 'pages': 412}"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Always check for `None` after `fetchone()`. Asking for `row[\"title\"]` when `row` is `None` raises a `TypeError`."
+        }
+      ]
+    },
+    {
+      "heading": "Counting and grouping",
+      "body": [
+        {
+          "type": "p",
+          "text": "SQL can do sums for you. An **aggregate function** squashes many rows into one value: `COUNT(*)` counts rows, `SUM(col)` adds up, `AVG(col)` gives the average, and `MIN` and `MAX` find the smallest and largest."
+        },
+        {
+          "type": "p",
+          "text": "**`GROUP BY`** makes one result row per different value in a column, and the aggregates are worked out for each group. This is how you answer \"how many per student?\" or \"what is the total per team?\" in a single query."
+        },
+        {
+          "type": "code",
+          "code": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE grades (student TEXT, subject TEXT, score INTEGER)\")\ndata = [\n    (\"Ana\", \"Maths\", 90), (\"Ana\", \"Art\", 80),\n    (\"Ben\", \"Maths\", 70), (\"Ben\", \"Art\", 85), (\"Ben\", \"Music\", 75),\n    (\"Cy\", \"Maths\", 60),\n]\nconn.executemany(\"INSERT INTO grades VALUES (?, ?, ?)\", data)\nconn.commit()\n\nprint(\"Total rows:\", conn.execute(\"SELECT COUNT(*) FROM grades\").fetchone()[0])\n\nquery = \"SELECT student, COUNT(*), SUM(score), AVG(score) FROM grades GROUP BY student ORDER BY student\"\nfor student, n, total, avg in conn.execute(query):\n    print(f\"{student}: {n} grades, total {total}, average {avg:.1f}\")\n\nbest = conn.execute(\"SELECT student, subject, score FROM grades ORDER BY score DESC LIMIT 1\").fetchone()\nprint(\"Top score:\", best)",
+          "caption": "Output:\nTotal rows: 6\nAna: 2 grades, total 170, average 85.0\nBen: 3 grades, total 230, average 76.7\nCy: 1 grades, total 60, average 60.0\nTop score: ('Ana', 'Maths', 90)"
+        },
+        {
+          "type": "p",
+          "text": "Here `GROUP BY student` creates one group for Ana, one for Ben and one for Cy. `ORDER BY student` makes the order predictable, which is important because without it SQL does not promise any particular order."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "If you want to filter rows **before** grouping use `WHERE`. To filter the groups themselves, for example only students with 3 or more grades, use `HAVING COUNT(*) >= 3` after the `GROUP BY`."
+        }
+      ]
+    },
+    {
+      "heading": "A tiny todo app",
+      "body": [
+        {
+          "type": "p",
+          "text": "Now put it all together. A todo list needs a table with an id, a title and a done flag, plus small functions to add a task, finish a task and show the list. Each function uses placeholders and `with conn:` so every change is saved properly."
+        },
+        {
+          "type": "code",
+          "code": "import sqlite3\n\ndef add_task(conn, title):\n    with conn:\n        conn.execute(\"INSERT INTO tasks (title) VALUES (?)\", (title,))\n\ndef finish_task(conn, task_id):\n    with conn:\n        conn.execute(\"UPDATE tasks SET done = 1 WHERE id = ?\", (task_id,))\n\ndef show(conn):\n    for row in conn.execute(\"SELECT id, title, done FROM tasks ORDER BY id\"):\n        mark = \"x\" if row[\"done\"] else \" \"\n        print(f\"[{mark}] {row['id']}. {row['title']}\")\n\nconn = sqlite3.connect(\":memory:\")\nconn.row_factory = sqlite3.Row\nconn.execute(\"CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)\")\n\nadd_task(conn, \"Buy milk\")\nadd_task(conn, \"Write report\")\nadd_task(conn, \"Call Sam\")\nfinish_task(conn, 2)\nshow(conn)\n\nleft = conn.execute(\"SELECT COUNT(*) FROM tasks WHERE done = 0\").fetchone()[0]\nprint(left, \"task(s) left\")",
+          "caption": "Output:\n[ ] 1. Buy milk\n[x] 2. Write report\n[ ] 3. Call Sam\n2 task(s) left"
+        },
+        {
+          "type": "p",
+          "text": "Notice how little code the program needs: the database remembers the data, the SQL does the counting and sorting, and Python only prints. To keep the list between runs you would change `\":memory:\"` to a file name such as `\"todo.db\"`. This is the same idea behind apps that store users, orders or scores."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "py5-t5-e1",
+      "title": "Create, insert and select",
+      "description": "Make a table, add two rows and read them back.",
+      "code": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\ncur = conn.cursor()\ncur.execute(\"CREATE TABLE pets (id INTEGER PRIMARY KEY, name TEXT, age INTEGER)\")\ncur.execute(\"INSERT INTO pets (name, age) VALUES ('Rex', 3)\")\ncur.execute(\"INSERT INTO pets (name, age) VALUES ('Mia', 5)\")\nconn.commit()\ncur.execute(\"SELECT id, name, age FROM pets\")\nfor row in cur.fetchall():\n    print(row)\nconn.close()",
+      "runnable": true,
+      "expectedOutput": "(1, 'Rex', 3)\n(2, 'Mia', 5)",
+      "lineByLine": [
+        {
+          "lines": "1",
+          "text": "The `sqlite3` module comes with Python."
+        },
+        {
+          "lines": "3",
+          "text": "Open a temporary database in memory."
+        },
+        {
+          "lines": "4",
+          "text": "A cursor sends statements and holds results."
+        },
+        {
+          "lines": "5",
+          "text": "Create the table; `id` is filled in automatically."
+        },
+        {
+          "lines": "6-7",
+          "text": "Insert two rows without giving an id."
+        },
+        {
+          "lines": "8",
+          "text": "Commit so the rows are saved."
+        },
+        {
+          "lines": "9-11",
+          "text": "Select all columns and print each row tuple."
+        },
+        {
+          "lines": "12",
+          "text": "Close the connection."
+        }
+      ]
+    },
+    {
+      "id": "py5-t5-e2",
+      "title": "WHERE, ORDER BY, UPDATE and DELETE",
+      "description": "Filter, sort, change and remove rows.",
+      "code": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE pets (name TEXT, age INTEGER)\")\nconn.executemany(\"INSERT INTO pets VALUES (?, ?)\", [(\"Rex\", 3), (\"Mia\", 5), (\"Bo\", 1), (\"Zed\", 7)])\n\nrows = conn.execute(\"SELECT name FROM pets WHERE age > 2 ORDER BY age DESC\").fetchall()\nprint(rows)\n\nconn.execute(\"UPDATE pets SET age = age + 1 WHERE name = 'Bo'\")\nprint(conn.execute(\"SELECT age FROM pets WHERE name = 'Bo'\").fetchone())\n\nconn.execute(\"DELETE FROM pets WHERE age > 5\")\nprint(conn.execute(\"SELECT name FROM pets ORDER BY name\").fetchall())\nconn.close()",
+      "runnable": true,
+      "expectedOutput": "[('Zed',), ('Mia',), ('Rex',)]\n(2,)\n[('Bo',), ('Mia',), ('Rex',)]",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "A table with two columns."
+        },
+        {
+          "lines": "5",
+          "text": "`executemany` inserts a whole list of rows."
+        },
+        {
+          "lines": "7-8",
+          "text": "Pets older than 2, oldest first."
+        },
+        {
+          "lines": "10-11",
+          "text": "Add 1 to Bo's age, then read it back as a one-value tuple."
+        },
+        {
+          "lines": "13-14",
+          "text": "Delete the old pet and list who is left, sorted by name."
+        }
+      ]
+    },
+    {
+      "id": "py5-t5-e3",
+      "title": "Parameterised query vs injection",
+      "description": "See why placeholders keep your data safe.",
+      "code": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE users (name TEXT, secret TEXT)\")\nconn.execute(\"INSERT INTO users VALUES ('ann', 'apple')\")\nconn.execute(\"INSERT INTO users VALUES ('bob', 'banana')\")\n\nuser_input = \"nobody' OR '1'='1\"\n\nunsafe = \"SELECT secret FROM users WHERE name = '\" + user_input + \"'\"\nprint(unsafe)\nprint(conn.execute(unsafe).fetchall())\n\nsafe = \"SELECT secret FROM users WHERE name = ?\"\nprint(conn.execute(safe, (user_input,)).fetchall())",
+      "runnable": true,
+      "expectedOutput": "SELECT secret FROM users WHERE name = 'nobody' OR '1'='1'\n[('apple',), ('banana',)]\n[]",
+      "lineByLine": [
+        {
+          "lines": "3-6",
+          "text": "A small table with two users."
+        },
+        {
+          "lines": "8",
+          "text": "Pretend this is text a user typed."
+        },
+        {
+          "lines": "10-12",
+          "text": "Gluing text into SQL lets the input change the query."
+        },
+        {
+          "lines": "14-15",
+          "text": "The `?` placeholder treats the input as plain data."
+        }
+      ]
+    },
+    {
+      "id": "py5-t5-e4",
+      "title": "Reading rows with row_factory",
+      "description": "Read columns by name and handle a missing row.",
+      "code": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.row_factory = sqlite3.Row\nconn.execute(\"CREATE TABLE books (title TEXT, pages INTEGER)\")\nconn.execute(\"INSERT INTO books VALUES (?, ?)\", (\"Dune\", 412))\nconn.execute(\"INSERT INTO books VALUES (?, ?)\", (\"Emma\", 320))\n\nrow = conn.execute(\"SELECT * FROM books WHERE title = ?\", (\"Dune\",)).fetchone()\nprint(row[\"title\"], row[\"pages\"])\nprint(row.keys())\nprint(tuple(row))\n\nmissing = conn.execute(\"SELECT * FROM books WHERE title = ?\", (\"Nope\",)).fetchone()\nprint(missing)\n\nfor r in conn.execute(\"SELECT * FROM books ORDER BY pages\"):\n    print(dict(r))",
+      "runnable": true,
+      "expectedOutput": "Dune 412\n['title', 'pages']\n('Dune', 412)\nNone\n{'title': 'Emma', 'pages': 320}\n{'title': 'Dune', 'pages': 412}",
+      "lineByLine": [
+        {
+          "lines": "4",
+          "text": "Rows can now be read by column name."
+        },
+        {
+          "lines": "9-12",
+          "text": "`fetchone` returns one row; use names, `.keys()` or `tuple()`."
+        },
+        {
+          "lines": "14-15",
+          "text": "No match gives `None`."
+        },
+        {
+          "lines": "17-18",
+          "text": "Loop over the cursor and turn each row into a dict."
+        }
+      ]
+    },
+    {
+      "id": "py5-t5-e5",
+      "title": "Student grades with GROUP BY",
+      "description": "Count, total and average grades for each student.",
+      "code": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE grades (student TEXT, subject TEXT, score INTEGER)\")\ndata = [\n    (\"Ana\", \"Maths\", 90), (\"Ana\", \"Art\", 80),\n    (\"Ben\", \"Maths\", 70), (\"Ben\", \"Art\", 85), (\"Ben\", \"Music\", 75),\n    (\"Cy\", \"Maths\", 60),\n]\nconn.executemany(\"INSERT INTO grades VALUES (?, ?, ?)\", data)\nconn.commit()\n\nprint(\"Total rows:\", conn.execute(\"SELECT COUNT(*) FROM grades\").fetchone()[0])\n\nquery = \"SELECT student, COUNT(*), SUM(score), AVG(score) FROM grades GROUP BY student ORDER BY student\"\nfor student, n, total, avg in conn.execute(query):\n    print(f\"{student}: {n} grades, total {total}, average {avg:.1f}\")\n\nbest = conn.execute(\"SELECT student, subject, score FROM grades ORDER BY score DESC LIMIT 1\").fetchone()\nprint(\"Top score:\", best)",
+      "runnable": true,
+      "expectedOutput": "Total rows: 6\nAna: 2 grades, total 170, average 85.0\nBen: 3 grades, total 230, average 76.7\nCy: 1 grades, total 60, average 60.0\nTop score: ('Ana', 'Maths', 90)",
+      "lineByLine": [
+        {
+          "lines": "4-10",
+          "text": "Build the table and add six grades."
+        },
+        {
+          "lines": "13",
+          "text": "COUNT(*) counts all rows."
+        },
+        {
+          "lines": "15-17",
+          "text": "One line per student with count, sum and average."
+        },
+        {
+          "lines": "19-20",
+          "text": "ORDER BY with LIMIT 1 finds the highest score."
+        }
+      ]
+    },
+    {
+      "id": "py5-t5-e6",
+      "title": "A tiny todo app",
+      "description": "Add, finish and list tasks stored in SQLite.",
+      "code": "import sqlite3\n\ndef add_task(conn, title):\n    with conn:\n        conn.execute(\"INSERT INTO tasks (title) VALUES (?)\", (title,))\n\ndef finish_task(conn, task_id):\n    with conn:\n        conn.execute(\"UPDATE tasks SET done = 1 WHERE id = ?\", (task_id,))\n\ndef show(conn):\n    for row in conn.execute(\"SELECT id, title, done FROM tasks ORDER BY id\"):\n        mark = \"x\" if row[\"done\"] else \" \"\n        print(f\"[{mark}] {row['id']}. {row['title']}\")\n\nconn = sqlite3.connect(\":memory:\")\nconn.row_factory = sqlite3.Row\nconn.execute(\"CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)\")\n\nadd_task(conn, \"Buy milk\")\nadd_task(conn, \"Write report\")\nadd_task(conn, \"Call Sam\")\nfinish_task(conn, 2)\nshow(conn)\n\nleft = conn.execute(\"SELECT COUNT(*) FROM tasks WHERE done = 0\").fetchone()[0]\nprint(left, \"task(s) left\")",
+      "runnable": true,
+      "expectedOutput": "[ ] 1. Buy milk\n[x] 2. Write report\n[ ] 3. Call Sam\n2 task(s) left",
+      "lineByLine": [
+        {
+          "lines": "3-5",
+          "text": "Add a task with a placeholder."
+        },
+        {
+          "lines": "7-9",
+          "text": "Mark one task as done."
+        },
+        {
+          "lines": "11-14",
+          "text": "Print a checklist from the rows."
+        },
+        {
+          "lines": "16-18",
+          "text": "Open the database and create the table."
+        },
+        {
+          "lines": "20-23",
+          "text": "Use the app."
+        },
+        {
+          "lines": "25-26",
+          "text": "Count the tasks that are not done."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Building SQL with f-strings",
+      "wrong": "name = input_from_user\nconn.execute(f\"SELECT * FROM users WHERE name = '{name}'\")",
+      "fix": "conn.execute(\"SELECT * FROM users WHERE name = ?\", (name,))",
+      "explanation": "Gluing values into the SQL text lets a user inject their own SQL. Use a `?` placeholder and pass the values separately."
+    },
+    {
+      "title": "Passing one value without a tuple",
+      "wrong": "conn.execute(\"SELECT * FROM pets WHERE name = ?\", \"Rex\")   # ProgrammingError",
+      "fix": "conn.execute(\"SELECT * FROM pets WHERE name = ?\", (\"Rex\",))",
+      "explanation": "The values must be a tuple or a list. A bare string is treated as three separate characters, so the number of values does not match the placeholders. For one value write `(\"Rex\",)` with a comma."
+    },
+    {
+      "title": "Leaving out WHERE in UPDATE or DELETE",
+      "wrong": "conn.execute(\"DELETE FROM tasks\")   # deletes every task!",
+      "fix": "conn.execute(\"DELETE FROM tasks WHERE id = ?\", (2,))",
+      "explanation": "Without `WHERE` the statement affects every row. Always say which rows you mean, and test with a `SELECT` using the same `WHERE` first."
+    },
+    {
+      "title": "Forgetting to commit",
+      "wrong": "conn = sqlite3.connect(\"app.db\")\nconn.execute(\"INSERT INTO tasks (title) VALUES ('Buy milk')\")\nconn.close()   # change is lost",
+      "fix": "conn = sqlite3.connect(\"app.db\")\nwith conn:\n    conn.execute(\"INSERT INTO tasks (title) VALUES ('Buy milk')\")\nconn.close()",
+      "explanation": "Changes are only saved after `commit()`. `with conn:` commits for you. The same connection can see its own uncommitted rows, which hides the bug until you open the file again."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "py5-t5-x1",
+      "title": "Favourite colours",
+      "prompt": "Create a table `colors (name TEXT, votes INTEGER)` in memory, insert ('red', 5), ('blue', 9) and ('green', 2), then print the names ordered by votes from highest to lowest, one name per line.",
+      "starterCode": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\n# create the table, insert the rows, then select and print the names\n",
+      "expectedOutput": "blue\nred\ngreen",
+      "hint": "Use ORDER BY votes DESC and loop over the cursor; each row is a one-item tuple.",
+      "solution": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE colors (name TEXT, votes INTEGER)\")\nconn.executemany(\"INSERT INTO colors VALUES (?, ?)\", [(\"red\", 5), (\"blue\", 9), (\"green\", 2)])\nfor (name,) in conn.execute(\"SELECT name FROM colors ORDER BY votes DESC\"):\n    print(name)"
+    },
+    {
+      "id": "py5-t5-x2",
+      "title": "Team points",
+      "prompt": "The table `scores (team, points)` is filled for you. Write a query with GROUP BY that gives the total points per team, ordered by team name, and print each as `team: total`.",
+      "starterCode": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE scores (team TEXT, points INTEGER)\")\nconn.executemany(\"INSERT INTO scores VALUES (?, ?)\", [(\"red\", 3), (\"blue\", 5), (\"red\", 4), (\"blue\", 1), (\"green\", 2)])\n# group by team, sum the points, then print\n",
+      "expectedOutput": "blue: 6\ngreen: 2\nred: 7",
+      "hint": "SELECT team, SUM(points) FROM scores GROUP BY team ORDER BY team, then unpack each row into two names.",
+      "solution": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE scores (team TEXT, points INTEGER)\")\nconn.executemany(\"INSERT INTO scores VALUES (?, ?)\", [(\"red\", 3), (\"blue\", 5), (\"red\", 4), (\"blue\", 1), (\"green\", 2)])\nfor team, total in conn.execute(\"SELECT team, SUM(points) FROM scores GROUP BY team ORDER BY team\"):\n    print(f\"{team}: {total}\")"
+    },
+    {
+      "id": "py5-t5-x3",
+      "title": "Safe lookup",
+      "prompt": "Using a `?` placeholder, look up the age of the pet named in the variable `wanted`. Print `Mia is 5` if found, or `not found` if the row is `None`.",
+      "starterCode": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE pets (name TEXT, age INTEGER)\")\nconn.executemany(\"INSERT INTO pets VALUES (?, ?)\", [(\"Rex\", 3), (\"Mia\", 5)])\nwanted = \"Mia\"\n# look it up safely and print the result\n",
+      "expectedOutput": "Mia is 5",
+      "hint": "Pass (wanted,) as the second argument and check fetchone() for None before using row[0].",
+      "solution": "import sqlite3\n\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE pets (name TEXT, age INTEGER)\")\nconn.executemany(\"INSERT INTO pets VALUES (?, ?)\", [(\"Rex\", 3), (\"Mia\", 5)])\nwanted = \"Mia\"\nrow = conn.execute(\"SELECT age FROM pets WHERE name = ?\", (wanted,)).fetchone()\nif row is None:\n    print(\"not found\")\nelse:\n    print(wanted, \"is\", row[0])"
+    }
+  ],
+  "summaryPoints": [
+    "`sqlite3.connect(\":memory:\")` opens a temporary database; use a file name to keep data between runs.",
+    "SQL basics: CREATE TABLE, INSERT, SELECT with WHERE and ORDER BY, UPDATE and DELETE. Always use WHERE when changing or deleting.",
+    "Always pass values with `?` placeholders and a tuple. Never build SQL text from user input, because of SQL injection.",
+    "Call `commit()` (or use `with conn:`) to save changes; `fetchone()` gives one row or None, `fetchall()` gives a list of tuples.",
+    "`row_factory = sqlite3.Row` gives access to columns by name.",
+    "COUNT, SUM, AVG and GROUP BY let the database do the summing for you."
+  ],
+  "nextStep": "You can now store, search and summarise data in a database. In the next lesson you will learn to automate tasks with scripts: command-line arguments, working with files and folders, logging and scheduling.",
+  "quiz": [
+    {
+      "id": "py5-t5-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does sqlite3.connect(\":memory:\") do?",
+      "options": [
+        "Opens a temporary database kept in memory that disappears when the program ends",
+        "Connects to a database on the internet",
+        "Creates a file called memory on your disk",
+        "Opens the last database you used"
+      ],
+      "answer": 0,
+      "explanation": "The special name :memory: gives a throwaway database that lives only while the program runs."
+    },
+    {
+      "id": "py5-t5-q2",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which SQL command reads rows from a table?",
+      "options": [
+        "INSERT",
+        "SELECT",
+        "UPDATE",
+        "CREATE TABLE"
+      ],
+      "answer": 1,
+      "explanation": "SELECT asks for data. INSERT adds rows, UPDATE changes them and CREATE TABLE makes a table."
+    },
+    {
+      "id": "py5-t5-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "import sqlite3\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE t (n INTEGER)\")\nconn.executemany(\"INSERT INTO t VALUES (?)\", [(1,), (2,), (3,)])\nprint(conn.execute(\"SELECT COUNT(*) FROM t\").fetchone())",
+      "options": [
+        "3",
+        "[3]",
+        "(3,)",
+        "[(3,)]"
+      ],
+      "answer": 2,
+      "explanation": "fetchone() returns one row, and a row is a tuple, so the single count appears as (3,).",
+      "verified": true
+    },
+    {
+      "id": "py5-t5-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "import sqlite3\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE pets (name TEXT)\")\nconn.execute(\"INSERT INTO pets VALUES ('Rex')\")\nprint(conn.execute(\"SELECT name FROM pets\").fetchall())",
+      "options": [
+        "['Rex']",
+        "Rex",
+        "('Rex',)",
+        "[('Rex',)]"
+      ],
+      "answer": 3,
+      "explanation": "fetchall() returns a list, and each row inside is a tuple, even with one column.",
+      "verified": true
+    },
+    {
+      "id": "py5-t5-q5",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import sqlite3\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE t (n INTEGER)\")\nconn.executemany(\"INSERT INTO t VALUES (?)\", [(5,), (2,), (9,), (4,)])\nrows = conn.execute(\"SELECT n FROM t WHERE n > 3 ORDER BY n\").fetchall()\nprint([r[0] for r in rows])",
+      "options": [
+        "[5, 9, 4]",
+        "[4, 5, 9]",
+        "[9, 5, 4]",
+        "[4, 5]"
+      ],
+      "answer": 1,
+      "explanation": "WHERE n > 3 drops the 2 and ORDER BY n sorts what is left from smallest to largest.",
+      "verified": true
+    },
+    {
+      "id": "py5-t5-q6",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "import sqlite3\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE t (n INTEGER)\")\nconn.executemany(\"INSERT INTO t VALUES (?)\", [(1,), (5,), (3,)])\nconn.execute(\"UPDATE t SET n = n * 2 WHERE n < 5\")\nprint(sorted(r[0] for r in conn.execute(\"SELECT n FROM t\")))",
+      "options": [
+        "[1, 3, 5]",
+        "[2, 6, 10]",
+        "[2, 5, 6]",
+        "[2, 10, 6]"
+      ],
+      "answer": 2,
+      "explanation": "The UPDATE doubles only rows where n is below 5: 1 becomes 2 and 3 becomes 6. The 5 stays.",
+      "verified": true
+    },
+    {
+      "id": "py5-t5-q7",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import sqlite3\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE s (team TEXT, pts INTEGER)\")\nconn.executemany(\"INSERT INTO s VALUES (?, ?)\", [(\"a\", 1), (\"b\", 5), (\"a\", 2)])\nprint(conn.execute(\"SELECT team, SUM(pts) FROM s GROUP BY team ORDER BY team\").fetchall())",
+      "options": [
+        "[('a', 2), ('b', 5)]",
+        "[('a', 3), ('b', 8)]",
+        "[('a', 1), ('a', 2), ('b', 5)]",
+        "[('a', 3), ('b', 5)]"
+      ],
+      "answer": 3,
+      "explanation": "GROUP BY makes one row per team. Team a has 1 + 2 = 3 points and team b has 5.",
+      "verified": true
+    },
+    {
+      "id": "py5-t5-q8",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "import sqlite3\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE u (name TEXT)\")\nconn.executemany(\"INSERT INTO u VALUES (?)\", [(\"ann\",), (\"bob\",)])\ntext = \"x' OR '1'='1\"\nprint(conn.execute(\"SELECT name FROM u WHERE name = ?\", (text,)).fetchall())",
+      "options": [
+        "[]",
+        "[('ann',)]",
+        "[('ann',), ('bob',)]",
+        "An error"
+      ],
+      "answer": 0,
+      "explanation": "With a ? placeholder the whole text is searched for as one name. No user has that name, so the list is empty.",
+      "verified": true
+    },
+    {
+      "id": "py5-t5-q9",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "This line raises a ProgrammingError about the number of bindings. Why?",
+      "code": "conn.execute(\"SELECT * FROM pets WHERE name = ?\", \"Rex\")",
+      "options": [
+        "The table has no column called name",
+        "A single value must be passed inside a tuple, like (\"Rex\",)",
+        "Placeholders cannot be used in SELECT",
+        "The query needs a semicolon"
+      ],
+      "answer": 1,
+      "explanation": "A bare string is treated as a sequence of characters, so three values are supplied for one placeholder. Write (\"Rex\",) with a comma."
+    },
+    {
+      "id": "py5-t5-q10",
+      "kind": "debug",
+      "difficulty": 3,
+      "question": "A programmer wants to delete only task 2, but the whole table is empty afterwards. What went wrong?",
+      "code": "conn.execute(\"DELETE FROM tasks\")\nconn.commit()",
+      "options": [
+        "DELETE only works after commit()",
+        "The id column must be text",
+        "fetchall() must be called after DELETE",
+        "DELETE had no WHERE clause, so it removed every row"
+      ],
+      "answer": 3,
+      "explanation": "Without WHERE, DELETE affects all rows. It should be DELETE FROM tasks WHERE id = ?."
+    },
+    {
+      "id": "py5-t5-q11",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is x at the end of this program?",
+      "code": "import sqlite3\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE c (n INTEGER)\")\nconn.execute(\"INSERT INTO c VALUES (10)\")\nconn.execute(\"UPDATE c SET n = n + 5\")\nconn.execute(\"UPDATE c SET n = n * 2 WHERE n > 20\")\nx = conn.execute(\"SELECT n FROM c\").fetchone()[0]",
+      "options": [
+        "15",
+        "30",
+        "20",
+        "10"
+      ],
+      "answer": 0,
+      "explanation": "10 becomes 15 after the first UPDATE. The second UPDATE only runs where n > 20, which is false for 15, so nothing changes."
+    },
+    {
+      "id": "py5-t5-q12",
+      "kind": "trace",
+      "difficulty": 3,
+      "question": "How many rows does the final SELECT return?",
+      "code": "import sqlite3\nconn = sqlite3.connect(\":memory:\")\nconn.execute(\"CREATE TABLE t (n INTEGER)\")\nconn.executemany(\"INSERT INTO t VALUES (?)\", [(1,), (2,), (3,), (4,), (5,), (2,)])\nrows = conn.execute(\"SELECT * FROM t WHERE n >= 2 AND n <= 4\").fetchall()",
+      "options": [
+        "3",
+        "5",
+        "4",
+        "6"
+      ],
+      "answer": 2,
+      "explanation": "The values 2, 3, 4 and the second 2 are between 2 and 4 inclusive. The 1 and the 5 are left out, so 4 rows match."
+    },
+    {
+      "id": "py5-t5-q13",
+      "kind": "practical",
+      "difficulty": 2,
+      "question": "A variable name holds text from a user. Which statement adds it to the students table safely?",
+      "options": [
+        "conn.execute(f\"INSERT INTO students (name) VALUES ('{name}')\")",
+        "conn.execute(\"INSERT INTO students (name) VALUES (?)\", (name,))",
+        "conn.execute(\"INSERT INTO students (name) VALUES ('\" + name + \"')\")",
+        "conn.execute(\"INSERT INTO students (name) VALUES ('%s')\" % name)"
+      ],
+      "answer": 1,
+      "explanation": "Only the placeholder version keeps the value separate from the SQL. The other three build the SQL text from user input."
+    },
+    {
+      "id": "py5-t5-q14",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "Which query shows how many students there are in each class?",
+      "options": [
+        "SELECT COUNT(*) FROM students ORDER BY class",
+        "SELECT class FROM students WHERE COUNT(*)",
+        "SELECT class, SUM(*) FROM students",
+        "SELECT class, COUNT(*) FROM students GROUP BY class"
+      ],
+      "answer": 3,
+      "explanation": "COUNT(*) with GROUP BY class gives one count per class. The others do not group, or are not valid SQL."
+    },
+    {
+      "id": "py5-t5-q15",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does conn.commit() do?",
+      "options": [
+        "Saves the changes made so far permanently",
+        "Closes the connection",
+        "Deletes the table",
+        "Runs the last query again"
+      ],
+      "answer": 0,
+      "explanation": "Changes belong to a transaction until you commit it. Without a commit on a file database, they can be lost."
+    },
+    {
+      "id": "py5-t5-q16",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "What does setting conn.row_factory = sqlite3.Row let you do?",
+      "options": [
+        "Make queries run faster",
+        "Read the columns of a row by name, like row[\"title\"]",
+        "Turn off SQL injection",
+        "Insert several rows at once"
+      ],
+      "answer": 1,
+      "explanation": "sqlite3.Row rows behave like tuples but also allow access by column name."
+    },
+    {
+      "id": "py5-t5-q17",
+      "kind": "concept",
+      "difficulty": 3,
+      "question": "Why is a ? placeholder safer than an f-string in a query?",
+      "options": [
+        "It encrypts the value",
+        "It checks that the value is a number",
+        "The database treats the value as plain data and never runs it as SQL",
+        "It makes the table read-only"
+      ],
+      "answer": 2,
+      "explanation": "The SQL text and the values travel separately, so a value like x' OR '1'='1 cannot change the meaning of the query."
+    },
+    {
+      "id": "py5-t5-q18",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "What does fetchone() return when there are no more rows?",
+      "options": [
+        "An empty tuple",
+        "0",
+        "An error is always raised",
+        "None"
+      ],
+      "answer": 3,
+      "explanation": "fetchone() returns None when nothing is left, so check for it before reading a column."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "database",
+      "definition": "An organised store of data that you can search and change with queries.",
+      "example": "SQLite, PostgreSQL",
+      "category": "Data access"
+    },
+    {
+      "term": "SQLite",
+      "definition": "A small database engine that keeps everything in one file. Python includes it as the sqlite3 module.",
+      "example": "import sqlite3",
+      "category": "Data access"
+    },
+    {
+      "term": "SQL",
+      "definition": "The language used to create, read, change and delete data in a database.",
+      "example": "SELECT * FROM pets",
+      "category": "Data access"
+    },
+    {
+      "term": "table",
+      "definition": "A collection of rows that all have the same columns, like a spreadsheet sheet.",
+      "example": "CREATE TABLE pets (name TEXT)",
+      "category": "Data access"
+    },
+    {
+      "term": "row",
+      "definition": "One record in a table, such as one pet or one student.",
+      "example": "('Rex', 3)",
+      "category": "Data access"
+    },
+    {
+      "term": "column",
+      "definition": "A named, typed field that every row of a table has.",
+      "example": "age INTEGER",
+      "category": "Data access"
+    },
+    {
+      "term": "primary key",
+      "definition": "A column whose value is different for every row and identifies it.",
+      "example": "id INTEGER PRIMARY KEY",
+      "category": "Data access"
+    },
+    {
+      "term": "cursor",
+      "definition": "An object that sends statements to the database and holds the rows that come back.",
+      "example": "cur = conn.cursor()",
+      "category": "Data access"
+    },
+    {
+      "term": "commit",
+      "definition": "Saves the changes of the current transaction permanently.",
+      "example": "conn.commit()",
+      "category": "Data access"
+    },
+    {
+      "term": "transaction",
+      "definition": "A group of changes that are saved together or all undone together.",
+      "example": "with conn:",
+      "category": "Data access"
+    },
+    {
+      "term": "parameterised query",
+      "definition": "A query with ? placeholders whose values are passed separately, so they are treated as data only.",
+      "example": "execute(\"... WHERE id = ?\", (3,))",
+      "category": "Data access"
+    },
+    {
+      "term": "SQL injection",
+      "definition": "An attack where user input is run as SQL because it was glued into the query text.",
+      "example": "name = \"x' OR '1'='1\"",
+      "category": "Data access"
+    },
+    {
+      "term": "row_factory",
+      "definition": "A connection setting that controls the type of each fetched row, for example sqlite3.Row for access by name.",
+      "example": "conn.row_factory = sqlite3.Row",
+      "category": "Data access"
+    },
+    {
+      "term": "aggregate function",
+      "definition": "A function such as COUNT, SUM or AVG that turns many rows into one value.",
+      "example": "SELECT SUM(score) FROM grades",
+      "category": "Data access"
+    },
+    {
+      "term": "GROUP BY",
+      "definition": "A SQL clause that makes one result row for each different value in a column.",
+      "example": "GROUP BY student",
+      "category": "Data access"
+    }
+  ]
+}

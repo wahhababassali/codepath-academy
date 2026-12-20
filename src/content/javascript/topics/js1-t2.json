@@ -1,0 +1,1007 @@
+{
+  "id": "js1-t2",
+  "language": "javascript",
+  "level": 1,
+  "order": 2,
+  "title": "Variables, types and operators",
+  "summary": "Store values in let and const variables, meet the basic types, and do maths and comparisons with operators.",
+  "minutes": 35,
+  "objectives": [
+    "Declare variables with let and const and choose clear camelCase names.",
+    "Name the basic types: number, string, boolean, undefined and null.",
+    "Use typeof, and explain the typeof null quirk.",
+    "Use + - * / % ** and predict the order in which they run.",
+    "Update variables with ++, -- and shortcuts such as +=.",
+    "Compare with === instead of ==, and explain NaN and 0.1 + 0.2.",
+    "Convert values on purpose with Number() and String()."
+  ],
+  "intro": [
+    "Variables are the memory of a program. They hold the numbers, text and yes/no answers that everything else works on.",
+    "In this lesson you will learn how to create variables, what kinds of values exist, and how to calculate with them. You will also see a few famous JavaScript surprises, so they never catch you off guard."
+  ],
+  "sections": [
+    {
+      "heading": "Variables: named boxes for values",
+      "body": [
+        {
+          "type": "p",
+          "text": "A program needs to remember things: a score, a name, a price. A **variable** is a named box that holds a value. You make one with a **declaration**."
+        },
+        {
+          "type": "code",
+          "code": "let score = 10;\nconsole.log(score);",
+          "caption": "Output:\n10"
+        },
+        {
+          "type": "p",
+          "text": "`let` creates the variable, `score` is its name, and `= 10` stores a value in it. The `=` sign here does not mean \"is equal to\". It means \"put the value on the right into the box on the left\"."
+        },
+        {
+          "type": "p",
+          "text": "There are two keywords you should use, and they differ in one way."
+        },
+        {
+          "type": "list",
+          "items": [
+            "`let` makes a variable you can change later.",
+            "`const` makes a constant: after the first value is stored, it can never be reassigned."
+          ]
+        },
+        {
+          "type": "code",
+          "code": "let lives = 3;\nlives = 2;              // fine, let can change\nconsole.log(lives);     // 2\n\nconst pi = 3.14;\n// pi = 3;              // would crash: Assignment to constant variable."
+        },
+        {
+          "type": "p",
+          "text": "A good habit is to start with `const` for everything. Switch to `let` only when you know the value has to change. Your code then tells readers which values are fixed."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "You may see old code that uses `var`. It works, but it has confusing rules that cause bugs. In this course we never use it. Use `let` or `const`."
+        }
+      ]
+    },
+    {
+      "heading": "Choosing good names",
+      "body": [
+        {
+          "type": "p",
+          "text": "Names are for people. The computer does not care what you call a variable, but you will, when you read your code next week."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Names can contain letters, digits, `_` and `$`, but cannot start with a digit.",
+            "No spaces. `my score` is not a name.",
+            "Capitals matter: `score` and `Score` are two different variables.",
+            "You cannot use words that JavaScript keeps for itself, such as `let`, `const`, `if` or `class`."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "JavaScript programmers write names in **camelCase**: the first word is small, and each new word starts with a capital letter. The capitals look like the humps of a camel."
+        },
+        {
+          "type": "code",
+          "code": "const firstName = \"Mia\";\nconst totalPrice = 49.99;\nconst isLoggedIn = true;"
+        },
+        {
+          "type": "p",
+          "text": "Pick names that say what the value means. `ticketPrice` is clear. `x` or `thing2` makes the reader guess."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "A variable you declare with `let` but never give a value starts out as `undefined`. You will meet that value in the next section."
+        }
+      ]
+    },
+    {
+      "heading": "The basic types of values",
+      "body": [
+        {
+          "type": "p",
+          "text": "Every value has a **type**, which says what kind of thing it is. JavaScript has a few basic types that you will use all the time."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Type",
+            "What it holds",
+            "Examples"
+          ],
+          "rows": [
+            [
+              "number",
+              "Whole numbers and decimals. There is only one number type.",
+              "`42`, `3.14`, `-7`"
+            ],
+            [
+              "string",
+              "Text, written between quotes.",
+              "`\"hello\"`, `'Mia'`"
+            ],
+            [
+              "boolean",
+              "Only `true` or `false`.",
+              "`true`, `false`"
+            ],
+            [
+              "undefined",
+              "A variable that has no value yet.",
+              "`undefined`"
+            ],
+            [
+              "null",
+              "An empty value that you set on purpose.",
+              "`null`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The difference between the last two is small but useful. `undefined` means \"nobody has put anything here\". `null` means \"I decided this is empty\"."
+        },
+        {
+          "type": "p",
+          "text": "To find out the type of a value, use `typeof`. It gives back the type's name as a string."
+        },
+        {
+          "type": "code",
+          "code": "console.log(typeof 42);         // number\nconsole.log(typeof \"hi\");       // string\nconsole.log(typeof true);       // boolean\nconsole.log(typeof undefined);  // undefined\nconsole.log(typeof null);       // object   <- surprise!"
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`typeof null` gives `\"object\"`. This is a famous mistake from the very first version of JavaScript. It was never fixed because fixing it would break old websites. Just remember it as a quirk: `null` is not an object."
+        },
+        {
+          "type": "p",
+          "text": "Types belong to values, not to variables. A variable declared with `let` can hold a number now and a string later, though doing that on purpose makes code hard to follow."
+        }
+      ]
+    },
+    {
+      "heading": "Doing maths: arithmetic operators",
+      "body": [
+        {
+          "type": "p",
+          "text": "An **operator** is a symbol that does something with values. The arithmetic operators work on numbers."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Operator",
+            "Meaning",
+            "Example",
+            "Result"
+          ],
+          "rows": [
+            [
+              "`+`",
+              "Add",
+              "`7 + 2`",
+              "`9`"
+            ],
+            [
+              "`-`",
+              "Subtract",
+              "`7 - 2`",
+              "`5`"
+            ],
+            [
+              "`*`",
+              "Multiply",
+              "`7 * 2`",
+              "`14`"
+            ],
+            [
+              "`/`",
+              "Divide",
+              "`7 / 2`",
+              "`3.5`"
+            ],
+            [
+              "`%`",
+              "Remainder after dividing",
+              "`7 % 2`",
+              "`1`"
+            ],
+            [
+              "`**`",
+              "Power",
+              "`2 ** 3`",
+              "`8`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Division always gives a decimal when needed: `7 / 2` is `3.5`, not `3`. The `%` operator, called **modulo**, tells you what is left over. `7 % 2` is `1` because 7 is three twos plus one left over."
+        },
+        {
+          "type": "p",
+          "text": "Modulo is great for one job above all: checking whether a number is even. If `n % 2` is `0`, the number is even."
+        },
+        {
+          "type": "code",
+          "code": "console.log(10 % 2);   // 0, so 10 is even\nconsole.log(11 % 2);   // 1, so 11 is odd\nconsole.log(17 % 5);   // 2"
+        }
+      ]
+    },
+    {
+      "heading": "Order of operations",
+      "body": [
+        {
+          "type": "p",
+          "text": "JavaScript follows the same rules as school maths. Powers come first, then `*` `/` `%`, then `+` `-`. Operators at the same level run from left to right."
+        },
+        {
+          "type": "code",
+          "code": "console.log(2 + 3 * 4);     // 14, not 20\nconsole.log((2 + 3) * 4);   // 20, brackets go first\nconsole.log(10 - 4 - 3);    // 3, left to right\nconsole.log(2 ** 3 * 2);    // 16"
+        },
+        {
+          "type": "p",
+          "text": "When you are not sure, add brackets. They cost nothing and make your intention clear to the next reader."
+        }
+      ]
+    },
+    {
+      "heading": "Changing a variable: ++, -- and shortcuts",
+      "body": [
+        {
+          "type": "p",
+          "text": "Programs change values all the time, for example adding points to a score. You can write it in full, but there are shorter forms called **augmented assignment**."
+        },
+        {
+          "type": "table",
+          "head": [
+            "Short form",
+            "Same as"
+          ],
+          "rows": [
+            [
+              "`x += 5`",
+              "`x = x + 5`"
+            ],
+            [
+              "`x -= 5`",
+              "`x = x - 5`"
+            ],
+            [
+              "`x *= 2`",
+              "`x = x * 2`"
+            ],
+            [
+              "`x /= 2`",
+              "`x = x / 2`"
+            ],
+            [
+              "`x %= 3`",
+              "`x = x % 3`"
+            ],
+            [
+              "`x **= 2`",
+              "`x = x ** 2`"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Adding or subtracting exactly one is so common that it has its own operators: `++` and `--`."
+        },
+        {
+          "type": "code",
+          "code": "let count = 5;\ncount++;               // 6\ncount--;               // 5\ncount += 10;           // 15\nconsole.log(count);    // 15"
+        },
+        {
+          "type": "p",
+          "text": "Remember that these only work on variables declared with `let`, because they change the value."
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Writing `count++` on its own line is clear. Using it inside a bigger expression, such as `console.log(count++)`, is confusing: it hands over the old value first and adds one afterwards. Keep it on its own line."
+        }
+      ]
+    },
+    {
+      "heading": "Comparing values: === and ==",
+      "body": [
+        {
+          "type": "p",
+          "text": "Comparison operators give back a boolean. You will use them heavily in the next lesson, but the most important one is equality."
+        },
+        {
+          "type": "p",
+          "text": "`===` is **strict equality**. It is `true` only when the values are the same and have the same type."
+        },
+        {
+          "type": "code",
+          "code": "console.log(5 === 5);       // true\nconsole.log(5 === \"5\");     // false (number vs string)\nconsole.log(\"a\" === \"a\");   // true"
+        },
+        {
+          "type": "p",
+          "text": "`==` is **loose equality**. It tries to convert the types before comparing, and its results are hard to predict."
+        },
+        {
+          "type": "code",
+          "code": "console.log(5 == \"5\");        // true  (!)\nconsole.log(0 == false);      // true  (!)\nconsole.log(null == undefined); // true"
+        },
+        {
+          "type": "p",
+          "text": "Because of these surprises, the rule is simple: always use `===` (and `!==` for \"not equal\"). Treat `==` as something to recognise, not to write."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "A single `=` stores a value. `===` compares. Mixing them up is a very common slip."
+        }
+      ]
+    },
+    {
+      "heading": "Surprises: NaN and floating-point numbers",
+      "body": [
+        {
+          "type": "p",
+          "text": "Some number results look strange at first. Knowing them in advance saves hours of confusion."
+        },
+        {
+          "type": "p",
+          "text": "**NaN** stands for \"Not a Number\". You get it when a calculation makes no sense, such as turning the word \"abc\" into a number. The funny part is that `typeof NaN` is `\"number\"`, and `NaN` is not even equal to itself."
+        },
+        {
+          "type": "code",
+          "code": "console.log(Number(\"abc\"));         // NaN\nconsole.log(typeof NaN);            // number\nconsole.log(NaN === NaN);           // false\nconsole.log(Number.isNaN(NaN));     // true  (the right way to check)\nconsole.log(1 / 0);                 // Infinity"
+        },
+        {
+          "type": "p",
+          "text": "Computers store decimals in binary, and some decimals such as 0.1 cannot be stored exactly. So tiny errors appear. This happens in every language, not only JavaScript."
+        },
+        {
+          "type": "code",
+          "code": "console.log(0.1 + 0.2);           // 0.30000000000000004\nconsole.log(0.1 + 0.2 === 0.3);   // false"
+        },
+        {
+          "type": "p",
+          "text": "Never compare decimals with `===`. Either check that they are very close, or round the result for display with `toFixed`, which gives back a string."
+        },
+        {
+          "type": "code",
+          "code": "console.log((0.1 + 0.2).toFixed(2));   // 0.30\nconsole.log(Math.abs(0.1 + 0.2 - 0.3) < 0.0001);   // true"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "Money is a classic trap. Many programs keep prices in whole cents (4999 instead of 49.99) so no tiny errors can creep in."
+        }
+      ]
+    },
+    {
+      "heading": "Converting between types",
+      "body": [
+        {
+          "type": "p",
+          "text": "Text typed by a user is always a string, even when it looks like a number. Use `Number()` to convert text into a number and `String()` to convert a value into text."
+        },
+        {
+          "type": "code",
+          "code": "console.log(Number(\"42\") + 1);    // 43\nconsole.log(String(42) + 1);      // 421\nconsole.log(Number(\"\"));          // 0\nconsole.log(Number(\"12px\"));      // NaN\nconsole.log(Number(true));        // 1"
+        },
+        {
+          "type": "p",
+          "text": "JavaScript also converts types by itself, which is called **coercion**. The `+` operator joins when either side is a string, while `-`, `*` and `/` always turn text into numbers."
+        },
+        {
+          "type": "code",
+          "code": "console.log(\"5\" + 1);    // 51\nconsole.log(\"5\" - 1);    // 4\nconsole.log(\"5\" * \"2\");  // 10"
+        },
+        {
+          "type": "p",
+          "text": "Do not rely on coercion. Convert on purpose with `Number()` and `String()`, and your code will say exactly what you mean."
+        },
+        {
+          "type": "note",
+          "kind": "warning",
+          "text": "`Number(\"\")` gives `0`, not `NaN`. An empty answer from a user can quietly turn into zero, so check for it when it matters."
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "js1-t2-e1",
+      "title": "Variables and types",
+      "description": "Declare variables of every basic type and ask typeof about each one.",
+      "code": "const name = \"Mia\";\nlet score = 10;\nscore = score + 5;\nconst isOnline = true;\nlet nothingYet;\nconst empty = null;\nconsole.log(name, score, isOnline);\nconsole.log(typeof name, typeof score, typeof isOnline);\nconsole.log(typeof nothingYet, typeof empty);",
+      "runnable": true,
+      "expectedOutput": "Mia 15 true\nstring number boolean\nundefined object",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "`const` for a fixed value, `let` for one that will change."
+        },
+        {
+          "lines": "3",
+          "text": "The old value of `score` is used to work out the new one: 15."
+        },
+        {
+          "lines": "5",
+          "text": "`nothingYet` was given no value, so it is `undefined`."
+        },
+        {
+          "lines": "9",
+          "text": "`typeof null` is the famous quirk: `object`."
+        }
+      ]
+    },
+    {
+      "id": "js1-t2-e2",
+      "title": "Operators at work",
+      "description": "Arithmetic, order of operations and shortcut assignment.",
+      "code": "console.log(7 + 2, 7 - 2, 7 * 2);\nconsole.log(7 / 2);\nconsole.log(7 % 2);\nconsole.log(2 ** 10);\nconsole.log(2 + 3 * 4);\nconsole.log((2 + 3) * 4);\nlet n = 5;\nn++;\nn += 10;\nn *= 2;\nconsole.log(n);",
+      "runnable": true,
+      "expectedOutput": "9 5 14\n3.5\n1\n1024\n14\n20\n32",
+      "lineByLine": [
+        {
+          "lines": "2-3",
+          "text": "Division keeps the decimal part. `%` gives the remainder."
+        },
+        {
+          "lines": "5-6",
+          "text": "Multiplication goes first unless brackets say otherwise."
+        },
+        {
+          "lines": "8-10",
+          "text": "5, then 6, then 16, then 32."
+        }
+      ]
+    },
+    {
+      "id": "js1-t2-e3",
+      "title": "Number surprises",
+      "description": "NaN, Infinity and the famous 0.1 + 0.2 problem.",
+      "code": "console.log(0.1 + 0.2);\nconsole.log(0.1 + 0.2 === 0.3);\nconsole.log(Math.abs(0.1 + 0.2 - 0.3) < 0.0001);\nconsole.log((0.1 + 0.2).toFixed(2));\nconsole.log(0 / 0, 1 / 0);\nconsole.log(Number(\"abc\"), typeof NaN);\nconsole.log(NaN === NaN, Number.isNaN(NaN));",
+      "runnable": true,
+      "expectedOutput": "0.30000000000000004\nfalse\ntrue\n0.30\nNaN Infinity\nNaN number\nfalse true",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "A tiny error makes the strict comparison false."
+        },
+        {
+          "lines": "3-4",
+          "text": "Two safe fixes: check closeness, or round for display."
+        },
+        {
+          "lines": "5-6",
+          "text": "Impossible maths gives NaN or Infinity, and NaN is still a number type."
+        },
+        {
+          "lines": "7",
+          "text": "Use `Number.isNaN` to detect NaN."
+        }
+      ]
+    },
+    {
+      "id": "js1-t2-e4",
+      "title": "A small price calculator",
+      "description": "Read two numbers from the user, convert them and do some maths. The stdin box stands in for what the user types.",
+      "code": "const price = Number(prompt(\"Price: \"));\nconst qty = Number(prompt(\"Quantity: \"));\nconst total = price * qty;\nconst tax = total * 0.1;\nconsole.log(\"Total:\", total);\nconsole.log(\"Tax:\", tax.toFixed(2));\nconsole.log(\"Even quantity?\", qty % 2 === 0);\nconsole.log(typeof price);",
+      "runnable": true,
+      "expectedOutput": "Price: Quantity: Total: 60\nTax: 6.00\nEven quantity? false\nnumber",
+      "stdin": "20\n3\n",
+      "lineByLine": [
+        {
+          "lines": "1-2",
+          "text": "`Number()` turns the typed text into numbers."
+        },
+        {
+          "lines": "3-4",
+          "text": "Plain maths with the converted values."
+        },
+        {
+          "lines": "6",
+          "text": "`toFixed(2)` shows exactly two decimals."
+        },
+        {
+          "lines": "7",
+          "text": "`%` and `===` together check for an even number."
+        }
+      ]
+    },
+    {
+      "id": "js1-t2-e5",
+      "title": "Strict versus loose equality",
+      "description": "See why === is the safe choice, and how + and - treat text.",
+      "code": "console.log(5 === \"5\", 5 == \"5\");\nconsole.log(0 === false, 0 == false);\nconsole.log(null === undefined, null == undefined);\nconsole.log(\"5\" + 1, \"5\" - 1);\nconsole.log(String(5) + 1, Number(\"5\") + 1);",
+      "runnable": true,
+      "expectedOutput": "false true\nfalse true\nfalse true\n51 4\n51 6",
+      "lineByLine": [
+        {
+          "lines": "1-3",
+          "text": "Strict equality checks the type too. Loose equality quietly converts."
+        },
+        {
+          "lines": "4",
+          "text": "`+` joins with text, `-` converts to numbers."
+        },
+        {
+          "lines": "5",
+          "text": "Converting on purpose gives the result you expect."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Reassigning a const",
+      "wrong": "const score = 10;\nscore = 11;   // TypeError: Assignment to constant variable.",
+      "fix": "let score = 10;\nscore = 11;\nconsole.log(score);   // 11",
+      "explanation": "A const can never be given a new value. If the value must change, declare it with let."
+    },
+    {
+      "title": "Using = when you mean ===",
+      "wrong": "let age = 18;\nconsole.log(age = 21);   // stores 21 and prints 21",
+      "fix": "let age = 18;\nconsole.log(age === 21);   // false",
+      "explanation": "A single = stores a value. Use === to compare two values."
+    },
+    {
+      "title": "Adding typed numbers as text",
+      "wrong": "const a = prompt(\"A: \");   // user types 3\nconst b = prompt(\"B: \");   // user types 4\nconsole.log(a + b);        // 34",
+      "fix": "const a = Number(prompt(\"A: \"));\nconst b = Number(prompt(\"B: \"));\nconsole.log(a + b);        // 7",
+      "explanation": "prompt() gives strings and + joins strings. Convert with Number() first."
+    },
+    {
+      "title": "Comparing decimals with ===",
+      "wrong": "console.log(0.1 + 0.2 === 0.3);   // false",
+      "fix": "console.log(Math.abs(0.1 + 0.2 - 0.3) < 0.0001);   // true",
+      "explanation": "Decimals are stored with tiny errors. Compare whether they are close enough, or round them first."
+    },
+    {
+      "title": "Writing == and being surprised",
+      "wrong": "console.log(0 == \"\");      // true\nconsole.log(\"1\" == 1);     // true",
+      "fix": "console.log(0 === \"\");     // false\nconsole.log(\"1\" === 1);    // false",
+      "explanation": "== converts types behind your back. Use === so only equal values of the same type match."
+    }
+  ],
+  "exercises": [
+    {
+      "id": "js1-t2-x1",
+      "title": "Rectangle",
+      "prompt": "Print the area and perimeter of the rectangle in one line, in the form `Area: 24, Perimeter: 20`.",
+      "starterCode": "const width = 6;\nconst height = 4;\n// print the line here\n",
+      "expectedOutput": "Area: 24, Perimeter: 20",
+      "hint": "Area is width * height. Perimeter is 2 * (width + height). Use a template literal.",
+      "solution": "const width = 6;\nconst height = 4;\nconsole.log(`Area: ${width * height}, Perimeter: ${2 * (width + height)}`);"
+    },
+    {
+      "id": "js1-t2-x2",
+      "title": "Sum and average",
+      "prompt": "Read two numbers and print their sum on one line and their average on the next, like `Sum: 15` then `Average: 7.5`.",
+      "starterCode": "const a = Number(prompt(\"First: \"));\nconst b = Number(prompt(\"Second: \"));\n// print the sum and the average\n",
+      "expectedOutput": "First: Second: Sum: 15\nAverage: 7.5",
+      "hint": "Both lines can use console.log with a template literal. The average is (a + b) / 2.",
+      "solution": "const a = Number(prompt(\"First: \"));\nconst b = Number(prompt(\"Second: \"));\nconsole.log(`Sum: ${a + b}`);\nconsole.log(`Average: ${(a + b) / 2}`);",
+      "stdin": "10\n5\n"
+    },
+    {
+      "id": "js1-t2-x3",
+      "title": "Temperature converter",
+      "prompt": "Convert 25 degrees Celsius to Fahrenheit and print `25 C = 77 F`. The formula is celsius * 9 / 5 + 32.",
+      "starterCode": "const celsius = 25;\nconsole.log(celsius);\n",
+      "expectedOutput": "25 C = 77 F",
+      "hint": "Work out the Fahrenheit value in a const first, then print both with a template literal.",
+      "solution": "const celsius = 25;\nconst fahrenheit = celsius * 9 / 5 + 32;\nconsole.log(`${celsius} C = ${fahrenheit} F`);"
+    },
+    {
+      "id": "js1-t2-x4",
+      "title": "Clock arithmetic",
+      "prompt": "A film lasts 135 minutes. Print how many whole hours and how many minutes are left over, as `2 h 15 min`.",
+      "starterCode": "const total = 135;\n// print the result here\n",
+      "expectedOutput": "2 h 15 min",
+      "hint": "Divide by 60 and round down with Math.floor for the hours. Use % 60 for the minutes.",
+      "solution": "const total = 135;\nconst hours = Math.floor(total / 60);\nconst minutes = total % 60;\nconsole.log(`${hours} h ${minutes} min`);"
+    }
+  ],
+  "summaryPoints": [
+    "Use const by default and let when a value must change. Never use var.",
+    "Name variables in camelCase and make the name describe the value.",
+    "The basic types are number, string, boolean, undefined and null. typeof null is a quirk: it says \"object\".",
+    "Operators + - * / % ** follow school-maths order. Use brackets when unsure.",
+    "x += 1 and x++ are shortcuts for changing a variable.",
+    "Always compare with === and !==. Avoid == because it converts types.",
+    "NaN means Not a Number, and 0.1 + 0.2 is not exactly 0.3, so never compare decimals with ===.",
+    "Convert text on purpose with Number() and String()."
+  ],
+  "nextStep": "Now your programs can store and calculate. In the next lesson you will learn to work with text in depth, and after that you will teach programs to make decisions.",
+  "quiz": [
+    {
+      "id": "js1-t2-q1",
+      "kind": "concept",
+      "difficulty": 1,
+      "question": "Which keyword declares a variable that can never be reassigned?",
+      "options": [
+        "const",
+        "let",
+        "var",
+        "static"
+      ],
+      "answer": 0,
+      "explanation": "const makes a constant. let makes a variable you can change."
+    },
+    {
+      "id": "js1-t2-q2",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(typeof 42);",
+      "options": [
+        "integer",
+        "number",
+        "string",
+        "42"
+      ],
+      "answer": 1,
+      "explanation": "typeof gives the name of the type. All numbers, whole or decimal, are of type number.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q3",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(10 % 3);",
+      "options": [
+        "3",
+        "3.33",
+        "1",
+        "0"
+      ],
+      "answer": 2,
+      "explanation": "% gives the remainder. 10 is three threes plus 1 left over.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q4",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(2 ** 3);",
+      "options": [
+        "6",
+        "5",
+        "9",
+        "8"
+      ],
+      "answer": 3,
+      "explanation": "** is the power operator. 2 to the power of 3 is 2 * 2 * 2 = 8.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q5",
+      "kind": "practical",
+      "difficulty": 1,
+      "question": "Which is a good camelCase name for a variable holding a player's top score?",
+      "options": [
+        "highScore",
+        "high_score",
+        "HighScore",
+        "high score"
+      ],
+      "answer": 0,
+      "explanation": "camelCase starts with a small letter and puts a capital on each new word. Names cannot contain spaces."
+    },
+    {
+      "id": "js1-t2-q6",
+      "kind": "output",
+      "difficulty": 1,
+      "question": "What does this program print?",
+      "code": "console.log(typeof \"5\");",
+      "options": [
+        "number",
+        "string",
+        "5",
+        "text"
+      ],
+      "answer": 1,
+      "explanation": "Anything inside quotes is a string, even if it looks like a number.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q7",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "let x = 5;\nx += 3;\nx *= 2;\nconsole.log(x);",
+      "options": [
+        "13",
+        "11",
+        "16",
+        "10"
+      ],
+      "answer": 2,
+      "explanation": "x becomes 8 after += 3, then 16 after *= 2.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q8",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(2 + 3 * 4);",
+      "options": [
+        "20",
+        "24",
+        "9",
+        "14"
+      ],
+      "answer": 3,
+      "explanation": "Multiplication goes before addition: 3 * 4 is 12, then 2 + 12 is 14.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q9",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(0.1 + 0.2 === 0.3);",
+      "options": [
+        "false",
+        "true",
+        "0.3",
+        "NaN"
+      ],
+      "answer": 0,
+      "explanation": "0.1 + 0.2 is really 0.30000000000000004, so strict equality with 0.3 is false.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q10",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(typeof null);",
+      "options": [
+        "null",
+        "object",
+        "undefined",
+        "number"
+      ],
+      "answer": 1,
+      "explanation": "This is a famous quirk of JavaScript. null is not really an object, but typeof says so.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q11",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(\"5\" + 1, \"5\" - 1);",
+      "options": [
+        "6 4",
+        "51 51",
+        "51 4",
+        "6 6"
+      ],
+      "answer": 2,
+      "explanation": "+ joins when a string is involved, giving \"51\". - turns the text into a number, giving 4.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q12",
+      "kind": "output",
+      "difficulty": 2,
+      "question": "What does this program print?",
+      "code": "console.log(5 == \"5\", 5 === \"5\");",
+      "options": [
+        "true true",
+        "false false",
+        "false true",
+        "true false"
+      ],
+      "answer": 3,
+      "explanation": "Loose == converts the text to a number. Strict === sees different types and says false.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q13",
+      "kind": "debug",
+      "difficulty": 2,
+      "question": "A learner wants a score that goes up, but the program crashes. Why?",
+      "code": "const score = 0;\nscore = score + 1;\nconsole.log(score);",
+      "options": [
+        "A const cannot be reassigned, so use let",
+        "console.log cannot print numbers",
+        "score + 1 is not allowed",
+        "Variable names cannot be score"
+      ],
+      "answer": 0,
+      "explanation": "Reassigning a const throws a TypeError. Declare score with let when it must change."
+    },
+    {
+      "id": "js1-t2-q14",
+      "kind": "trace",
+      "difficulty": 2,
+      "question": "What is the value of total after the last line?",
+      "code": "let total = 10;\ntotal -= 4;\ntotal *= 3;",
+      "options": [
+        "6",
+        "18",
+        "12",
+        "30"
+      ],
+      "answer": 1,
+      "explanation": "10 - 4 is 6, and 6 * 3 is 18."
+    },
+    {
+      "id": "js1-t2-q15",
+      "kind": "concept",
+      "difficulty": 2,
+      "question": "Why does 0.1 + 0.2 not give exactly 0.3?",
+      "options": [
+        "JavaScript has a bug in +",
+        "0.1 is a string",
+        "Computers store many decimals only approximately in binary",
+        "Decimals are not allowed in JavaScript"
+      ],
+      "answer": 2,
+      "explanation": "Some decimals cannot be stored exactly, so tiny errors appear. This happens in most programming languages."
+    },
+    {
+      "id": "js1-t2-q16",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "let a = 5;\nconsole.log(a++, a);",
+      "options": [
+        "6 6",
+        "5 5",
+        "6 5",
+        "5 6"
+      ],
+      "answer": 3,
+      "explanation": "a++ hands over the old value (5) first and adds one afterwards, so the next a is 6.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q17",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(typeof undefined, typeof NaN);",
+      "options": [
+        "undefined number",
+        "undefined undefined",
+        "object number",
+        "undefined NaN"
+      ],
+      "answer": 0,
+      "explanation": "typeof undefined is \"undefined\". NaN, strangely, has the type number.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q18",
+      "kind": "output",
+      "difficulty": 3,
+      "question": "What does this program print?",
+      "code": "console.log(Number(\"\"), Number(\"12px\"));",
+      "options": [
+        "0 12",
+        "0 NaN",
+        "NaN NaN",
+        "NaN 12"
+      ],
+      "answer": 1,
+      "explanation": "An empty string becomes 0, but text with letters mixed in cannot be converted, so it gives NaN.",
+      "verified": true
+    },
+    {
+      "id": "js1-t2-q19",
+      "kind": "practical",
+      "difficulty": 3,
+      "question": "The user types a number into prompt(). Which line stores it as a real number in age?",
+      "options": [
+        "const age = prompt(\"Age: \");",
+        "const age = String(prompt(\"Age: \"));",
+        "const age = Number(prompt(\"Age: \"));",
+        "const age = prompt(Number(\"Age: \"));"
+      ],
+      "answer": 2,
+      "explanation": "prompt() returns a string. Wrap the call in Number() to convert the answer into a number."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "variable",
+      "definition": "A named box that stores a value.",
+      "example": "let score = 10;",
+      "category": "Syntax"
+    },
+    {
+      "term": "let",
+      "definition": "Declares a variable whose value can be changed later.",
+      "example": "let lives = 3;",
+      "category": "Syntax"
+    },
+    {
+      "term": "const",
+      "definition": "Declares a constant that cannot be reassigned.",
+      "example": "const pi = 3.14;",
+      "category": "Syntax"
+    },
+    {
+      "term": "camelCase",
+      "definition": "A naming style: first word small, every later word starts with a capital.",
+      "example": "totalPrice",
+      "category": "Syntax"
+    },
+    {
+      "term": "number",
+      "definition": "The type for whole numbers and decimals.",
+      "example": "3.14",
+      "category": "Types"
+    },
+    {
+      "term": "boolean",
+      "definition": "A type with only two values, true and false.",
+      "example": "true",
+      "category": "Types"
+    },
+    {
+      "term": "undefined",
+      "definition": "The value of a variable that has not been given a value.",
+      "example": "let x;",
+      "category": "Types"
+    },
+    {
+      "term": "null",
+      "definition": "A value you set on purpose to mean empty.",
+      "example": "const user = null;",
+      "category": "Types"
+    },
+    {
+      "term": "typeof",
+      "definition": "An operator that gives the type of a value as a string.",
+      "example": "typeof 42",
+      "category": "Syntax"
+    },
+    {
+      "term": "operator",
+      "definition": "A symbol that does something with values, such as + or ===.",
+      "example": "7 % 2",
+      "category": "Syntax"
+    },
+    {
+      "term": "modulo",
+      "definition": "The % operator, which gives the remainder of a division.",
+      "example": "17 % 5",
+      "category": "Syntax"
+    },
+    {
+      "term": "augmented assignment",
+      "definition": "A shortcut that changes a variable using its own value.",
+      "example": "x += 5",
+      "category": "Syntax"
+    },
+    {
+      "term": "strict equality",
+      "definition": "The === operator, true only when value and type both match.",
+      "example": "5 === \"5\"",
+      "category": "Syntax"
+    },
+    {
+      "term": "coercion",
+      "definition": "JavaScript converting a value to another type automatically.",
+      "example": "\"5\" - 1",
+      "category": "Types"
+    },
+    {
+      "term": "NaN",
+      "definition": "A special number meaning Not a Number, produced by impossible maths.",
+      "example": "Number(\"abc\")",
+      "category": "Types"
+    }
+  ]
+}

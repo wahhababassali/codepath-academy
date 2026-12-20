@@ -1,0 +1,78 @@
+/* Profile page. Light theme uses the dark-blue branding, dark theme the dark-green and gold. */
+.pf { display: grid; gap: 18px; min-width: 0; --pf-a: #0b1f4a; --pf-b: #1458d6; --pf-accent: #2ea0ff; }
+:root:not([data-theme='light']) .pf { --pf-a: #12382a; --pf-b: #1f5a3c; --pf-accent: #ffe17c; }
+.pf > * { min-width: 0; }
+
+.pf-head { border: 1px solid var(--line); border-radius: 20px; background: var(--card); overflow: hidden; }
+.pf-banner { height: 96px; background: linear-gradient(120deg, var(--pf-a), var(--pf-b)); position: relative; }
+.pf-banner::after { content: ''; position: absolute; inset: auto 0 0 0; height: 3px; background: var(--pf-accent); opacity: 0.85; }
+.pf-head-body { display: flex; align-items: flex-start; gap: 18px; padding: 16px 22px 20px; flex-wrap: wrap; }
+.pf-head .avatar.big { width: 96px; height: 96px; font-size: 2.4rem; border: 4px solid var(--card); box-sizing: border-box; flex: none; margin-top: -64px; position: relative; z-index: 1; }
+.pf-id { flex: 1 1 240px; min-width: 0; }
+.pf-id h1 { margin: 0; font-size: clamp(1.4rem, 4vw, 1.9rem); line-height: 1.15; overflow-wrap: anywhere; }
+.pf-handle { margin: 2px 0 0; color: var(--pf-accent); font-weight: 600; }
+:root[data-theme='light'] .pf-handle { color: var(--pf-b); }
+.pf-email { margin: 4px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.pf-chips { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-chips li { font-size: 0.8125rem; padding: 4px 10px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); color: var(--ink); }
+.pf-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pf-bio { margin: 0; padding: 0 22px 20px; color: var(--muted); max-width: 70ch; overflow-wrap: anywhere; }
+
+.pf-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+.pf-tabs::-webkit-scrollbar { display: none; }
+.pf-tabs button { appearance: none; background: none; border: 0; border-bottom: 3px solid transparent; padding: 12px 14px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; margin-bottom: -1px; }
+.pf-tabs button:hover { color: var(--ink); }
+.pf-tabs button.on { color: var(--ink); border-bottom-color: var(--pf-accent); }
+:root[data-theme='light'] .pf-tabs button.on { border-bottom-color: var(--pf-b); }
+.pf-count { font-size: 0.75rem; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--pf-b); color: #fff; text-align: center; }
+.pf-message { margin: 0; }
+
+.pf-panel { display: grid; gap: 16px; min-width: 0; }
+.pf-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.pf-stat { border: 1px solid var(--line); border-radius: 16px; background: var(--card); padding: 14px 16px; display: grid; gap: 2px; min-width: 0; }
+.pf-stat span { font-size: 0.8125rem; color: var(--muted); }
+.pf-stat strong { font-size: 1.75rem; line-height: 1.1; }
+.pf-stat strong small { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+.pf-stat em { font-style: normal; font-size: 0.8125rem; color: var(--muted); }
+.pf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.pf-card { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.pf-card > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pf-card h2, .pf-panel h2 { margin: 0; font-size: 1.125rem; }
+.pf-card > header a { font-size: 0.875rem; }
+.pf-empty { margin: 0; color: var(--muted); }
+
+.pf-courses, .pf-activity, .pf-certs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.pf-courses a, .pf-activity a { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; color: var(--ink); text-decoration: none; min-width: 0; }
+.pf-courses a span:first-child, .pf-activity strong { font-weight: 600; overflow-wrap: anywhere; }
+.pf-activity li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.pf-activity a { flex-direction: column; gap: 0; }
+.pf-activity time { flex: none; }
+.pf-bar { height: 8px; border-radius: 999px; background: var(--soft); margin-top: 6px; overflow: hidden; }
+.pf-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--pf-b), var(--pf-accent)); }
+.pf-certs li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--pf-accent); border-radius: 10px; }
+:root[data-theme='light'] .pf-certs li { border-left-color: var(--pf-b); }
+.pf-badges { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-badges li { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border-radius: 999px; border: 1px dashed var(--line); color: var(--muted); font-size: 0.875rem; }
+.pf-badges li.on { border: 1px solid var(--pf-accent); color: var(--ink); background: var(--soft); }
+.pf-badges li.on span { color: var(--pf-accent); }
+:root[data-theme='light'] .pf-badges li.on { border-color: var(--pf-b); } :root[data-theme='light'] .pf-badges li.on span { color: var(--pf-b); }
+
+.pf-form { gap: 18px; }
+.pf-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.pf-fields .wide { grid-column: 1 / -1; }
+.pf-check { display: flex; gap: 10px; align-items: center; }
+.pf-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.pf-settings > .note, .pf-settings > form { grid-column: 1 / -1; }
+.profile-picture-editor { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+
+@media (max-width: 899px) { .pf-grid, .pf-settings { grid-template-columns: 1fr; } .pf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .pf-head-body { padding: 12px 16px 16px; gap: 10px; }
+  .pf-id, .pf-head-actions { flex-basis: 100%; }
+  .pf-head .avatar.big { margin-top: -56px; width: 84px; height: 84px; }
+  .pf-tabs button { padding: 12px 9px; font-size: 0.9rem; }
+  .pf-bio { padding: 0 16px 16px; }
+  .pf-fields { grid-template-columns: 1fr; }
+  .pf-banner { height: 72px; }
+}
+@media (max-width: 560px) { .profile-picture-editor { align-items: flex-start; } }

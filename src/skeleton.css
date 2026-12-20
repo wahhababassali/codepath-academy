@@ -1,0 +1,50 @@
+/* Skeleton loading. Uses the existing theme tokens, so dark and light themes both work. */
+.sk { display: block; max-width: 100%; min-height: 8px; border-radius: 8px; background: var(--soft);
+  background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+  background-size: 220% 100%; background-repeat: no-repeat; background-position: 160% 0; }
+:root[data-theme='light'] .sk { background-color: rgba(23, 30, 25, 0.08); background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent); }
+.sk-round { border-radius: 50%; flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .sk { animation: sk-shimmer 1.5s ease-in-out infinite; }
+}
+@keyframes sk-shimmer { to { background-position: -60% 0; } }
+
+.sk-region { min-height: 40vh; overflow: hidden; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sk-lines { display: grid; gap: 8px; width: 100%; }
+.sk-page { display: grid; gap: 16px; min-width: 0; }
+.sk-hero { display: grid; gap: 12px; padding: 8px 0 4px; }
+.sk-hero.sk-tall { padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+.sk-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.sk-two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+.sk-card { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.sk-feed { display: grid; gap: 18px; padding: 12px 0; }
+.sk-post { display: flex; gap: 12px; min-width: 0; }
+.sk-post.big { padding: 12px 0; }
+.sk-post-body { display: grid; gap: 10px; flex: 1; min-width: 0; align-content: start; }
+.sk-profile { display: flex; gap: 18px; align-items: center; }
+.sk-table { display: grid; gap: 14px; }
+.sk-row { display: flex; gap: 16px; align-items: center; }
+.sk-slow, .sk-error { display: grid; gap: 10px; justify-items: start; padding: 14px 0; color: var(--muted); }
+.sk-error { padding: 16px; }
+.sk-slow p, .sk-error p { margin: 0; }
+
+@media (max-width: 900px) { .sk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sk-two { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .sk-profile { flex-direction: column; align-items: flex-start; } .sk-profile .sk-post-body { width: 100%; flex: none; } .sk-row > :nth-child(3) { display: none; } }
+
+.top-logo { display: inline-flex; flex: none; } .top-logo img { height: 36px; width: auto; display: block; }
+
+/* Brand logo */
+.brand-logo { display: inline-flex; align-items: center; flex: none; line-height: 0; }
+.brand-logo img, .brand-logo-blue { width: auto; display: block; }
+.brand-logo .bl-light { display: none; height: var(--bl-h, 48px); }
+.brand-logo .bl-dark { height: calc(var(--bl-h, 48px) * 0.9); }
+:root[data-theme='light'] .brand-logo .bl-light { display: block; }
+:root[data-theme='light'] .brand-logo .bl-dark { display: none; }
+.brand-logo-blue { height: 64px; }
+.home-brand .brand-logo, .top-logo .brand-logo { --bl-h: 52px; }
+.top-logo .brand-logo { --bl-h: 40px; }
+.sidebar { padding-top: 78px; }
+.home-brand .brand-logo { --bl-h: 60px; }
+@media (max-width: 640px) { .home-brand .brand-logo { --bl-h: 46px; } }
