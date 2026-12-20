@@ -1,6 +1,6 @@
-import { productionDeps } from './_lib/firebaseServer';
-import { bearerToken, parseJsonBody, type ApiRequest as Request, type ApiResponse as Response } from './_lib/http';
-import { checkLimits, type LimitWindow, type ServerDeps } from './_lib/store';
+import { productionDeps } from './_lib/firebaseServer.js';
+import { bearerToken, parseJsonBody, type ApiRequest as Request, type ApiResponse as Response } from './_lib/http.js';
+import { checkLimits, type LimitWindow, type ServerDeps } from './_lib/store.js';
 
 declare const process: { env: Record<string, string | undefined> };
 

@@ -1,5 +1,5 @@
 // In-memory Store with Firestore-like optimistic transactions, used only by tests.
-import type { Data, Store, Tx } from './store';
+import type { Data, Store, Tx } from './store.js';
 
 export function fakeStore() {
   const docs = new Map<string, { v: number; data: Data }>();

@@ -1,10 +1,10 @@
 // POST /api/award-xp  — awards XP on the server so a browser cannot write its own XP.
 // Header: Authorization: Bearer <Firebase ID token>.  Body: { activity, context, answers? }.
-import answerKeyJson from './_data/answerKey.json';
-import type { AnswerKey } from './_lib/answerKeyBuild';
-import { productionDeps } from './_lib/firebaseServer';
-import { bearerToken, parseJsonBody, type ApiRequest, type ApiResponse } from './_lib/http';
-import { checkLimits, SERVER_TIME, type LimitWindow, type ServerDeps, type Tx } from './_lib/store';
+import answerKeyJson from './_data/answerKey.json' with { type: 'json' };
+import type { AnswerKey } from './_lib/answerKeyBuild.js';
+import { productionDeps } from './_lib/firebaseServer.js';
+import { bearerToken, parseJsonBody, type ApiRequest, type ApiResponse } from './_lib/http.js';
+import { checkLimits, SERVER_TIME, type LimitWindow, type ServerDeps, type Tx } from './_lib/store.js';
 
 const KEY = answerKeyJson as AnswerKey;
 

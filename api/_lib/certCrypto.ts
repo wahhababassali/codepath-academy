@@ -1,6 +1,6 @@
 // Server-only certificate cryptography (Node's built-in crypto; no extra packages).
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { ALPHABET, formatCode } from './certFormat';
+import { ALPHABET, formatCode } from './certFormat.js';
 
 function base32(bytes: Uint8Array, chars: number): string {
   let out = '';

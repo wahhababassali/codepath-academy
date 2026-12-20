@@ -3,13 +3,13 @@
 //   { action: 'issue',  uid, courseId }         owner    - issues a certificate after checking eligibility on the server
 //   { action: 'code',   certificateId }         student  - gives the certificate's holder a fresh verification code to print
 // Firestore is only ever touched here through the Firebase Admin SDK. The browser never reads verification hashes.
-import answerKeyJson from './_data/answerKey.json';
-import type { AnswerKey } from './_lib/answerKeyBuild';
-import { callerKey, codeMatches, idKey, makeCodeRecord, newCertificateId, newVerificationCode, formatCode, type CodeRecord } from './_lib/certCrypto';
-import { COURSE_IDS, COURSE_NAMES, normalizeCertificateId, normalizeVerificationCode } from './_lib/certFormat';
-import { productionDeps } from './_lib/firebaseServer';
-import { bearerToken, parseJsonBody, type ApiRequest, type ApiResponse } from './_lib/http';
-import { checkLimits, SERVER_TIME, type Data, type LimitWindow, type ServerDeps, type Tx } from './_lib/store';
+import answerKeyJson from './_data/answerKey.json' with { type: 'json' };
+import type { AnswerKey } from './_lib/answerKeyBuild.js';
+import { callerKey, codeMatches, idKey, makeCodeRecord, newCertificateId, newVerificationCode, formatCode, type CodeRecord } from './_lib/certCrypto.js';
+import { COURSE_IDS, COURSE_NAMES, normalizeCertificateId, normalizeVerificationCode } from './_lib/certFormat.js';
+import { productionDeps } from './_lib/firebaseServer.js';
+import { bearerToken, parseJsonBody, type ApiRequest, type ApiResponse } from './_lib/http.js';
+import { checkLimits, SERVER_TIME, type Data, type LimitWindow, type ServerDeps, type Tx } from './_lib/store.js';
 
 const KEY = answerKeyJson as AnswerKey;
 const MAX_BODY_CHARS = 2_000;
