@@ -16,3 +16,4 @@ exports/
 *.csv
 .DS_Store
 *.tsbuildinfo
+firestore.rules
