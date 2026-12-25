@@ -268,7 +268,10 @@ export function ChatbotWidget() {
         return;
       }
       const idToken = await user.getIdToken();
-      const response = await fetch('/api/chat', {
+      console.log('Email verified:', user.emailVerified);
+      const response = await fetch(
+  `${import.meta.env.VITE_CODEPATH_AI_API_URL}/v1/chat`,
+   {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
         body: JSON.stringify({
